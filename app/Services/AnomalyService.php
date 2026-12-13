@@ -75,6 +75,20 @@ class AnomalyService
     }
 
     /**
+     * A user's own anomaly in space at a position, if any.
+     */
+    public function findOwnInSpaceAt(int $userId, Coordinate $coordinate): Anomaly|null
+    {
+        return Anomaly::where('user_id', $userId)
+            ->where('galaxy', $coordinate->galaxy)
+            ->where('system', $coordinate->system)
+            ->where('position', $coordinate->position)
+            ->whereNull('removed_at')
+            ->where('last_wave_at', '>=', $this->now())
+            ->first();
+    }
+
+    /**
      * Anomalies in space in a system, for the galaxy view.
      *
      * @return Collection<int, Anomaly>
@@ -209,7 +223,7 @@ class AnomalyService
 
             $this->waveService->cancelOpenWaves($anomaly);
             $this->endHolding($anomaly, $now);
-            $this->waveService->dissipate($anomaly);
+            $this->waveService->dissipate($anomaly, false);
         });
     }
 

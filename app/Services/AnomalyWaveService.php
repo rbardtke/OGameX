@@ -161,10 +161,11 @@ class AnomalyWaveService
     }
 
     /**
-     * Send the "Anomaly dissipating" message and, when at least one wave paid, record the completed
-     * mission level (it unlocks the Control Centre). The caller holds the anomaly row lock.
+     * Send the "Anomaly dissipating" message and, when the mission ran to its last wave with at least
+     * one wave paid, record the completed mission level (it unlocks the Control Centre). A removed
+     * mission does not count as completed. The caller holds the anomaly row lock.
      */
-    public function dissipate(Anomaly $anomaly): void
+    public function dissipate(Anomaly $anomaly, bool $completed = true): void
     {
         if ($anomaly->dissipated) {
             return;
@@ -175,7 +176,7 @@ class AnomalyWaveService
 
         // A mission counts as completed when its waves are over and at least one of them paid (assumed).
         $paid = AnomalyWave::where('anomaly_id', $anomaly->id)->where('paid', true)->exists();
-        if ($paid) {
+        if ($completed && $paid) {
             DB::table('users')
                 ->where('id', $anomaly->user_id)
                 ->where('orion_max_completed_mission_level', '<', $anomaly->level)

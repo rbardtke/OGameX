@@ -242,6 +242,8 @@ class AnomalyLifecycleTest extends IsolatedAccountTestCase
         // The way back still takes as long as the way there.
         $this->assertSame(1_800_000_000 + 1800 - $departure, $fleet->time_arrival - $fleet->time_holding - $fleet->time_departure);
 
+        // Wave 1 paid, but a removed mission does not count as completed.
+        $this->assertSame(0, (int)User::where('id', $this->currentUserId)->value('orion_max_completed_mission_level'));
         $this->assertNull($this->anomalyService->findInSpaceAt($anomaly->getCoordinate()));
         $this->assertCount(0, $this->anomalyService->getActiveAnomalies($this->currentUserId));
         $this->assertSame(1, Message::where('user_id', $this->currentUserId)->where('key', 'anomaly_dissipating')->count());

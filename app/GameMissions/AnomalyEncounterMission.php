@@ -129,11 +129,13 @@ class AnomalyEncounterMission extends GameMission
      */
     private function findTargetAnomaly(PlanetService $planet, Coordinate $targetCoordinate): Anomaly|null
     {
-        // Not removed and its last wave not passed.
-        $anomaly = resolve(AnomalyService::class)->findInSpaceAt($targetCoordinate);
-        if ($anomaly === null || $anomaly->user_id !== $planet->getPlayer()?->getId()) {
+        $userId = $planet->getPlayer()?->getId();
+        if ($userId === null) {
             return null;
         }
+
+        // Not removed and its last wave not passed.
+        $anomaly = resolve(AnomalyService::class)->findOwnInSpaceAt($userId, $targetCoordinate);
 
         return $anomaly;
     }

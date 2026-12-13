@@ -947,12 +947,21 @@
             xhr.responseJSON.orionAnomalies.forEach(function (anomaly) {
                 var row = $('#galaxyRow' + anomaly.position);
                 var label = $('<span class="orionAnomaly"></span>').text(anomaly.name + ' (' + anomaly.title + ', ' + anomaly.level + ')');
+                var link = anomaly.sendFleetLink ? $('<a></a>').attr('href', anomaly.sendFleetLink).text(anomaly.sendFleetLabel) : null;
                 row.addClass('orion_anomaly');
+                if ($.trim(row.find('.cellPlanet').html()) !== '') {
+                    // A planet took the position meanwhile: keep its row and add the anomaly to it.
+                    row.find('.cellPlanetName').append($('<br>'), label);
+                    if (link) {
+                        row.find('.cellAction').append(link);
+                    }
+                    return;
+                }
                 row.find('.cellPlanetName').empty().append(label);
                 row.find('.cellPlayerName').text(@json(__('t_ingame.fleet.deep_space')));
                 var action = row.find('.cellAction').empty();
-                if (anomaly.sendFleetLink) {
-                    action.append($('<a></a>').attr('href', anomaly.sendFleetLink).text(anomaly.sendFleetLabel));
+                if (link) {
+                    action.append(link);
                 }
             });
         });
