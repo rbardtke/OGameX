@@ -167,7 +167,9 @@ class LifeformQueueService
             }
 
             $price = $this->lifeformService->getPrice($planet, $object->id, $item->object_level_target);
-            $duration = $this->lifeformService->getBuildingConstructionTime($planet, $object->id, $item->object_level_target);
+            $duration = $kind === LifeformQueueKind::Building
+                ? $this->lifeformService->getBuildingConstructionTime($planet, $object->id, $item->object_level_target)
+                : $this->lifeformService->getResearchTime($planet, $object->id, $item->object_level_target);
 
             try {
                 $planet->deductResources($price);

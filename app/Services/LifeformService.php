@@ -118,6 +118,27 @@ class LifeformService
     }
 
     /**
+     * Research time in seconds of one level of a lifeform research on a planet.
+     *
+     * Live: `L * base * factor^L / economy speed`, at least 1 second, rounded down; no research lab divisor
+     * (public ogame-go tables and formula; matched to the second on a live timer, confidence live).
+     * Hook point for lifeform research time reductions (research building -2% per level, research time techs).
+     *
+     * @param PlanetService $planet
+     * @param int $object_id
+     * @param int $level The level being researched.
+     * @return int
+     */
+    public function getResearchTime(PlanetService $planet, int $object_id, int $level): int
+    {
+        $object = ObjectService::getLifeformResearchObjectById($object_id);
+
+        $seconds = $object->getBaseSeconds($level) / max(1, $this->settingsService->economySpeed());
+
+        return (int)floor(max(1, $seconds));
+    }
+
+    /**
      * Energy used by a lifeform building at its current level on the planet, or 0 when its species is not
      * active there. Null when the live value is not known. Not yet added to the planet's consumption (energy hook).
      *
