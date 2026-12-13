@@ -107,6 +107,29 @@ class BattleReport extends GameMessage
     }
 
     /**
+     * Battle outcome from the units left after the last round: 'attacker', 'defender' or 'draw'.
+     *
+     * Units left on both sides is a draw, and so is mutual destruction (no units left on either side;
+     * live OGame, confidence: sim). A battle without rounds (nothing to fight) is an attacker win.
+     */
+    public static function determineWinner(int $roundCount, int $attackerUnitsLeft, int $defenderUnitsLeft): string
+    {
+        if ($roundCount === 0) {
+            return 'attacker';
+        }
+
+        if ($attackerUnitsLeft > 0 && $defenderUnitsLeft === 0) {
+            return 'attacker';
+        }
+
+        if ($attackerUnitsLeft === 0 && $defenderUnitsLeft > 0) {
+            return 'defender';
+        }
+
+        return 'draw';
+    }
+
+    /**
      * Get the battle report params.
      *
      * @return array<string, mixed>
@@ -394,22 +417,12 @@ class BattleReport extends GameMessage
 
         // Determine if attacker or defender won the battle or if it was a draw.
         // We do this based on last round result.
-        if (count($rounds) === 0) {
-            // No rounds, attacker wins.
-            $winner = 'attacker';
-        } else {
-            $lastRound = $rounds[count($rounds) - 1];
-            if ($lastRound->attackerShips->getAmount() > 0 && $lastRound->defenderShips->getAmount() > 0) {
-                // Both players have ships left, draw.
-                $winner = 'draw';
-            } elseif ($lastRound->attackerShips->getAmount() > 0) {
-                // Attacker has ships left, attacker wins.
-                $winner = 'attacker';
-            } else {
-                // Defender has ships left, defender wins.
-                $winner = 'defender';
-            }
-        }
+        $lastRound = $rounds === [] ? null : $rounds[count($rounds) - 1];
+        $winner = self::determineWinner(
+            count($rounds),
+            $lastRound?->attackerShips->getAmount() ?? 0,
+            $lastRound?->defenderShips->getAmount() ?? 0
+        );
 
         // Determine if the message recipient is the attacker or the defender.
         // This is used to show only the relevant wreckage section to each player.
