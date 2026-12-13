@@ -63,6 +63,13 @@ class HonourService
      */
     public const HONOURABLE_MILITARY_RANK_MARGIN = 100;
 
+    /**
+     * Highscore columns holding a player's current military points and military rank, which the
+     * classification compares. Change these if the military highscore columns are renamed.
+     */
+    private const MILITARY_POINTS_COLUMN = 'military';
+    private const MILITARY_RANK_COLUMN = 'military_rank';
+
     public function __construct(
         private SettingsService $settings,
         private PlayerServiceFactory $playerServiceFactory,
@@ -383,8 +390,8 @@ class HonourService
         $militaryPoints = 0;
         $militaryRank = 0;
         foreach (Highscore::whereIn('player_id', $playerIds)->get() as $highscore) {
-            $militaryPoints += (int) $highscore->military;
-            $rank = (int) $highscore->military_rank;
+            $militaryPoints += (int) $highscore->getAttribute(self::MILITARY_POINTS_COLUMN);
+            $rank = (int) $highscore->getAttribute(self::MILITARY_RANK_COLUMN);
             if ($rank > 0 && ($militaryRank === 0 || $rank < $militaryRank)) {
                 $militaryRank = $rank;
             }

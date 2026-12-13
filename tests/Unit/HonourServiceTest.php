@@ -275,6 +275,29 @@ class HonourServiceTest extends UnitTestCase
     }
 
     /**
+     * Mutual destruction (a draw) still gives both sides of an honourable fight their honour.
+     */
+    public function testMutualDestructionGivesBothSidesHonour(): void
+    {
+        $attacker = $this->createUser();
+        $defender = $this->createUser();
+
+        $result = $this->battleResult(
+            [$attacker->id => ['light_fighter' => 50]],
+            ['light_fighter' => 50],
+            [$defender->id => ['light_fighter' => 100]],
+            ['light_fighter' => 100],
+        );
+
+        // Attacker destroyed 100 LF (400,000 -> 110), defender 50 LF (200,000 -> 59).
+        $honour = $this->honourService->awardBattleHonour($result, $defender->id);
+        $this->assertSame(110, $honour->attackerPoints);
+        $this->assertSame(59, $honour->defenderPoints);
+        $this->assertSame(110, (int) $attacker->fresh()?->honour_points);
+        $this->assertSame(59, (int) $defender->fresh()?->honour_points);
+    }
+
+    /**
      * Expedition fights only give honour when the player wins.
      */
     public function testExpeditionHonourOnlyForAWin(): void

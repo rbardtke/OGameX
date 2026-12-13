@@ -49,6 +49,12 @@ class FleetDispatchAttackTest extends FleetDispatchTestCase
         $settingsService = resolve(SettingsService::class);
         $settingsService->set('attack_block_until', 0);
 
+        // Military scores set by the honour tests would skew the ranks later tests see.
+        if ($this->honourScorePlayerIds !== []) {
+            Highscore::whereIn('player_id', $this->honourScorePlayerIds)->delete();
+            $this->honourScorePlayerIds = [];
+        }
+
         // Remove the planets of the honour test targets so later tests do not fight their defence.
         if ($this->honourTargetPlanetIds !== []) {
             DB::statement('SET FOREIGN_KEY_CHECKS=0');
@@ -71,6 +77,11 @@ class FleetDispatchAttackTest extends FleetDispatchTestCase
      * @var array<int, int> Planets created for the honour tests.
      */
     private array $honourTargetPlanetIds = [];
+
+    /**
+     * @var array<int, int> Players whose military score the honour tests set.
+     */
+    private array $honourScorePlayerIds = [];
 
     /**
      * Prepare the planet for the test, so it has the required buildings and research.
@@ -1781,6 +1792,7 @@ class FleetDispatchAttackTest extends FleetDispatchTestCase
      */
     private function setMilitaryScore(int $playerId, int $points, int $rank): void
     {
+        $this->honourScorePlayerIds[] = $playerId;
         Highscore::updateOrCreate(['player_id' => $playerId], ['military' => $points, 'military_rank' => $rank]);
     }
 
