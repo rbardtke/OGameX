@@ -132,11 +132,14 @@
                                 </td>
                             </tr>
                         @endforeach
-                        @foreach ($building_energy_rows as $count => $row)
+                        @foreach (array_merge($building_energy_rows, $unit_energy_rows) as $count => $row)
+                            @if ($loop->index === count($building_energy_rows))
+                                @include('ingame.resources.partials.lifeform-rows')
+                            @endif
                             <tr class="{{ $loop->iteration % 2 == 0 ? '' : 'alt' }}">
                                 <td class="label">
                                     {{ $row['title'] }}
-                                    ({{ ($row['type'] === \OGame\GameObjects\Models\Enums\GameObjectType::Ship || $row['type'] === \OGame\GameObjects\Models\Enums\GameObjectType::Defense) ? __('t_ingame.resource_settings.number') : __('t_ingame.resource_settings.level')}} {{ $row['level'] }})
+                                    ({{ ($row['type'] === \OGame\GameObjects\Models\Enums\GameObjectType::Ship || $row['type'] === \OGame\GameObjects\Models\Enums\GameObjectType::Defense) ? __('t_ingame.resource_settings.number') : __('t_ingame.resource_settings.level')}} {{ \OGame\Facades\AppUtil::formatNumber($row['level']) }})
                                 </td>
                                 <td>
                                 </td>
@@ -199,6 +202,56 @@
                                 </td>
                             </tr>
                         @endforeach
+                        @if (count($unit_energy_rows) === 0)
+                            @include('ingame.resources.partials.lifeform-rows')
+                        @endif
+                        <tr class="alt">
+                            <td colspan="2" class="label">
+                                {{ __('t_resources.crawler.title') }} ({{ __('t_ingame.resource_settings.number') }} {{ \OGame\Facades\AppUtil::formatNumber(min($crawler_count, $max_crawlers)) }}/{{ \OGame\Facades\AppUtil::formatNumber($max_crawlers) }})
+                            </td>
+                            <td class="{{ $production_total->crawler->metal->get() > 0 ? 'undermark' : 'normalmark' }}">
+                                <span class="tooltipCustom {{ $crawler_count > 0 ? '' : 'disabled' }}" title="{{ $production_total->crawler->metal->getFormattedFull() }}">
+                                    {{ $production_total->crawler->metal->getFormattedLong() }}
+                                </span>
+                            </td>
+                            <td class="{{ $production_total->crawler->crystal->get() > 0 ? 'undermark' : 'normalmark' }}">
+                                <span class="tooltipCustom {{ $crawler_count > 0 ? '' : 'disabled' }}" title="{{ $production_total->crawler->crystal->getFormattedFull() }}">
+                                    {{ $production_total->crawler->crystal->getFormattedLong() }}
+                                </span>
+                            </td>
+                            <td class="{{ $production_total->crawler->deuterium->get() > 0 ? 'undermark' : 'normalmark' }}">
+                                <span class="tooltipCustom {{ $crawler_count > 0 ? '' : 'disabled' }}" title="{{ $production_total->crawler->deuterium->getFormattedFull() }}">
+                                    {{ $production_total->crawler->deuterium->getFormattedLong() }}
+                                </span>
+                            </td>
+                            <td class="{{ $production_total->crawler->energy->get() < 0 ? 'overmark' : 'normalmark' }}">
+                                <span class="tooltipCustom {{ $crawler_count > 0 ? '' : 'disabled' }}" title="{{ \OGame\Facades\AppUtil::formatNumber(abs($production_total->crawler->energy->get())) }}">
+                                    {{ \OGame\Facades\AppUtil::formatNumberLong(abs($production_total->crawler->energy->get())) }}
+                                </span>
+                            </td>
+                            <td>
+                                <select name="last217" size="1" class="overmark">
+                                    @if($max_crawler_overload > 100)
+                                        <option class="overmark" value="15" {{ $crawler_percentage == 15 ? 'selected' : '' }}>150%</option>
+                                        <option class="overmark" value="14" {{ $crawler_percentage == 14 ? 'selected' : '' }}>140%</option>
+                                        <option class="overmark" value="13" {{ $crawler_percentage == 13 ? 'selected' : '' }}>130%</option>
+                                        <option class="overmark" value="12" {{ $crawler_percentage == 12 ? 'selected' : '' }}>120%</option>
+                                        <option class="overmark" value="11" {{ $crawler_percentage == 11 ? 'selected' : '' }}>110%</option>
+                                    @endif
+                                    <option class="undermark" value="10" {{ $crawler_percentage == 10 ? 'selected' : '' }}>100%</option>
+                                    <option class="undermark" value="9" {{ $crawler_percentage == 9 ? 'selected' : '' }}>90%</option>
+                                    <option class="undermark" value="8" {{ $crawler_percentage == 8 ? 'selected' : '' }}>80%</option>
+                                    <option class="undermark" value="7" {{ $crawler_percentage == 7 ? 'selected' : '' }}>70%</option>
+                                    <option class="middlemark" value="6" {{ $crawler_percentage == 6 ? 'selected' : '' }}>60%</option>
+                                    <option class="middlemark" value="5" {{ $crawler_percentage == 5 ? 'selected' : '' }}>50%</option>
+                                    <option class="middlemark" value="4" {{ $crawler_percentage == 4 ? 'selected' : '' }}>40%</option>
+                                    <option class="overmark" value="3" {{ $crawler_percentage == 3 ? 'selected' : '' }}>30%</option>
+                                    <option class="overmark" value="2" {{ $crawler_percentage == 2 ? 'selected' : '' }}>20%</option>
+                                    <option class="overmark" value="1" {{ $crawler_percentage == 1 ? 'selected' : '' }}>10%</option>
+                                    <option class="overmark" value="0" {{ $crawler_percentage == 0 ? 'selected' : '' }}>0%</option>
+                                </select>
+                            </td>
+                        </tr>
                         <tr class="">
                             <td class="label">
                                 {{ __('t_resources.plasma_technology.title') }} ({{ __('t_ingame.resource_settings.level') }} {{ $plasma_technology_level }})
@@ -228,53 +281,6 @@
                             <td>
                             </td>
                         </tr>
-                        <tr class="alt">
-                            <td colspan="2" class="label">
-                                {{ __('t_resources.crawler.title') }} ({{ __('t_ingame.resource_settings.number') }} {{ $crawler_count }}/{{ $max_crawlers }})
-                            </td>
-                            <td class="{{ $production_total->crawler->metal->get() > 0 ? 'undermark' : 'normalmark' }}">
-                                <span class="tooltipCustom {{ $crawler_count > 0 ? '' : 'disabled' }}" title="{{ $production_total->crawler->metal->getFormattedFull() }}">
-                                    {{ $production_total->crawler->metal->getFormattedLong() }}
-                                </span>
-                            </td>
-                            <td class="{{ $production_total->crawler->crystal->get() > 0 ? 'undermark' : 'normalmark' }}">
-                                <span class="tooltipCustom {{ $crawler_count > 0 ? '' : 'disabled' }}" title="{{ $production_total->crawler->crystal->getFormattedFull() }}">
-                                    {{ $production_total->crawler->crystal->getFormattedLong() }}
-                                </span>
-                            </td>
-                            <td class="{{ $production_total->crawler->deuterium->get() > 0 ? 'undermark' : 'normalmark' }}">
-                                <span class="tooltipCustom {{ $crawler_count > 0 ? '' : 'disabled' }}" title="{{ $production_total->crawler->deuterium->getFormattedFull() }}">
-                                    {{ $production_total->crawler->deuterium->getFormattedLong() }}
-                                </span>
-                            </td>
-                            <td class="{{ $production_total->crawler->energy->get() < 0 ? 'overmark' : 'normalmark' }}">
-                                <span class="tooltipCustom {{ $crawler_count > 0 ? '' : 'disabled' }}" title="{{ $production_total->crawler->energy->getFormattedFull() }}">
-                                    {{ $production_total->crawler->energy->getFormattedLong() }}
-                                </span>
-                            </td>
-                            <td>
-                                <select name="last217" size="1" class="overmark">
-                                    @if($max_crawler_overload > 100)
-                                        <option class="overmark" value="15" {{ $crawler_percentage == 15 ? 'selected' : '' }}>150%</option>
-                                        <option class="overmark" value="14" {{ $crawler_percentage == 14 ? 'selected' : '' }}>140%</option>
-                                        <option class="overmark" value="13" {{ $crawler_percentage == 13 ? 'selected' : '' }}>130%</option>
-                                        <option class="overmark" value="12" {{ $crawler_percentage == 12 ? 'selected' : '' }}>120%</option>
-                                        <option class="overmark" value="11" {{ $crawler_percentage == 11 ? 'selected' : '' }}>110%</option>
-                                    @endif
-                                    <option class="undermark" value="10" {{ $crawler_percentage == 10 ? 'selected' : '' }}>100%</option>
-                                    <option class="undermark" value="9" {{ $crawler_percentage == 9 ? 'selected' : '' }}>90%</option>
-                                    <option class="undermark" value="8" {{ $crawler_percentage == 8 ? 'selected' : '' }}>80%</option>
-                                    <option class="undermark" value="7" {{ $crawler_percentage == 7 ? 'selected' : '' }}>70%</option>
-                                    <option class="middlemark" value="6" {{ $crawler_percentage == 6 ? 'selected' : '' }}>60%</option>
-                                    <option class="middlemark" value="5" {{ $crawler_percentage == 5 ? 'selected' : '' }}>50%</option>
-                                    <option class="middlemark" value="4" {{ $crawler_percentage == 4 ? 'selected' : '' }}>40%</option>
-                                    <option class="overmark" value="3" {{ $crawler_percentage == 3 ? 'selected' : '' }}>30%</option>
-                                    <option class="overmark" value="2" {{ $crawler_percentage == 2 ? 'selected' : '' }}>20%</option>
-                                    <option class="overmark" value="1" {{ $crawler_percentage == 1 ? 'selected' : '' }}>10%</option>
-                                    <option class="overmark" value="0" {{ $crawler_percentage == 0 ? 'selected' : '' }}>0%</option>
-                                </select>
-                            </td>
-                        </tr>
                         <tr class="">
                             <td class="label">
                                 {{ __('t_ingame.resource_settings.items') }}
@@ -299,6 +305,55 @@
                             <td class="normalmark">
                                 <span class="tooltipCustom " title="0">
                                     0
+                                </span>
+                            </td>
+                            <td>
+                            </td>
+                        </tr>
+                        @if ($show_conversion)
+                        <tr class="alt">
+                            <td colspan="2" class="label">
+                                {{ __('t_ingame.resource_settings.conversion') }}
+                            </td>
+                            @foreach (['metal', 'crystal', 'deuterium', 'energy'] as $resource)
+                            <td class="{{ $conversion->{$resource}->get() < 0 ? 'overmark' : 'normalmark' }}">
+                                <span class="tooltipCustom" title="{{ $conversion->{$resource}->getFormattedFull() }}">
+                                    {{ \OGame\Facades\AppUtil::formatNumberLong($conversion->{$resource}->get()) }}
+                                </span>
+                            </td>
+                            @endforeach
+                            <td>
+                            </td>
+                        </tr>
+                        @endif
+                        <tr class="">
+                            <td class="label">
+                                {{ __('t_ingame.resource_settings.engineer') }}
+                            </td>
+                            <td>
+                                <div class="tooltipCustom smallOfficer engineer {{ $officers['engineer'] ? '' : 'grayscale' }}"
+                                     title="+10% {{ __('t_ingame.resource_settings.energy_production') }}">
+                                    <img src="/img/icons/3e567d6f16d040326c7a0ea29a4f41.gif" width="25" height="25">
+                                </div>
+                            </td>
+                            <td class="{{ $production_total->engineer->metal->get() > 0 ? 'undermark' : 'normalmark' }}">
+                                <span class="tooltipCustom {{ $officers['engineer'] ? '' : 'disabled' }}" title="{{ $production_total->engineer->metal->getFormattedFull() }}">
+                                    {{ $production_total->engineer->metal->getFormattedLong() }}
+                                </span>
+                            </td>
+                            <td class="{{ $production_total->engineer->crystal ->get() > 0 ? 'undermark' : 'normalmark' }}">
+                                <span class="tooltipCustom {{ $officers['engineer'] ? '' : 'disabled' }}" title="{{ $production_total->engineer->crystal->getFormattedFull() }}">
+                                    {{ $production_total->engineer->crystal->getFormattedLong() }}
+                                </span>
+                            </td>
+                            <td class="{{ $production_total->engineer->deuterium->get() > 0 ? 'undermark' : 'normalmark' }}">
+                                <span class="tooltipCustom {{ $officers['engineer'] ? '' : 'disabled' }}" title="{{ $production_total->engineer->deuterium->getFormattedFull() }}">
+                                    {{ $production_total->engineer->deuterium->getFormattedLong() }}
+                                </span>
+                            </td>
+                            <td class="{{ $production_total->engineer->energy->get() > 0 ? 'undermark' : 'normalmark' }}">
+                                <span class="tooltipCustom {{ $officers['engineer'] ? '' : 'disabled' }}" title="{{ $production_total->engineer->energy->getFormattedFull() }}">
+                                    {{ $production_total->engineer->energy->getFormattedLong() }}
                                 </span>
                             </td>
                             <td>
@@ -338,77 +393,6 @@
                         </tr>
                         <tr class="">
                             <td class="label">
-                                {{ __('t_ingame.resource_settings.engineer') }}
-                            </td>
-                            <td>
-                                <div class="tooltipCustom smallOfficer engineer {{ $officers['engineer'] ? '' : 'grayscale' }}"
-                                     title="+10% {{ __('t_ingame.resource_settings.energy_production') }}">
-                                    <img src="/img/icons/3e567d6f16d040326c7a0ea29a4f41.gif" width="25" height="25">
-                                </div>
-                            </td>
-                            <td class="{{ $production_total->engineer->metal->get() > 0 ? 'undermark' : 'normalmark' }}">
-                                <span class="tooltipCustom {{ $officers['engineer'] ? '' : 'disabled' }}" title="{{ $production_total->engineer->metal->getFormattedFull() }}">
-                                    {{ $production_total->engineer->metal->getFormattedLong() }}
-                                </span>
-                            </td>
-                            <td class="{{ $production_total->engineer->crystal ->get() > 0 ? 'undermark' : 'normalmark' }}">
-                                <span class="tooltipCustom {{ $officers['engineer'] ? '' : 'disabled' }}" title="{{ $production_total->engineer->crystal->getFormattedFull() }}">
-                                    {{ $production_total->engineer->crystal->getFormattedLong() }}
-                                </span>
-                            </td>
-                            <td class="{{ $production_total->engineer->deuterium->get() > 0 ? 'undermark' : 'normalmark' }}">
-                                <span class="tooltipCustom {{ $officers['engineer'] ? '' : 'disabled' }}" title="{{ $production_total->engineer->deuterium->getFormattedFull() }}">
-                                    {{ $production_total->engineer->deuterium->getFormattedLong() }}
-                                </span>
-                            </td>
-                            <td class="{{ $production_total->engineer->energy->get() > 0 ? 'undermark' : 'normalmark' }}">
-                                <span class="tooltipCustom {{ $officers['engineer'] ? '' : 'disabled' }}" title="{{ $production_total->engineer->energy->getFormattedFull() }}">
-                                    {{ $production_total->engineer->energy->getFormattedLong() }}
-                                </span>
-                            </td>
-                            <td>
-                            </td>
-                        </tr>
-                        <tr class="alt">
-                            <td class="label">
-                                {{ __('t_ingame.resource_settings.character_class') }}
-                            </td>
-                            <td>
-                                @php
-                                    $userClass = $currentPlayer->getUser()->getCharacterClassEnum();
-                                    $hasClass = $userClass !== null;
-                                    $classIcon = $hasClass ? $userClass->getMachineName() : 'noclass';
-                                    $classTooltip = $hasClass ? $userClass->getName() : 'No class selected';
-                                @endphp
-                                <div class="tooltipCustom sprite characterclass small {{ $classIcon }} {{ $hasClass ? '' : 'grayscale' }}"
-                                     title="{{ $classTooltip }}">
-                                </div>
-                            </td>
-                            <td class="{{ $production_total->character_class->metal->get() > 0 ? 'undermark' : 'normalmark' }}">
-                                <span class="tooltipCustom {{ $hasClass ? '' : 'disabled' }}" title="{{ $production_total->character_class->metal->getFormattedFull() }}">
-                                    {{ $production_total->character_class->metal->getFormattedLong() }}
-                                </span>
-                            </td>
-                            <td class="{{ $production_total->character_class->crystal->get() > 0 ? 'undermark' : 'normalmark' }}">
-                                <span class="tooltipCustom {{ $hasClass ? '' : 'disabled' }}" title="{{ $production_total->character_class->crystal->getFormattedFull() }}">
-                                    {{ $production_total->character_class->crystal->getFormattedLong() }}
-                                </span>
-                            </td>
-                            <td class="{{ $production_total->character_class->deuterium->get() > 0 ? 'undermark' : 'normalmark' }}">
-                                <span class="tooltipCustom {{ $hasClass ? '' : 'disabled' }}" title="{{ $production_total->character_class->deuterium->getFormattedFull() }}">
-                                    {{ $production_total->character_class->deuterium->getFormattedLong() }}
-                                </span>
-                            </td>
-                            <td class="{{ $production_total->character_class->energy->get() > 0 ? 'undermark' : 'normalmark' }}">
-                                <span class="tooltipCustom {{ $hasClass ? '' : 'disabled' }}" title="{{ $production_total->character_class->energy->getFormattedFull() }}">
-                                    {{ $production_total->character_class->energy->getFormattedLong() }}
-                                </span>
-                            </td>
-                            <td>
-                            </td>
-                        </tr>
-                        <tr class="">
-                            <td class="label">
                                 {{ __('t_ingame.resource_settings.commanding_staff') }}
                             </td>
                             <td>
@@ -440,6 +424,60 @@
                             <td>
                             </td>
                         </tr>
+                        <tr class="alt">
+                            @php
+                                $userClass = $currentPlayer->getUser()->getCharacterClassEnum();
+                                $hasClass = $userClass !== null;
+                                $classIcon = $hasClass ? $userClass->getMachineName() : 'noclass';
+                                $classTooltip = $hasClass ? $userClass->getName() : 'No class selected';
+                            @endphp
+                            <td class="label">
+                                {{ $hasClass ? $userClass->getName() : __('t_ingame.resource_settings.character_class') }}
+                            </td>
+                            <td>
+                                <div class="tooltipCustom sprite characterclass small {{ $classIcon }} {{ $hasClass ? '' : 'grayscale' }}"
+                                     title="{{ $classTooltip }}">
+                                </div>
+                            </td>
+                            <td class="{{ $production_total->character_class->metal->get() > 0 ? 'undermark' : 'normalmark' }}">
+                                <span class="tooltipCustom {{ $hasClass ? '' : 'disabled' }}" title="{{ $production_total->character_class->metal->getFormattedFull() }}">
+                                    {{ $production_total->character_class->metal->getFormattedLong() }}
+                                </span>
+                            </td>
+                            <td class="{{ $production_total->character_class->crystal->get() > 0 ? 'undermark' : 'normalmark' }}">
+                                <span class="tooltipCustom {{ $hasClass ? '' : 'disabled' }}" title="{{ $production_total->character_class->crystal->getFormattedFull() }}">
+                                    {{ $production_total->character_class->crystal->getFormattedLong() }}
+                                </span>
+                            </td>
+                            <td class="{{ $production_total->character_class->deuterium->get() > 0 ? 'undermark' : 'normalmark' }}">
+                                <span class="tooltipCustom {{ $hasClass ? '' : 'disabled' }}" title="{{ $production_total->character_class->deuterium->getFormattedFull() }}">
+                                    {{ $production_total->character_class->deuterium->getFormattedLong() }}
+                                </span>
+                            </td>
+                            <td class="{{ $production_total->character_class->energy->get() > 0 ? 'undermark' : 'normalmark' }}">
+                                <span class="tooltipCustom {{ $hasClass ? '' : 'disabled' }}" title="{{ $production_total->character_class->energy->getFormattedFull() }}">
+                                    {{ $production_total->character_class->energy->getFormattedLong() }}
+                                </span>
+                            </td>
+                            <td>
+                            </td>
+                        </tr>
+                        @if ($show_lifeform_tech_bonus)
+                        <tr class="alt">
+                            <td colspan="2" class="label">
+                                {{ __('t_ingame.resource_settings.lifeform_tech_bonus') }}
+                            </td>
+                            @foreach (['metal', 'crystal', 'deuterium', 'energy'] as $resource)
+                            <td class="{{ $production_total->lifeform_research->{$resource}->get() > 0 ? 'undermark' : 'normalmark' }}">
+                                <span class="tooltipCustom" title="{{ \OGame\Facades\AppUtil::formatNumber(floor($production_total->lifeform_research->{$resource}->get())) }}">
+                                    {{ \OGame\Facades\AppUtil::formatNumberLong(floor($production_total->lifeform_research->{$resource}->get())) }}
+                                </span>
+                            </td>
+                            @endforeach
+                            <td>
+                            </td>
+                        </tr>
+                        @endif
                         <tr class="alt">
                             <td colspan="2" class="label">{{ __('t_ingame.resource_settings.storage_capacity') }}</td>
                             <td class="{{ $metal >= $metal_storage ? 'overmark' : 'normalmark' }} left2">
@@ -477,9 +515,9 @@
                                 {{ $production_total->total->deuterium->getFormattedLong() }}
                             </span>
                             </td>
-                            <td class="{{ ($production_total->total->energy->getFormatted() > 0) ? 'undermark' : 'overmark' }}">
+                            <td class="{{ ($production_total->total->energy->get() >= 0) ? 'undermark' : 'overmark' }}">
                             <span class="tooltipCustom" title="{{ $production_total->total->energy->getFormattedFull() }}">
-                                {{ $production_total->total->energy->getFormattedLong() }}
+                                {{ $production_total->total->energy->getFormattedLong() }}/{{ \OGame\Facades\AppUtil::formatNumberLong($energy_production_total) }}
                             </span>
                             </td>
                             <td></td>
@@ -501,9 +539,9 @@
                                     {{ \OGame\Facades\AppUtil::formatNumberLong($production_total->total->deuterium->get() * 24) }}
                                 </span>
                             </td>
-                            <td class="{{ ($production_total->total->energy->get() > 0) ? 'undermark' : 'overmark' }}">
+                            <td class="{{ ($production_total->total->energy->get() >= 0) ? 'undermark' : 'overmark' }}">
                                 <span class="tooltipCustom" title="{{ $production_total->total->energy->getFormattedFull() }}">
-                                    {{ $production_total->total->energy->getFormattedLong() }}
+                                    {{ $production_total->total->energy->getFormattedLong() }}/{{ \OGame\Facades\AppUtil::formatNumberLong($energy_production_total) }}
                                 </span>
                             </td>
                             <td></td>
@@ -525,9 +563,9 @@
                                     {{ \OGame\Facades\AppUtil::formatNumberLong($production_total->total->deuterium->get() * 168) }}
                                 </span>
                             </td>
-                            <td class="{{ ($production_total->total->energy->getFormatted() > 0) ? 'undermark' : 'overmark' }}">
+                            <td class="{{ ($production_total->total->energy->get() >= 0) ? 'undermark' : 'overmark' }}">
                                 <span class="tooltipCustom" title="{{ $production_total->total->energy->getFormattedFull() }}">
-                                    {{ $production_total->total->energy->getFormattedLong() }}
+                                    {{ $production_total->total->energy->getFormattedLong() }}/{{ \OGame\Facades\AppUtil::formatNumberLong($energy_production_total) }}
                                 </span>
                             </td>
                             <td></td>

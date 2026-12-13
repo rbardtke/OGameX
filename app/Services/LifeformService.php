@@ -755,6 +755,32 @@ class LifeformService
     }
 
     /**
+     * One lifeform building's own effect on a planet (0 when lifeforms are off, its species is not active there or
+     * it is not built), e.g. Magma Forge 20: 0.4 metal production.
+     *
+     * @param PlanetService $planet
+     * @param int $object_id
+     * @param LifeformEffectType $type
+     * @return float
+     */
+    public function getBuildingEffect(PlanetService $planet, int $object_id, LifeformEffectType $type): float
+    {
+        $level = $this->isEnabled() ? $this->getBuildingLevel($planet, $object_id) : 0;
+        if ($level <= 0) {
+            return 0.0;
+        }
+
+        $sum = 0.0;
+        foreach (ObjectService::getLifeformObjectById($object_id)->getEffects($type) as $effect) {
+            if ($effect->appliesTo(null)) {
+                $sum += $effect->valueAtLevel($level);
+            }
+        }
+
+        return $sum;
+    }
+
+    /**
      * Sum of one lifeform building effect from a planet's stored levels and active species.
      *
      * @param LifeformSpecies $species

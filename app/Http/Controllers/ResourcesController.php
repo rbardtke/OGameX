@@ -8,6 +8,9 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Date;
 use Illuminate\View\View;
+use OGame\Enums\LifeformSpecies;
+use OGame\GameObjects\Models\Enums\GameObjectType;
+use OGame\GameObjects\Models\Enums\LifeformEffectType;
 use OGame\Http\Controllers\Abstracts\AbstractBuildingsController;
 use OGame\Models\{
     ProductionIndex,
@@ -15,6 +18,8 @@ use OGame\Models\{
 };
 use OGame\Services\BuildingQueueService;
 use OGame\Services\CharacterClassService;
+use OGame\Services\LifeformService;
+use OGame\Services\LithiumConversionService;
 use OGame\Services\ObjectService;
 use OGame\Services\PlayerService;
 use OGame\Services\SettingsService;
@@ -111,6 +116,12 @@ class ResourcesController extends AbstractBuildingsController
 
         $building_resource_rows = [];
         $building_energy_rows = [];
+        $unit_energy_rows = [];
+
+        // The Disruption Chamber cuts the planet's whole energy consumption; live OGame shows every consumer's
+        // row after the cut (mines, crawlers, lifeform buildings).
+        $lifeformService = app(LifeformService::class);
+        $consumption_factor = 1 - $lifeformService->getEnergyConsumptionReduction($this->planet);
 
         $productionindex_total = new ProductionIndex();
         $productionindex_total->total->add($this->planet->getPlanetBasicIncome());
@@ -125,15 +136,15 @@ class ResourcesController extends AbstractBuildingsController
             // because it should only be counted once (not per mine)
             $productionindex_total->add($productionindex);
 
-            // Calculate production without character class bonus for individual building display
+            // A building's own row shows its base production only (position bonus included); plasma, officers,
+            // class and lifeform bonuses have their own rows, as in live OGame. Consumption is shown after the
+            // Disruption Chamber's cut.
             $production_without_class = new Resources();
             $production_without_class->add($productionindex->mine);
-            $production_without_class->add($productionindex->plasma_technology);
             $production_without_class->add($productionindex->planet_slot);
-            $production_without_class->add($productionindex->engineer);
-            $production_without_class->add($productionindex->geologist);
-            $production_without_class->add($productionindex->commanding_staff);
-            $production_without_class->add($productionindex->items);
+            if ($production_without_class->energy->get() < 0) {
+                $production_without_class->energy->set($production_without_class->energy->get() * $consumption_factor);
+            }
 
             // Truncate the values for display, as live OGame shows them.
             foreach (['metal', 'crystal', 'deuterium', 'energy'] as $resource) {
@@ -154,8 +165,9 @@ class ResourcesController extends AbstractBuildingsController
                     'percentage' => $percentage,
                 ];
             } else {
-                // Building produces energy (energy building)
-                $building_energy_rows[] = [
+                // Building produces energy (energy building); units (Solar Satellite) are listed after the
+                // lifeform buildings, as in live OGame.
+                $row = [
                     'id' => $building->id,
                     'type' => $building->type,
                     'title' => $building->title,
@@ -163,6 +175,11 @@ class ResourcesController extends AbstractBuildingsController
                     'production' => $production_without_class,
                     'percentage' => $percentage,
                 ];
+                if ($building->type === GameObjectType::Ship || $building->type === GameObjectType::Defense) {
+                    $unit_energy_rows[] = $row;
+                } else {
+                    $building_energy_rows[] = $row;
+                }
             }
         }
 
@@ -175,7 +192,18 @@ class ResourcesController extends AbstractBuildingsController
         $metalMine->production->characterClassService = app(CharacterClassService::class);
         $metalMine->production->universe_speed = $settingsService->economySpeed();
         $crawlerEnergy = $metalMine->production->getCrawlerEnergyConsumption();
-        $productionindex_total->crawler->energy->set($crawlerEnergy);
+        $productionindex_total->crawler->energy->set(ceil($crawlerEnergy * $consumption_factor));
+
+        $lifeform_rows = $this->getLifeformRows($lifeformService, $productionindex_total, $consumption_factor);
+
+        // Orion: what the scanner's Lithium conversion drains from the chosen resource per hour. Shown as its own
+        // row only; the totals below are the planet's production, the conversion is settled on top of it.
+        $conversion = new Resources();
+        $conversionService = app(LithiumConversionService::class);
+        $drain = $conversionService->getResourceDrainPerHour($this->planet);
+        if ($drain > 0) {
+            $conversion->{$this->planet->getLithiumConversionResource()->value}->set(-floor($drain));
+        }
 
         $production_factor = $this->planet->getResourceProductionFactor();
 
@@ -184,6 +212,7 @@ class ResourcesController extends AbstractBuildingsController
         $productionindex_total->total->crystal->set(floor($this->planet->getCrystalProductionPerHour()));
         $productionindex_total->total->deuterium->set(floor($this->planet->getDeuteriumProductionPerHour()));
         $productionindex_total->total->energy->set($this->planet->energyProduction()->get() - $this->planet->energyConsumption()->get());
+        $energy_production_total = $this->planet->energyProduction()->get();
 
         // Get crawler information
         $crawler_count = $this->planet->getObjectAmount('crawler');
@@ -200,6 +229,12 @@ class ResourcesController extends AbstractBuildingsController
             'planet_name' => $this->planet->getPlanetName(),
             'building_resource_rows' => $building_resource_rows,
             'building_energy_rows' => $building_energy_rows,
+            'unit_energy_rows' => $unit_energy_rows,
+            'lifeform_rows' => $lifeform_rows,
+            'show_lifeform_tech_bonus' => $lifeformService->isEnabled(),
+            'show_conversion' => $settingsService->orionEnabled(),
+            'conversion' => $conversion,
+            'energy_production_total' => $energy_production_total,
             'production_total' => $productionindex_total,
             'production_factor' => $production_factor,
             'metal' => $this->planet->metal()->get(),
@@ -222,6 +257,70 @@ class ResourcesController extends AbstractBuildingsController
                 'geologist' => $player->hasGeologist(),
             ]
         ]);
+    }
+
+    /**
+     * Rows of the lifeform buildings of the planet's active species, as live OGame lists them on this page: each
+     * building's own production bonus (its share of the lifeform buildings row), its energy production
+     * (Disruption Chamber, High-Performance Transformer) or its energy use after the Disruption Chamber's cut.
+     * The population and food buildings (slots 1 and 2) are not listed. Empty when lifeforms are off or the
+     * planet has no species.
+     *
+     * @param LifeformService $lifeformService
+     * @param ProductionIndex $productionindex_total
+     * @param float $consumption_factor 1 - the planet's energy consumption reduction.
+     * @return array<int, array{title: string, level: int, production: Resources}>
+     */
+    private function getLifeformRows(LifeformService $lifeformService, ProductionIndex $productionindex_total, float $consumption_factor): array
+    {
+        if (!$lifeformService->isEnabled()) {
+            return [];
+        }
+
+        $species = $lifeformService->getSpecies($this->planet);
+        if ($species === LifeformSpecies::None) {
+            return [];
+        }
+
+        $types = [
+            'metal' => LifeformEffectType::MetalProduction,
+            'crystal' => LifeformEffectType::CrystalProduction,
+            'deuterium' => LifeformEffectType::DeuteriumProduction,
+            'energy' => LifeformEffectType::EnergyProduction,
+        ];
+
+        $totalShares = [];
+        foreach ($types as $resource => $type) {
+            $totalShares[$resource] = $lifeformService->sumBuildingEffect($this->planet, $type);
+        }
+
+        $rows = [];
+        for ($index = 3; $index <= LifeformSpecies::BUILDING_COUNT; $index++) {
+            $object = ObjectService::getLifeformBuildingObjectById($species->buildingId($index));
+            $level = $lifeformService->getBuildingLevel($this->planet, $object->id);
+
+            $production = new Resources();
+            foreach ($types as $resource => $type) {
+                $share = $lifeformService->getBuildingEffect($this->planet, $object->id, $type);
+                if ($share > 0 && $totalShares[$resource] > 0) {
+                    // Each building's part of the summed lifeform buildings row, floored for display.
+                    $production->{$resource}->set(floor($productionindex_total->lifeform_buildings->{$resource}->get() * $share / $totalShares[$resource]));
+                }
+            }
+
+            $energy_use = $lifeformService->getBuildingEnergyConsumption($this->planet, $object) ?? 0;
+            if ($energy_use > 0) {
+                $production->energy->set(-floor($energy_use * $consumption_factor));
+            }
+
+            $rows[] = [
+                'title' => $object->title,
+                'level' => $level,
+                'production' => $production,
+            ];
+        }
+
+        return $rows;
     }
 
     /**
