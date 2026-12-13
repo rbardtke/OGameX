@@ -24,6 +24,7 @@ use OGame\Http\Controllers\MerchantController;
 use OGame\Http\Controllers\MessagesController;
 use OGame\Http\Controllers\NotesController;
 use OGame\Http\Controllers\OptionsController;
+use OGame\Http\Controllers\OrionController;
 use OGame\Http\Controllers\OverviewController;
 use OGame\Http\Controllers\PaymentController;
 use OGame\Http\Controllers\PhalanxController;
@@ -93,6 +94,12 @@ Route::middleware(['auth', 'banned', 'globalgame', 'locale', 'firstlogin'])->gro
     Route::get('/ajax/facilities/wreck-field-status', [FacilitiesController::class, 'getWreckFieldStatus'])->name('facilities.wreckfieldstatus');
     Route::get('/ajax/facilities/destroy-rockets', [FacilitiesController::class, 'destroyRocketsOverlay'])->name('facilities.destroy-rockets-overlay');
     Route::post('/ajax/facilities/destroy-rockets', [FacilitiesController::class, 'destroyRockets'])->name('facilities.destroy-rockets');
+
+    // Orion: Interstellar Anomaly Scanner
+    Route::get('/orion', [OrionController::class, 'index'])->name('orion.index');
+    Route::post('/orion/conversion', [OrionController::class, 'updateConversion'])->name('orion.conversion');
+    Route::post('/orion/buy-lithium', [OrionController::class, 'buyLithium'])->name('orion.buylithium');
+    Route::post('/orion/control-centre/build', [OrionController::class, 'buildControlCentre'])->name('orion.controlcentre.build');
 
     // Research
     Route::get('/research', [ResearchController::class, 'index'])->name('research.index');

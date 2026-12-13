@@ -3,11 +3,14 @@
 namespace OGame\Services;
 
 use Exception;
+use Illuminate\Support\Facades\DB;
 use OGame\GameConstants\OrionConstants;
 use OGame\Models\Enums\ResourceType;
+use OGame\Models\Planet;
 use OGame\Models\Resource;
 use OGame\Models\Resources;
 use OGame\Models\User;
+use Throwable;
 
 /**
  * Class LithiumConversionService.
@@ -112,6 +115,46 @@ class LithiumConversionService
         $feeFactor = $this->controlCentreService->getConversionFeeFactor($player->getId());
 
         return $this->getLithiumPerHour($planet) * $this->getCostPerLithium($planet->getLithiumConversionResource(), $feeFactor);
+    }
+
+    /**
+     * Change the Lithium conversion of a planet. The time up to now is settled with the old settings
+     * first, then the new ones are written under the planet row lock.
+     *
+     * @param PlanetService $planet
+     * @param ResourceType $resource
+     * @param int $percent Workload 0 to 10 (0% to 100% in 10% steps).
+     * @param bool $active
+     * @return void
+     * @throws Throwable
+     */
+    public function configure(PlanetService $planet, ResourceType $resource, int $percent, bool $active): void
+    {
+        $planet->update();
+
+        DB::transaction(function () use ($planet, $resource, $percent, $active) {
+            Planet::where('id', $planet->getPlanetId())->lockForUpdate()->first();
+            $planet->reloadPlanet();
+            $planet->setLithiumConversion($resource, $percent, $active);
+        });
+    }
+
+    /**
+     * Settle the conversion of every planet of a player that has a scanner, so the account's Lithium
+     * is up to date (e.g. before showing or spending it). Conversion is otherwise settled lazily,
+     * whenever a planet is updated.
+     *
+     * @param PlayerService $player
+     * @return void
+     * @throws Throwable
+     */
+    public function settleAllPlanets(PlayerService $player): void
+    {
+        foreach ($player->planets->allPlanets() as $planet) {
+            if ($planet->getObjectLevel(OrionConstants::IAS_MACHINE_NAME) > 0) {
+                $planet->update();
+            }
+        }
     }
 
     /**

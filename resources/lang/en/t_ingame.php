@@ -1196,6 +1196,7 @@ return [
         'menu_overview'             => 'Overview',
         'menu_resources'            => 'Resources',
         'menu_facilities'           => 'Facilities',
+        'menu_ias'                  => 'IAS',
         'menu_merchant'             => 'Merchant',
         'menu_research'             => 'Research',
         'menu_shipyard'             => 'Shipyard',
