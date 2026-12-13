@@ -5,6 +5,7 @@ namespace OGame\GameObjects\Models\Fields;
 use Closure;
 use OGame\Models\{
     ProductionIndex,
+    Resources,
 };
 use OGame\Services\{
     CharacterClassService,
@@ -104,17 +105,28 @@ class GameObjectProduction
     private int $plasma_technology_level = 0;
 
     /**
-     * Calculates the production index, a listing of production values from each source
+     * Calculates the production index, a listing of production values from each source.
+     *
+     * Rounding follows live OGame:
+     * - a mine's base production `k * L * 1.1^L * speed * (1 + position bonus) * setting` is truncated once,
+     *   split here into the mine row (truncated without the position bonus) and the planet slot row (the rest);
+     * - resource bonuses (plasma, officers, class, crawlers) are added unrounded on that truncated base;
+     * - energy sources are floored after the setting; consumption is floored (rounded down);
+     * - energy bonuses are added unrounded on the floored source, the planet total is floored once;
+     * - the production factor scales positive resource production only, not the fusion reactor's burn.
      *
      * @param int $level
      *  The building level
      *
      * @param float $building_percentage
-     *  The production percentage of the building set by the player
+     *  The production setting of the building set by the player (0..1, crawlers up to 1.5)
+     *
+     * @param float $production_factor
+     *  The planet's energy production factor (0..1). Scales positive resource production only.
      *
      * @return ProductionIndex
      */
-    public function calculate(int $level, float $building_percentage = 1): ProductionIndex
+    public function calculate(int $level, float $building_percentage = 1, float $production_factor = 1): ProductionIndex
     {
         $productionIndex = new ProductionIndex();
 
@@ -123,10 +135,6 @@ class GameObjectProduction
         }
 
         $this->calculateMine($productionIndex, $level, $building_percentage);
-        // planet slot bonus is counted toward the mine's income
-        //    all other multiplier (plasma, officers) applies on top of planet slot bonus
-        //    therefore, this value needs to be calculated right before other bonuses
-        $this->calculatePlanetSlot($productionIndex);
         $this->calculatePlasmaTech($productionIndex);
         $this->calculateEngineer($productionIndex);
         $this->calculateGeologist($productionIndex);
@@ -134,13 +142,63 @@ class GameObjectProduction
         $this->calculateCrawlerProduction($productionIndex);
         $this->calculateCommandingStaff($productionIndex);
         $this->calculateItems($productionIndex);
+        $this->applyProductionFactor($productionIndex, $production_factor);
         $this->calculateTotal($productionIndex);
 
         return $productionIndex;
     }
 
     /**
-     * Calculates Mine production only, without any bonuses.
+     * Energy multiplier applied to floored energy sources: 1 + Engineer + Commanding Staff + class bonus.
+     *
+     * @return float
+     */
+    public function getEnergyMultiplier(): float
+    {
+        return 1 + array_sum($this->getEnergyBonusShares());
+    }
+
+    /**
+     * Energy production bonus shares by source.
+     *
+     * @return array{engineer: float, character_class: float, commanding_staff: float}
+     */
+    private function getEnergyBonusShares(): array
+    {
+        $shares = ['engineer' => 0.0, 'character_class' => 0.0, 'commanding_staff' => 0.0];
+
+        if ($this->playerService->hasEngineer()) {
+            $shares['engineer'] = 0.1;
+        }
+
+        if ($this->characterClassService) {
+            $energyBonus = $this->characterClassService->getEnergyProductionBonus($this->playerService->getUser());
+            if ($energyBonus > 1.0) {
+                // Collector energy bonus. Confidence: unverified (the live energy rounding is only checked without it).
+                $shares['character_class'] = $energyBonus - 1.0;
+            }
+        }
+
+        if ($this->playerService->hasCommandingStaff()) {
+            $shares['commanding_staff'] = 0.02;
+        }
+
+        return $shares;
+    }
+
+    /**
+     * Truncate towards zero.
+     *
+     * @param float $value
+     * @return float
+     */
+    private static function truncate(float $value): float
+    {
+        return $value < 0 ? ceil($value) : floor($value);
+    }
+
+    /**
+     * Calculates the mine's own production (mine and planet slot rows) and its energy source or consumption.
      *
      * @param ProductionIndex $productionIndex
      * @param int $level
@@ -149,41 +207,92 @@ class GameObjectProduction
      */
     private function calculateMine(ProductionIndex $productionIndex, int $level, float $building_percentage = 1): void
     {
-        if ($this->metal_formula) {
-            $productionIndex->mine->metal->set(
-                $this->metal_formula->__invoke($this, $level)
-                * $building_percentage
-                * $this->universe_speed
-            );
-        }
+        $positionBonus = $this->planetService->getProductionForPositionBonuses(
+            $this->planetService->getPlanetCoordinates()->position
+        );
 
-        if ($this->crystal_formula) {
-            $productionIndex->mine->crystal->set(
-                $this->crystal_formula->__invoke($this, $level)
-                * $building_percentage
-                * $this->universe_speed
-            );
-        }
+        $formulas = [
+            'metal' => $this->metal_formula,
+            'crystal' => $this->crystal_formula,
+            'deuterium' => $this->deuterium_formula,
+        ];
 
-        if ($this->deuterium_formula) {
-            $productionIndex->mine->deuterium->set(
-                $this->deuterium_formula->__invoke($this, $level)
-                * $building_percentage
-                * $this->universe_speed
-            );
+        foreach ($formulas as $resource => $formula) {
+            if (!$formula) {
+                continue;
+            }
+
+            $raw = $formula->__invoke($this, $level) * $building_percentage * $this->universe_speed;
+
+            // Live OGame truncates the base once, position bonus included. The mine row keeps the part
+            // without the position bonus, the planet slot row the rest, so that mine + slot = base.
+            // Confidence: live at 100%; the setting inside the truncation below 100% is unverified.
+            $mine = self::truncate($raw);
+            $base = self::truncate($raw * $positionBonus[$resource]);
+
+            $productionIndex->mine->{$resource}->set($mine);
+            $productionIndex->planet_slot->{$resource}->set($base - $mine);
         }
 
         if ($this->energy_formula) {
-            $productionIndex->mine->energy->set(
-                $this->energy_formula->__invoke($this, $level)
-                * $building_percentage
-            );
+            // Energy sources are floored after the setting; consumption is floored as well (rounded down,
+            // not up). Confidence: live.
+            $energy = $this->energy_formula->__invoke($this, $level) * $building_percentage;
+            $productionIndex->mine->energy->set(self::truncate($energy));
         }
     }
 
     /**
-     * Calculates Plasma Technology's production bonus amount
-     * Plasma Technology affects mine and planet slot bonus.
+     * Truncated base production of a resource (mine + planet slot), or 0 if this object does not produce it.
+     *
+     * @param ProductionIndex $productionIndex
+     * @param string $resource
+     * @return float
+     */
+    private function getBase(ProductionIndex $productionIndex, string $resource): float
+    {
+        if ($productionIndex->mine->{$resource}->get() <= 0) {
+            return 0;
+        }
+
+        return $productionIndex->mine->{$resource}->get() + $productionIndex->planet_slot->{$resource}->get();
+    }
+
+    /**
+     * Sets a bonus row to share * base for each resource, unrounded.
+     *
+     * @param ProductionIndex $productionIndex
+     * @param Resources $row
+     * @param float $metalShare
+     * @param float $crystalShare
+     * @param float $deuteriumShare
+     * @return void
+     */
+    private function setResourceBonus(ProductionIndex $productionIndex, Resources $row, float $metalShare, float $crystalShare, float $deuteriumShare): void
+    {
+        $row->metal->set($this->getBase($productionIndex, 'metal') * $metalShare);
+        $row->crystal->set($this->getBase($productionIndex, 'crystal') * $crystalShare);
+        $row->deuterium->set($this->getBase($productionIndex, 'deuterium') * $deuteriumShare);
+    }
+
+    /**
+     * Sets a bonus row's energy to share * floored energy source, unrounded.
+     *
+     * @param ProductionIndex $productionIndex
+     * @param Resources $row
+     * @param float $share
+     * @return void
+     */
+    private function setEnergyBonus(ProductionIndex $productionIndex, Resources $row, float $share): void
+    {
+        // Do not apply the bonus to consumption.
+        if ($share > 0 && $productionIndex->mine->energy->get() > 0) {
+            $row->energy->set($productionIndex->mine->energy->get() * $share);
+        }
+    }
+
+    /**
+     * Calculates Plasma Technology's production bonus amount.
      *
      * @param ProductionIndex $productionIndex
      * @return void
@@ -192,80 +301,28 @@ class GameObjectProduction
     {
         $this->plasma_technology_level = $this->playerService->getResearchLevel('plasma_technology');
 
-        if ($this->metal_formula && $productionIndex->mine->metal->get() > 0) {
-            $productionIndex->plasma_technology->metal->set(
-                floor(
-                    ($productionIndex->mine->metal->get() + $productionIndex->planet_slot->metal->get())
-                    * 0.01 * $this->plasma_technology_level
-                )
-            );
-        }
-
-        if ($this->crystal_formula && $productionIndex->mine->crystal->get() > 0) {
-            $productionIndex->plasma_technology->crystal->set(
-                floor(
-                    ($productionIndex->mine->crystal->get() + $productionIndex->planet_slot->crystal->get())
-                    * 0.0066 * $this->plasma_technology_level
-                )
-            );
-        }
-
-        if ($this->deuterium_formula && $productionIndex->mine->deuterium->get() > 0) {
-            $productionIndex->plasma_technology->deuterium->set(
-                floor(
-                    ($productionIndex->mine->deuterium->get() + $productionIndex->planet_slot->deuterium->get())
-                    * 0.0033 * $this->plasma_technology_level
-                )
-            );
-        }
-    }
-
-    /**
-     * Calculates Planet slot bonus only
-     *
-     * @param ProductionIndex $productionIndex
-     * @return void
-     */
-    private function calculatePlanetSlot(ProductionIndex $productionIndex): void
-    {
-        $coordinates = $this->planetService->getPlanetCoordinates();
-        $bonus = $this->planetService->getProductionForPositionBonuses($coordinates->position);
-
-        $productionIndex->planet_slot->metal->set(
-            floor($productionIndex->mine->metal->get() * ($bonus['metal'] - 1))
-        );
-
-        $productionIndex->planet_slot->crystal->set(
-            floor($productionIndex->mine->crystal->get() * ($bonus['crystal'] - 1))
-        );
-
-        $productionIndex->planet_slot->deuterium->set(
-            floor($productionIndex->mine->deuterium->get() * ($bonus['deuterium'] - 1))
+        $this->setResourceBonus(
+            $productionIndex,
+            $productionIndex->plasma_technology,
+            0.01 * $this->plasma_technology_level,
+            0.0066 * $this->plasma_technology_level,
+            0.0033 * $this->plasma_technology_level
         );
     }
 
     /**
-     * Calculates Engineer bonus
+     * Calculates Engineer bonus (energy).
      *
      * @param ProductionIndex $productionIndex
      * @return void
      */
     private function calculateEngineer(ProductionIndex $productionIndex): void
     {
-        if (!$this->playerService->hasEngineer()) {
-            return;
-        }
-
-        // do not apply bonus to consumption
-        if ($productionIndex->mine->energy->get() > 0) {
-            $productionIndex->engineer->energy->set(
-                floor($productionIndex->mine->energy->get() * 0.1)
-            );
-        }
+        $this->setEnergyBonus($productionIndex, $productionIndex->engineer, $this->getEnergyBonusShares()['engineer']);
     }
 
     /**
-     * Calculates Geologist bonus
+     * Calculates Geologist bonus (+10% mine production).
      *
      * @param ProductionIndex $productionIndex
      * @return void
@@ -276,32 +333,7 @@ class GameObjectProduction
             return;
         }
 
-        if ($productionIndex->mine->metal->get() > 0) {
-            $productionIndex->geologist->metal->set(
-                floor(
-                    ($productionIndex->mine->metal->get() + $productionIndex->planet_slot->metal->get())
-                    * 0.1
-                )
-            );
-        }
-
-        if ($productionIndex->mine->crystal->get() > 0) {
-            $productionIndex->geologist->crystal->set(
-                floor(
-                    ($productionIndex->mine->crystal->get() + $productionIndex->planet_slot->crystal->get())
-                    * 0.1
-                )
-            );
-        }
-
-        if ($productionIndex->mine->deuterium->get() > 0) {
-            $productionIndex->geologist->deuterium->set(
-                floor(
-                    ($productionIndex->mine->deuterium->get() + $productionIndex->planet_slot->deuterium->get())
-                    * 0.1
-                )
-            );
-        }
+        $this->setResourceBonus($productionIndex, $productionIndex->geologist, 0.1, 0.1, 0.1);
     }
 
     /**
@@ -317,46 +349,13 @@ class GameObjectProduction
             return;
         }
 
-        $user = $this->playerService->getUser();
-
-        // Get mine production bonus (Collector only: +25%)
-        $mineBonus = $this->characterClassService->getMineProductionBonus($user);
+        $mineBonus = $this->characterClassService->getMineProductionBonus($this->playerService->getUser());
         if ($mineBonus > 1.0) {
-            if ($productionIndex->mine->metal->get() > 0) {
-                $productionIndex->character_class->metal->set(
-                    floor(
-                        ($productionIndex->mine->metal->get() + $productionIndex->planet_slot->metal->get())
-                        * ($mineBonus - 1.0)
-                    )
-                );
-            }
-
-            if ($productionIndex->mine->crystal->get() > 0) {
-                $productionIndex->character_class->crystal->set(
-                    floor(
-                        ($productionIndex->mine->crystal->get() + $productionIndex->planet_slot->crystal->get())
-                        * ($mineBonus - 1.0)
-                    )
-                );
-            }
-
-            if ($productionIndex->mine->deuterium->get() > 0) {
-                $productionIndex->character_class->deuterium->set(
-                    floor(
-                        ($productionIndex->mine->deuterium->get() + $productionIndex->planet_slot->deuterium->get())
-                        * ($mineBonus - 1.0)
-                    )
-                );
-            }
+            $share = $mineBonus - 1.0;
+            $this->setResourceBonus($productionIndex, $productionIndex->character_class, $share, $share, $share);
         }
 
-        // Get energy production bonus (Collector only: +10%)
-        $energyBonus = $this->characterClassService->getEnergyProductionBonus($user);
-        if ($energyBonus > 1.0 && $productionIndex->mine->energy->get() > 0) {
-            $productionIndex->character_class->energy->set(
-                floor($productionIndex->mine->energy->get() * ($energyBonus - 1.0))
-            );
-        }
+        $this->setEnergyBonus($productionIndex, $productionIndex->character_class, $this->getEnergyBonusShares()['character_class']);
     }
 
     /**
@@ -409,33 +408,7 @@ class GameObjectProduction
         // The total crawler bonus is capped at 50%.
         $crawlerBaseBonus = min(self::CRAWLER_BONUS_CAP, $crawlerBaseBonus);
 
-        // Apply crawler bonus to mine production
-        if ($productionIndex->mine->metal->get() > 0) {
-            $productionIndex->crawler->metal->set(
-                floor(
-                    ($productionIndex->mine->metal->get() + $productionIndex->planet_slot->metal->get())
-                    * $crawlerBaseBonus
-                )
-            );
-        }
-
-        if ($productionIndex->mine->crystal->get() > 0) {
-            $productionIndex->crawler->crystal->set(
-                floor(
-                    ($productionIndex->mine->crystal->get() + $productionIndex->planet_slot->crystal->get())
-                    * $crawlerBaseBonus
-                )
-            );
-        }
-
-        if ($productionIndex->mine->deuterium->get() > 0) {
-            $productionIndex->crawler->deuterium->set(
-                floor(
-                    ($productionIndex->mine->deuterium->get() + $productionIndex->planet_slot->deuterium->get())
-                    * $crawlerBaseBonus
-                )
-            );
-        }
+        $this->setResourceBonus($productionIndex, $productionIndex->crawler, $crawlerBaseBonus, $crawlerBaseBonus, $crawlerBaseBonus);
     }
 
     /**
@@ -497,7 +470,7 @@ class GameObjectProduction
     }
 
     /**
-     * Calculates Commanding Staff bonus
+     * Calculates Commanding Staff bonus (+2% mine production, +2% energy).
      * Commanding Staff is activated when a player has all officers activated
      *
      * @param ProductionIndex $productionIndex
@@ -509,37 +482,42 @@ class GameObjectProduction
             return;
         }
 
-        if ($productionIndex->mine->metal->get() > 0) {
-            $productionIndex->commanding_staff->metal->set(
-                floor(
-                    ($productionIndex->mine->metal->get() + $productionIndex->planet_slot->metal->get())
-                    * 0.02
-                )
-            );
+        $this->setResourceBonus($productionIndex, $productionIndex->commanding_staff, 0.02, 0.02, 0.02);
+        $this->setEnergyBonus($productionIndex, $productionIndex->commanding_staff, $this->getEnergyBonusShares()['commanding_staff']);
+    }
+
+    /**
+     * Scales positive resource production (mine, planet slot and all resource bonuses) by the production
+     * factor. Energy and negative values (the fusion reactor's deuterium burn) are not scaled.
+     *
+     * @param ProductionIndex $productionIndex
+     * @param float $production_factor
+     * @return void
+     */
+    private function applyProductionFactor(ProductionIndex $productionIndex, float $production_factor): void
+    {
+        if ($production_factor >= 1) {
+            return;
         }
 
-        if ($productionIndex->mine->crystal->get() > 0) {
-            $productionIndex->commanding_staff->crystal->set(
-                floor(
-                    ($productionIndex->mine->crystal->get() + $productionIndex->planet_slot->crystal->get())
-                    * 0.02
-                )
-            );
-        }
+        $rows = [
+            $productionIndex->mine,
+            $productionIndex->planet_slot,
+            $productionIndex->plasma_technology,
+            $productionIndex->engineer,
+            $productionIndex->geologist,
+            $productionIndex->character_class,
+            $productionIndex->crawler,
+            $productionIndex->commanding_staff,
+            $productionIndex->items,
+        ];
 
-        if ($productionIndex->mine->deuterium->get() > 0) {
-            $productionIndex->commanding_staff->deuterium->set(
-                floor(
-                    ($productionIndex->mine->deuterium->get() + $productionIndex->planet_slot->deuterium->get())
-                    * 0.02
-                )
-            );
-        }
-
-        if ($productionIndex->mine->energy->get() > 0) {
-            $productionIndex->commanding_staff->energy->set(
-                floor($productionIndex->mine->energy->get() * 0.02)
-            );
+        foreach ($rows as $row) {
+            foreach (['metal', 'crystal', 'deuterium'] as $resource) {
+                if ($row->{$resource}->get() > 0) {
+                    $row->{$resource}->set($row->{$resource}->get() * $production_factor);
+                }
+            }
         }
     }
 

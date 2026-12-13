@@ -135,11 +135,11 @@ class ResourcesController extends AbstractBuildingsController
             $production_without_class->add($productionindex->commanding_staff);
             $production_without_class->add($productionindex->items);
 
-            // Round the values
-            $production_without_class->metal->set(ceil($production_without_class->metal->get()));
-            $production_without_class->crystal->set(ceil($production_without_class->crystal->get()));
-            $production_without_class->deuterium->set(ceil($production_without_class->deuterium->get()));
-            $production_without_class->energy->set(floor($production_without_class->energy->get()));
+            // Truncate the values for display, as live OGame shows them.
+            foreach (['metal', 'crystal', 'deuterium', 'energy'] as $resource) {
+                $value = $production_without_class->{$resource}->get();
+                $production_without_class->{$resource}->set($value < 0 ? ceil($value) : floor($value));
+            }
 
             $percentage = $this->planet->getBuildingPercent($building->machine_name);
 
@@ -150,7 +150,7 @@ class ResourcesController extends AbstractBuildingsController
                     'title' => $building->title,
                     'level' => $level,
                     'production' => $production_without_class,
-                    'actual_energy_use' => floor($production_without_class->energy->get() * ($this->planet->getResourceProductionFactor() / 100)),
+                    'actual_energy_use' => floor($production_without_class->energy->get() * $this->planet->getResourceProductionFactorExact()),
                     'percentage' => $percentage,
                 ];
             } else {
@@ -179,9 +179,11 @@ class ResourcesController extends AbstractBuildingsController
 
         $production_factor = $this->planet->getResourceProductionFactor();
 
-        $productionindex_total->total->metal->set($this->planet->getMetalProductionPerHour());
-        $productionindex_total->total->crystal->set($this->planet->getCrystalProductionPerHour());
-        $productionindex_total->total->deuterium->set($this->planet->getDeuteriumProductionPerHour());
+        // Totals are the planet's stored per-hour values (the same ones resources accrue with).
+        $productionindex_total->total->metal->set(floor($this->planet->getMetalProductionPerHour()));
+        $productionindex_total->total->crystal->set(floor($this->planet->getCrystalProductionPerHour()));
+        $productionindex_total->total->deuterium->set(floor($this->planet->getDeuteriumProductionPerHour()));
+        $productionindex_total->total->energy->set($this->planet->energyProduction()->get() - $this->planet->energyConsumption()->get());
 
         // Get crawler information
         $crawler_count = $this->planet->getObjectAmount('crawler');

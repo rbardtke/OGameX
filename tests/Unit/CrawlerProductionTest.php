@@ -234,9 +234,10 @@ class CrawlerProductionTest extends UnitTestCase
 
         // Increase should equal crawler bonus
         $increase = $totalWith - $totalWithout;
-        $this->assertEquals(
+        $this->assertEqualsWithDelta(
             $productionWith->crawler->metal->get(),
             $increase,
+            0.000001,
             'Total production increase should equal crawler bonus'
         );
     }
@@ -269,9 +270,9 @@ class CrawlerProductionTest extends UnitTestCase
 
         $mine = $productionIndex->mine->metal->get();
         $this->assertEquals(0, $productionIndex->planet_slot->metal->get());
-        $this->assertEquals(floor($mine * 0.5), $productionIndex->crawler->metal->get());
-        // Metal mine 47 at economy speed 8: 30 * 47 * 1.1^47 * 8 = 994,867.63 -> 50% = 497,433.
-        $this->assertEquals(497433, $productionIndex->crawler->metal->get());
+        $this->assertEquals($mine * 0.5, $productionIndex->crawler->metal->get());
+        // Metal mine 47 at economy speed 8: trunc(30 * 47 * 1.1^47 * 8) = 994,867 -> 50% = 497,433.5 (unrounded).
+        $this->assertEqualsWithDelta(497433.5, $productionIndex->crawler->metal->get(), 0.000001);
 
         // Mines 47/47/47 with 1000 crawlers: 1000 * 0.02% * 1.5 * 1.5 = 45%, below the cap.
         $this->createAndSetPlanetModel([
@@ -284,8 +285,7 @@ class CrawlerProductionTest extends UnitTestCase
         ]);
         $productionIndex = $metalMine->production->calculate(47);
 
-        $this->assertEquals(floor($mine * 0.45), $productionIndex->crawler->metal->get());
-        // 994,867.63 * 45% = 447,690.
-        $this->assertEquals(447690, $productionIndex->crawler->metal->get());
+        // 994,867 * 45% = 447,690.15
+        $this->assertEqualsWithDelta(447690.15, $productionIndex->crawler->metal->get(), 0.000001);
     }
 }

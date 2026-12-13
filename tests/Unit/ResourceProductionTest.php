@@ -2,6 +2,8 @@
 
 namespace Tests\Unit;
 
+use Illuminate\Support\Facades\Date;
+use OGame\Enums\Officer;
 use OGame\Services\SettingsService;
 use Tests\UnitTestCase;
 
@@ -147,12 +149,12 @@ class ResourceProductionTest extends UnitTestCase
             'plasma_technology' => 12,
         ]);
 
-        // base values breakdown (8x speed)
-        // basic: metal = 30 * 8 = 240, crystal = 15 * 8 = 120, deuterium = 0
-        // metal mine lv 20 = 30 * 8 * 20 * 1.1 ** 20 = 32_292
-        // crystal mine lv 20 = 20 * 8 * 20 * 1.1 ** 20 = 21_528
-        // deuterium mine lv 20 = 8 * 10 * 20 * 1.1 ** 20 * (1.36 - 0.004 * 47) = 12_615.4 -> ceil = 12_616
-        // deuterium plasma 12 = floor(12_616 * 0.0033 * 12) = 499
+        // Live OGame: base = trunc(k * speed * (1 + position) * L * 1.1^L), bonuses added unrounded on it,
+        // basic income truncated per resource. Values per hour at 8x speed:
+        // position 8 metal: basic trunc(240 * 1.35) = 324; mine trunc(30 * 8 * 1.35 * 20 * 1.1^20) = 43_594,
+        //     plasma 12%: 43_594 * 1.12 = 48_825.28 -> total 49_149.28
+        // crystal: basic 120; mine trunc(20 * 8 * 20 * 1.1^20) = 21_527, plasma 7.92% -> 23_351.9384
+        // deuterium: trunc(8 * 10 * 20 * 1.1^20 * (1.36 - 0.004 * 47)) = 12_615, plasma 3.96% -> 13_114.554
         //      planet avg temp = (27 + 67) / 2 = 47
 
         // +35% metal production (basic + mine), +12% plasma tech
@@ -170,9 +172,9 @@ class ResourceProductionTest extends UnitTestCase
             'temp_max' => 67,
         ]);
 
-        $this->assertEquals(49_149, $this->planetService->getMetalProductionPerHour());
-        $this->assertEquals(23_353, $this->planetService->getCrystalProductionPerHour());
-        $this->assertEquals(13_115, $this->planetService->getDeuteriumProductionPerHour());
+        $this->assertEqualsWithDelta(49_149.28, $this->planetService->getMetalProductionPerHour(), 0.001);
+        $this->assertEqualsWithDelta(23_351.9384, $this->planetService->getCrystalProductionPerHour(), 0.001);
+        $this->assertEqualsWithDelta(13_114.554, $this->planetService->getDeuteriumProductionPerHour(), 0.001);
 
         // +40% crystal production, +7.92% (1+0.0066*12) plasma tech
         $this->createAndSetPlanetModel([
@@ -189,9 +191,11 @@ class ResourceProductionTest extends UnitTestCase
             'temp_max' => 67,
         ]);
 
-        $this->assertEquals(36_407, $this->planetService->getMetalProductionPerHour());
-        $this->assertEquals(32_694, $this->planetService->getCrystalProductionPerHour());
-        $this->assertEquals(13_115, $this->planetService->getDeuteriumProductionPerHour());
+        // position 1: metal 240 + trunc(30 * 8 * 20 * 1.1^20) = 32_291 * 1.12 = 36_405.92
+        // crystal: basic trunc(120 * 1.4) = 168 + trunc(20 * 8 * 1.4 * 20 * 1.1^20) = 30_138 * 1.0792 = 32_694.0088
+        $this->assertEqualsWithDelta(36_405.92, $this->planetService->getMetalProductionPerHour(), 0.001);
+        $this->assertEqualsWithDelta(32_694.0088, $this->planetService->getCrystalProductionPerHour(), 0.001);
+        $this->assertEqualsWithDelta(13_114.554, $this->planetService->getDeuteriumProductionPerHour(), 0.001);
     }
 
     /**
@@ -240,7 +244,7 @@ class ResourceProductionTest extends UnitTestCase
     }
 
     /**
-     * Test that production rounding is applied consistently with ceil() for positive resources.
+     * Test that displayed production is truncated, as live OGame shows it.
      */
     public function testProductionRoundingConsistency(): void
     {
@@ -272,7 +276,7 @@ class ResourceProductionTest extends UnitTestCase
         $crystal_production = $this->planetService->getObjectProduction('crystal_mine', 1)->crystal->get();
         $deuterium_production = $this->planetService->getObjectProduction('deuterium_synthesizer', 1)->deuterium->get();
 
-        // Verify that production values are properly rounded (ceil for positive resources)
+        // Verify that production values are whole numbers (truncated)
         $this->assertEquals((int)$metal_production, $metal_production, 'Metal production should be rounded to integer');
         $this->assertEquals((int)$crystal_production, $crystal_production, 'Crystal production should be rounded to integer');
         $this->assertEquals((int)$deuterium_production, $deuterium_production, 'Deuterium production should be rounded to integer');
@@ -282,8 +286,8 @@ class ResourceProductionTest extends UnitTestCase
         $this->assertEquals(33, $metal_production, 'Metal mine level 1 should produce 33/hour at 1x speed');
         // Crystal: 20 * 1 * 1.1^1 = 22
         $this->assertEquals(22, $crystal_production, 'Crystal mine level 1 should produce 22/hour at 1x speed');
-        // Deuterium: 10 * 1 * 1.1^1 * (1.36 - 0.004 * 47) = 12.892 -> ceil(12.892) = 13
-        $this->assertEquals(13, $deuterium_production, 'Deuterium synthesizer level 1 should produce 13/hour (ceil) at 1x speed');
+        // Deuterium: 10 * 1 * 1.1^1 * (1.36 - 0.004 * 47) = 12.892 -> trunc = 12
+        $this->assertEquals(12, $deuterium_production, 'Deuterium synthesizer level 1 should produce 12/hour (truncated) at 1x speed');
     }
 
     /**
@@ -313,33 +317,37 @@ class ResourceProductionTest extends UnitTestCase
         $this->assertEquals(33, $this->planetService->getObjectProduction('metal_mine', 1)->metal->get());
 
         $this->createAndSetPlanetModel(['planet' => 5, 'metal_mine' => 2, 'metal_mine_percent' => 10, 'solar_plant' => 10, 'solar_plant_percent' => 10]);
-        $this->assertEquals(73, $this->planetService->getObjectProduction('metal_mine', 2)->metal->get());
+        // 30 * 2 * 1.1^2 = 72.6 -> 72
+        $this->assertEquals(72, $this->planetService->getObjectProduction('metal_mine', 2)->metal->get());
 
         $this->createAndSetPlanetModel(['planet' => 5, 'metal_mine' => 3, 'metal_mine_percent' => 10, 'solar_plant' => 10, 'solar_plant_percent' => 10]);
-        $this->assertEquals(120, $this->planetService->getObjectProduction('metal_mine', 3)->metal->get());
+        // 30 * 3 * 1.1^3 = 119.79 -> 119
+        $this->assertEquals(119, $this->planetService->getObjectProduction('metal_mine', 3)->metal->get());
 
         // Test Crystal Mine at levels 1-3
         $this->createAndSetPlanetModel(['planet' => 5, 'crystal_mine' => 1, 'crystal_mine_percent' => 10, 'solar_plant' => 10, 'solar_plant_percent' => 10]);
         $this->assertEquals(22, $this->planetService->getObjectProduction('crystal_mine', 1)->crystal->get());
 
         $this->createAndSetPlanetModel(['planet' => 5, 'crystal_mine' => 2, 'crystal_mine_percent' => 10, 'solar_plant' => 10, 'solar_plant_percent' => 10]);
-        $this->assertEquals(49, $this->planetService->getObjectProduction('crystal_mine', 2)->crystal->get());
+        // 20 * 2 * 1.1^2 = 48.4 -> 48
+        $this->assertEquals(48, $this->planetService->getObjectProduction('crystal_mine', 2)->crystal->get());
 
         $this->createAndSetPlanetModel(['planet' => 5, 'crystal_mine' => 3, 'crystal_mine_percent' => 10, 'solar_plant' => 10, 'solar_plant_percent' => 10]);
-        $this->assertEquals(80, $this->planetService->getObjectProduction('crystal_mine', 3)->crystal->get());
+        // 20 * 3 * 1.1^3 = 79.86 -> 79
+        $this->assertEquals(79, $this->planetService->getObjectProduction('crystal_mine', 3)->crystal->get());
 
         // Test Deuterium Synthesizer at levels 1-3
         $this->createAndSetPlanetModel(['planet' => 5, 'deuterium_synthesizer' => 1, 'deuterium_synthesizer_percent' => 10, 'solar_plant' => 10, 'solar_plant_percent' => 10, 'temp_min' => 27, 'temp_max' => 67]);
-        // 10 * 1 * 1.1^1 * (1.36 - 0.004 * 47) = 12.892 -> ceil = 13
-        $this->assertEquals(13, $this->planetService->getObjectProduction('deuterium_synthesizer', 1)->deuterium->get());
+        // 10 * 1 * 1.1^1 * (1.36 - 0.004 * 47) = 12.892 -> 12
+        $this->assertEquals(12, $this->planetService->getObjectProduction('deuterium_synthesizer', 1)->deuterium->get());
 
         $this->createAndSetPlanetModel(['planet' => 5, 'deuterium_synthesizer' => 2, 'deuterium_synthesizer_percent' => 10, 'solar_plant' => 10, 'solar_plant_percent' => 10, 'temp_min' => 27, 'temp_max' => 67]);
-        // Actual calculation: 10 * 2 * 1.1^2 * (1.36 - 0.004 * 47) = 28.362... -> ceil = 29
-        $this->assertEquals(29, $this->planetService->getObjectProduction('deuterium_synthesizer', 2)->deuterium->get());
+        // 10 * 2 * 1.1^2 * (1.36 - 0.004 * 47) = 28.362... -> 28
+        $this->assertEquals(28, $this->planetService->getObjectProduction('deuterium_synthesizer', 2)->deuterium->get());
 
         $this->createAndSetPlanetModel(['planet' => 5, 'deuterium_synthesizer' => 3, 'deuterium_synthesizer_percent' => 10, 'solar_plant' => 10, 'solar_plant_percent' => 10, 'temp_min' => 27, 'temp_max' => 67]);
-        // 10 * 3 * 1.1^3 * (1.36 - 0.004 * 47) = 46.798... -> ceil = 47
-        $this->assertEquals(47, $this->planetService->getObjectProduction('deuterium_synthesizer', 3)->deuterium->get());
+        // 10 * 3 * 1.1^3 * (1.36 - 0.004 * 47) = 46.798... -> 46
+        $this->assertEquals(46, $this->planetService->getObjectProduction('deuterium_synthesizer', 3)->deuterium->get());
     }
 
     /**
@@ -365,44 +373,43 @@ class ResourceProductionTest extends UnitTestCase
         ]);
 
         // Test Metal Mine at levels 5, 10, 15, 20
-        // Level 5: 30 * 5 * 1.1^5 = 242.309... -> ceil = 243, but floor(242.309...) + planet_slot floor(...) may yield 242
+        // Level 5: 30 * 5 * 1.1^5 = 241.58 -> 241
         $this->createAndSetPlanetModel(['planet' => 5, 'metal_mine' => 5, 'metal_mine_percent' => 10, 'solar_plant' => 30, 'solar_plant_percent' => 10]);
-        // Actual result is 242 due to floor operations in planet_slot calculation
-        $this->assertEquals(242, $this->planetService->getObjectProduction('metal_mine', 5)->metal->get());
+        $this->assertEquals(241, $this->planetService->getObjectProduction('metal_mine', 5)->metal->get());
 
-        // Level 10: 30 * 10 * 1.1^10 = 778.1... -> ceil = 779
+        // Level 10: 30 * 10 * 1.1^10 = 778.12 -> 778
         $this->createAndSetPlanetModel(['planet' => 5, 'metal_mine' => 10, 'metal_mine_percent' => 10, 'solar_plant' => 30, 'solar_plant_percent' => 10]);
-        $this->assertEquals(779, $this->planetService->getObjectProduction('metal_mine', 10)->metal->get());
+        $this->assertEquals(778, $this->planetService->getObjectProduction('metal_mine', 10)->metal->get());
 
-        // Level 15: 30 * 15 * 1.1^15 = 1878.4... -> ceil = 1879, but with floor operations yields 1880
+        // Level 15: 30 * 15 * 1.1^15 = 1879.76 -> 1879
         $this->createAndSetPlanetModel(['planet' => 5, 'metal_mine' => 15, 'metal_mine_percent' => 10, 'solar_plant' => 30, 'solar_plant_percent' => 10]);
-        $this->assertEquals(1880, $this->planetService->getObjectProduction('metal_mine', 15)->metal->get());
+        $this->assertEquals(1879, $this->planetService->getObjectProduction('metal_mine', 15)->metal->get());
 
-        // Level 20: 30 * 20 * 1.1^20 = 4038.4... -> with floor operations yields 4037
+        // Level 20: 30 * 20 * 1.1^20 = 4036.50 -> 4036
         $this->createAndSetPlanetModel(['planet' => 5, 'metal_mine' => 20, 'metal_mine_percent' => 10, 'solar_plant' => 30, 'solar_plant_percent' => 10]);
-        $this->assertEquals(4037, $this->planetService->getObjectProduction('metal_mine', 20)->metal->get());
+        $this->assertEquals(4036, $this->planetService->getObjectProduction('metal_mine', 20)->metal->get());
 
         // Test Crystal Mine at levels 5, 10, 15
-        // Level 5: 20 * 5 * 1.1^5 = 161.5... -> ceil = 162
+        // Level 5: 20 * 5 * 1.1^5 = 161.05 -> 161
         $this->createAndSetPlanetModel(['planet' => 5, 'crystal_mine' => 5, 'crystal_mine_percent' => 10, 'solar_plant' => 30, 'solar_plant_percent' => 10]);
-        $this->assertEquals(162, $this->planetService->getObjectProduction('crystal_mine', 5)->crystal->get());
+        $this->assertEquals(161, $this->planetService->getObjectProduction('crystal_mine', 5)->crystal->get());
 
-        // Level 10: 20 * 10 * 1.1^10 = 518.7... -> ceil = 519
+        // Level 10: 20 * 10 * 1.1^10 = 518.75 -> 518
         $this->createAndSetPlanetModel(['planet' => 5, 'crystal_mine' => 10, 'crystal_mine_percent' => 10, 'solar_plant' => 30, 'solar_plant_percent' => 10]);
-        $this->assertEquals(519, $this->planetService->getObjectProduction('crystal_mine', 10)->crystal->get());
+        $this->assertEquals(518, $this->planetService->getObjectProduction('crystal_mine', 10)->crystal->get());
 
-        // Level 15: 20 * 15 * 1.1^15 = 1252.3... -> with floor operations yields 1254
+        // Level 15: 20 * 15 * 1.1^15 = 1253.17 -> 1253
         $this->createAndSetPlanetModel(['planet' => 5, 'crystal_mine' => 15, 'crystal_mine_percent' => 10, 'solar_plant' => 30, 'solar_plant_percent' => 10]);
-        $this->assertEquals(1254, $this->planetService->getObjectProduction('crystal_mine', 15)->crystal->get());
+        $this->assertEquals(1253, $this->planetService->getObjectProduction('crystal_mine', 15)->crystal->get());
 
         // Test Deuterium Synthesizer at levels 5, 10 (with temperature dependency)
-        // Level 5: 10 * 5 * 1.1^5 * (1.36 - 0.004 * 47) = 94.375... -> ceil = 95
+        // Level 5: 10 * 5 * 1.1^5 * (1.36 - 0.004 * 47) = 94.375... -> 94
         $this->createAndSetPlanetModel(['planet' => 5, 'deuterium_synthesizer' => 5, 'deuterium_synthesizer_percent' => 10, 'solar_plant' => 30, 'solar_plant_percent' => 10, 'temp_min' => 27, 'temp_max' => 67]);
-        $this->assertEquals(95, $this->planetService->getObjectProduction('deuterium_synthesizer', 5)->deuterium->get());
+        $this->assertEquals(94, $this->planetService->getObjectProduction('deuterium_synthesizer', 5)->deuterium->get());
 
-        // Level 10: 10 * 10 * 1.1^10 * (1.36 - 0.004 * 47) = 303.986... -> ceil = 304
+        // Level 10: 10 * 10 * 1.1^10 * (1.36 - 0.004 * 47) = 303.986... -> 303
         $this->createAndSetPlanetModel(['planet' => 5, 'deuterium_synthesizer' => 10, 'deuterium_synthesizer_percent' => 10, 'solar_plant' => 30, 'solar_plant_percent' => 10, 'temp_min' => 27, 'temp_max' => 67]);
-        $this->assertEquals(304, $this->planetService->getObjectProduction('deuterium_synthesizer', 10)->deuterium->get());
+        $this->assertEquals(303, $this->planetService->getObjectProduction('deuterium_synthesizer', 10)->deuterium->get());
     }
 
     /**
@@ -502,7 +509,7 @@ class ResourceProductionTest extends UnitTestCase
 
         // Test at cold temperature (higher production)
         // Temp avg = (0 + 10) / 2 = 5
-        // Formula: 10 * 1 * 1.1^1 * (1.36 - 0.004 * 5) = 14.74 -> ceil = 15
+        // Formula: 10 * 1 * 1.1^1 * (1.36 - 0.004 * 5) = 14.74 -> 14
         $this->createAndSetPlanetModel([
             'planet' => 5, // Position 5 has no position bonuses
             'deuterium_synthesizer' => 1,
@@ -513,11 +520,11 @@ class ResourceProductionTest extends UnitTestCase
             'temp_max' => 10,
         ]);
         $cold_production = $this->planetService->getObjectProduction('deuterium_synthesizer', 1)->deuterium->get();
-        $this->assertEquals(15, $cold_production);
+        $this->assertEquals(14, $cold_production);
 
         // Test at hot temperature (lower production)
         // Temp avg = (100 + 120) / 2 = 110
-        // Formula: 10 * 1 * 1.1^1 * (1.36 - 0.004 * 110) = 10.12 -> ceil = 11
+        // Formula: 10 * 1 * 1.1^1 * (1.36 - 0.004 * 110) = 10.12 -> 10
         $this->createAndSetPlanetModel([
             'planet' => 5, // Position 5 has no position bonuses
             'deuterium_synthesizer' => 1,
@@ -528,7 +535,7 @@ class ResourceProductionTest extends UnitTestCase
             'temp_max' => 120,
         ]);
         $hot_production = $this->planetService->getObjectProduction('deuterium_synthesizer', 1)->deuterium->get();
-        $this->assertEquals(11, $hot_production);
+        $this->assertEquals(10, $hot_production);
 
         // Cold planets should produce more deuterium than hot planets
         $this->assertGreaterThan($hot_production, $cold_production, 'Cold planets should produce more deuterium than hot planets');
@@ -537,7 +544,7 @@ class ResourceProductionTest extends UnitTestCase
     /**
      * Live OGame: the deuterium synthesizer temperature term is (1.36 - 0.004 * Tavg).
      * Synthesizer 20 at Tavg -110 (planet -130..-90) at speed 1:
-     * 10 * 20 * 1.1^20 * (1.36 + 0.44) = 1345.50 * 1.8 = 2421.9 (live shows 2421, OGameX rounds up per mine).
+     * trunc(10 * 20 * 1.1^20 * (1.36 + 0.44)) = trunc(1345.50 * 1.8) = 2421 (live vector).
      */
     public function testDeuteriumProductionLiveTemperatureTerm(): void
     {
@@ -558,10 +565,10 @@ class ResourceProductionTest extends UnitTestCase
         ]);
 
         $this->assertEquals(-110, $this->planetService->getPlanetTempAvg());
-        $this->assertEquals(2422, $this->planetService->getObjectProduction('deuterium_synthesizer', 20)->deuterium->get());
-        $this->assertEquals(2422, $this->planetService->getDeuteriumProductionPerHour());
+        $this->assertEquals(2421, $this->planetService->getObjectProduction('deuterium_synthesizer', 20)->deuterium->get());
+        $this->assertEquals(2421, $this->planetService->getDeuteriumProductionPerHour());
 
-        // Hot planet, Tavg 60 (40..80): 1345.50 * (1.36 - 0.24) = 1506.96
+        // Hot planet, Tavg 60 (40..80): trunc(1345.50 * (1.36 - 0.24)) = trunc(1506.96) = 1506
         $this->createAndSetPlanetModel([
             'planet' => 8,
             'deuterium_synthesizer' => 20,
@@ -572,6 +579,185 @@ class ResourceProductionTest extends UnitTestCase
             'temp_max' => 80,
         ]);
 
-        $this->assertEquals(1507, $this->planetService->getObjectProduction('deuterium_synthesizer', 20)->deuterium->get());
+        $this->assertEquals(1506, $this->planetService->getObjectProduction('deuterium_synthesizer', 20)->deuterium->get());
+    }
+
+    /**
+     * Live OGame vector: metal mine 10 at position 8, speed 1, enough energy.
+     * trunc(30 * 1.35 * 10 * 1.1^10) = 1050 + basic trunc(30 * 1.35) = 40 -> 1090 metal; crystal basic 15.
+     * Energy use floor(10 * 10 * 1.1^10) = floor(259.37) = 259 (rounded down).
+     */
+    public function testLiveVectorMetalMine10Position8(): void
+    {
+        $this->setLiveVectorBaseline();
+        $this->createAndSetPlanetModel([
+            'planet' => 8,
+            'metal_mine' => 10,
+            'metal_mine_percent' => 10,
+            'solar_plant' => 20,
+            'solar_plant_percent' => 10,
+        ]);
+
+        $this->assertEquals(1090, $this->planetService->getMetalProductionPerHour());
+        $this->assertEquals(15, $this->planetService->getCrystalProductionPerHour());
+        $this->assertEquals(259, $this->planetService->energyConsumption()->get());
+        $this->assertEquals(1050, $this->planetService->getObjectProduction('metal_mine', 10)->metal->get());
+        $this->assertEquals(-259, $this->planetService->getObjectProduction('metal_mine', 10)->energy->get());
+    }
+
+    /**
+     * Live OGame vector: metal mine 10 at 50% setting, position 8, speed 1.
+     * trunc(1050.47 * 0.5) = 525 + basic 40 = 565 metal; energy use floor(259.37 * 0.5) = 129.
+     */
+    public function testLiveVectorMetalMine10AtHalfSetting(): void
+    {
+        $this->setLiveVectorBaseline();
+        $this->createAndSetPlanetModel([
+            'planet' => 8,
+            'metal_mine' => 10,
+            'metal_mine_percent' => 5,
+            'solar_plant' => 20,
+            'solar_plant_percent' => 10,
+        ]);
+
+        $this->assertEquals(565, $this->planetService->getMetalProductionPerHour());
+        $this->assertEquals(129, $this->planetService->energyConsumption()->get());
+    }
+
+    /**
+     * Live OGame vector: metal mine 10 with only solar plant 1, position 8, speed 1.
+     * Energy 22 / 259, exact production factor 22/259 = 0.0849: metal 40 + 1050 * 22/259 = 129.189...
+     */
+    public function testLiveVectorExactProductionFactor(): void
+    {
+        $this->setLiveVectorBaseline();
+        $this->createAndSetPlanetModel([
+            'planet' => 8,
+            'metal_mine' => 10,
+            'metal_mine_percent' => 10,
+            'solar_plant' => 1,
+            'solar_plant_percent' => 10,
+        ]);
+
+        $this->assertEquals(22, $this->planetService->energyProduction()->get());
+        $this->assertEquals(259, $this->planetService->energyConsumption()->get());
+        $this->assertEqualsWithDelta(22 / 259, $this->planetService->getResourceProductionFactorExact(), 0.0000001);
+        $this->assertEquals(8, $this->planetService->getResourceProductionFactor());
+        $this->assertEqualsWithDelta(40 + 1050 * 22 / 259, $this->planetService->getMetalProductionPerHour(), 0.000001);
+    }
+
+    /**
+     * Live OGame vector: fusion reactor 10 at 50%, energy technology 12, speed 4.
+     * Energy floor(30 * 10 * 1.17^10 * 0.5) = 721; deuterium burn trunc(10 * 10 * 1.1^10 * 0.5 * 4) = 518.
+     */
+    public function testLiveVectorFusionReactorAtHalfSetting(): void
+    {
+        $this->setLiveVectorBaseline(4);
+        $this->createAndSetUserTechModel([
+            'plasma_technology' => 0,
+            'energy_technology' => 12,
+        ]);
+        $this->createAndSetPlanetModel([
+            'planet' => 8,
+            'fusion_plant' => 10,
+            'fusion_plant_percent' => 5,
+            'deuterium' => 100000,
+        ]);
+
+        $this->assertEquals(721, $this->planetService->energyProduction()->get());
+        $this->assertEquals(-518, $this->planetService->getDeuteriumProductionPerHour());
+    }
+
+    /**
+     * Live OGame: the fusion reactor's deuterium burn is not scaled by the production factor; the factor
+     * applies to mine production only.
+     * Synthesizer 10 at Tavg 47: trunc(10 * 10 * 1.1^10 * 1.172) = 303, consumption floor(518.75) = 518.
+     * Fusion 1: energy floor(30 * 1.05) = 31, burn trunc(10 * 1.1) = 11. Factor 31/518.
+     * Deuterium per hour = 303 * 31/518 - 11 = 7.133...
+     */
+    public function testFusionBurnNotScaledByProductionFactor(): void
+    {
+        $this->setLiveVectorBaseline();
+        $this->createAndSetPlanetModel([
+            'planet' => 8,
+            'deuterium_synthesizer' => 10,
+            'deuterium_synthesizer_percent' => 10,
+            'fusion_plant' => 1,
+            'fusion_plant_percent' => 10,
+            'deuterium' => 100000,
+            'temp_min' => 27,
+            'temp_max' => 67,
+        ]);
+
+        $this->assertEquals(31, $this->planetService->energyProduction()->get());
+        $this->assertEquals(518, $this->planetService->energyConsumption()->get());
+        $this->assertEqualsWithDelta(303 * 31 / 518 - 11, $this->planetService->getDeuteriumProductionPerHour(), 0.000001);
+    }
+
+    /**
+     * Live OGame vector: solar plant 30 with Engineer and Commanding Staff.
+     * floor(floor(20 * 30 * 1.1^30) * (1 + 10% + 2%)) = floor(10469 * 1.12) = 11725.
+     */
+    public function testLiveVectorSolarPlantWithEngineerAndStaff(): void
+    {
+        $this->setLiveVectorBaseline();
+        $user = $this->playerService->getUser();
+        foreach (Officer::cases() as $officer) {
+            $user->{$officer->expiryColumn()} = Date::now()->addDay();
+        }
+
+        $this->createAndSetPlanetModel([
+            'planet' => 8,
+            'solar_plant' => 30,
+            'solar_plant_percent' => 10,
+        ]);
+
+        $this->assertTrue($this->playerService->hasCommandingStaff());
+        $this->assertEquals(11725, $this->planetService->energyProduction()->get());
+        $this->assertEquals(11725, $this->planetService->getObjectProduction('solar_plant', 30)->energy->get());
+
+        foreach (Officer::cases() as $officer) {
+            $user->{$officer->expiryColumn()} = null;
+        }
+    }
+
+    /**
+     * Fusion shut-off (kept as before): with no deuterium in storage, the reactor produces no energy when its
+     * burn exceeds the planet's net deuterium production (burn included).
+     * Speed 8: fusion 5 burns trunc(10 * 5 * 1.1^5 * 8) = 644; synthesizer 7 at Tavg 47 makes
+     * trunc(10 * 7 * 1.1^7 * 1.172 * 8) = 1278; net 634 < 644 -> no fusion energy. With deuterium in storage
+     * the reactor runs: floor(30 * 5 * 1.05^5) = 191.
+     */
+    public function testFusionShutOffWithoutDeuterium(): void
+    {
+        $this->setLiveVectorBaseline(8);
+        $attributes = [
+            'planet' => 8,
+            'deuterium_synthesizer' => 7,
+            'deuterium_synthesizer_percent' => 10,
+            'fusion_plant' => 5,
+            'fusion_plant_percent' => 10,
+            'temp_min' => 27,
+            'temp_max' => 67,
+        ];
+
+        $this->createAndSetPlanetModel($attributes + ['deuterium' => 0]);
+        $this->assertEquals(0, $this->planetService->energyProduction()->get());
+
+        $this->createAndSetPlanetModel($attributes + ['deuterium' => 1000]);
+        $this->assertEquals(191, $this->planetService->energyProduction()->get());
+    }
+
+    /**
+     * Speed and research baseline for the live vectors.
+     */
+    private function setLiveVectorBaseline(int $speed = 1): void
+    {
+        $settingsService = resolve(SettingsService::class);
+        $settingsService->set('economy_speed', $speed);
+        $this->createAndSetUserTechModel([
+            'plasma_technology' => 0,
+            'energy_technology' => 0,
+        ]);
     }
 }
