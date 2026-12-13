@@ -1,0 +1,140 @@
+<?php
+
+namespace OGame\GameMissions;
+
+use OGame\Enums\FleetMissionStatus;
+use OGame\Enums\FleetSpeedType;
+use OGame\GameConstants\OrionConstants;
+use OGame\GameMissions\Abstracts\GameMission;
+use OGame\GameMissions\Models\MissionPossibleStatus;
+use OGame\GameObjects\Models\Units\UnitCollection;
+use OGame\Models\Anomaly;
+use OGame\Models\Enums\PlanetType;
+use OGame\Models\FleetMission;
+use OGame\Models\Planet\Coordinate;
+use OGame\Services\AnomalyService;
+use OGame\Services\PlanetService;
+use RuntimeException;
+
+/**
+ * Mission 14 "Anomaly Encounter" (Orion, live id and name): a fleet flies to an anomaly (a deep space
+ * target, type 4, at a normal position), holds it for the chosen holding time and comes back.
+ *
+ * - Only the owner of the anomaly can send fleets to it (PvE; the "first to arrive" rule and co-op
+ *   are not implemented).
+ * - Like ACS Defend, time_arrival includes the holding time: the fleet is Inbound until
+ *   time_arrival - time_holding, Holding until time_arrival, then Returning (live states).
+ * - The holding time ends at the anomaly's last wave at the latest: the fleet returns by itself after
+ *   the last wave (players). The wave schedule is fixed when the anomaly appears, so the hold is
+ *   capped when the fleet is sent.
+ * - The fleet can be recalled at any time (live); the waves it held so far are settled first.
+ * - The waves themselves are settled by AnomalyWaveService.
+ */
+class AnomalyEncounterMission extends GameMission
+{
+    protected static string $name = 'Anomaly Encounter';
+    protected static int $typeId = OrionConstants::MISSION_ANOMALY_ENCOUNTER;
+    protected static bool $hasReturnMission = true;
+    // Assumed: the holding fleet speed, like ACS Defend.
+    protected static FleetSpeedType $fleetSpeedType = FleetSpeedType::holding;
+    protected static FleetMissionStatus $friendlyStatus = FleetMissionStatus::Friendly;
+
+    /**
+     * @inheritdoc
+     */
+    public function isMissionPossible(PlanetService $planet, Coordinate $targetCoordinate, PlanetType $targetType, UnitCollection $units): MissionPossibleStatus
+    {
+        $parentCheck = parent::isMissionPossible($planet, $targetCoordinate, $targetType, $units);
+        if (!$parentCheck->possible) {
+            return $parentCheck;
+        }
+
+        if (!$this->settings->orionEnabled() || $targetType !== PlanetType::DeepSpace) {
+            return new MissionPossibleStatus(false);
+        }
+
+        $anomaly = $this->findTargetAnomaly($planet, $targetCoordinate);
+        if ($anomaly === null) {
+            return new MissionPossibleStatus(false);
+        }
+
+        return new MissionPossibleStatus(true);
+    }
+
+    /**
+     * The fleet holds for the chosen hours, but not past the anomaly's last wave.
+     */
+    protected function getHoldingSeconds(int $holdingHours, int $physicalArrival, Coordinate $targetCoordinate, PlanetService $planet): int
+    {
+        $anomaly = $this->findTargetAnomaly($planet, $targetCoordinate);
+        if ($anomaly === null) {
+            return 0;
+        }
+
+        return max(0, min($holdingHours * 3600, $anomaly->last_wave_at - $physicalArrival));
+    }
+
+    /**
+     * Link the mission to the anomaly it flies to.
+     */
+    protected function prepareMission(FleetMission $mission, PlanetService $planet, Coordinate $targetCoordinate): void
+    {
+        $mission->anomaly_id = $this->findTargetAnomaly($planet, $targetCoordinate)?->id;
+    }
+
+    /**
+     * @inheritdoc
+     */
+    protected function processArrival(FleetMission $mission): void
+    {
+        // Called when the holding time is over: the fleet returns with what it took along.
+        $this->startReturn($mission, $this->fleetMissionService->getResources($mission), $this->fleetMissionService->getFleetUnits($mission));
+
+        $mission->processed = 1;
+        $mission->save();
+    }
+
+    /**
+     * @inheritdoc
+     */
+    protected function processReturn(FleetMission $mission): void
+    {
+        if ($mission->planet_id_to === null) {
+            throw new RuntimeException('Anomaly Encounter return mission has no target planet.');
+        }
+        $destination = $this->planetServiceFactory->make($mission->planet_id_to, true);
+        if ($destination === null) {
+            throw new RuntimeException('Anomaly Encounter return mission target planet does not exist.');
+        }
+        $player = $destination->getPlayer();
+        if ($player === null) {
+            throw new RuntimeException('Anomaly Encounter return mission target planet has no owner.');
+        }
+
+        $destination->addUnits($this->fleetMissionService->getFleetUnits($mission));
+
+        $resources = $this->fleetMissionService->getResources($mission);
+        if ($resources->any()) {
+            $destination->addResources($resources);
+        }
+
+        $this->sendFleetReturnMessage($mission, $player);
+
+        $mission->processed = 1;
+        $mission->save();
+    }
+
+    /**
+     * The sender's own anomaly in space at the target, if any.
+     */
+    private function findTargetAnomaly(PlanetService $planet, Coordinate $targetCoordinate): Anomaly|null
+    {
+        // Not removed and its last wave not passed.
+        $anomaly = resolve(AnomalyService::class)->findInSpaceAt($targetCoordinate);
+        if ($anomaly === null || $anomaly->user_id !== $planet->getPlayer()?->getId()) {
+            return null;
+        }
+
+        return $anomaly;
+    }
+}

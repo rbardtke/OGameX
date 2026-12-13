@@ -10,7 +10,6 @@ use OGame\Factories\PlanetServiceFactory;
 use OGame\Factories\PlayerServiceFactory;
 use OGame\GameMessages\ReturnOfFleet;
 use OGame\GameMessages\ReturnOfFleetWithResources;
-use OGame\GameMissions\AcsDefendMission;
 use OGame\GameMissions\BattleEngine\Models\AttackerFleet;
 use OGame\GameMissions\BattleEngine\Models\DefenderFleet;
 use OGame\GameMissions\ExpeditionMission;
@@ -165,10 +164,10 @@ abstract class GameMission
         // Store the original arrival time before modifying it.
         // For ACS Defend, we need physical arrival time for return trip calculation.
         $originalArrivalTime = $mission->time_arrival;
-        if ($mission->mission_type === 5 && $mission->time_holding !== null) {
+        if (FleetMission::isHoldingIncludedInArrival($mission->mission_type) && $mission->time_holding !== null) {
             $physicalArrivalTime = $mission->time_arrival - $mission->time_holding;
             $hasArrived = $physicalArrivalTime <= $currentTime;
-            // For ACS Defend, use physical arrival time for adjustment
+            // For ACS Defend (and Anomaly Encounter), use physical arrival time for adjustment
             $originalArrivalTimeForAdjustment = $physicalArrivalTime;
         } else {
             $hasArrived = $mission->time_arrival <= $currentTime;
@@ -336,12 +335,13 @@ abstract class GameMission
             $mission->time_holding = $holdingHours * 3600;
             $targetType = PlanetType::DeepSpace;
             $mission->time_arrival = $time_end;
-        } elseif (static::class === AcsDefendMission::class) {
-            $mission->time_holding = $holdingHours * 3600;
-            // For ACS Defend, time_arrival includes the hold time.
+        } elseif (FleetMission::isHoldingIncludedInArrival(static::$typeId)) {
+            $holdingSeconds = $this->getHoldingSeconds($holdingHours, $time_end, $targetCoordinate, $planet);
+            $mission->time_holding = $holdingSeconds;
+            // For ACS Defend (and Anomaly Encounter), time_arrival includes the hold time.
             // This means the mission won't be processed until hold time expires.
             // Hold time is stored as raw game time (not affected by fleet speed).
-            $mission->time_arrival = $time_end + ($holdingHours * 3600);
+            $mission->time_arrival = $time_end + $holdingSeconds;
         } else {
             $mission->time_arrival = $time_end;
         }
@@ -376,6 +376,9 @@ abstract class GameMission
         $mission->deuterium = $resources->deuterium->getRounded();
         $mission->retreat_after_defender_retreat = $retreatAfterDefenderRetreat;
 
+        // Let the mission add its own fields (e.g. the anomaly an Anomaly Encounter flies to).
+        $this->prepareMission($mission, $planet, $targetCoordinate);
+
         // Deduct mission resources from the planet.
         $this->deductMissionResources($planet, $deduct_resources, $units);
 
@@ -403,8 +406,8 @@ abstract class GameMission
         if (empty($mission->parent_id)) {
             // Target planet was relocated — return fleet (or cancel if no return trip).
             // Only applies to mission types that normally target an existing planet/moon.
-            // Colonize (7), recycle (8), and expedition (15) legitimately have null planet_id_to.
-            if ($mission->planet_id_to === null && !in_array($mission->mission_type, [7, 8, 15], true)) {
+            // Colonize (7), recycle (8), anomaly encounter (14) and expedition (15) legitimately have null planet_id_to.
+            if ($mission->planet_id_to === null && !in_array($mission->mission_type, [7, 8, 14, 15], true)) {
                 $mission->processed = 1;
                 $mission->save();
                 if (static::$hasReturnMission) {
@@ -494,9 +497,9 @@ abstract class GameMission
         // IMPORTANT: Holding time is always real time (not affected by fleet speed)
         $actualHoldingTime = $parentMission->time_holding ?? 0;
 
-        // For ACS Defend (type 5), time_arrival already includes hold time
+        // For ACS Defend (type 5) and Anomaly Encounter (type 14), time_arrival already includes hold time
         // For other missions with hold time (like Expeditions), add actual holding time
-        if ($parentMission->mission_type === 5) {
+        if (FleetMission::isHoldingIncludedInArrival($parentMission->mission_type)) {
             $time_start = $parentMission->time_arrival;
         } else {
             $time_start = $parentMission->time_arrival + $actualHoldingTime;
@@ -508,7 +511,7 @@ abstract class GameMission
         // For other missions, one-way duration = arrival - departure
         if ($overrideReturnDuration !== null) {
             $oneWayDuration = $overrideReturnDuration;
-        } elseif ($parentMission->mission_type === 5 && $parentMission->time_holding !== null) {
+        } elseif (FleetMission::isHoldingIncludedInArrival($parentMission->mission_type) && $parentMission->time_holding !== null) {
             $oneWayDuration = ($parentMission->time_arrival - $parentMission->time_holding) - $parentMission->time_departure;
         } else {
             $oneWayDuration = $parentMission->time_arrival - $parentMission->time_departure;
@@ -719,6 +722,33 @@ abstract class GameMission
         }
 
         return $attackers;
+    }
+
+    /**
+     * Holding time in seconds of a mission whose holding time is part of time_arrival. By default the
+     * chosen hours; a mission may shorten it (an Anomaly Encounter holds until the last wave at most).
+     *
+     * @param int $holdingHours The chosen holding time in hours.
+     * @param int $physicalArrival The moment the fleet arrives at the target.
+     * @param Coordinate $targetCoordinate
+     * @param PlanetService $planet The planet the fleet is sent from.
+     * @return int
+     */
+    protected function getHoldingSeconds(int $holdingHours, int $physicalArrival, Coordinate $targetCoordinate, PlanetService $planet): int
+    {
+        return $holdingHours * 3600;
+    }
+
+    /**
+     * Set mission specific fields on a new mission before it is saved.
+     *
+     * @param FleetMission $mission
+     * @param PlanetService $planet The planet the fleet is sent from.
+     * @param Coordinate $targetCoordinate
+     * @return void
+     */
+    protected function prepareMission(FleetMission $mission, PlanetService $planet, Coordinate $targetCoordinate): void
+    {
     }
 
     /**

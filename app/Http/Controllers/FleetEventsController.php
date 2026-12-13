@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\Date;
 use Illuminate\View\View;
 use OGame\Enums\FleetMissionStatus;
 use OGame\Factories\PlanetServiceFactory;
+use OGame\GameConstants\OrionConstants;
 use OGame\Models\Enums\PlanetType;
 use OGame\Models\FleetMission;
 use OGame\Models\FleetUnion;
@@ -55,7 +56,7 @@ class FleetEventsController extends OGameController
             // Determine if this mission is currently in its hold period and calculate the display time
             // Hold time mechanics differ between mission types:
             if ($actualHoldingTime > 0) {
-                if ($mission->mission_type === 5) {
+                if (FleetMission::isHoldingIncludedInArrival($mission->mission_type)) {
                     // ACS Defend: time_arrival = physical_arrival + hold_time
                     // Hold period: from physical arrival until time_arrival
                     $physicalArrivalTime = $mission->time_arrival - $actualHoldingTime;
@@ -159,7 +160,7 @@ class FleetEventsController extends OGameController
             $isInHoldPeriod = false;
 
             if ($actualHoldingTime > 0) {
-                if ($mission->mission_type === 5) {
+                if (FleetMission::isHoldingIncludedInArrival($mission->mission_type)) {
                     // ACS Defend: hold period is from physical arrival to time_arrival
                     $physicalArrivalTime = $mission->time_arrival - $actualHoldingTime;
                     $isInHoldPeriod = ($physicalArrivalTime <= $currentTime && $mission->time_arrival > $currentTime);
@@ -214,7 +215,7 @@ class FleetEventsController extends OGameController
             $eventRowViewModel->mission_label = $fleetMissionService->missionTypeToLabel($row->mission_type);
             // For ACS Defend missions (type 5), show physical arrival time (when fleet actually arrives)
             // For Expeditions and other missions, show time_arrival directly
-            $eventRowViewModel->mission_time_arrival = ($row->mission_type === 5 && $row->time_holding !== null)
+            $eventRowViewModel->mission_time_arrival = (FleetMission::isHoldingIncludedInArrival($row->mission_type) && $row->time_holding !== null)
                 ? $row->time_arrival - $row->time_holding
                 : $row->time_arrival;
             $eventRowViewModel->is_return_trip = !empty($row->parent_id); // If mission has a parent, it is a return trip
@@ -280,7 +281,8 @@ class FleetEventsController extends OGameController
                 // Missile attacks (mission type 10) cannot be recalled.
                 // Planet relocation ship transfers (deployment to self) cannot be recalled.
                 $isRelocationTransfer = ($row->mission_type === 4 && $row->planet_id_from === $row->planet_id_to);
-                if ($row->mission_type !== 10 && !$isRelocationTransfer) {
+                // The Anomaly Reward Delivery (Orion) is an NPC transport and cannot be recalled.
+                if ($row->mission_type !== 10 && $row->mission_type !== OrionConstants::MISSION_ANOMALY_REWARD_DELIVERY && !$isRelocationTransfer) {
                     $eventRowViewModel->is_recallable = true;
                 }
             }
@@ -292,7 +294,7 @@ class FleetEventsController extends OGameController
             $actualHoldingTime = $row->time_holding ?? 0;
             $displayHoldingTime = $actualHoldingTime;
 
-            if ($row->mission_type === 5) {
+            if (FleetMission::isHoldingIncludedInArrival($row->mission_type)) {
                 $physicalArrivalTime = $row->time_arrival - $actualHoldingTime;
             } else {
                 $physicalArrivalTime = $row->time_arrival;
@@ -301,7 +303,7 @@ class FleetEventsController extends OGameController
             // Determine if mission is currently in hold period
             $isInHoldPeriod = false;
             if ($actualHoldingTime > 0) {
-                if ($row->mission_type === 5) {
+                if (FleetMission::isHoldingIncludedInArrival($row->mission_type)) {
                     // ACS Defend: hold from physical arrival to time_arrival
                     $isInHoldPeriod = ($physicalArrivalTime <= Date::now()->timestamp && $row->time_arrival > Date::now()->timestamp);
                 } else {
@@ -326,14 +328,14 @@ class FleetEventsController extends OGameController
                 $waitEndRow->is_return_trip = false;
                 // ACS Defend missions (type 5) should be recallable during hold time
                 // Expeditions (type 15) should NOT be recallable during hold time
-                $waitEndRow->is_recallable = ($friendlyStatus === FleetMissionStatus::Friendly && $row->mission_type === 5);
+                $waitEndRow->is_recallable = ($friendlyStatus === FleetMissionStatus::Friendly && FleetMission::isHoldingIncludedInArrival($row->mission_type));
                 $waitEndRow->id = $row->id + 888888; // Add large number to avoid DOM ID conflicts
                 $waitEndRow->real_mission_id = $row->id;
                 $waitEndRow->mission_type = $eventRowViewModel->mission_type;
                 $waitEndRow->mission_label = $fleetMissionService->missionTypeToLabel($eventRowViewModel->mission_type);
                 // For ACS Defend, time_arrival already includes hold time (return departure time)
                 // For other missions, add hold time to time_arrival
-                $waitEndRow->mission_time_arrival = ($row->mission_type === 5) ? $row->time_arrival : $row->time_arrival + $actualHoldingTime;
+                $waitEndRow->mission_time_arrival = (FleetMission::isHoldingIncludedInArrival($row->mission_type)) ? $row->time_arrival : $row->time_arrival + $actualHoldingTime;
                 $waitEndRow->time_departure = $row->time_departure;
                 $waitEndRow->active_recall_time = $eventRowViewModel->active_recall_time;
                 $waitEndRow->origin_planet_name = $eventRowViewModel->origin_planet_name;
@@ -353,7 +355,7 @@ class FleetEventsController extends OGameController
             if ($friendlyStatus === FleetMissionStatus::Friendly && $fleetMissionService->missionHasReturnMission($eventRowViewModel->mission_type) && !$eventRowViewModel->is_return_trip) {
                 // For ACS Defend (type 5), time_arrival already includes hold time (return departure time)
                 // For other missions, add hold time to calculate return departure time
-                if ($row->mission_type === 5) {
+                if (FleetMission::isHoldingIncludedInArrival($row->mission_type)) {
                     $returnDepartureTime = $row->time_arrival;
                     // One-way duration = physical travel time (time_arrival - hold - departure)
                     $oneWayDuration = ($row->time_arrival - $row->time_holding) - $row->time_departure;

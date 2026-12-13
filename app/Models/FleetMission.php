@@ -141,6 +141,23 @@ class FleetMission extends Model
     }
 
     /**
+     * Mission types whose holding time is part of time_arrival: ACS Defend (5) and Anomaly Encounter
+     * (14). Such a mission is processed when its holding time ends; the fleet physically arrives at
+     * time_arrival - time_holding.
+     *
+     * @var array<int>
+     */
+    public const array HOLDING_INCLUDED_IN_ARRIVAL_TYPES = [5, 14];
+
+    /**
+     * Whether the holding time of a mission type is part of its time_arrival.
+     */
+    public static function isHoldingIncludedInArrival(int $missionType): bool
+    {
+        return in_array($missionType, self::HOLDING_INCLUDED_IN_ARRIVAL_TYPES, true);
+    }
+
+    /**
      * Check if this mission is part of a union.
      */
     public function isInUnion(): bool
