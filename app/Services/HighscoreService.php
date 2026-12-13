@@ -62,7 +62,9 @@ class HighscoreService
         // 1 = economy points
         // 2 = research points
         // 3 = military points
-        $this->highscoreType = HighscoreTypeEnum::cases()[$type];
+        // 7 = honour points
+        // Types without their own ranking fall back to the general score.
+        $this->highscoreType = HighscoreTypeEnum::tryFrom($type) ?? HighscoreTypeEnum::general;
     }
 
     /**
@@ -375,6 +377,8 @@ class HighscoreService
                     'alliance_tag' => $allianceTag,
                     'alliance_id' => $allianceId,
                     'total_ships' => $totalShips,
+                    'honour' => $playerScore->honour,
+                    'honour_formatted' => AppUtil::formatNumber($playerScore->honour),
                 ];
             }
             return $parsedHighscores;

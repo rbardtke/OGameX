@@ -67,6 +67,7 @@ class HighscoreController extends OGameController
         // 1 = economy
         // 2 = research
         // 3 = military
+        // 7 = honour points
         $type = $request->input('type', '0');
         if (!empty($type)) {
             $type = (int)$type;
@@ -131,6 +132,7 @@ class HighscoreController extends OGameController
         // 1 = economy
         // 2 = research
         // 3 = military
+        // 7 = honour points
         $type = $request->input('type', '0');
         if (!empty($type)) {
             $type = (int)$type;
