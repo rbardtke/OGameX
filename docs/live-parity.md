@@ -65,7 +65,7 @@ Proposed order (one area per commit, tests with live numbers):
 | 7 | Lifeforms (see §8 for the two subset options) | §8 | 3–6 weeks |
 | 8 | Orion economy core (IAS, Lithium, Control Centre) | §9 slice A | ~1 week |
 | 9 | Highscore split and honour | §7 H2–H4 | 3–5 days |
-| 10 | Combat-engine rule fixes (needs a decision, see §3) | §3 R1–R7 | ~1 week |
+| 10 | Combat-engine rules: R3–R7 are covered by the open battle-engine PR #1558; R1 and R2 follow up after it lands | §3 R1–R7 | after #1558 |
 | 11 | Orion PvE delivery missions; moon destruction speed | §9 slice B; §3 F3 | 2–3 weeks |
 | later | Orion combat waves and PvP/co-op, items, alliance classes, population/exploration | §9 C–D, §10 | open |
 
@@ -212,7 +212,12 @@ Effort figures assume the full tool chain from `AGENTS.md` (Rector, Pint, PHPSta
 | F4 | Missile flight time | universe speed hard-coded to 1, truncated, no wrap-around (`app/Http/Controllers/GalaxyController.php:940-942`) | rounded, divided by war speed, wrap-around | sim | S |
 | F5 | System-skip minimum | at least 1 system skipped distance (`FleetMissionService.php:152-153`) | may reach 0 | unverified either way | config only |
 
-### Combat-engine rules (phase 10, needs a decision)
+### Combat-engine rules (phase 10)
+
+The open battle-engine PR #1558 (engine v2) already implements R3–R7: 1% shield steps, bounce only while the
+shield is up, exact (n − 1)/n rapidfire, deterministic firing order, and per-fleet stats in ACS. R1 (exact explosion
+roll, no roll on destroyed targets) and R2 (rapidfire stops after the last enemy dies) are the two rules measured
+against live reports; check them against #1558 once it is merged. R8 is report code, not engine code.
 
 These change outcomes. All except R3 change the random-number stream, so they are deliberate rule changes, not
 optimisations. Only R1 and R2 were isolated by measurement against live reports; R3–R6 are rules the reference
