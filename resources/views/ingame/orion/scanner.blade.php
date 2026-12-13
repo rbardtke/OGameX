@@ -1,158 +1,167 @@
-{{-- Scanner tab of the Interstellar Anomaly Scanner page: scan, offers and slots. --}}
-<table cellpadding="0" cellspacing="0" class="list listOfResourceSettingsPerPlanet" style="margin-top:0px;">
-    <tbody>
-    <tr>
-        <td colspan="2" id="factor">
-            <div class="secondcol">
-                <span class="factorkey" id="orion_lithium">{{ __('t_orion.lithium') }}: {{ \OGame\Facades\AppUtil::formatNumber($lithium) }} / {{ \OGame\Facades\AppUtil::formatNumber($lithium_storage) }}</span>
-                <br class="clearfloat">
-            </div>
-        </td>
-    </tr>
-    <tr class="alt">
-        <td class="label">{{ __('t_orion.highest_level') }}</td>
-        <td class="textRight" id="orion_highest_level">{{ $highest_level }}</td>
-    </tr>
-    <tr>
-        <td class="label">{{ __('t_orion.anomaly_missions') }}</td>
-        <td class="textRight" id="orion_mission_slots">{{ $mission_slots_used }} / {{ $mission_slots_max }}</td>
-    </tr>
-    <tr class="alt">
-        <td class="label">{{ __('t_orion.scan_results') }}</td>
-        <td class="textRight">{{ $scan_results }}</td>
-    </tr>
-    </tbody>
-</table>
+{{-- Scanner tab of the Interstellar Anomaly Scanner page: scan, slots and the scanned anomalies. --}}
+<div class="lfsettingsContentWrapper">
+    <bonus-items-holder>
+        <bonus-item-heading>
+            <span></span>
+            <span>{{ __('t_orion.search_title') }}</span>
+            <span></span>
+        </bonus-item-heading>
+        @include('ingame.orion.partials.lithium-line')
+        <div class="lfsettingsContent">
+            @if ($highest_level < 1)
+                <p class="orionText">{{ __('t_orion.scan_no_scanner') }}</p>
+            @else
+                <form method="POST" action="{{ route('orion.scan') }}">
+                    {{ csrf_field() }}
+                    <table class="orionTable" id="orionScanForm">
+                        <tr>
+                            <th>{{ __('t_orion.anomaly_level_max', ['level' => $highest_level]) }}</th>
+                            <th>{{ __('t_orion.range') }}</th>
+                            <th>{{ __('t_orion.from') }}</th>
+                            <th>{{ __('t_orion.to') }}</th>
+                            <th class="textRight">{{ __('t_orion.scan_costs') }}</th>
+                            <td rowspan="2" style="background: transparent; text-align: right;">
+                                <input class="btn_blue orionScanButton" type="submit" value="{{ __('t_orion.scan') }}">
+                            </td>
+                        </tr>
+                        <tr>
+                            <td style="white-space: nowrap;">
+                                <a href="javascript:void(0);" class="orionStep" data-step="-1">&#9664;</a>
+                                <input type="number" min="1" max="{{ $highest_level }}" class="textInput w50 textCenter" name="level" value="{{ $highest_level }}" id="orion_scan_level"
+                                       data-cost-per-level="{{ $scan_cost_per_level }}">
+                                <a href="javascript:void(0);" class="orionStep" data-step="1">&#9654;</a>
+                            </td>
+                            <td>
+                                <select name="range" size="1" id="orion_scan_range" style="width: 100px;">
+                                    @foreach ($scan_ranges as $range)
+                                        <option value="{{ $range }}">{{ __('t_orion.range_systems', ['systems' => $range]) }}</option>
+                                    @endforeach
+                                </select>
+                            </td>
+                            <td id="orion_scan_from">-</td>
+                            <td id="orion_scan_to">-</td>
+                            <td class="textRight" id="orion_scan_cost">{{ \OGame\Facades\AppUtil::formatNumberLong($scan_cost_highest) }}</td>
+                        </tr>
+                    </table>
+                </form>
+            @endif
 
-{{-- Scan --}}
-<form method="POST" action="{{ route('orion.scan') }}">
-    {{ csrf_field() }}
-    <table cellpadding="0" cellspacing="0" class="list listOfResourceSettingsPerPlanet">
-        <tbody>
-        <tr>
-            <th colspan="4">{{ __('t_orion.scan') }}</th>
-        </tr>
-        @if ($highest_level < 1)
-            <tr>
-                <td colspan="4" class="textCenter">{{ __('t_orion.scan_no_scanner') }}</td>
-            </tr>
-        @else
-            <tr class="alt">
-                <td class="label">
-                    {{ __('t_orion.level') }}:
-                    <input type="number" min="1" max="{{ $highest_level }}" class="textInput w50 textCenter" name="level" value="{{ $highest_level }}" id="orion_scan_level"
-                           data-cost-per-level="{{ $scan_cost_per_level }}">
-                </td>
-                <td>
-                    {{ __('t_orion.range') }}:
-                    <select name="range" size="1">
-                        @foreach ($scan_ranges as $range)
-                            <option value="{{ $range }}">{{ __('t_orion.range_systems', ['systems' => $range]) }}</option>
-                        @endforeach
-                    </select>
-                </td>
-                <td class="textRight">
-                    {{ __('t_orion.scan_cost') }}: <span id="orion_scan_cost">{{ \OGame\Facades\AppUtil::formatNumber($scan_cost_highest) }}</span>
-                </td>
-                <td class="textRight"><input class="btn_blue" type="submit" value="{{ __('t_orion.scan') }}"></td>
-            </tr>
-        @endif
-        </tbody>
-    </table>
-</form>
+            {{-- Max. results and discovery limit, each with its buy button --}}
+            <table class="orionTable">
+                <tr>
+                    @foreach (['scan_result' => __('t_orion.max_results', ['count' => $scan_results]), 'mission_slot' => __('t_orion.discovery_limit', ['used' => $mission_slots_used, 'max' => $mission_slots_max])] as $kind => $label)
+                        <td style="width: 50%;">
+                            @php $slot = $slot_kinds[$kind]; @endphp
+                            @if ($slot['can_buy'])
+                                <form method="POST" action="{{ route('orion.buyslot') }}" style="display: inline;">
+                                    {{ csrf_field() }}
+                                    <input type="hidden" name="kind" value="{{ $kind }}">
+                                    <button type="submit" class="orionPlus tooltip" title="{{ __('t_orion.slot_' . $kind) }}: {{ \OGame\Facades\AppUtil::formatNumberShort($slot['price']->metal->get()) }} / {{ \OGame\Facades\AppUtil::formatNumberShort($slot['price']->crystal->get()) }} / {{ \OGame\Facades\AppUtil::formatNumberShort($slot['price']->deuterium->get()) }}">+</button>
+                                </form>
+                            @else
+                                <span class="orionPlus disabled tooltip" title="{{ __('t_orion.slot_max_reached') }}">+</span>
+                            @endif
+                            <span id="orion_{{ $kind }}_label" style="margin-left: 8px;">{{ $label }}</span>
+                        </td>
+                    @endforeach
+                </tr>
+            </table>
+        </div>
+    </bonus-items-holder>
+</div>
+
+{{-- Scanned anomalies --}}
+<div class="lfsettingsContentWrapper">
+    <bonus-items-holder>
+        <bonus-item-heading>
+            <span></span>
+            <span>{{ __('t_orion.scanned_anomalies') }}</span>
+            <span></span>
+        </bonus-item-heading>
+        <div class="lfsettingsContent">
+            @if (count($offers) === 0)
+                <p class="orionText">{{ __('t_orion.no_offers') }}</p>
+            @endif
+            @foreach ($offers as $row)
+                @php($offer = $row['offer'])
+                <div class="orionCard" data-offer-id="{{ $offer->id }}">
+                    <h4>{{ $offer->getTypeName() }} <span class="stars">{{ str_repeat('★', $offer->stars) }}</span> <span class="orionBadge pve">{{ __('t_orion.pve') }}</span></h4>
+                    <table class="orionTable">
+                        <tr>
+                            <th>{{ __('t_orion.level') }}</th>
+                            <th>{{ __('t_orion.target') }}</th>
+                            <th>{{ __('t_orion.duration') }}</th>
+                            <th>{{ __('t_orion.waves') }}</th>
+                            <th>{{ __('t_orion.distance') }}</th>
+                            <th>{{ __('t_orion.type') }}</th>
+                            <th class="textRight">{{ __('t_orion.reward_costs') }}</th>
+                        </tr>
+                        <tr>
+                            <td>{{ $offer->level }}</td>
+                            <td><a href="{{ route('galaxy.index', ['galaxy' => $offer->galaxy, 'system' => $offer->system, 'position' => $offer->position]) }}">[{{ $offer->getCoordinate()->asString() }}]</a></td>
+                            <td>{{ \OGame\Facades\AppUtil::formatTimeDuration((int)$offer->getDuration()) }}</td>
+                            <td>{{ $offer->waves }}</td>
+                            <td class="tooltip" title="{{ $row['from'] }}">{{ \OGame\Facades\AppUtil::formatNumber($row['distance']) }}</td>
+                            <td><span class="orionBadge delivery">{{ __('t_orion.delivery') }}</span></td>
+                            <td class="textRight">{{ \OGame\Facades\AppUtil::formatNumberLong($offer->claim_cost) }}</td>
+                        </tr>
+                        <tr>
+                            <td colspan="7">
+                                <strong style="color: #6f9fc8;">{{ __('t_orion.possible_rewards_title') }}</strong>
+                                @if ($offer->reward_metal > 0) &nbsp; {{ __('t_orion.metal') }} ≈{{ \OGame\Facades\AppUtil::formatNumber($offer->reward_metal) }}@endif
+                                @if ($offer->reward_crystal > 0) &nbsp; {{ __('t_orion.crystal') }} ≈{{ \OGame\Facades\AppUtil::formatNumber($offer->reward_crystal) }}@endif
+                                @if ($offer->reward_deuterium > 0) &nbsp; {{ __('t_orion.deuterium') }} ≈{{ \OGame\Facades\AppUtil::formatNumber($offer->reward_deuterium) }}@endif
+                            </td>
+                        </tr>
+                    </table>
+                    <div class="orionBriefing">
+                        <div class="text">
+                            <strong>{{ __('t_orion.mission_briefing') }}</strong><br>
+                            {{ __('t_orion.briefing_' . $offer->type) }}
+                        </div>
+                        <form method="POST" action="{{ route('orion.investigate') }}">
+                            {{ csrf_field() }}
+                            <input type="hidden" name="offer_id" value="{{ $offer->id }}">
+                            <input class="btn_blue orionBigButton" type="submit" value="{{ __('t_orion.investigate') }}">
+                        </form>
+                    </div>
+                </div>
+            @endforeach
+        </div>
+    </bonus-items-holder>
+</div>
+
 <script type="text/javascript">
     (function () {
         var input = document.getElementById('orion_scan_level');
         var cost = document.getElementById('orion_scan_cost');
+        var range = document.getElementById('orion_scan_range');
         if (!input || !cost) {
             return;
         }
-        input.addEventListener('input', function () {
-            var level = parseInt(input.value, 10) || 0;
-            cost.textContent = Math.round(parseFloat(input.dataset.costPerLevel) * level).toLocaleString('en-US');
+        var galaxy = {{ (int)$scan_galaxy }}, system = {{ (int)$scan_system }}, systems = {{ (int)$number_of_systems }};
+        function wrap(s) {
+            return ((s - 1) % systems + systems) % systems + 1;
+        }
+        function formatLong(n) {
+            return n >= 1000000 ? (Math.floor(n / 1000) / 1000).toString() + 'Mn' : Math.round(n).toLocaleString('en-US');
+        }
+        function refresh() {
+            var level = Math.max(1, Math.min(parseInt(input.max, 10), parseInt(input.value, 10) || 1));
+            cost.textContent = formatLong(parseFloat(input.dataset.costPerLevel) * level);
+            var r = parseInt(range.value, 10) || 0;
+            document.getElementById('orion_scan_from').textContent = galaxy + ':' + wrap(system - r);
+            document.getElementById('orion_scan_to').textContent = galaxy + ':' + wrap(system + r);
+        }
+        input.addEventListener('input', refresh);
+        range.addEventListener('change', refresh);
+        document.querySelectorAll('.orionStep').forEach(function (step) {
+            step.addEventListener('click', function () {
+                var level = (parseInt(input.value, 10) || 1) + parseInt(step.dataset.step, 10);
+                input.value = Math.max(1, Math.min(parseInt(input.max, 10), level));
+                refresh();
+            });
         });
+        refresh();
     })();
 </script>
-
-{{-- Offers --}}
-<table cellpadding="0" cellspacing="0" class="list listOfResourceSettingsPerPlanet">
-    <tbody>
-    <tr>
-        <th colspan="9">{{ __('t_orion.offers') }}</th>
-    </tr>
-    @if (count($offers) === 0)
-        <tr>
-            <td colspan="9" class="textCenter">{{ __('t_orion.no_offers') }}</td>
-        </tr>
-    @else
-        <tr>
-            <th>{{ __('t_orion.offer') }}</th>
-            <th>{{ __('t_orion.level') }}</th>
-            <th>{{ __('t_orion.stars') }}</th>
-            <th>{{ __('t_orion.waves') }}</th>
-            <th>{{ __('t_orion.duration') }}</th>
-            <th>{{ __('t_orion.coordinates') }}</th>
-            <th>{{ __('t_orion.claim_cost') }}</th>
-            <th>{{ __('t_orion.possible_rewards') }}</th>
-            <th></th>
-        </tr>
-        @foreach ($offers as $row)
-            @php($offer = $row['offer'])
-            <tr class="{{ $loop->odd ? 'alt' : '' }}" data-offer-id="{{ $offer->id }}">
-                <td class="label">{{ $offer->getTypeName() }}<br><span class="smallFont">{{ __('t_orion.pve') }} · {{ __('t_orion.delivery') }}</span></td>
-                <td class="textRight">{{ $offer->level }}</td>
-                <td class="textCenter">{{ str_repeat('★', $offer->stars) }}</td>
-                <td class="textRight">{{ $offer->waves }}</td>
-                <td class="textRight">{{ \OGame\Facades\AppUtil::formatTimeDuration($offer->getDuration()) }}</td>
-                <td class="textCenter">
-                    <a href="{{ route('galaxy.index', ['galaxy' => $offer->galaxy, 'system' => $offer->system, 'position' => $offer->position]) }}">[{{ $offer->getCoordinate()->asString() }}]</a>
-                    <br><span class="smallFont">{{ __('t_orion.distance') }}: {{ \OGame\Facades\AppUtil::formatNumber($row['distance']) }}</span>
-                </td>
-                <td class="textRight">{{ \OGame\Facades\AppUtil::formatNumber($offer->claim_cost) }}</td>
-                <td class="textRight smallFont">
-                    @if ($offer->reward_metal > 0){{ __('t_orion.metal') }} ≈{{ \OGame\Facades\AppUtil::formatNumber($offer->reward_metal) }}<br>@endif
-                    @if ($offer->reward_crystal > 0){{ __('t_orion.crystal') }} ≈{{ \OGame\Facades\AppUtil::formatNumber($offer->reward_crystal) }}<br>@endif
-                    @if ($offer->reward_deuterium > 0){{ __('t_orion.deuterium') }} ≈{{ \OGame\Facades\AppUtil::formatNumber($offer->reward_deuterium) }}@endif
-                </td>
-                <td class="textRight">
-                    <form method="POST" action="{{ route('orion.investigate') }}">
-                        {{ csrf_field() }}
-                        <input type="hidden" name="offer_id" value="{{ $offer->id }}">
-                        <input class="btn_blue" type="submit" value="{{ __('t_orion.investigate') }}">
-                    </form>
-                </td>
-            </tr>
-        @endforeach
-    @endif
-    </tbody>
-</table>
-
-{{-- Slots bought with resources --}}
-<table cellpadding="0" cellspacing="0" class="list listOfResourceSettingsPerPlanet">
-    <tbody>
-    <tr>
-        <th colspan="3">{{ __('t_orion.buy_slots') }}</th>
-    </tr>
-    @foreach ($slot_kinds as $kind => $slot)
-        <tr class="{{ $loop->odd ? 'alt' : '' }}">
-            <td class="label">{{ __('t_orion.slot_' . $kind) }}</td>
-            <td class="textRight">
-                {{ \OGame\Facades\AppUtil::formatNumberShort($slot['price']->metal->get()) }} /
-                {{ \OGame\Facades\AppUtil::formatNumberShort($slot['price']->crystal->get()) }} /
-                {{ \OGame\Facades\AppUtil::formatNumberShort($slot['price']->deuterium->get()) }}
-            </td>
-            <td class="textRight">
-                @if ($slot['can_buy'])
-                    <form method="POST" action="{{ route('orion.buyslot') }}">
-                        {{ csrf_field() }}
-                        <input type="hidden" name="kind" value="{{ $kind }}">
-                        <input class="btn_blue" type="submit" value="{{ __('t_orion.buy') }}">
-                    </form>
-                @else
-                    <span class="overmark smallFont">{{ __('t_orion.slot_max_reached') }}</span>
-                @endif
-            </td>
-        </tr>
-    @endforeach
-    </tbody>
-</table>

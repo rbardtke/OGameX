@@ -40,11 +40,18 @@ class OrionPageTest extends IsolatedAccountTestCase
 
         $response = $this->get('/orion');
         $response->assertStatus(200);
-        $response->assertSee('Interstellar Anomaly Scanner');
+        // No page title above the tabs, as on live.
+        $response->assertSee('Anomaly missions');
         // 168 × 398 = 66,864.
         $response->assertSee('Lithium: 1,234 / 66,864');
-        $response->assertSee('data-planet-id="'.$this->planetService->getPlanetId().'"', false);
-        $response->assertSee('Catalytic Convertor');
+        // Tabs as on live; the conversion of each planet is on Lithium Production, the buildings on Control Centre.
+        $response->assertSeeInOrder(['Missions', 'Lithium Production', 'Scanner', 'Control Centre']);
+        $this->get('/orion?tab=production')->assertStatus(200)
+            ->assertSee('data-planet-id="'.$this->planetService->getPlanetId().'"', false)
+            ->assertSee('Conversion Overview');
+        $this->get('/orion?tab=controlcentre')->assertStatus(200)
+            ->assertSee('Catalytic Convertor')
+            ->assertSee('Resource Transformation Costs');
     }
 
     /**

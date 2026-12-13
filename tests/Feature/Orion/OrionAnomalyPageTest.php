@@ -48,8 +48,8 @@ class OrionAnomalyPageTest extends IsolatedAccountTestCase
         $response->assertStatus(200);
         $response->assertSee('Lithium: 1,000 / 66,864');
         // Highest level 10, scan cost 398 ÷ 2 = 199.
-        $response->assertSee('<td class="textRight" id="orion_highest_level">10</td>', false);
-        $response->assertSee('<span id="orion_scan_cost">199</span>', false);
+        $response->assertSee('Anomaly Level (max. 10)');
+        $response->assertSee('<td class="textRight" id="orion_scan_cost">199</td>', false);
         $response->assertSee('0 / 2');
 
         $this->post('/orion/scan', ['_token' => csrf_token(), 'level' => 10, 'range' => 10])

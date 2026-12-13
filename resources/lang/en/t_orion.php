@@ -92,6 +92,10 @@ return [
     'collect_rewards' => 'Collect Rewards',
     // TODO: verify against original OGame text
     'tab_overview' => 'Overview',
+    // Live label.
+    'tab_production' => 'Lithium Production',
+    // Live label.
+    'tab_controlcentre' => 'Control Centre',
     // TODO: verify against original OGame text
     'tab_scanner' => 'Scanner',
     // TODO: verify against original OGame text
@@ -157,7 +161,7 @@ return [
     // TODO: verify against original OGame text
     'investigate_done' => 'The anomaly has been located.',
     // TODO: verify against original OGame text
-    'no_missions' => 'No anomaly missions running.',
+    'no_missions' => 'You currently have no active missions. Use the scanner to search for missions or try to find missions in the Galaxy view.',
     // TODO: verify against original OGame text
     'last_wave_running' => 'The last wave is arriving.',
     // Live label.
@@ -210,4 +214,86 @@ return [
     'galaxy_anomaly' => 'Anomaly',
     // TODO: verify against original OGame text
     'no_ships_here' => 'There are no ships on this planet to send.',
+    // Live label (user's screenshot).
+    'missions_title' => 'Missions',
+    // Live label (user's screenshot).
+    'open_scanner' => 'Open Scanner',
+    // Live label (user's screenshot).
+    'production_title' => 'Lithium Production',
+    // Live label (user's screenshot).
+    'production_intro' => 'You can convert resources into Lithium here. Lithium is a very useful and versatile material. Make sure you always have enough!',
+    // Live label (user's screenshot).
+    'select_resource' => 'Select Resource',
+    // Live label (user's screenshot).
+    'costs_hour' => 'Costs/hour',
+    // Live label (user's screenshot).
+    'lithium_hour' => 'Lithium/hour',
+    // Live label (user's screenshot).
+    'action' => 'Action',
+    // Live label (user's screenshot).
+    'stop_conversion' => 'Stop Conversion',
+    // TODO: verify against original OGame text
+    'start_conversion' => 'Start Conversion',
+    // Live label (user's screenshot).
+    'conversion_overview' => 'Conversion Overview',
+    // Live label (user's screenshot).
+    'endless' => 'Endless',
+    // Live label (user's screenshot).
+    'search_title' => 'Search Galaxy for Anomalies',
+    // Live label (user's screenshot).
+    'anomaly_level_max' => 'Anomaly Level (max. :level)',
+    // Live label (user's screenshot).
+    'from' => 'From',
+    // Live label (user's screenshot).
+    'to' => 'To',
+    // Live label (user's screenshot).
+    'scan_costs' => 'Scan Costs',
+    // Live label (user's screenshot).
+    'max_results' => 'Max. Results: :count',
+    // Live label (user's screenshot).
+    'discovery_limit' => 'Anomaly Discovery Limit: :used / :max',
+    // Live label (user's screenshot).
+    'scanned_anomalies' => 'Scanned Anomalies',
+    // Live label (user's screenshot).
+    'target' => 'Target',
+    // Live label (user's screenshot).
+    'type' => 'Type',
+    // Live label (user's screenshot).
+    'reward_costs' => 'Reward Costs',
+    // Live label (user's screenshot).
+    'possible_rewards_title' => 'Possible Rewards',
+    // Live label (user's screenshot).
+    'mission_briefing' => 'Mission Briefing',
+    // Live label (user's screenshot).
+    'briefing_delivery_metal' => 'A source of Metal has been discovered at the anomaly. Dispatch a fleet consisting exclusively of cargo ships to transport the Metal and receive rewards every wave. If your fleet includes military vessels, you won\'t receive any rewards!',
+    // TODO: verify against original OGame text
+    'briefing_delivery_crystal' => 'A source of Crystal has been discovered at the anomaly. Dispatch a fleet consisting exclusively of cargo ships to transport the Crystal and receive rewards every wave. If your fleet includes military vessels, you won\'t receive any rewards!',
+    // TODO: verify against original OGame text
+    'briefing_valuable_delivery' => 'A source of valuable resources has been discovered at the anomaly. Dispatch a fleet consisting exclusively of cargo ships to transport the resources and receive rewards every wave. If your fleet includes military vessels, you won\'t receive any rewards!',
+    // Live label (user's screenshot).
+    'cc_title' => 'Control Centre - :planet',
+    // Live label (user's screenshot).
+    'cc_description' => 'The Control Centre enables you to upgrade the Interstellar Anomaly Scanner (IAS) and unlock bonuses for anomaly missions.',
+    // Live label (user's screenshot).
+    'overview' => 'Overview',
+    // Live label (user's screenshot).
+    'total' => 'Total',
+    // Live label (user's screenshot).
+    'cc_metal' => 'Metal',
+    // Live label (user's screenshot).
+    'cc_crystal' => 'Crystal',
+    // Live label (user's screenshot).
+    'cc_deuterium' => 'Deuterium',
+    // Live label (user's screenshot).
+    'cc_lithium' => 'Lithium',
+    // Live label (user's screenshot).
+    'cc_ships' => 'Ships',
+    // Live label (user's screenshot).
+    'cc_xp_artefacts' => 'Lifeform XP & Artefacts',
+    // Live label (user's screenshot).
+    'cc_transformation_costs' => 'Resource Transformation Costs',
+    // Live label (user's screenshot).
+    'cc_buildings' => 'Control Centre Buildings',
+    // Live label (user's screenshot).
+    'buildings' => 'Buildings',
 ];

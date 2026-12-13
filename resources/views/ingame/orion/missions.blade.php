@@ -1,34 +1,23 @@
 {{-- Missions tab of the Interstellar Anomaly Scanner page: the player's anomaly missions. --}}
-<table cellpadding="0" cellspacing="0" class="list listOfResourceSettingsPerPlanet" style="margin-top:0px;">
-    <tbody>
-    <tr>
-        <td colspan="2" id="factor">
-            <div class="secondcol">
-                <span class="factorkey" id="orion_lithium">{{ __('t_orion.lithium') }}: {{ \OGame\Facades\AppUtil::formatNumber($lithium) }} / {{ \OGame\Facades\AppUtil::formatNumber($lithium_storage) }}</span>
-                <br class="clearfloat">
-            </div>
-        </td>
-    </tr>
-    <tr class="alt">
-        <td class="label">{{ __('t_orion.anomaly_missions') }}</td>
-        <td class="textRight" id="orion_mission_slots">{{ $mission_slots_used }} / {{ $mission_slots_max }}</td>
-    </tr>
-    </tbody>
-</table>
-
-@if (count($missions) === 0)
-    <table cellpadding="0" cellspacing="0" class="list listOfResourceSettingsPerPlanet">
-        <tbody>
-        <tr>
-            <td class="textCenter">{{ __('t_orion.no_missions') }}</td>
-        </tr>
-        </tbody>
-    </table>
-@endif
+<div class="lfsettingsContentWrapper">
+    <bonus-items-holder>
+        <bonus-item-heading>
+            <span></span>
+            <span>{{ __('t_orion.missions_title') }}</span>
+            <span class="info" id="orion_mission_slots" style="color: #6f9fc8;">{{ __('t_orion.anomaly_missions') }}: {{ $mission_slots_used }} / {{ $mission_slots_max }}</span>
+        </bonus-item-heading>
+        @include('ingame.orion.partials.lithium-line')
+        @if (count($missions) === 0)
+            <p class="orionText">{{ __('t_orion.no_missions') }}</p>
+            <p class="orionText"><a class="btn_blue orionBigButton" href="{{ route('orion.index', ['tab' => 'scanner']) }}">{{ __('t_orion.open_scanner') }}</a></p>
+        @endif
+    </bonus-items-holder>
+</div>
 
 @foreach ($missions as $mission)
     @php($anomaly = $mission['anomaly'])
-    <table cellpadding="0" cellspacing="0" class="list listOfResourceSettingsPerPlanet" data-anomaly-id="{{ $anomaly->id }}">
+    <div class="lfsettingsContentWrapper"><div class="lfsettingsContent">
+    <table cellpadding="0" cellspacing="0" class="orionTable" data-anomaly-id="{{ $anomaly->id }}">
         <tbody>
         <tr>
             <th colspan="5">
@@ -167,4 +156,5 @@
         </tr>
         </tbody>
     </table>
+    </div></div>
 @endforeach

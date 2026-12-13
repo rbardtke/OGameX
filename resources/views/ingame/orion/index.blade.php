@@ -13,182 +13,68 @@
         </div>
     @endif
 
-    <div id="resourcesettingscomponent" class="orioncomponent">
-    <div id="inhalt">
-        <div id="planet" class="shortHeader">
-            <h2>{{ __('t_orion.page_title') }}</h2>
+    <style>
+        #orioncomponent { width: 670px; margin: 0 auto; }
+        #orioncomponent .orionTabs { display: flex; justify-content: space-around; background: #0d1014; border: 2px solid #000; margin: 4px 5px 8px; }
+        #orioncomponent .orionTabs a { flex: 1; text-align: center; padding: 6px 0; color: #848484; font: bold 12px Verdana, Arial, Helvetica, sans-serif; text-decoration: none; }
+        #orioncomponent .orionTabs a.active { color: #fff; background: #1c242c; }
+        #orioncomponent .orionTabs a:hover { color: #fff; }
+        #orioncomponent .lfsettingsContentWrapper .lfsettingsContent { width: 640px; }
+        #orioncomponent bonus-item-heading { cursor: default; }
+        #orioncomponent .orionLithium { text-align: center; font-size: 14px; color: #fff; margin: 6px 0; }
+        #orioncomponent .orionText { text-align: center; color: #d8d8d8; margin: 8px 12px; }
+        #orioncomponent table.orionTable { width: 100%; border-collapse: separate; border-spacing: 0 2px; }
+        #orioncomponent table.orionTable th { color: #6f9fc8; font-weight: normal; text-align: left; padding: 2px 4px; }
+        #orioncomponent table.orionTable td { background: #12171c; padding: 4px; }
+        #orioncomponent table.orionTable tr:hover td { background: #2a3642; }
+        #orioncomponent .textRight { text-align: right; }
+        #orioncomponent .orionBadge { display: inline-block; padding: 0 5px; border-radius: 3px; font-size: 10px; border: 1px solid; }
+        #orioncomponent .orionBadge.pve { color: #2dad40; border-color: #2dad40; }
+        #orioncomponent .orionBadge.delivery { color: #e5a300; border-color: #e5a300; }
+        #orioncomponent .orionCard { background: #0d1014; border: 1px solid #1c242c; margin: 6px 0 10px; padding: 6px; }
+        #orioncomponent .orionCard h4 { color: #fff; font-size: 13px; margin: 0 0 6px; }
+        #orioncomponent .orionCard .stars { color: #e5a300; }
+        #orioncomponent .orionBriefing { display: flex; gap: 8px; align-items: center; margin-top: 6px; }
+        #orioncomponent .orionBriefing .text { flex: 1; background: #12171c; padding: 4px 6px; }
+        #orioncomponent .orionBriefing .text strong { color: #6f9fc8; }
+        #orioncomponent .orionBigButton { min-width: 140px; height: 28px; font-size: 14px; }
+        #orioncomponent .orionScanButton { height: 52px; min-width: 90px; font-size: 18px; }
+        #orioncomponent .orionPlus { display: inline-block; width: 22px; height: 22px; line-height: 20px; text-align: center; color: #fff; background: #2dad40; border: 1px solid #000; font-weight: bold; }
+        #orioncomponent .orionPlus.disabled { background: #444; color: #888; }
+        #orioncomponent .orionTotal td { background: transparent; color: #fff; }
+        #orioncomponent .orionCollapsible { cursor: pointer; }
+    </style>
+
+    <div id="orioncomponent" class="maincontent">
+        <div class="orionTabs">
+            @foreach (['missions' => __('t_orion.tab_missions'), 'production' => __('t_orion.tab_production'), 'scanner' => __('t_orion.tab_scanner'), 'controlcentre' => __('t_orion.tab_controlcentre')] as $tab_key => $tab_label)
+                <a href="{{ route('orion.index', ['tab' => $tab_key]) }}" id="orion_tab_{{ $tab_key }}" class="{{ $tab === $tab_key ? 'active' : '' }}">{{ $tab_label }}</a>
+            @endforeach
         </div>
-        <div class="contentRS">
-            <div class="headerRS"></div>
-            <div class="mainRS">
 
-                {{-- Tabs --}}
-                <div class="orionTabs" style="margin: 5px 0 10px 0; text-align: center;">
-                    @foreach (['overview' => __('t_orion.tab_overview'), 'scanner' => __('t_orion.tab_scanner'), 'missions' => __('t_orion.tab_missions')] as $tab_key => $tab_label)
-                        <a href="{{ route('orion.index', ['tab' => $tab_key]) }}" class="btn_blue" id="orion_tab_{{ $tab_key }}" style="{{ $tab === $tab_key ? 'font-weight: bold;' : '' }}">{{ $tab_label }}</a>
-                    @endforeach
-                </div>
-
-                @if ($tab === 'scanner')
-                    @include('ingame.orion.scanner')
-                @elseif ($tab === 'missions')
-                    @include('ingame.orion.missions')
-                @else
-
-                {{-- Lithium stock and storage --}}
-                <table cellpadding="0" cellspacing="0" class="list listOfResourceSettingsPerPlanet" style="margin-top:0px;">
-                    <tbody>
-                    <tr>
-                        <td colspan="2" id="factor">
-                            <div class="secondcol">
-                                <span class="factorkey" id="orion_lithium">{{ __('t_orion.lithium') }}: {{ \OGame\Facades\AppUtil::formatNumber($lithium) }} / {{ \OGame\Facades\AppUtil::formatNumber($lithium_storage) }}</span>
-                                <br class="clearfloat">
-                            </div>
-                        </td>
-                    </tr>
-                    <tr class="alt">
-                        <td class="label">{{ __('t_orion.storage') }}</td>
-                        <td class="textRight">{{ \OGame\Facades\AppUtil::formatNumber($lithium_storage) }}</td>
-                    </tr>
-                    <tr>
-                        <td class="label">{{ __('t_orion.lithium_per_hour_full') }}</td>
-                        <td class="textRight">{{ \OGame\Facades\AppUtil::formatNumber($lithium_per_hour_full) }}</td>
-                    </tr>
-                    </tbody>
-                </table>
-
-                {{-- Conversion per planet --}}
-                <form method="POST" action="{{ route('orion.conversion') }}">
-                    {{ csrf_field() }}
-                    <table cellpadding="0" cellspacing="0" class="list listOfResourceSettingsPerPlanet">
-                        <tbody>
-                        <tr>
-                            <th colspan="7">{{ __('t_orion.conversion') }}</th>
-                        </tr>
-                        @if (count($conversion_rows) === 0)
-                            <tr>
-                                <td colspan="7" class="textCenter">{{ __('t_orion.conversion_none') }}</td>
-                            </tr>
-                        @else
-                            <tr>
-                                <th>{{ __('t_orion.planet') }}</th>
-                                <th>{{ __('t_orion.level') }}</th>
-                                <th>{{ __('t_orion.resource') }}</th>
-                                <th>{{ __('t_orion.workload') }}</th>
-                                <th>{{ __('t_orion.active') }}</th>
-                                <th>{{ __('t_orion.lithium_per_hour') }}</th>
-                                <th>{{ __('t_orion.consumption_per_hour') }}</th>
-                            </tr>
-                            @foreach ($conversion_rows as $row)
-                                <tr class="{{ $loop->odd ? 'alt' : '' }}" data-planet-id="{{ $row['planet_id'] }}">
-                                    <td class="label">{{ $row['name'] }} [{{ $row['coordinates'] }}]</td>
-                                    <td class="textRight">{{ $row['level'] }}</td>
-                                    <td>
-                                        <select name="conversion[{{ $row['planet_id'] }}][resource]" size="1">
-                                            @foreach ($resource_types as $resource_type)
-                                                <option value="{{ $resource_type->value }}" {{ $row['resource'] === $resource_type ? 'selected' : '' }}>{{ __('t_ingame.resource_settings.' . $resource_type->value) }}</option>
-                                            @endforeach
-                                            @if (app(\OGame\Services\SettingsService::class)->lifeformsEnabled())
-                                                <option value="{{ \OGame\GameConstants\OrionConstants::CONVERSION_FOOD }}" {{ $row['resource'] === \OGame\GameConstants\OrionConstants::CONVERSION_FOOD ? 'selected' : '' }}>{{ __('t_ingame.resource_settings.food') }}</option>
-                                            @endif
-                                        </select>
-                                    </td>
-                                    <td>
-                                        <select name="conversion[{{ $row['planet_id'] }}][percent]" size="1">
-                                            @for ($step = $max_percent_step; $step >= 0; $step--)
-                                                <option value="{{ $step }}" {{ $row['percent'] === $step ? 'selected' : '' }}>{{ $step * 10 }}%</option>
-                                            @endfor
-                                        </select>
-                                    </td>
-                                    <td class="textCenter">
-                                        <input type="checkbox" name="conversion[{{ $row['planet_id'] }}][active]" value="1" {{ $row['active'] ? 'checked' : '' }}>
-                                    </td>
-                                    <td class="textRight undermark">{{ \OGame\Facades\AppUtil::formatNumber(floor($row['lithium_per_hour'])) }} / {{ \OGame\Facades\AppUtil::formatNumber($row['lithium_per_hour_full']) }}</td>
-                                    <td class="textRight overmark">{{ \OGame\Facades\AppUtil::formatNumber(ceil($row['drain_per_hour'])) }}</td>
-                                </tr>
-                            @endforeach
-                            <tr>
-                                <td colspan="6" class="smallFont">{{ __('t_orion.storage_full_note') }}</td>
-                                <td class="textRight"><input class="btn_blue" type="submit" value="{{ __('t_orion.save') }}"></td>
-                            </tr>
-                        @endif
-                        </tbody>
-                    </table>
-                </form>
-
-                {{-- Buy Lithium with Dark Matter --}}
-                <form method="POST" action="{{ route('orion.buylithium') }}">
-                    {{ csrf_field() }}
-                    <table cellpadding="0" cellspacing="0" class="list listOfResourceSettingsPerPlanet">
-                        <tbody>
-                        <tr>
-                            <th colspan="3">{{ __('t_orion.buy_lithium') }}</th>
-                        </tr>
-                        <tr class="alt">
-                            <td class="label">{{ __('t_orion.buy_lithium_rate', ['amount' => \OGame\Facades\AppUtil::formatNumber($lithium_per_dark_matter)]) }}</td>
-                            <td class="textRight">
-                                {{ __('t_orion.dark_matter') }}:
-                                <input type="text" pattern="^[0-9]+$" class="textInput w100 textCenter" size="8" name="dark_matter" placeholder="0">
-                                ({{ \OGame\Facades\AppUtil::formatNumber($dark_matter) }})
-                            </td>
-                            <td class="textRight"><input class="btn_blue" type="submit" value="{{ __('t_orion.buy') }}"></td>
-                        </tr>
-                        </tbody>
-                    </table>
-                </form>
-
-                {{-- Control Centre of the current planet --}}
-                <table cellpadding="0" cellspacing="0" class="list listOfResourceSettingsPerPlanet">
-                    <tbody>
-                    <tr>
-                        <th colspan="5">{{ __('t_orion.control_centre') }}</th>
-                    </tr>
-                    @if (!$current_planet_is_planet)
-                        <tr>
-                            <td colspan="5" class="textCenter">{{ __('t_orion.control_centre_moon') }}</td>
-                        </tr>
-                    @endif
-                    <tr>
-                        <th></th>
-                        <th>{{ __('t_orion.control_centre_planet', ['planet' => $current_planet_name]) }}</th>
-                        <th>{{ __('t_orion.control_centre_total') }}</th>
-                        <th>{{ __('t_orion.control_centre_cost') }}</th>
-                        <th></th>
-                    </tr>
-                    @foreach ($control_centre_rows as $row)
-                        <tr class="{{ $loop->odd ? 'alt' : '' }}" data-technology="{{ $row['id'] }}">
-                            <td class="label">
-                                <span class="tooltipCustom" title="{{ $row['description'] }}">{{ $row['title'] }}</span>
-                            </td>
-                            <td class="textRight">{{ $row['level'] }}</td>
-                            <td class="textRight">{{ $row['summed_level'] }}</td>
-                            <td class="textRight">
-                                {{ \OGame\Facades\AppUtil::formatNumberShort($row['price']->metal->get()) }} /
-                                {{ \OGame\Facades\AppUtil::formatNumberShort($row['price']->crystal->get()) }} /
-                                {{ \OGame\Facades\AppUtil::formatNumberShort($row['price']->deuterium->get()) }}
-                            </td>
-                            <td class="textRight">
-                                @if (!$row['unlocked'])
-                                    <span class="overmark smallFont">{{ __('t_orion.control_centre_unlock', ['level' => $row['unlock_level']]) }}</span>
-                                @elseif ($row['can_build'])
-                                    <form method="POST" action="{{ route('orion.controlcentre.build') }}">
-                                        {{ csrf_field() }}
-                                        <input type="hidden" name="technologyId" value="{{ $row['id'] }}">
-                                        <input class="btn_blue" type="submit" value="{{ __('t_orion.upgrade') }}">
-                                    </form>
-                                @endif
-                            </td>
-                        </tr>
-                    @endforeach
-                    </tbody>
-                </table>
-
-                @endif
-
-            </div>
-            <div class="footerRS"></div>
-        </div>
+        @if ($tab === 'scanner')
+            @include('ingame.orion.scanner')
+        @elseif ($tab === 'production')
+            @include('ingame.orion.production')
+        @elseif ($tab === 'controlcentre')
+            @include('ingame.orion.controlcentre')
+        @else
+            @include('ingame.orion.missions')
+        @endif
     </div>
-    </div>
+
+    <script type="text/javascript">
+        $(function () {
+            // OGameX hides plain selects until its dropdown script has styled them.
+            if (typeof $.fn.ogameDropDown === 'function') {
+                $('#orioncomponent select').ogameDropDown();
+            }
+            // Collapsible rows and sections: the element after a [data-orion-toggle] opens and closes.
+            $('#orioncomponent [data-orion-toggle]').on('click', function () {
+                $(this).toggleClass('active');
+                $($(this).data('orion-toggle')).toggle();
+            });
+        });
+    </script>
 
 @endsection

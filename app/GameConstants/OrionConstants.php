@@ -61,6 +61,13 @@ final class OrionConstants
     public const float METAL_RECYCLING_UNIT_BONUS_PER_LEVEL = 0.002;
 
     /**
+     * Bonus per level of the Lithium Electrolysis Lab (Lithium), Intergalactic Recovery Centre (ships) and Anomaly
+     * Analysis Centre (lifeform XP and artefacts), summed over all planets: 0.2%. Live: each planet's row on the
+     * Control Centre overview is level × 0.2% (15 → 3%, 16 → 3.2%, 20 → 4%).
+     */
+    public const float CONTROL_CENTRE_DEFAULT_BONUS_PER_LEVEL = 0.002;
+
+    /**
      * Crystal Finishing Station (4004): +0.2% crystal rewards per level, summed over all planets. Players.
      */
     public const float CRYSTAL_FINISHING_STATION_BONUS_PER_LEVEL = 0.002;

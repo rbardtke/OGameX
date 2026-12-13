@@ -17,10 +17,12 @@ use OGame\Services\AnomalyService;
 use OGame\Services\BuildingQueueService;
 use OGame\Services\ControlCentreService;
 use OGame\Services\FleetMissionService;
+use OGame\Services\LifeformPopulationService;
 use OGame\Services\LifeformService;
 use OGame\Services\LithiumConversionService;
 use OGame\Services\LithiumService;
 use OGame\Services\ObjectService;
+use OGame\Services\PlanetService;
 use OGame\Services\PlayerService;
 use OGame\Services\SettingsService;
 use Throwable;
@@ -66,15 +68,21 @@ class OrionController extends OGameController
 
         $user = $player->getUser();
 
-        $tab = (string)$request->query('tab', 'overview');
-        if (!in_array($tab, ['overview', 'scanner', 'missions'], true)) {
-            $tab = 'overview';
+        // Tabs as on live: Missions | Lithium Production | Scanner | Control Centre ('overview' was the old
+        // combined first tab).
+        $tab = (string)$request->query('tab', 'missions');
+        if ($tab === 'overview') {
+            $tab = 'production';
+        }
+        if (!in_array($tab, ['missions', 'production', 'scanner', 'controlcentre'], true)) {
+            $tab = 'missions';
         }
 
         $tabData = match ($tab) {
             'scanner' => $this->getScannerData($player, $fleetMissionService),
-            'missions' => $this->getMissionsData($player),
-            default => [],
+            'production' => $this->getProductionData($player),
+            'controlcentre' => $this->getControlCentreData($player),
+            default => $this->getMissionsData($player),
         };
 
         return view('ingame.orion.index')->with($tabData + [
@@ -82,13 +90,13 @@ class OrionController extends OGameController
             'lithium' => $this->lithiumService->getBalance($user),
             'lithium_storage' => $this->lithiumService->getStorageCapacity($user->id),
             'lithium_per_hour_full' => $this->lithiumService->getLithiumPerHourOfAllScanners($user->id),
-            'conversion_rows' => $this->getConversionRows($player),
             'resource_types' => ResourceType::cases(),
             'max_percent_step' => OrionConstants::CONVERSION_MAX_PERCENT_STEP,
             'dark_matter' => $user->dark_matter,
             'lithium_per_dark_matter' => $this->settingsService->orionLithiumPerDarkMatter(),
-            'control_centre_rows' => $this->getControlCentreRows($player),
             'current_planet_is_planet' => $player->planets->current()->isPlanet(),
+            'mission_slots_used' => $this->anomalyService->getActiveAnomalies($user->id)->count(),
+            'mission_slots_max' => $this->scannerService->getMissionSlotsMax($user),
             'current_planet_name' => $player->planets->current()->getPlanetName(),
         ]);
     }
@@ -222,6 +230,10 @@ class OrionController extends OGameController
             'mission_slots_max' => $this->scannerService->getMissionSlotsMax($user),
             'slot_kinds' => $slotKinds,
             'offers' => $offers,
+            // From and To of the scan range around the current planet (live shows them; wraps like the galaxy).
+            'scan_galaxy' => $current->getPlanetCoordinates()->galaxy,
+            'scan_system' => $current->getPlanetCoordinates()->system,
+            'number_of_systems' => $this->settingsService->numberOfSystems(),
         ];
     }
 
@@ -269,10 +281,83 @@ class OrionController extends OGameController
         return [
             'missions' => $missions,
             'now' => $now,
-            'mission_slots_used' => count($missions),
-            'mission_slots_max' => $this->scannerService->getMissionSlotsMax($user),
             'current_ships' => $ships,
             'max_holding_hours' => OrionAnomalyController::MAX_HOLDING_HOURS,
+        ];
+    }
+
+    /**
+     * Data of the Lithium Production tab: the current planet's conversion (editor row) and every planet's.
+     *
+     * @return array<string, mixed>
+     */
+    private function getProductionData(PlayerService $player): array
+    {
+        $rows = $this->getConversionRows($player);
+        $currentId = $player->planets->current()->getPlanetId();
+        $current = null;
+        foreach ($rows as $row) {
+            if ($row['planet_id'] === $currentId) {
+                $current = $row;
+            }
+        }
+
+        return [
+            'conversion_rows' => $rows,
+            'conversion_current' => $current,
+            'conversion_total' => array_sum(array_map(fn (array $row) => floor($row['lithium_per_hour']), $rows)),
+            'resource_types' => ResourceType::cases(),
+            'food_enabled' => resolve(LifeformService::class)->isEnabled(),
+        ];
+    }
+
+    /**
+     * Data of the Control Centre tab: bonus totals with each planet's part, the current planet's buildings and
+     * its building queue.
+     *
+     * @return array<string, mixed>
+     * @throws Exception
+     */
+    private function getControlCentreData(PlayerService $player): array
+    {
+        // Overview rows: building => [label key, bonus per level].
+        $bonuses = [
+            'metal_recycling_unit' => ['cc_metal', OrionConstants::METAL_RECYCLING_UNIT_BONUS_PER_LEVEL],
+            'crystal_finishing_station' => ['cc_crystal', OrionConstants::CRYSTAL_FINISHING_STATION_BONUS_PER_LEVEL],
+            'high_pressure_deuterium_tanks' => ['cc_deuterium', OrionConstants::HIGH_PRESSURE_DEUTERIUM_TANKS_BONUS_PER_LEVEL],
+            'lithium_electrolysis_lab' => ['cc_lithium', OrionConstants::CONTROL_CENTRE_DEFAULT_BONUS_PER_LEVEL],
+            'intergalactic_recovery_centre' => ['cc_ships', OrionConstants::CONTROL_CENTRE_DEFAULT_BONUS_PER_LEVEL],
+            'anomaly_analysis_centre' => ['cc_xp_artefacts', OrionConstants::CONTROL_CENTRE_DEFAULT_BONUS_PER_LEVEL],
+            'catalytic_convertor' => ['cc_transformation_costs', OrionConstants::CATALYTIC_CONVERTOR_FEE_CUT_PER_LEVEL],
+        ];
+
+        $overview = [];
+        foreach ($bonuses as $machineName => [$labelKey, $perLevel]) {
+            $planets = [];
+            $total = 0;
+            foreach ($player->planets->allPlanets() as $planet) {
+                $level = $planet->getObjectLevel($machineName);
+                if ($level <= 0) {
+                    continue;
+                }
+                $total += $level;
+                $planets[] = [
+                    'name' => $planet->getPlanetName(),
+                    'coordinates' => $planet->getPlanetCoordinates()->asString(),
+                    'value' => $level * $perLevel,
+                ];
+            }
+            $overview[] = ['label' => __('t_orion.' . $labelKey), 'total' => $total * $perLevel, 'planets' => $planets];
+        }
+
+        $planet = $player->planets->current();
+        $queue = resolve(BuildingQueueService::class)->retrieveQueue($planet);
+
+        return [
+            'control_centre_overview' => $overview,
+            'control_centre_rows' => $this->getControlCentreRows($player),
+            'build_active' => $queue->getCurrentlyBuildingFromQueue(),
+            'build_queue' => $queue->getQueuedFromQueue(),
         ];
     }
 
@@ -291,7 +376,13 @@ class OrionController extends OGameController
             }
 
             $converting = $this->conversionService->isConverting($planet);
+            $isFood = $planet->isLithiumConversionFood();
+            $drain = $isFood ? $this->conversionService->getFoodDrainPerHour($planet) : $this->conversionService->getResourceDrainPerHour($planet);
             $rows[] = [
+                'is_food' => $isFood,
+                'converting' => $converting,
+                'resource_label' => $isFood ? __('t_ingame.resource_settings.food') : __('t_ingame.resource_settings.' . $planet->getLithiumConversionResource()->value),
+                'duration' => $converting ? $this->getConversionDuration($planet, $drain) : null,
                 'planet_id' => $planet->getPlanetId(),
                 'name' => $planet->getPlanetName(),
                 'coordinates' => $planet->getPlanetCoordinates()->asString(),
@@ -306,6 +397,40 @@ class OrionController extends OGameController
         }
 
         return $rows;
+    }
+
+    /**
+     * Seconds until the converted resource runs out at the current rates, or null when it does not run out
+     * ("Endless": production covers the conversion).
+     *
+     * @param PlanetService $planet
+     * @param float $drainPerHour
+     * @return int|null
+     */
+    private function getConversionDuration(PlanetService $planet, float $drainPerHour): int|null
+    {
+        if ($planet->isLithiumConversionFood()) {
+            $population = resolve(LifeformPopulationService::class);
+            $stock = $population->getFood($planet);
+            $net = $population->getFoodProductionPerHour($planet)
+                - $population->getPopulation($planet) * $population->getFoodPerLifeformPerHour($planet)
+                - $drainPerHour;
+        } else {
+            $resource = $planet->getLithiumConversionResource();
+            $stock = match ($resource) {
+                ResourceType::Metal => $planet->metal()->get(),
+                ResourceType::Crystal => $planet->crystal()->get(),
+                ResourceType::Deuterium => $planet->deuterium()->get(),
+            };
+            $production = match ($resource) {
+                ResourceType::Metal => $planet->getMetalProductionPerHour(),
+                ResourceType::Crystal => $planet->getCrystalProductionPerHour(),
+                ResourceType::Deuterium => $planet->getDeuteriumProductionPerHour(),
+            };
+            $net = $production - $drainPerHour;
+        }
+
+        return $net >= 0 ? null : (int)floor($stock / -$net * 3600);
     }
 
     /**
