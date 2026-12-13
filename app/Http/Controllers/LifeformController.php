@@ -35,7 +35,7 @@ class LifeformController extends OGameController
             abort(404);
         }
 
-        $this->setBodyId('lifeform');
+        $this->setBodyId('lifeformpage');
 
         $planet = $player->planets->current();
         $species = $this->lifeformService->getSpecies($planet);

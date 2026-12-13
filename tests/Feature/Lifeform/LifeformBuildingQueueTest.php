@@ -143,4 +143,14 @@ class LifeformBuildingQueueTest extends IsolatedAccountTestCase
         $this->expectException(Exception::class);
         $this->queue->add($this->planetService, 12106);
     }
+
+    public function testNothingCanBeQueuedInVacationMode(): void
+    {
+        $player = $this->planetService->getPlayer();
+        $this->assertNotNull($player);
+        $player->getUser()->vacation_mode = true;
+
+        $this->expectException(Exception::class);
+        $this->queue->add($this->planetService, 12106);
+    }
 }

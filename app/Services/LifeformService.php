@@ -187,6 +187,10 @@ class LifeformService
             return __('t_lifeforms.error.not_a_planet');
         }
 
+        if ($planet->getPlayer()?->isInVacationMode()) {
+            return __('t_lifeforms.error.vacation_mode');
+        }
+
         $species = $this->getSpecies($planet);
         if ($species === LifeformSpecies::None) {
             return __('t_lifeforms.error.no_species');
@@ -296,6 +300,10 @@ class LifeformService
 
             if (!$this->isEnabled()) {
                 throw new Exception(__('t_lifeforms.error.disabled'));
+            }
+
+            if ($planet->getPlayer()?->isInVacationMode()) {
+                throw new Exception(__('t_lifeforms.error.vacation_mode'));
             }
 
             $species = $this->getSpecies($planet);
@@ -519,6 +527,10 @@ class LifeformService
 
             if (!$this->canHaveLifeform($planet)) {
                 throw new Exception(__('t_lifeforms.error.not_a_planet'));
+            }
+
+            if ($planet->getPlayer()?->isInVacationMode()) {
+                throw new Exception(__('t_lifeforms.error.vacation_mode'));
             }
 
             if ($planet->getLifeformSpecies() === $species) {

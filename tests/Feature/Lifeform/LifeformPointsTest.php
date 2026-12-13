@@ -64,9 +64,9 @@ class LifeformPointsTest extends IsolatedAccountTestCase
         $this->post('/ajax/highscore', ['_token' => csrf_token(), 'category' => 2, 'type' => 10])->assertStatus(200);
 
         // The lifeform type buttons only show when lifeforms are enabled.
-        $this->get('/highscore')->assertStatus(200)->assertDontSee('subnav_lifeform');
+        $this->get('/highscore')->assertStatus(200)->assertDontSee('subnav_lifeformscore');
         resolve(SettingsService::class)->set('lifeforms_enabled', 1);
-        $this->get('/highscore')->assertStatus(200)->assertSee('subnav_lifeform');
+        $this->get('/highscore')->assertStatus(200)->assertSee('subnav_lifeformscore');
     }
 
     private function freshPlayer(): PlayerService

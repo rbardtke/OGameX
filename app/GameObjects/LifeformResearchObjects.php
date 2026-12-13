@@ -30,6 +30,12 @@ class LifeformResearchObjects
     private const FLYING_SHIPS = [202, 203, 204, 205, 206, 207, 208, 209, 210, 211, 213, 214, 215, 218, 219];
 
     /**
+     * Cap of the fuel consumption reduction from Efficiency Module and Heat Recovery, assumed to apply to both
+     * together. Confidence: unverified (player wiki; whether each or both together is open).
+     */
+    public const FUEL_REDUCTION_MAX = 0.3;
+
+    /**
      * [id, machine name, metal, crystal, deuterium, cost factor, time base seconds, time factor]
      *
      * @var array<int, array{int, string, int, int, int, float, int, float}>
@@ -194,8 +200,8 @@ class LifeformResearchObjects
             // Mechas
             13201 => [new LifeformEffect(E::DeuteriumProduction, 0.0008, 'live')], // Catalyser Technology
             13202 => [new LifeformEffect(E::ShipSpeed, 0.002, 'live', array_values(array_diff(self::FLYING_SHIPS, [214])))], // Plasma Drive (not the Deathstar)
-            // Efficiency Module: 0.03% per level; the 30% cap (together with Heat Recovery) is unverified.
-            13203 => [new LifeformEffect(E::ShipFuelReduction, 0.0003, 'live', self::FLYING_SHIPS, 0.3)],
+            // Efficiency Module: 0.03% per level, capped together with Heat Recovery.
+            13203 => [new LifeformEffect(E::ShipFuelReduction, 0.0003, 'live', self::FLYING_SHIPS, self::FUEL_REDUCTION_MAX)],
             13204 => [new LifeformEffect(E::BuildTimeReduction, 0.002, 'serverData', [34], 0.99)], // Depot AI
             13205 => self::shipStats([204], 0.003, 'unverified'), // General Overhaul (Light Fighter)
             13206 => self::production(0.0006, 'live'), // Automated Transport Lines
@@ -212,8 +218,8 @@ class LifeformResearchObjects
             13218 => [new LifeformEffect(E::ClassEnhancement, 0.002, '3rd-party', [CharacterClass::GENERAL->value])], // Mechan General Enhancement
 
             // Kaelesh
-            // Heat Recovery: 0.03% per level; the 30% cap (together with Efficiency Module) is unverified.
-            14201 => [new LifeformEffect(E::ShipFuelReduction, 0.0003, 'live', self::FLYING_SHIPS, 0.3)],
+            // Heat Recovery: 0.03% per level, capped together with Efficiency Module.
+            14201 => [new LifeformEffect(E::ShipFuelReduction, 0.0003, 'live', self::FLYING_SHIPS, self::FUEL_REDUCTION_MAX)],
             14202 => [new LifeformEffect(E::DeuteriumProduction, null, 'unverified')], // Sulphide Process
             14204 => [new LifeformEffect(E::ExpeditionShips, 0.002, 'live')], // Telekinetic Tractor Beam
             14205 => [new LifeformEffect(E::ExpeditionResources, 0.002, 'live')], // Enhanced Sensor Technology

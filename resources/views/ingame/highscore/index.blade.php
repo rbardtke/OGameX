@@ -86,13 +86,13 @@
                             </div>
 
                             @if ($lifeformsEnabled)
-                                <a id="lifeform" class="stat_filter navButton fleft" href="javascript:void(0);" rel="8">
+                                <a id="lifeformscore" class="stat_filter navButton fleft" href="javascript:void(0);" rel="8">
                                     <img src="/img/icons/3e567d6f16d040326c7a0ea29a4f41.gif" height="54" width="54">
                                     <span class="marker"></span>
                                     <span class="textlabel">{{ __('t_ingame.highscore.lifeform') }}</span>
                                 </a>
 
-                                <div id="subnav_lifeform" class="fleft subnav">
+                                <div id="subnav_lifeformscore" class="fleft subnav">
                                     <a href="javascript:void(0);" rel="9" class="subnavButton tooltip js_hideTipOnMobile" title="{{ __('t_ingame.highscore.lifeform_economy') }}">
                                         <span class="small-marker"></span>
                                         <span class="textlabel">{{ __('t_ingame.highscore.lifeform_economy') }}</span>
