@@ -24,4 +24,36 @@ class GameObjectPrice
     {
         return $this->energyFactor ?? $this->factor;
     }
+
+    /**
+     * Price of one specific level of a leveled object (building, station or research), as the player pays it.
+     *
+     * Each resource is `base * factor^(level - 1)`, floored per level; objects flagged with
+     * roundNearest100 (Astrophysics) are then rounded to the nearest 100. This is the single per-level
+     * price formula: cumulative costs sum the result of this method level by level.
+     *
+     * @param int $level
+     * @return Resources
+     */
+    public function forLevel(int $level): Resources
+    {
+        if ($level <= 0) {
+            return new Resources(0, 0, 0, 0);
+        }
+
+        $multiplier = $this->factor ** ($level - 1);
+
+        $metal = floor($this->resources->metal->get() * $multiplier);
+        $crystal = floor($this->resources->crystal->get() * $multiplier);
+        $deuterium = floor($this->resources->deuterium->get() * $multiplier);
+        $energy = floor($this->resources->energy->get() * ($this->getEnergyFactor() ** ($level - 1)));
+
+        if ($this->roundNearest100) {
+            $metal = round($metal / 100) * 100;
+            $crystal = round($crystal / 100) * 100;
+            $deuterium = round($deuterium / 100) * 100;
+        }
+
+        return new Resources($metal, $crystal, $deuterium, $energy);
+    }
 }

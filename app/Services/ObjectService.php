@@ -11,6 +11,7 @@ use OGame\GameObjects\Models\Abstracts\GameObject;
 use OGame\GameObjects\Models\BuildingObject;
 use OGame\GameObjects\Models\DefenseObject;
 use OGame\GameObjects\Models\Enums\GameObjectType;
+use OGame\GameObjects\Models\Fields\GameObjectPrice;
 use OGame\GameObjects\Models\Fields\GameObjectRequirement;
 use OGame\GameObjects\Models\ResearchObject;
 use OGame\GameObjects\Models\ShipObject;
@@ -32,6 +33,15 @@ use RuntimeException;
  */
 class ObjectService
 {
+    /**
+     * Lazily built prefix sums of per-level costs, per machine name. Index L holds the summed
+     * metal/crystal/deuterium cost of levels 1..L. Prices are static game data, so this cache is safe to
+     * keep for the lifetime of the process.
+     *
+     * @var array<string, array{price: GameObjectPrice, sums: array<int, array{float, float, float}>}>
+     */
+    private static array $cumulativeCostCache = [];
+
     /**
      * Get all objects.
      *
@@ -667,46 +677,24 @@ class ObjectService
 
         // Price calculation for buildings or research (price depends on level)
         if ($object->type === GameObjectType::Building || $object->type === GameObjectType::Station || $object->type === GameObjectType::Research) {
-            // Level 0 is free.
-            if ($level === 0) {
-                return new Resources(0, 0, 0, 0);
-            }
-
-            $base_price = $object->price;
-
-            // Calculate price.
-            $metal = $base_price->resources->metal->get() * ($base_price->factor ** ($level - 1));
-            $crystal = $base_price->resources->crystal->get() * ($base_price->factor ** ($level - 1));
-            $deuterium = $base_price->resources->deuterium->get() * ($base_price->factor ** ($level - 1));
-            $energy = $base_price->resources->energy->get() * ($base_price->getEnergyFactor() ** ($level - 1));
-
-            // Round price
-            $metal = floor($metal);
-            $crystal = floor($crystal);
-            $deuterium = floor($deuterium);
-            $energy = floor($energy);
-
-            if (!empty($base_price->roundNearest100)) {
-                // Round resource cost to nearest 100.
-                $metal = round($metal / 100) * 100;
-                $crystal = round($crystal / 100) * 100;
-                $deuterium = round($deuterium / 100) * 100;
-            }
+            return $object->price->forLevel($level);
         }
+
         // Price calculation for fleet or defense (regular price per unit)
-        else {
-            $metal = $object->price->resources->metal->get();
-            $crystal = $object->price->resources->crystal->get();
-            $deuterium = $object->price->resources->deuterium->get();
-            $energy = $object->price->resources->energy->get();
-        }
+        $metal = $object->price->resources->metal->get();
+        $crystal = $object->price->resources->crystal->get();
+        $deuterium = $object->price->resources->deuterium->get();
+        $energy = $object->price->resources->energy->get();
 
         return new Resources($metal, $crystal, $deuterium, $energy);
     }
 
     /**
      * Gets the cumulative cost of all levels from 1 to the specified level for a building or research.
-     * Uses geometric series formula for O(1) performance instead of iterative O(n) calculation.
+     *
+     * This is the exact sum of what each level costs (GameObjectPrice::forLevel(), so per-level flooring and
+     * Astrophysics' rounding to 100 are included). Prefix sums are built lazily per object and cached, so
+     * repeated lookups (highscore, points) are O(1) after the first call.
      *
      * @param string $machine_name
      * @param int $level
@@ -714,75 +702,44 @@ class ObjectService
      */
     public static function getObjectCumulativeCost(string $machine_name, int $level): Resources
     {
-        try {
-            $object = self::getObjectByMachineName($machine_name);
-        } catch (Exception $e) {
+        if ($level <= 0) {
             return new Resources(0, 0, 0, 0);
         }
 
-        if ($object->type !== GameObjectType::Building &&
-            $object->type !== GameObjectType::Station &&
-            $object->type !== GameObjectType::Research) {
-            return new Resources(0, 0, 0, 0);
+        if (!array_key_exists($machine_name, self::$cumulativeCostCache)) {
+            try {
+                $object = self::getObjectByMachineName($machine_name);
+            } catch (Exception $e) {
+                return new Resources(0, 0, 0, 0);
+            }
+
+            if ($object->type !== GameObjectType::Building &&
+                $object->type !== GameObjectType::Station &&
+                $object->type !== GameObjectType::Research) {
+                return new Resources(0, 0, 0, 0);
+            }
+
+            self::$cumulativeCostCache[$machine_name] = [
+                'price' => $object->price,
+                'sums' => [[0.0, 0.0, 0.0]],
+            ];
         }
 
-        if ($level === 0) {
-            return new Resources(0, 0, 0, 0);
+        $price = self::$cumulativeCostCache[$machine_name]['price'];
+        $sums = &self::$cumulativeCostCache[$machine_name]['sums'];
+        for ($i = count($sums); $i <= $level; $i++) {
+            $levelPrice = $price->forLevel($i);
+            $previous = $sums[$i - 1];
+            $sums[$i] = [
+                $previous[0] + $levelPrice->metal->get(),
+                $previous[1] + $levelPrice->crystal->get(),
+                $previous[2] + $levelPrice->deuterium->get(),
+            ];
         }
 
-        if ($level === 1) {
-            $base_price = $object->price;
-            $metal = floor($base_price->resources->metal->get());
-            $crystal = floor($base_price->resources->crystal->get());
-            $deuterium = floor($base_price->resources->deuterium->get());
-
-            return new Resources($metal, $crystal, $deuterium, 0);
-        }
-
-        $base_price = $object->price;
-        $factor = $base_price->factor;
-
-        $metal = self::calculateCumulativeCostForResource(
-            $base_price->resources->metal->get(),
-            $factor,
-            $level
-        );
-
-        $crystal = self::calculateCumulativeCostForResource(
-            $base_price->resources->crystal->get(),
-            $factor,
-            $level
-        );
-
-        $deuterium = self::calculateCumulativeCostForResource(
-            $base_price->resources->deuterium->get(),
-            $factor,
-            $level
-        );
+        [$metal, $crystal, $deuterium] = $sums[$level];
 
         return new Resources($metal, $crystal, $deuterium, 0);
-    }
-
-    /**
-     * Calculate cumulative cost for a single resource type using geometric series formula.
-     *
-     * @param float $base_cost
-     * @param float $factor
-     * @param int $level
-     * @return float
-     */
-    private static function calculateCumulativeCostForResource(float $base_cost, float $factor, int $level): float
-    {
-        if ($base_cost == 0) {
-            return 0;
-        }
-
-        if ($factor == 1) {
-            return floor($base_cost * $level);
-        }
-
-        $sum = $base_cost * (1 - pow($factor, $level)) / (1 - $factor);
-        return floor($sum);
     }
 
     /**
