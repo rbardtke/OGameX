@@ -27,4 +27,10 @@ final class OrionConstants
      * See LITHIUM_PER_HOUR_FACTOR. Live.
      */
     public const float LITHIUM_PER_HOUR_BASE = 1.1;
+
+    /**
+     * Lithium storage is this many hours of the Lithium per hour of all scanners at 100% workload
+     * (168 = one week). Live: 18,502,008 = 168 × 110,131 and 137,009,880 = 168 × 815,535.
+     */
+    public const int LITHIUM_STORAGE_HOURS = 168;
 }
