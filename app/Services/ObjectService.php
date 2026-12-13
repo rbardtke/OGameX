@@ -770,7 +770,9 @@ class ObjectService
     }
 
     /**
-     * Gets the cost of upgrading a building on this planet to the next level.
+     * Gets the cost of the next level of a building or research on this planet, or the price of one unit, as the
+     * player pays it: lifeform cost discounts included (Mineral Research Centre on its planet's mines, Improved
+     * Stellarator on plasma technology; see LifeformService::getCostReduction()).
      *
      * @param string $machine_name
      * @param PlanetService $planet
@@ -781,27 +783,61 @@ class ObjectService
     {
         $object = self::getObjectByMachineName($machine_name);
 
-        // Price calculation for buildings or research (price depends on level)
-        if ($object->type === GameObjectType::Building || $object->type === GameObjectType::Station || $object->type === GameObjectType::Research) {
-            if ($object->type === GameObjectType::Building || $object->type === GameObjectType::Station) {
-                $current_level = $planet->getObjectLevel($object->machine_name);
-            } else {
-                $player = $planet->getPlayer();
-                if ($player === null) {
-                    throw new Exception('Planet has no owner.');
-                }
+        $level = self::getNextLevel($object, $planet);
+        if ($level === null) {
+            return self::getObjectRawPrice($machine_name);
+        }
 
-                $current_level = $player->getResearchLevel($object->machine_name);
+        $reduction = resolve(LifeformService::class)->getCostReduction($planet, $object->id);
+
+        return $object->price->forLevel($level, $reduction);
+    }
+
+    /**
+     * Gets the full cost of the next level of a building or research (or of one unit), without lifeform cost
+     * discounts. Build and research times are derived from this price.
+     *
+     * @param string $machine_name
+     * @param PlanetService $planet
+     * @return Resources
+     * @throws Exception
+     */
+    public static function getObjectFullPrice(string $machine_name, PlanetService $planet): Resources
+    {
+        $object = self::getObjectByMachineName($machine_name);
+
+        $level = self::getNextLevel($object, $planet);
+        if ($level === null) {
+            return self::getObjectRawPrice($machine_name);
+        }
+
+        return self::getObjectRawPrice($machine_name, $level);
+    }
+
+    /**
+     * Next level of a building, station (planet level) or research (player level); null for units.
+     *
+     * @param GameObject $object
+     * @param PlanetService $planet
+     * @return int|null
+     * @throws Exception
+     */
+    private static function getNextLevel(GameObject $object, PlanetService $planet): int|null
+    {
+        if ($object->type === GameObjectType::Building || $object->type === GameObjectType::Station) {
+            return $planet->getObjectLevel($object->machine_name) + 1;
+        }
+
+        if ($object->type === GameObjectType::Research) {
+            $player = $planet->getPlayer();
+            if ($player === null) {
+                throw new Exception('Planet has no owner.');
             }
 
-            $price = self::getObjectRawPrice($machine_name, $current_level + 1);
-        }
-        // Price calculation for fleet or defense (regular price per unit)
-        else {
-            $price = self::getObjectRawPrice($machine_name);
+            return $player->getResearchLevel($object->machine_name) + 1;
         }
 
-        return $price;
+        return null;
     }
 
     /**

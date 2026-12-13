@@ -965,7 +965,10 @@ class PlanetService
 
         $current_level = $this->getObjectLevel($machine_name);
         $next_level = $current_level + 1;
-        $price = ObjectService::getObjectPrice($machine_name, $this);
+        // Build time comes from the full price: a lifeform cost discount (Mineral Research Centre) does not shorten
+        // it. Not checked in game (one public library says it does, a public calculator says it does not); the
+        // full price is kept until a live timer settles it. Confidence: unverified.
+        $price = ObjectService::getObjectFullPrice($machine_name, $this);
 
         $robotfactory_level = $this->getObjectLevel('robot_factory');
         $nanitefactory_level = $this->getObjectLevel('nano_factory');
@@ -1160,7 +1163,9 @@ class PlanetService
      */
     public function getTechnologyResearchTime(string $machine_name): float
     {
-        $price = ObjectService::getObjectPrice($machine_name, $this);
+        // Research time comes from the full price: the Improved Stellarator's plasma discount does not shorten it
+        // (not checked in game, see getBuildingConstructionTime()). Confidence: unverified.
+        $price = ObjectService::getObjectFullPrice($machine_name, $this);
         $research_lab_level = $this->getResearchNetworkLabLevel($machine_name);
 
         // Research speed is = (economy x research speed).

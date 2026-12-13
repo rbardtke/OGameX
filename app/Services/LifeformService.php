@@ -46,6 +46,11 @@ class LifeformService
      */
     public const ENERGY_CONSUMPTION_REDUCTION_MAX = 0.99;
 
+    /**
+     * Cap of all lifeform cost discounts on one object together. Confidence: 3rd-party.
+     */
+    public const COST_REDUCTION_MAX = 0.99;
+
     public function __construct(private SettingsService $settingsService)
     {
     }
@@ -97,10 +102,9 @@ class LifeformService
     }
 
     /**
-     * Price of one level of a lifeform building or research, as the player pays it.
-     *
-     * Hook point for lifeform cost discounts (Megalith, Mineral Research Centre, research buildings): apply them
-     * here, never in GameObjectPrice, so that points keep counting the full price.
+     * Price of one level of a lifeform building or research, as the player pays it: the full price less the
+     * lifeform cost discounts of the planet (see getCostReduction()). Points keep counting the full price
+     * (GameObjectPrice / ObjectService::getObjectCumulativeCost()).
      *
      * @param PlanetService $planet
      * @param int $object_id
@@ -111,7 +115,45 @@ class LifeformService
     {
         $object = ObjectService::getLifeformObjectById($object_id);
 
-        return $object->price->forLevel($level);
+        return $object->price->forLevel($level, $this->getCostReduction($planet, $object_id));
+    }
+
+    /**
+     * Lifeform cost discount (fraction) on an object built or researched on this planet, at most
+     * COST_REDUCTION_MAX. Rule: 3rd-party, not checked against an in-game cost (Improved Stellarator matches the
+     * live bonuses page). Only the planet's active species' buildings count; a building being upgraded counts at
+     * its current level (Megalith on itself).
+     *
+     * - Mineral Research Centre: -0.5% per level on the planet's metal mine, crystal mine and deuterium synthesizer;
+     * - Megalith: -1% per level on the planet's Rock'tal buildings;
+     * - the species' research building: -0.25% per level from level 2 on lifeform research of the planet;
+     * - Improved Stellarator (research, empire-wide, XP and tech boost scaled): -0.15% per level on plasma
+     *   technology, at most 50%.
+     *
+     * @param PlanetService $planet
+     * @param int $object_id
+     * @return float
+     */
+    public function getCostReduction(PlanetService $planet, int $object_id): float
+    {
+        if (!$this->isEnabled()) {
+            return 0.0;
+        }
+
+        $reduction = $this->sumBuildingEffect($planet, LifeformEffectType::CostReduction, $object_id, true);
+
+        if (LifeformSpecies::fromObjectId($object_id) !== LifeformSpecies::None) {
+            if (ObjectService::getLifeformObjectById($object_id) instanceof LifeformResearchObject) {
+                $reduction += $this->sumBuildingEffect($planet, LifeformEffectType::LifeformResearchCostReduction, null, true);
+            }
+        } else {
+            $player = $planet->getPlayer();
+            if ($player !== null) {
+                $reduction += $this->sumResearchEffect($player, LifeformEffectType::CostReduction, $object_id, true);
+            }
+        }
+
+        return min(self::COST_REDUCTION_MAX, $reduction);
     }
 
     /**
