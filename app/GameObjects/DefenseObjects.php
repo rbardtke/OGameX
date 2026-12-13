@@ -6,6 +6,7 @@ use OGame\GameObjects\Models\DefenseObject;
 use OGame\GameObjects\Models\Fields\GameObjectAssets;
 use OGame\GameObjects\Models\Fields\GameObjectPrice;
 use OGame\GameObjects\Models\Fields\GameObjectProperties;
+use OGame\GameObjects\Models\Fields\GameObjectRapidfire;
 use OGame\GameObjects\Models\Fields\GameObjectRequirement;
 
 class DefenseObjects
@@ -112,7 +113,11 @@ class DefenseObjects
             new GameObjectRequirement('ion_technology', 4),
         ];
 
-        $ionCannon->price = new GameObjectPrice(2000, 6000, 0, 0);
+        // Live OGame price and rapidfire (confidence: sim).
+        $ionCannon->price = new GameObjectPrice(5000, 3000, 0, 0);
+        $ionCannon->rapidfire = [
+            new GameObjectRapidfire('reaper', 2),
+        ];
         $ionCannon->properties = new GameObjectProperties($ionCannon, 8000, 500, 150, 0, 0, 0);
         $ionCannon->assets = new GameObjectAssets();
         $ionCannon->assets->imgSmall = 'ion_cannon_small.jpg';
@@ -190,7 +195,8 @@ class DefenseObjects
             new GameObjectRequirement('missile_silo', 2),
             new GameObjectRequirement('shipyard', 1),
         ];
-        $antiBallisticMissile->price = new GameObjectPrice(8000, 2000, 0, 0);
+        // Live OGame price: 8,000 metal and 2,000 deuterium (confidence: sim).
+        $antiBallisticMissile->price = new GameObjectPrice(8000, 0, 2000, 0);
         $antiBallisticMissile->properties = new GameObjectProperties($antiBallisticMissile, 8000, 1, 1, 0, 0, 0);
         $antiBallisticMissile->assets = new GameObjectAssets();
         $antiBallisticMissile->assets->imgSmall = 'anti_ballistic_missile_small.jpg';
