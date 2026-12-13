@@ -66,6 +66,10 @@ use Illuminate\Support\Carbon;
  * @property int $anomaly_analysis_centre
  * @property int $high_pressure_deuterium_tanks
  * @property int $catalytic_convertor
+ * @property string $lithium_conversion_resource
+ * @property int $lithium_conversion_percent
+ * @property bool $lithium_conversion_active
+ * @property float $lithium_conversion_remainder
  * @property int $light_fighter
  * @property int $heavy_fighter
  * @property int $cruiser

@@ -111,16 +111,17 @@ class LithiumService
      *
      * @param User $user
      * @param int $amount
+     * @param int|null $capacity Storage capacity when the caller already has it (saves a query).
      * @return int
      * @throws Exception
      */
-    public function credit(User $user, int $amount): int
+    public function credit(User $user, int $amount, int|null $capacity = null): int
     {
         if ($amount < 0) {
             throw new Exception('Cannot credit negative amount');
         }
 
-        $capacity = $this->getStorageCapacity($user->id);
+        $capacity ??= $this->getStorageCapacity($user->id);
 
         /** @var int $credited */
         $credited = DB::transaction(function () use ($user, $amount, $capacity) {

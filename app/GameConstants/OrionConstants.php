@@ -77,4 +77,22 @@ final class OrionConstants
      * crystal and deuterium conversion is assumed.
      */
     public const float CATALYTIC_CONVERTOR_FEE_CUT_PER_LEVEL = 0.0005;
+
+    /**
+     * Resource needed per Lithium when a scanner converts it, before the Catalytic Convertor cut:
+     * 3 metal, 2 crystal or 1 deuterium. Live. (Food, 100 per Lithium on live, has no counterpart
+     * because OGameX has no lifeforms.)
+     *
+     * @var array<string, int>
+     */
+    public const array CONVERSION_COST_PER_LITHIUM = [
+        'metal' => 3,
+        'crystal' => 2,
+        'deuterium' => 1,
+    ];
+
+    /**
+     * Highest conversion workload step: 10 steps of 10% (0% to 100%). Live.
+     */
+    public const int CONVERSION_MAX_PERCENT_STEP = 10;
 }

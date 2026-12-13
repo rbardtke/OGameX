@@ -1267,6 +1267,10 @@ class PlanetService
                 }
             }
 
+            // Orion: the Interstellar Anomaly Scanner converts one resource into account-wide Lithium.
+            // This replaces the computed change of that resource with production minus conversion.
+            app(LithiumConversionService::class)->settle($this, $hours_difference, $add_resources);
+
             $this->addResources($add_resources, $save_planet);
             $this->planet->time_last_update = $until_time;
 
@@ -1583,6 +1587,91 @@ class PlanetService
         if ($save_planet) {
             $this->save();
         }
+    }
+
+    /**
+     * The resource the Interstellar Anomaly Scanner of this planet converts into Lithium.
+     *
+     * @return ResourceType
+     */
+    public function getLithiumConversionResource(): ResourceType
+    {
+        return ResourceType::tryFrom((string)$this->planet->lithium_conversion_resource) ?? ResourceType::Metal;
+    }
+
+    /**
+     * The conversion workload of this planet: 0 to 10 (0% to 100% in 10% steps).
+     *
+     * @return int
+     */
+    public function getLithiumConversionPercent(): int
+    {
+        return (int)($this->planet->lithium_conversion_percent ?? 0);
+    }
+
+    /**
+     * Whether the Lithium conversion of this planet is switched on.
+     *
+     * @return bool
+     */
+    public function isLithiumConversionActive(): bool
+    {
+        return (bool)$this->planet->lithium_conversion_active;
+    }
+
+    /**
+     * Set the Lithium conversion of this planet.
+     *
+     * @param ResourceType $resource
+     * @param int $percent Workload 0 to 10 (0% to 100% in 10% steps).
+     * @param bool $active
+     * @param bool $save_planet
+     * @return void
+     */
+    public function setLithiumConversion(ResourceType $resource, int $percent, bool $active, bool $save_planet = true): void
+    {
+        $this->planet->lithium_conversion_resource = $resource->value;
+        $this->planet->lithium_conversion_percent = max(0, min(OrionConstants::CONVERSION_MAX_PERCENT_STEP, $percent));
+        $this->planet->lithium_conversion_active = $active;
+
+        if ($save_planet) {
+            $this->save();
+        }
+    }
+
+    /**
+     * Switch the Lithium conversion of this planet on or off, keeping resource and workload.
+     *
+     * @param bool $active
+     * @param bool $save_planet
+     * @return void
+     */
+    public function setLithiumConversionActive(bool $active, bool $save_planet = true): void
+    {
+        $this->planet->lithium_conversion_active = $active;
+
+        if ($save_planet) {
+            $this->save();
+        }
+    }
+
+    /**
+     * Fraction of a Lithium converted on this planet but not yet credited to the account.
+     *
+     * @return float
+     */
+    public function getLithiumConversionRemainder(): float
+    {
+        return (float)($this->planet->lithium_conversion_remainder ?? 0);
+    }
+
+    /**
+     * @param float $remainder
+     * @return void
+     */
+    public function setLithiumConversionRemainder(float $remainder): void
+    {
+        $this->planet->lithium_conversion_remainder = $remainder;
     }
 
     /**
