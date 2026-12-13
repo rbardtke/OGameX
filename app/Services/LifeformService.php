@@ -529,4 +529,36 @@ class LifeformService
             $planet->setLifeformSpecies($species);
         });
     }
+
+    /**
+     * Full cost (metal + crystal + deuterium) of every lifeform level a player owns, split into buildings and
+     * research. Every stored level counts at full price, inactive species included (live: lifeform levels count for
+     * points at full cost, no discounts).
+     *
+     * @param PlayerService $player
+     * @return array{buildings: float, research: float}
+     */
+    public function getPlayerPointsCost(PlayerService $player): array
+    {
+        $buildings = 0.0;
+        $research = 0.0;
+
+        foreach ($player->planets->allPlanets() as $planet) {
+            foreach ($planet->getLifeformLevels() as $objectId => $level) {
+                if ($level <= 0) {
+                    continue;
+                }
+
+                $object = ObjectService::getLifeformObjectById($objectId);
+                $cost = ObjectService::getObjectCumulativeCost($object->machine_name, $level)->sum();
+                if ($object instanceof LifeformResearchObject) {
+                    $research += $cost;
+                } else {
+                    $buildings += $cost;
+                }
+            }
+        }
+
+        return ['buildings' => $buildings, 'research' => $research];
+    }
 }

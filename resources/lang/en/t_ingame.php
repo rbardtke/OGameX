@@ -1316,6 +1316,11 @@ return [
         'military_destroyed'    => 'Military points destroyed',
         'military_lost'         => 'Military points lost',
         'honour_points'         => 'Honour points',
+        // TODO: verify against original OGame text (lifeform highscore labels).
+        'lifeform'              => 'Lifeform',
+        'lifeform_economy'      => 'Lifeform economy',
+        'lifeform_technology'   => 'Lifeform technology',
+        'lifeform_discovery'    => 'Lifeform discoveries',
         'position'              => 'Position',
         'player_name_honour'    => "Player's Name (Honour points)",
         'action'                => 'Action',

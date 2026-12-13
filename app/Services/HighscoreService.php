@@ -62,7 +62,9 @@ class HighscoreService
         // 1 = economy points
         // 2 = research points
         // 3 = military points
-        $this->highscoreType = HighscoreTypeEnum::cases()[$type];
+        // 8 = lifeform points, 9 = lifeform economy, 10 = lifeform technology, 11 = lifeform discovery
+        // Unknown types fall back to the general score.
+        $this->highscoreType = HighscoreTypeEnum::tryFrom($type) ?? HighscoreTypeEnum::general;
     }
 
     /**
@@ -200,6 +202,9 @@ class HighscoreService
         // Get score for fleets that are on missions (in transit)
         $score += $this->getPlayerFleetMissionScore($player);
 
+        // Lifeform buildings and research (own score types, also part of the total)
+        $score += $this->getPlayerScoreLifeform($player);
+
         // Cap at PHP_INT_MAX to prevent overflow on PHP 8.5+
         if ($score > PHP_INT_MAX) {
             return PHP_INT_MAX;
@@ -261,6 +266,53 @@ class HighscoreService
         $points += $this->getPlayerFleetMissionScoreEconomy($player);
 
         return $points;
+    }
+
+    /**
+     * Get player lifeform score: every lifeform building and research level at full cost, of every species
+     * (inactive ones included), / 1000. Kept out of the economy and research scores.
+     *
+     * @param PlayerService $player
+     * @return int
+     */
+    public function getPlayerScoreLifeform(PlayerService $player): int
+    {
+        $cost = resolve(LifeformService::class)->getPlayerPointsCost($player);
+
+        return (int)floor(($cost['buildings'] + $cost['research']) / 1000);
+    }
+
+    /**
+     * Get player lifeform economy score (lifeform buildings).
+     *
+     * @param PlayerService $player
+     * @return int
+     */
+    public function getPlayerScoreLifeformEconomy(PlayerService $player): int
+    {
+        return (int)floor(resolve(LifeformService::class)->getPlayerPointsCost($player)['buildings'] / 1000);
+    }
+
+    /**
+     * Get player lifeform technology score (lifeform research).
+     *
+     * @param PlayerService $player
+     * @return int
+     */
+    public function getPlayerScoreLifeformTechnology(PlayerService $player): int
+    {
+        return (int)floor(resolve(LifeformService::class)->getPlayerPointsCost($player)['research'] / 1000);
+    }
+
+    /**
+     * Get player lifeform discovery score. Always 0: lifeform discovery missions are not implemented.
+     *
+     * @param PlayerService $player
+     * @return int
+     */
+    public function getPlayerScoreLifeformDiscovery(PlayerService $player): int
+    {
+        return 0;
     }
 
     /**

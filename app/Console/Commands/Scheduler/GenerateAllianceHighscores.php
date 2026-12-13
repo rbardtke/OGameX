@@ -34,7 +34,11 @@ class GenerateAllianceHighscores extends Command
                         COALESCE(SUM(highscores.general), 0) as total_general,
                         COALESCE(SUM(highscores.economy), 0) as total_economy,
                         COALESCE(SUM(highscores.research), 0) as total_research,
-                        COALESCE(SUM(highscores.military), 0) as total_military
+                        COALESCE(SUM(highscores.military), 0) as total_military,
+                        COALESCE(SUM(highscores.lifeform), 0) as total_lifeform,
+                        COALESCE(SUM(highscores.lifeform_economy), 0) as total_lifeform_economy,
+                        COALESCE(SUM(highscores.lifeform_technology), 0) as total_lifeform_technology,
+                        COALESCE(SUM(highscores.lifeform_discovery), 0) as total_lifeform_discovery
                     ')
                     ->first();
 
@@ -46,6 +50,10 @@ class GenerateAllianceHighscores extends Command
                         'economy' => $memberScores->total_economy ?? 0,
                         'research' => $memberScores->total_research ?? 0,
                         'military' => $memberScores->total_military ?? 0,
+                        'lifeform' => $memberScores->total_lifeform ?? 0,
+                        'lifeform_economy' => $memberScores->total_lifeform_economy ?? 0,
+                        'lifeform_technology' => $memberScores->total_lifeform_technology ?? 0,
+                        'lifeform_discovery' => $memberScores->total_lifeform_discovery ?? 0,
                     ]
                 );
 
