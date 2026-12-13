@@ -1617,6 +1617,7 @@ return [
         'moon_chance'                  => 'Maximum moon chance:',
         'orion_enabled'                => 'Orion (Interstellar Anomaly Scanner):',
         'orion_enabled_desc'           => 'Enables the Interstellar Anomaly Scanner, Lithium and the Control Centre in this universe.',
+        'orion_lithium_per_dm'         => 'Lithium per Dark Matter (default 546):',
         'planet_fields_bonus'          => 'Planet fields bonus',
         'registration_planet_amount'   => 'Amount of planets to give to player upon registration',
         'relocation_cost'              => 'Planet relocation cost (Dark Matter):',

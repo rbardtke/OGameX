@@ -249,6 +249,17 @@ class SettingsService
     }
 
     /**
+     * Returns how much Lithium one Dark Matter buys (Orion). About 546 after the beta18 rework
+     * (players), so it is a setting.
+     *
+     * @return int
+     */
+    public function orionLithiumPerDarkMatter(): int
+    {
+        return (int)$this->get('orion_lithium_per_dark_matter', 546);
+    }
+
+    /**
      * Returns the alliance cooldown period in days.
      * This is the number of days a player must wait after leaving an alliance
      * before they can create or join another alliance.

@@ -14,4 +14,5 @@ enum DarkMatterTransactionType: string
     case SPEEDUP = 'speedup';
     case ADMIN_ADJUSTMENT = 'admin_adjustment';
     case HALVING = 'halving';
+    case LITHIUM_PURCHASE = 'lithium_purchase';
 }

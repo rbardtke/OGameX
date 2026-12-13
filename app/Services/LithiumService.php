@@ -4,6 +4,7 @@ namespace OGame\Services;
 
 use Exception;
 use Illuminate\Support\Facades\DB;
+use OGame\Enums\DarkMatterTransactionType;
 use OGame\GameConstants\OrionConstants;
 use OGame\Models\Planet;
 use OGame\Models\User;
@@ -33,8 +34,9 @@ class LithiumService
      * LithiumService constructor.
      *
      * @param SettingsService $settingsService
+     * @param DarkMatterService $darkMatterService
      */
-    public function __construct(private SettingsService $settingsService)
+    public function __construct(private SettingsService $settingsService, private DarkMatterService $darkMatterService)
     {
     }
 
@@ -192,6 +194,46 @@ class LithiumService
 
             $this->syncBalance($user, (int)$lockedUser->lithium);
         });
+    }
+
+    /**
+     * Buy Lithium with Dark Matter at the universe's rate (orion_lithium_per_dark_matter, about 546 per
+     * Dark Matter, players). Bought Lithium may exceed the storage cap (assumed, like rewards). The
+     * Dark Matter debit and the Lithium credit happen in one transaction.
+     *
+     * @param User $user
+     * @param int $darkMatter Dark Matter to spend.
+     * @return int Lithium bought.
+     * @throws Exception When Orion is off, the amount is not positive or the Dark Matter is short.
+     */
+    public function buyWithDarkMatter(User $user, int $darkMatter): int
+    {
+        if (!$this->settingsService->orionEnabled()) {
+            throw new Exception('Orion is not enabled in this universe.');
+        }
+
+        if ($darkMatter <= 0) {
+            throw new Exception('Amount of Dark Matter must be positive.');
+        }
+
+        $lithium = $darkMatter * $this->settingsService->orionLithiumPerDarkMatter();
+
+        DB::transaction(function () use ($user, $darkMatter, $lithium) {
+            $this->darkMatterService->debit(
+                $user,
+                $darkMatter,
+                DarkMatterTransactionType::LITHIUM_PURCHASE->value,
+                "Bought {$lithium} Lithium"
+            );
+
+            $this->creditIgnoringCap($user, $lithium);
+        });
+
+        // The debit used its own user model: refresh the caller's Dark Matter without marking it dirty.
+        $user->dark_matter = (int)User::where('id', $user->id)->value('dark_matter');
+        $user->syncOriginalAttribute('dark_matter');
+
+        return $lithium;
     }
 
     /**
