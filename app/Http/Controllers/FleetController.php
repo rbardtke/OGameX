@@ -303,12 +303,9 @@ class FleetController extends OGameController
      * @return JsonResponse
      * @throws Exception
      */
-    public function dispatchCheckTarget(PlayerService $currentPlayer, PlanetServiceFactory $planetServiceFactory, CoordinateDistanceCalculator $coordinateDistanceCalculator, SettingsService $settingsService, FleetMissionService $fleetMissionService, FleetUnionService $fleetUnionService, CharacterClassService $characterClassService): JsonResponse
+    public function dispatchCheckTarget(PlayerService $currentPlayer, PlanetServiceFactory $planetServiceFactory, CoordinateDistanceCalculator $coordinateDistanceCalculator, SettingsService $settingsService, FleetMissionService $fleetMissionService, FleetUnionService $fleetUnionService): JsonResponse
     {
         $currentPlanet = $currentPlayer->planets->current();
-
-        // Pre-multiply fuel by character class modifier so JS and PHP use the same values.
-        $fuelMultiplier = $characterClassService->getDeuteriumConsumptionMultiplier($currentPlayer->getUser());
 
         // Return ships data for this planet taking into account the current planet's properties and research levels.
         $shipsData = [];
@@ -318,7 +315,8 @@ class FleetController extends OGameController
                 'name' => $shipObject->title,
                 'baseFuelCapacity' => $shipObject->properties->fuel_capacity->calculate($currentPlayer)->totalValue,
                 'baseCargoCapacity' => $shipObject->properties->capacity->calculate($currentPlayer)->totalValue,
-                'fuelConsumption' => $shipObject->properties->fuel->calculate($currentPlayer)->totalValue * $fuelMultiplier,
+                // Per-unit fuel, including the General's fuel cut, so JS and PHP use the same values.
+                'fuelConsumption' => $shipObject->properties->fuel->calculate($currentPlayer)->totalValue,
                 'speed' => $shipObject->properties->speed->calculate($currentPlayer)->totalValue
             ];
         }
@@ -524,16 +522,20 @@ class FleetController extends OGameController
         $deuterium = (int)request()->input('deuterium');
 
         // Input validation
-        // Speed is sent as 1-10 range (where 1 = 10%, 10 = 100%), in 0.5 increments (representing 5% steps).
-        $validSpeeds = [1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0, 5.5, 6.0, 6.5, 7.0, 7.5, 8.0, 8.5, 9.0, 9.5, 10.0];
-
-        // Add 5% speed (0.5) for General class
+        // Speed is sent as 1-10 range (where 1 = 10%, 10 = 100%). Live OGame (confidence: sim): 10% steps,
+        // only the General gets 5% steps (0.5 increments, from 5%).
         if ($characterClassService->hasDetailedFleetSpeedSettings($player->getUser())) {
-            $validSpeeds[] = 0.5;
+            $validSpeeds = [0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0, 5.5, 6.0, 6.5, 7.0, 7.5, 8.0, 8.5, 9.0, 9.5, 10.0];
+            // TODO: verify against original OGame text
+            $invalidSpeedMessage = __('Fleet speed must be between 5% and 100% in 5% increments.');
+        } else {
+            $validSpeeds = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0];
+            // TODO: verify against original OGame text
+            $invalidSpeedMessage = __('Fleet speed must be between 10% and 100% in 10% increments.');
         }
 
         if (!\in_array($speed_percent, $validSpeeds, true)) {
-            return $this->validationErrorResponse(__('Fleet speed must be between 10% and 100% in 5% increments.'));
+            return $this->validationErrorResponse($invalidSpeedMessage);
         }
 
         $coordinateError = $this->validateCoordinates($galaxy, $system, $position, $settingsService->numberOfGalaxies(), $settingsService->numberOfSystems());

@@ -5,6 +5,7 @@ namespace OGame\Http\Controllers;
 use Exception;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Date;
 use Illuminate\View\View;
 use Log;
 use OGame\Facades\AppUtil;
@@ -18,6 +19,7 @@ use OGame\Models\Planet\Coordinate;
 use OGame\Services\AnomalyService;
 use OGame\Services\BuddyService;
 use OGame\Services\CharacterClassService;
+use OGame\Services\CoordinateDistanceCalculator;
 use OGame\Services\DebrisFieldService;
 use OGame\Services\PhalanxService;
 use OGame\Services\PlanetMoveService;
@@ -971,10 +973,8 @@ class GalaxyController extends OGameController
 
         $data['target_abm_count'] = $targetAbmCount;
 
-        // Calculate flight time: (30 + 60 × distance) / universe_speed seconds
-        $universeSpeed = 1; // TODO: Get from settings
-        $flightTime = (int)((30 + 60 * $distance) / $universeSpeed);
-        $arrivalTime = time() + $flightTime;
+        $flightTime = resolve(CoordinateDistanceCalculator::class)->getMissileFlightDuration($currentPlanet->getPlanetCoordinates(), $targetCoordinate);
+        $arrivalTime = (int)Date::now()->timestamp + $flightTime;
 
         $data['flight_duration'] = $flightTime;
         $data['flight_duration_formatted'] = AppUtil::formatTimeDuration($flightTime);
@@ -1062,9 +1062,7 @@ class GalaxyController extends OGameController
             ], 400);
         }
 
-        // Calculate flight time: (30 + 60 × distance) / universe_speed seconds
-        $universeSpeed = 1; // TODO: Get from settings
-        $flightTime = (int)((30 + 60 * $distance) / $universeSpeed);
+        $flightTime = resolve(CoordinateDistanceCalculator::class)->getMissileFlightDuration($currentPlanet->getPlanetCoordinates(), $targetCoordinate);
 
         // Create fleet mission
         $mission = new FleetMission();
@@ -1080,8 +1078,10 @@ class GalaxyController extends OGameController
         $mission->type_from = $currentPlanet->getPlanetType()->value;
         $mission->type_to = $type;
         $mission->mission_type = 10; // Missile attack mission
-        $mission->time_departure = time();
-        $mission->time_arrival = time() + $flightTime;
+        // Use the application clock (as fleet dispatch does), so mission times follow Carbon in tests.
+        $now = (int)Date::now()->timestamp;
+        $mission->time_departure = $now;
+        $mission->time_arrival = $now + $flightTime;
         $mission->canceled = 0;
         $mission->processed = 0;
 
@@ -1123,17 +1123,7 @@ class GalaxyController extends OGameController
      */
     private function calculateSystemDistance(Coordinate $from, Coordinate $to): int
     {
-        // In the same galaxy and system = 0 distance
-        if ($from->galaxy === $to->galaxy && $from->system === $to->system) {
-            return 0;
-        }
-
-        // Different galaxy = not allowed (missiles can't cross galaxies)
-        if ($from->galaxy !== $to->galaxy) {
-            return PHP_INT_MAX; // Return very large number to make it out of range
-        }
-
-        // Same galaxy, different system
-        return abs($from->system - $to->system);
+        // Same galaxy only, with system wrap-around.
+        return resolve(CoordinateDistanceCalculator::class)->getMissileSystemDistance($from, $to);
     }
 }

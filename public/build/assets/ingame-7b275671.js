@@ -66854,10 +66854,10 @@ FleetHelper.prototype.calcConsumption = function (ships, distance, speedPercent,
       let shipData = that.getShipData(ship.id);
       let shipSpeedValue = 35000 / speedValue * Math.sqrt(distance * 10 / shipData.speed);
       holdingCosts += shipData.fuelConsumption * ship.number * holdingTime;
-      consumption += Math.max(shipData.fuelConsumption * ship.number * distance / 35000 * (shipSpeedValue / 10 + 1) * (shipSpeedValue / 10 + 1), 1);
+      // Rounded per ship type, then summed (same as FleetMissionService::calculateConsumption).
+      consumption += Math.round(Math.max(shipData.fuelConsumption * ship.number, 1) * distance / 35000 * (shipSpeedValue / 10 + 1) * (shipSpeedValue / 10 + 1));
     }
   });
-  consumption = Math.round(consumption);
   consumption += holdingTime > 0 ? Math.max(Math.floor(holdingCosts / 10), 1) : 0;
   return consumption;
 };

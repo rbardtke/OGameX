@@ -168,10 +168,11 @@ class SpeedPropertyService extends ObjectPropertyService
             }
         }
 
-        // General: +100% combat ship speed (all military ships except Espionage Probe: 210)
+        // General: +100% combat ship speed (all military ships except Espionage Probe: 210 and Deathstar: 214)
         if ($object->type === GameObjectType::Ship) {
-            // Check if it's a military ship (not transporter, recycler, colony ship, solar satellite, crawler, espionage probe)
-            $nonCombatShips = [202, 203, 208, 209, 210, 212, 217]; // Small/Large Cargo, Colony Ship, Recycler, Espionage Probe, Solar Satellite, Crawler
+            // Check if it's a military ship (not transporter, recycler, colony ship, solar satellite, crawler, espionage probe).
+            // The Deathstar does not get the bonus either (live OGame, confidence: sim).
+            $nonCombatShips = [202, 203, 208, 209, 210, 212, 214, 217]; // Small/Large Cargo, Colony Ship, Recycler, Espionage Probe, Solar Satellite, Deathstar, Crawler
             if (!in_array($object->id, $nonCombatShips)) {
                 $multiplier = $characterClassService->getCombatShipSpeedBonus($user);
                 if ($multiplier > 1.0) {

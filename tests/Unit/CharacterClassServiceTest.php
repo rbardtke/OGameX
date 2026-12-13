@@ -162,16 +162,32 @@ class CharacterClassServiceTest extends TestCase
         $this->assertEquals(1.0, $this->characterClassService->getRecyclerSpeedBonus($collector));
     }
 
-    public function testGeneralDeuteriumConsumptionMultiplier(): void
+    public function testGeneralFuelConsumptionReductionPercent(): void
     {
+        $settingsService = $this->createMock(SettingsService::class);
+        $settingsService->method('generalFuelConsumptionReduction')->willReturn(0.5);
+        $characterClassService = new CharacterClassService($this->createMock(DarkMatterService::class), $settingsService);
+
         $general = new User();
         $general->character_class = CharacterClass::GENERAL->value;
 
         $collector = new User();
         $collector->character_class = CharacterClass::COLLECTOR->value;
 
-        $this->assertEquals(0.5, $this->characterClassService->getDeuteriumConsumptionMultiplier($general));
-        $this->assertEquals(1.0, $this->characterClassService->getDeuteriumConsumptionMultiplier($collector));
+        $this->assertEquals(50, $characterClassService->getFuelConsumptionReductionPercent($general));
+        $this->assertEquals(0, $characterClassService->getFuelConsumptionReductionPercent($collector));
+    }
+
+    public function testGeneralFuelConsumptionReductionIsCappedAt90Percent(): void
+    {
+        $settingsService = $this->createMock(SettingsService::class);
+        $settingsService->method('generalFuelConsumptionReduction')->willReturn(0.95);
+        $characterClassService = new CharacterClassService($this->createMock(DarkMatterService::class), $settingsService);
+
+        $general = new User();
+        $general->character_class = CharacterClass::GENERAL->value;
+
+        $this->assertEquals(90, $characterClassService->getFuelConsumptionReductionPercent($general));
     }
 
     public function testGeneralRecyclerPathfinderCargoBonus(): void

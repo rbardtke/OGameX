@@ -117,6 +117,8 @@ class MilitaryShipObjects
             new GameObjectRapidfire('espionage_probe', 5),
             new GameObjectRapidfire('solar_satellite', 5),
             new GameObjectRapidfire('crawler', 5),
+            // Live OGame rapidfire vs Pathfinder (confidence: sim).
+            new GameObjectRapidfire('pathfinder', 5),
         ];
         $battleship->properties = new GameObjectProperties($battleship, 60000, 200, 1000, 10000, 1500, 500);
         $battleship->assets = new GameObjectAssets();
@@ -278,13 +280,13 @@ class MilitaryShipObjects
             new GameObjectRequirement('shielding_technology', 6),
         ];
         $reaper->price = new GameObjectPrice(85000, 55000, 20000, 0);
+        // Live OGame rapidfire table (confidence: sim).
         $reaper->rapidfire = [
             new GameObjectRapidfire('espionage_probe', 5),
             new GameObjectRapidfire('solar_satellite', 5),
-            new GameObjectRapidfire('light_fighter', 4),
-            new GameObjectRapidfire('heavy_fighter', 3),
-            new GameObjectRapidfire('small_cargo', 3),
-            new GameObjectRapidfire('large_cargo', 3),
+            new GameObjectRapidfire('battle_ship', 7),
+            new GameObjectRapidfire('bomber', 4),
+            new GameObjectRapidfire('destroyer', 3),
             new GameObjectRapidfire('crawler', 5),
         ];
         $reaper->properties = new GameObjectProperties($reaper, 140000, 700, 2800, 7000, 10000, 1100);

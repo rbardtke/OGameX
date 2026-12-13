@@ -1695,7 +1695,7 @@ class FleetDispatchAttackTest extends FleetDispatchTestCase
 
     /**
      * Assert that fleet dispatch with valid speed values succeeds.
-     * Speed is sent as 1-10 range (where 1 = 10%, 10 = 100%), in 0.5 increments.
+     * Speed is sent as 1-10 range (where 1 = 10%, 10 = 100%), in 10% steps for players without the General class.
      */
     public function testFleetDispatchValidSpeeds(): void
     {
@@ -1707,7 +1707,7 @@ class FleetDispatchAttackTest extends FleetDispatchTestCase
 
         $foreignPlanet = $this->getNearbyForeignPlanet();
 
-        $validSpeeds = [1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 5.5, 6, 6.5, 7, 7.5, 8, 8.5, 9, 9.5, 10];
+        $validSpeeds = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 
         foreach ($validSpeeds as $speed) {
             $post = $this->post('/ajax/fleet/dispatch/send-fleet', [
@@ -1743,7 +1743,7 @@ class FleetDispatchAttackTest extends FleetDispatchTestCase
 
         $foreignPlanet = $this->getNearbyForeignPlanet();
 
-        $invalidSpeeds = [0.5, 0, 10.5, 11, 1.3, 5.7, -1, 100, 65];
+        $invalidSpeeds = [0.5, 1.5, 5.5, 9.5, 0, 10.5, 11, 1.3, 5.7, -1, 100, 65];
 
         foreach ($invalidSpeeds as $speed) {
             $post = $this->post('/ajax/fleet/dispatch/send-fleet', [

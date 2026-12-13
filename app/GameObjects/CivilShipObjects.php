@@ -42,9 +42,10 @@ class CivilShipObjects
             new GameObjectRapidfire('crawler', 5),
         ];
         $smallCargo->properties = new GameObjectProperties($smallCargo, 4000, 10, 5, 5000, 5000, 10);
-        // Switch to Impulse at 5 and bump base speed to 10,000
+        // Switch to Impulse at 5 and bump base speed to 10,000.
+        // Fuel 20 on impulse (live OGame, confidence: sim).
         $smallCargo->properties->speed_upgrade = [
-            new GameObjectSpeedUpgrade('impulse_drive', 5, 10000),
+            new GameObjectSpeedUpgrade('impulse_drive', 5, 10000, 20),
         ];
         $smallCargo->assets = new GameObjectAssets();
         $smallCargo->assets->imgSmall = 'small_cargo_small.jpg';
@@ -94,7 +95,8 @@ class CivilShipObjects
             new GameObjectRapidfire('solar_satellite', 5),
             new GameObjectRapidfire('crawler', 5),
         ];
-        $colonyShip->properties = new GameObjectProperties($colonyShip, 30000, 100, 50, 2500, 7500, 100);
+        // Live OGame fuel 1,000 (confidence: sim).
+        $colonyShip->properties = new GameObjectProperties($colonyShip, 30000, 100, 50, 2500, 7500, 1000);
 
         $colonyShip->assets = new GameObjectAssets();
         $colonyShip->assets->imgSmall = 'colony_ship_small.jpg';
@@ -121,10 +123,11 @@ class CivilShipObjects
             new GameObjectRapidfire('crawler', 5),
         ];
         $recycler->properties = new GameObjectProperties($recycler, 16000, 10, 1, 2000, 20000, 300);
-        // Switch to Impulse at 17 (base 4,000), then Hyperspace at 15 (base 6,000)
+        // Switch to Impulse at 17 (base 4,000), then Hyperspace at 15 (base 6,000).
+        // Fuel 600 on impulse, 900 on hyperspace (live OGame, confidence: sim).
         $recycler->properties->speed_upgrade = [
-            new GameObjectSpeedUpgrade('impulse_drive', 17, 4000),
-            new GameObjectSpeedUpgrade('hyperspace_drive', 15, 6000),
+            new GameObjectSpeedUpgrade('impulse_drive', 17, 4000, 600),
+            new GameObjectSpeedUpgrade('hyperspace_drive', 15, 6000, 900),
         ];
         $recycler->assets = new GameObjectAssets();
         $recycler->assets->imgSmall = 'recycler_small.jpg';
@@ -170,7 +173,8 @@ class CivilShipObjects
         $solarSatellite->production->energy_formula = fn (GameObjectProduction $gameObjectProduction, int $level) =>
             floor(($gameObjectProduction->planetService->getPlanetTempMax() + 140) / 6) * $level;
 
-        $solarSatellite->properties = new GameObjectProperties($solarSatellite, 2000, 1, 0, 0, 0, 1);
+        // Live OGame weapon 1 (confidence: sim).
+        $solarSatellite->properties = new GameObjectProperties($solarSatellite, 2000, 1, 1, 0, 0, 1);
 
         $solarSatellite->assets = new GameObjectAssets();
         $solarSatellite->assets->imgSmall = 'solar_satellite_small.jpg';
@@ -215,17 +219,19 @@ class CivilShipObjects
             new GameObjectRequirement('hyperspace_technology', 2),
         ];
         $pathfinder->price = new GameObjectPrice(8000, 15000, 8000, 0);
+        // Live OGame rapidfire table (confidence: sim).
         $pathfinder->rapidfire = [
             new GameObjectRapidfire('espionage_probe', 5),
             new GameObjectRapidfire('solar_satellite', 5),
-            new GameObjectRapidfire('small_cargo', 3),
+            new GameObjectRapidfire('cruiser', 3),
+            new GameObjectRapidfire('light_fighter', 3),
+            new GameObjectRapidfire('heavy_fighter', 2),
             new GameObjectRapidfire('crawler', 5),
         ];
         $pathfinder->properties = new GameObjectProperties($pathfinder, 23000, 100, 200, 12000, 10000, 300);
-        // Switch to Impulse at 3, then Hyperspace at 3
+        // Always flies on the hyperspace drive (live OGame, confidence: sim).
         $pathfinder->properties->speed_upgrade = [
-            new GameObjectSpeedUpgrade('impulse_drive', 3),
-            new GameObjectSpeedUpgrade('hyperspace_drive', 3),
+            new GameObjectSpeedUpgrade('hyperspace_drive', 0),
         ];
 
         $pathfinder->assets = new GameObjectAssets();

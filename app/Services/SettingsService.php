@@ -884,6 +884,17 @@ class SettingsService
     }
 
     /**
+     * Fuel consumption cut of the General class as a fraction (serverData `warriorBonusFuelConsumption`).
+     * Default 0.5 is the value live servers carry (confidence: serverData).
+     *
+     * @return float
+     */
+    public function generalFuelConsumptionReduction(): float
+    {
+        return (float)$this->get('general_fuel_consumption_reduction', '0.5');
+    }
+
+    /**
      * Returns whether admin users should be visible in highscores.
      * When disabled (default), admins are excluded from highscore rankings entirely.
      * When enabled, admins appear in highscores with orange-highlighted names.
