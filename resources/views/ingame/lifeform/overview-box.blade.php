@@ -10,7 +10,7 @@
                 @if ($box_item === null)
                     <tr>
                         <td colspan="2" class="idle">
-                            <a class="tooltip js_hideTipOnMobile" title="{{ $idle_tooltip }}" href="{{ route('lifeform.index') }}">
+                            <a class="tooltip js_hideTipOnMobile" title="{{ $idle_tooltip }}" href="{{ ($box_url ?? route('lifeform.index')) }}">
                                 {{ $idle_text }}
                                 <br>
                                 ({{ $idle_link }})
@@ -20,7 +20,7 @@
                 @else
                     <tr>
                         <th colspan="2">
-                            <a href="{{ route('lifeform.index') }}">{{ $box_item['title'] }}</a>
+                            <a href="{{ ($box_url ?? route('lifeform.index')) }}">{{ $box_item['title'] }}</a>
                         </th>
                     </tr>
                     <tr class="data">

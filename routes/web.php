@@ -119,6 +119,8 @@ Route::middleware(['auth', 'banned', 'globalgame', 'locale', 'firstlogin'])->gro
 
     // Lifeforms
     Route::get('/lifeform', [LifeformController::class, 'index'])->name('lifeform.index');
+    Route::get('/lifeform/research', [LifeformController::class, 'research'])->name('lifeform.research');
+    Route::get('/lifeform/settings', [LifeformController::class, 'settings'])->name('lifeform.settings');
     Route::post('/lifeform/species', [LifeformController::class, 'switchSpecies'])->name('lifeform.species');
     Route::post('/lifeform/add-buildrequest', [LifeformController::class, 'addBuildRequest'])->name('lifeform.addbuildrequest');
     Route::post('/lifeform/cancel-buildrequest', [LifeformController::class, 'cancelBuildRequest'])->name('lifeform.cancelbuildrequest');

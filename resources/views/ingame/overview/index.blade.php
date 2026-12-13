@@ -309,7 +309,7 @@
                     </div>
                 </div>
                 @if ($lifeform_boxes !== null)
-                    @include ('ingame.lifeform.overview-box', ['box_id' => 'productionboxlfresearchcomponent', 'box_class' => 'productionboxlfresearch', 'box_title' => __('t_lifeforms.overview.research_title'), 'box_item' => $lifeform_boxes[\OGame\Enums\LifeformQueueKind::Research->value], 'idle_tooltip' => __('t_lifeforms.overview.research_idle_tooltip'), 'idle_text' => __('t_lifeforms.overview.research_idle'), 'idle_link' => __('t_lifeforms.overview.research_link')])
+                    @include ('ingame.lifeform.overview-box', ['box_id' => 'productionboxlfresearchcomponent', 'box_class' => 'productionboxlfresearch', 'box_title' => __('t_lifeforms.overview.research_title'), 'box_item' => $lifeform_boxes[\OGame\Enums\LifeformQueueKind::Research->value], 'idle_tooltip' => __('t_lifeforms.overview.research_idle_tooltip'), 'idle_text' => __('t_lifeforms.overview.research_idle'), 'idle_link' => __('t_lifeforms.overview.research_link'), 'box_url' => route('lifeform.research')])
                 @endif
                 <script type="text/javascript">
                     var scheduleBuildListEntryUrl = '#TODOpage=componentOnly&component=buildlistactions&action=scheduleEntry&asJson=1';

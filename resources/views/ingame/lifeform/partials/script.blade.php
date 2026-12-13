@@ -1,0 +1,28 @@
+<form method="POST" action="{{ route('lifeform.addbuildrequest') }}" id="lfUpgradeForm" style="display: none;">
+    @csrf
+    <input type="hidden" name="return" value="{{ $returnTo ?? 'buildings' }}">
+    <input type="hidden" name="object_id" value="">
+</form>
+<script type="text/javascript">
+    $(function () {
+        // A tile click opens its details panel (one at a time); the upgrade button queues the next level.
+        $('li.technology[data-lf-details]').on('click', function (e) {
+            if ($(e.target).closest('.js_lf_upgrade').length) {
+                return;
+            }
+            var panel = $('#' + $(this).data('lf-details'));
+            var open = panel.is(':visible');
+            $('.lfdetails').hide();
+            if (!open) {
+                panel.show();
+            }
+        });
+        $('.js_lf_upgrade').on('click', function (e) {
+            e.preventDefault();
+            e.stopPropagation();
+            var form = $('#lfUpgradeForm');
+            form.find('input[name="object_id"]').val($(this).data('object-id'));
+            form.submit();
+        });
+    });
+</script>

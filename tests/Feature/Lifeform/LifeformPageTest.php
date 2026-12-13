@@ -31,22 +31,31 @@ class LifeformPageTest extends IsolatedAccountTestCase
 
         $this->get('/overview')->assertStatus(200)
             ->assertSee(route('lifeform.index'))
+            ->assertSee(route('lifeform.research'))
             ->assertSee('productionboxlfbuildingcomponent')
             ->assertSee('productionboxlfresearchcomponent');
 
-        $this->get('/lifeform')->assertStatus(200)->assertSee("Rock'tal")->assertDontSee('lifeformBuildings');
+        $this->get('/lifeform')->assertStatus(200)->assertDontSee('lifeformBuildings')->assertSee(route('lifeform.settings'));
+        $this->get('/lifeform/settings')->assertStatus(200)->assertSee('Rock&#039;tal', false)->assertSee('lifeformSpecies');
 
         $this->post('/lifeform/species', ['_token' => csrf_token(), 'species' => LifeformSpecies::Rocktal->value])
             ->assertRedirect(route('lifeform.index'));
         $this->planetService->reloadPlanet();
         $this->assertSame(LifeformSpecies::Rocktal, $this->planetService->getLifeformSpecies());
 
+        // Lifeform Buildings: the 12 buildings in slot order, with links to the other two pages.
         $this->get('/lifeform')->assertStatus(200)
             ->assertSee('lifeformBuildings')
-            ->assertSee('Magma Forge')
-            ->assertSee('Advanced Recycling Plant')
-            ->assertSee('Volcanic Batteries')
-            ->assertSee('Rock&#039;tal Collector Enhancement', false);
+            ->assertSeeInOrder(['Meditation Enclave', 'Crystal Farm', 'Rune Technologium', 'Rune Forge', 'Oriktorium', 'Magma Forge',
+                'Disruption Chamber', 'Megalith', 'Crystal Refinery', 'Deuterium Synthesiser', 'Mineral Research Centre', 'Advanced Recycling Plant'])
+            ->assertSee(route('lifeform.research'))
+            ->assertSee(route('lifeform.settings'))
+            ->assertDontSee('Volcanic Batteries');
+
+        // Lifeform Research: three tiers of six slots.
+        $this->get('/lifeform/research')->assertStatus(200)
+            ->assertSeeInOrder(['Tier 1 Research', 'Volcanic Batteries', 'Tier 2 Research', 'Tier 3 Research', 'Rock&#039;tal Collector Enhancement'], false)
+            ->assertSee('lifeformResearchTier3');
 
         $this->post('/lifeform/add-buildrequest', ['_token' => csrf_token(), 'object_id' => 12106])
             ->assertRedirect(route('lifeform.index'))
@@ -80,13 +89,14 @@ class LifeformPageTest extends IsolatedAccountTestCase
         resolve(SettingsService::class)->set('lifeforms_enabled', 1);
         $this->planetService->setLifeformSpecies(LifeformSpecies::Rocktal);
 
-        $this->post('/lifeform/pick-research', ['_token' => csrf_token(), 'slot' => 1, 'object_id' => 13201])
-            ->assertRedirect(route('lifeform.index'))
+        $this->post('/lifeform/pick-research', ['_token' => csrf_token(), 'slot' => 1, 'object_id' => 13201, 'return' => 'research'])
+            ->assertRedirect(route('lifeform.research'))
             ->assertSessionMissing('error');
 
         $this->planetService->reloadPlanet();
         $this->assertSame(13201, resolve(LifeformService::class)->getSlotPick($this->planetService, LifeformSpecies::Rocktal, 1));
-        $this->get('/lifeform')->assertStatus(200)->assertSee('Catalyser Technology');
+        // Marked as another species' research.
+        $this->get('/lifeform/research')->assertStatus(200)->assertSee('Catalyser Technology')->assertSee('otherSpecies');
     }
 
     public function testOnlyAdminsCanSetXp(): void
@@ -94,6 +104,6 @@ class LifeformPageTest extends IsolatedAccountTestCase
         resolve(SettingsService::class)->set('lifeforms_enabled', 1);
 
         $this->post('/lifeform/xp', ['_token' => csrf_token(), 'species' => 2, 'level' => 50])->assertStatus(403);
-        $this->get('/lifeform')->assertStatus(200)->assertSee('lifeformXp')->assertDontSee(route('lifeform.xp'));
+        $this->get('/lifeform/settings')->assertStatus(200)->assertSee('lifeformXp')->assertDontSee(route('lifeform.xp'));
     }
 }

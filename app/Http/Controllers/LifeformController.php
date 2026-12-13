@@ -12,10 +12,12 @@ use OGame\Enums\LifeformSpecies;
 use OGame\Services\LifeformQueueService;
 use OGame\Services\LifeformService;
 use OGame\Services\ObjectService;
+use OGame\Services\PlanetService;
 use OGame\Services\PlayerService;
 
 /**
- * Plain functional lifeform page of the current planet: species, lifeform buildings, research slots, XP.
+ * Lifeform pages of the current planet, split as in live OGame: Lifeform Buildings (menu entry), Lifeform Research
+ * (menu icon) and Lifeforms (species and experience).
  */
 class LifeformController extends OGameController
 {
@@ -24,24 +26,154 @@ class LifeformController extends OGameController
     }
 
     /**
-     * Shows the lifeform page of the current planet.
+     * Lifeform Buildings page (menu entry "Lifeform"): the 12 buildings of the planet's species in slot order.
      *
      * @param PlayerService $player
      * @return View
      */
     public function index(PlayerService $player): View
     {
+        $planet = $this->prepare($player);
+        $species = $this->lifeformService->getSpecies($planet);
+        [$queues, $queuedObjectIds] = $this->getQueues($planet);
+
+        $buildings = [];
+        if ($species !== LifeformSpecies::None) {
+            for ($index = 1; $index <= LifeformSpecies::BUILDING_COUNT; $index++) {
+                $object = ObjectService::getLifeformBuildingObjectById($species->buildingId($index));
+                $level = $planet->getLifeformLevel($object->id);
+                $next = max($level, $queuedObjectIds[$object->id] ?? 0) + 1;
+                $buildings[] = [
+                    'object' => $object,
+                    'level' => $level,
+                    'next_level' => $next,
+                    'queued' => isset($queuedObjectIds[$object->id]),
+                    'can_queue' => $this->lifeformService->getQueueError($planet, $object) === null,
+                    'price' => $this->lifeformService->getPrice($planet, $object->id, $next),
+                    'duration' => $this->lifeformService->getBuildingConstructionTime($planet, $object->id, $next),
+                    'energy' => $object->getEnergyConsumption($level),
+                ];
+            }
+        }
+
+        $this->setBodyId('lfbuildings');
+
+        return view('ingame.lifeform.buildings', [
+            'planet' => $planet,
+            'canHaveLifeform' => $this->lifeformService->canHaveLifeform($planet),
+            'species' => $species,
+            'buildings' => $buildings,
+            'buildingQueue' => $queues[LifeformQueueKind::Building->value],
+            'headerFilename' => $planet->getPlanetBiomeType(),
+        ]);
+    }
+
+    /**
+     * Lifeform Research page (the icon next to the menu entry): the 18 research slots in three tiers of six. A
+     * research of another species is marked as such. Population and artefacts are not modelled: every slot is
+     * open and a pick can be changed freely (sandbox).
+     *
+     * @param PlayerService $player
+     * @return View
+     */
+    public function research(PlayerService $player): View
+    {
+        $planet = $this->prepare($player);
+        $species = $this->lifeformService->getSpecies($planet);
+        [$queues, $queuedObjectIds] = $this->getQueues($planet);
+
+        $tiers = [1 => [], 2 => [], 3 => []];
+        if ($species !== LifeformSpecies::None) {
+            foreach ($this->lifeformService->getSlotPicks($planet, $species) as $slot => $objectId) {
+                $object = ObjectService::getLifeformResearchObjectById($objectId);
+                $level = $planet->getLifeformLevel($objectId);
+                $next = max($level, $queuedObjectIds[$objectId] ?? 0) + 1;
+                $options = [];
+                foreach (LifeformSpecies::playable() as $optionSpecies) {
+                    $option = ObjectService::getLifeformResearchObjectById($optionSpecies->researchId($slot));
+                    $options[] = ['object' => $option, 'level' => $planet->getLifeformLevel($option->id)];
+                }
+                $tier = LifeformSpecies::tierOfSlot($slot);
+                $tiers[$tier][] = [
+                    'slot' => $slot,
+                    'tier' => $tier,
+                    'object' => $object,
+                    'level' => $level,
+                    'next_level' => $next,
+                    'queued' => isset($queuedObjectIds[$objectId]),
+                    'can_queue' => $this->lifeformService->getQueueError($planet, $object) === null,
+                    'other_species' => $object->species !== $species,
+                    'inactive' => false,
+                    'price' => $this->lifeformService->getPrice($planet, $objectId, $next),
+                    'duration' => $this->lifeformService->getResearchTime($planet, $objectId, $next),
+                    'options' => $options,
+                ];
+            }
+        }
+
+        $this->setBodyId('lfresearch');
+
+        return view('ingame.lifeform.research', [
+            'planet' => $planet,
+            'canHaveLifeform' => $this->lifeformService->canHaveLifeform($planet),
+            'species' => $species,
+            'tiers' => $tiers,
+            'researchQueue' => $queues[LifeformQueueKind::Research->value],
+        ]);
+    }
+
+    /**
+     * Lifeforms page: the planet's species (switch) and the player's lifeform experience per species.
+     *
+     * @param PlayerService $player
+     * @return View
+     */
+    public function settings(PlayerService $player): View
+    {
+        $planet = $this->prepare($player);
+
+        $xp = [];
+        foreach (LifeformSpecies::playable() as $xpSpecies) {
+            $xp[] = ['species' => $xpSpecies, 'level' => $this->lifeformService->getXpLevel($player, $xpSpecies)];
+        }
+
+        $this->setBodyId('lfsettings');
+
+        return view('ingame.lifeform.settings', [
+            'planet' => $planet,
+            'canHaveLifeform' => $this->lifeformService->canHaveLifeform($planet),
+            'species' => $this->lifeformService->getSpecies($planet),
+            'allSpecies' => LifeformSpecies::playable(),
+            'xp' => $xp,
+            'xpMax' => LifeformService::XP_MAX_LEVEL,
+            'isAdmin' => $player->isAdmin(),
+        ]);
+    }
+
+    /**
+     * The current planet, after checking that lifeforms are on.
+     *
+     * @param PlayerService $player
+     * @return PlanetService
+     */
+    private function prepare(PlayerService $player): PlanetService
+    {
         if (!$this->lifeformService->isEnabled()) {
             abort(404);
         }
 
-        $this->setBodyId('lifeformpage');
+        return $player->planets->current();
+    }
 
-        $planet = $player->planets->current();
-        $species = $this->lifeformService->getSpecies($planet);
+    /**
+     * The planet's lifeform queues for display, and the highest queued target level per object.
+     *
+     * @param PlanetService $planet
+     * @return array{0: array<int, list<array{id: int, title: string, level: int, in_progress: bool, remaining: int|null}>>, 1: array<int, int>}
+     */
+    private function getQueues(PlanetService $planet): array
+    {
         $now = (int)Date::now()->timestamp;
-
-        // Queues: object id => queued target levels, plus a flat list for display.
         $queues = [];
         $queuedObjectIds = [];
         foreach ([LifeformQueueKind::Building, LifeformQueueKind::Research] as $kind) {
@@ -61,63 +193,7 @@ class LifeformController extends OGameController
             }
         }
 
-        $buildings = [];
-        $slots = [];
-        if ($species !== LifeformSpecies::None) {
-            for ($index = 1; $index <= LifeformSpecies::BUILDING_COUNT; $index++) {
-                $object = ObjectService::getLifeformBuildingObjectById($species->buildingId($index));
-                $level = $planet->getLifeformLevel($object->id);
-                $next = max($level, $queuedObjectIds[$object->id] ?? 0) + 1;
-                $buildings[] = [
-                    'object' => $object,
-                    'level' => $level,
-                    'next_level' => $next,
-                    'price' => $this->lifeformService->getPrice($planet, $object->id, $next),
-                    'duration' => $this->lifeformService->getBuildingConstructionTime($planet, $object->id, $next),
-                    'energy' => $object->getEnergyConsumption($level),
-                ];
-            }
-
-            foreach ($this->lifeformService->getSlotPicks($planet, $species) as $slot => $objectId) {
-                $object = ObjectService::getLifeformResearchObjectById($objectId);
-                $level = $planet->getLifeformLevel($objectId);
-                $next = max($level, $queuedObjectIds[$objectId] ?? 0) + 1;
-                $options = [];
-                foreach (LifeformSpecies::playable() as $optionSpecies) {
-                    $option = ObjectService::getLifeformResearchObjectById($optionSpecies->researchId($slot));
-                    $options[] = ['object' => $option, 'level' => $planet->getLifeformLevel($option->id)];
-                }
-                $slots[] = [
-                    'slot' => $slot,
-                    'tier' => LifeformSpecies::tierOfSlot($slot),
-                    'object' => $object,
-                    'level' => $level,
-                    'next_level' => $next,
-                    'price' => $this->lifeformService->getPrice($planet, $objectId, $next),
-                    'duration' => $this->lifeformService->getResearchTime($planet, $objectId, $next),
-                    'options' => $options,
-                ];
-            }
-        }
-
-        $xp = [];
-        foreach (LifeformSpecies::playable() as $xpSpecies) {
-            $xp[] = ['species' => $xpSpecies, 'level' => $this->lifeformService->getXpLevel($player, $xpSpecies)];
-        }
-
-        return view('ingame.lifeform.index', [
-            'planet' => $planet,
-            'canHaveLifeform' => $this->lifeformService->canHaveLifeform($planet),
-            'species' => $species,
-            'allSpecies' => LifeformSpecies::playable(),
-            'buildings' => $buildings,
-            'slots' => $slots,
-            'buildingQueue' => $queues[LifeformQueueKind::Building->value],
-            'researchQueue' => $queues[LifeformQueueKind::Research->value],
-            'xp' => $xp,
-            'xpMax' => LifeformService::XP_MAX_LEVEL,
-            'isAdmin' => $player->isAdmin(),
-        ]);
+        return [$queues, $queuedObjectIds];
     }
 
     /**
@@ -212,12 +288,19 @@ class LifeformController extends OGameController
             abort(404);
         }
 
+        // Back to the page the form was sent from (buildings by default).
+        $route = match (request()->input('return')) {
+            'research' => 'lifeform.research',
+            'settings' => 'lifeform.settings',
+            default => 'lifeform.index',
+        };
+
         try {
             $action();
         } catch (Exception $e) {
-            return redirect()->route('lifeform.index')->with('error', $e->getMessage());
+            return redirect()->route($route)->with('error', $e->getMessage());
         }
 
-        return redirect()->route('lifeform.index');
+        return redirect()->route($route);
     }
 }

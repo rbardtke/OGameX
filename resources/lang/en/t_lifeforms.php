@@ -48,6 +48,16 @@ return [
         'tier'            => 'Tier',
         'experience'      => 'Experience',
         'set'             => 'Set',
+        // TODO: verify against original OGame text
+        'development'     => 'Lifeform Development',
+        // TODO: verify against original OGame text
+        'lifeforms'       => 'Lifeforms',
+        // TODO: verify against original OGame text
+        'tier_research'   => 'Tier :tier Research',
+        // TODO: verify against original OGame text
+        'inactive'        => 'Inactive',
+        // TODO: verify against original OGame text
+        'research_slot_hint' => 'Click a research to see its costs or to put another lifeform\'s research into its slot.',
     ],
 
     // Overview boxes (live OGame text).
