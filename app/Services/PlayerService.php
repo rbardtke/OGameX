@@ -32,6 +32,11 @@ use Throwable;
 class PlayerService
 {
     /**
+     * Additional expedition slots granted by the Admiral officer. Confidence: wiki.
+     */
+    public const ADMIRAL_EXPEDITION_SLOTS = 1;
+
+    /**
      * The planet list object for this player.
      *
      * @var PlanetListService
@@ -605,7 +610,10 @@ class PlayerService
         $user = $this->getUser();
         $expedition_slots_bonus = $characterClassService->getExpeditionSlotsBonus($user);
 
-        return $expedition_slots_from_research + $bonus_slots + $expedition_slots_bonus;
+        // Admiral: +1 expedition slot (wiki).
+        $admiral_slots = $this->hasAdmiral() ? self::ADMIRAL_EXPEDITION_SLOTS : 0;
+
+        return (int)($expedition_slots_from_research + $bonus_slots + $expedition_slots_bonus + $admiral_slots);
     }
 
     /**
