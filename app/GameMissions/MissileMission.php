@@ -15,6 +15,7 @@ use OGame\Models\Enums\PlanetType;
 use OGame\Models\FleetMission;
 use OGame\Models\Planet\Coordinate;
 use OGame\Services\CharacterClassService;
+use OGame\Services\CoordinateDistanceCalculator;
 use OGame\Services\MessageService;
 use OGame\Services\ObjectService;
 use OGame\Services\PlanetService;
@@ -36,7 +37,8 @@ use RuntimeException;
  * - Weapon and armour levels include the General's +2 combat levels
  * - Defense cost: Metal + Crystal ONLY (Deuterium excluded!)
  *
- * Flight time formula: (30 + 60 × distance_in_systems) / universe_speed seconds
+ * Flight time formula: round((30 + 60 × distance_in_systems) / war fleet speed) seconds, with system
+ * wrap-around (see CoordinateDistanceCalculator::getMissileFlightDuration).
  */
 class MissileMission extends GameMission
 {
@@ -103,18 +105,8 @@ class MissileMission extends GameMission
      */
     private function calculateSystemDistance(Coordinate $from, Coordinate $to): int
     {
-        // Same galaxy and system = 0 distance
-        if ($from->galaxy === $to->galaxy && $from->system === $to->system) {
-            return 0;
-        }
-
-        // Different galaxy = not allowed (missiles can't cross galaxies)
-        if ($from->galaxy !== $to->galaxy) {
-            return PHP_INT_MAX; // Return very large number to make it out of range
-        }
-
-        // Same galaxy, different system
-        return abs($from->system - $to->system);
+        // Same galaxy only, with system wrap-around.
+        return resolve(CoordinateDistanceCalculator::class)->getMissileSystemDistance($from, $to);
     }
 
     /**

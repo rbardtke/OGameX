@@ -34,6 +34,36 @@ class CoordinateDistanceCalculator
     }
 
     /**
+     * System distance for an interplanetary missile: same galaxy only, the shortest way around the
+     * galaxy (system wrap-around). Another galaxy is out of range (PHP_INT_MAX).
+     */
+    public function getMissileSystemDistance(Coordinate $from, Coordinate $to): int
+    {
+        if ($from->galaxy !== $to->galaxy) {
+            return PHP_INT_MAX;
+        }
+
+        return $this->getSystemDistance($from->system, $to->system);
+    }
+
+    /**
+     * Missile flight time in seconds: round((30 + 60 · systems) / war fleet speed), where systems is the
+     * wrapped system distance minus skipped empty/inactive systems when the universe skips them
+     * (live OGame, confidence: sim).
+     */
+    public function getMissileFlightDuration(Coordinate $from, Coordinate $to): int
+    {
+        $systems = $this->getMissileSystemDistance($from, $to);
+        if ($systems > 0) {
+            $systems = max(0, $systems - $this->getNumEmptySystems($from, $to) - $this->getNumInactiveSystems($from, $to));
+        }
+
+        $warSpeed = max(1, $this->settingsService->fleetSpeedWar());
+
+        return (int)max(1, round((30 + 60 * $systems) / $warSpeed));
+    }
+
+    /**
      * Get the number of empty systems between two coordinates.
      * Only applies when coordinates are in the same galaxy.
      *

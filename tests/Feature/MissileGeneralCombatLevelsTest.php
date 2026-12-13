@@ -2,9 +2,7 @@
 
 namespace Tests\Feature;
 
-use Illuminate\Support\Facades\Date;
 use OGame\Enums\CharacterClass;
-use OGame\Models\FleetMission;
 use Tests\AccountTestCase;
 
 /**
@@ -48,13 +46,6 @@ class MissileGeneralCombatLevelsTest extends AccountTestCase
         ]);
         $response->assertStatus(200);
         $response->assertJson(['success' => true]);
-
-        // The launch stores wall-clock times; align them with the test clock.
-        $now = (int)Date::now()->timestamp;
-        FleetMission::where('id', $response->json('mission_id'))->update([
-            'time_departure' => $now,
-            'time_arrival' => $now + 60,
-        ]);
 
         // Let the missile arrive and process the mission.
         $this->travel(1)->hours();
