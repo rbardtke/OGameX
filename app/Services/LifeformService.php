@@ -493,4 +493,40 @@ class LifeformService
 
         return $sum;
     }
+
+    /**
+     * Change the active species of a planet. Sandbox rules: instant and free, no cooldown. Levels of every species
+     * and each species' research slot set are kept (switching back restores them); running lifeform building and
+     * research queue items of the planet are cancelled with a full refund. Population is not modelled.
+     *
+     * @param PlanetService $planet
+     * @param LifeformSpecies $species
+     * @return void
+     * @throws Exception When the switch is not allowed (message is user facing).
+     */
+    public function switchSpecies(PlanetService $planet, LifeformSpecies $species): void
+    {
+        if ($species === LifeformSpecies::None) {
+            throw new Exception(__('t_lifeforms.error.no_species'));
+        }
+
+        DB::transaction(function () use ($planet, $species) {
+            $this->lockPlanet($planet);
+
+            if (!$this->isEnabled()) {
+                throw new Exception(__('t_lifeforms.error.disabled'));
+            }
+
+            if (!$this->canHaveLifeform($planet)) {
+                throw new Exception(__('t_lifeforms.error.not_a_planet'));
+            }
+
+            if ($planet->getLifeformSpecies() === $species) {
+                return;
+            }
+
+            resolve(LifeformQueueService::class)->cancelAll($planet);
+            $planet->setLifeformSpecies($species);
+        });
+    }
 }
