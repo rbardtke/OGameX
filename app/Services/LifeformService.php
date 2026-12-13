@@ -457,7 +457,7 @@ class LifeformService
 
     /**
      * Tech boost of a planet: raises every lifeform research effect of that planet (Metropolis, High-Performance
-     * Transformer, Chip Mass Production; Cloning Laboratory for Kaelesh research only).
+     * Transformer, Chip Mass Production; Cloning Laboratory for Kaelesh research only). 0 when lifeforms are off.
      *
      * @param PlanetService $planet
      * @param LifeformResearchObject $research The research whose effect is boosted.
@@ -465,13 +465,18 @@ class LifeformService
      */
     public function techBoost(PlanetService $planet, LifeformResearchObject $research): float
     {
+        if (!$this->isEnabled()) {
+            return 0.0;
+        }
+
         return $this->techBoostFromLevels($this->getSpecies($planet), $planet->getLifeformLevels(), $research->id);
     }
 
     /**
-     * Tech boost from a planet's stored levels and active species.
-     *
-     * Hook point (tech-boost buildings, 3rd-party values): returns 0 until that work lands.
+     * Tech boost from a planet's stored levels and active species: the TechBoost effects of its lifeform buildings
+     * that apply to the research (Metropolis 0.5%, High-Performance Transformer 0.3%, Chip Mass Production 0.4% per
+     * level on every research of the planet; Cloning Laboratory 0.25% per level on Kaelesh research only). No cap is
+     * known. Confidence: 3rd-party (values in LifeformBuildingObjects; Chip Mass Production disputed, 0.3% elsewhere).
      *
      * @param LifeformSpecies $species
      * @param array<int, int> $levels
@@ -480,7 +485,7 @@ class LifeformService
      */
     private function techBoostFromLevels(LifeformSpecies $species, array $levels, int $research_id): float
     {
-        return 0.0;
+        return $this->sumBuildingEffectFromLevels($species, $levels, LifeformEffectType::TechBoost, $research_id, false);
     }
 
     /**
