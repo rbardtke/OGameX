@@ -51,6 +51,11 @@ class PlayerService
     private User $user;
 
     /**
+     * Timestamp at which officers are evaluated; null means now.
+     */
+    private int|null $officerReferenceTime = null;
+
+    /**
      * The user tech object from the model of this player.
      *
      * @var UserTech
@@ -957,7 +962,37 @@ class PlayerService
     {
         $until = $this->getOfficerExpiry($officer);
 
-        return $until !== null && $until->isFuture();
+        return $until !== null && $until->timestamp > ($this->officerReferenceTime ?? Date::now()->timestamp);
+    }
+
+    /**
+     * Evaluate officers as of the given timestamp instead of now (null resets to now). Used to recalculate
+     * production at the moment an officer expired while resources are accrued in segments.
+     */
+    public function setOfficerReferenceTime(int|null $timestamp): void
+    {
+        $this->officerReferenceTime = $timestamp;
+    }
+
+    /**
+     * Expiry timestamps of officers that expire after $from and before $to, sorted ascending.
+     *
+     * @return array<int>
+     */
+    public function getOfficerExpiriesBetween(int $from, int $to): array
+    {
+        $expiries = [];
+        foreach (Officer::cases() as $officer) {
+            $until = $this->getOfficerExpiry($officer);
+            if ($until !== null && $until->timestamp > $from && $until->timestamp < $to) {
+                $expiries[] = (int)$until->timestamp;
+            }
+        }
+
+        $expiries = array_values(array_unique($expiries));
+        sort($expiries);
+
+        return $expiries;
     }
 
     /**

@@ -58,7 +58,9 @@ class DeveloperShortcutsController extends OGameController
         $officers = $this->requestedOfficers($request);
         if ($officers !== []) {
             // Hire (days > 0) or dismiss (days = 0) officers for the current player.
-            $days = max(0, (int)$request->input('officer_days', 0));
+            $days = (int)$request->validate([
+                'officer_days' => 'required|integer|min:0|max:3650',
+            ])['officer_days'];
             $until = $days > 0 ? Date::now()->addDays($days) : null;
             foreach ($officers as $officer) {
                 $playerService->setOfficerUntil($officer, $until);

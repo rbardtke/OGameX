@@ -1228,6 +1228,33 @@ class PlanetService
      */
     public function updateResourcesUntil(int $until_time, bool $save_planet = true): void
     {
+        // An officer that expired inside the interval pays its bonus only until its expiry: accrue up to
+        // each expiry with the stored rate (which still includes the officer), then recalculate production.
+        $player = $this->getPlayer();
+        if ($player !== null && $this->planet->time_last_update > 0) {
+            foreach ($player->getOfficerExpiriesBetween($this->planet->time_last_update, $until_time) as $expiry) {
+                $this->accrueResourcesUntil($expiry, $save_planet);
+                $player->setOfficerReferenceTime($expiry);
+                try {
+                    $this->updateResourceProductionStats(false);
+                } finally {
+                    $player->setOfficerReferenceTime(null);
+                }
+            }
+        }
+
+        $this->accrueResourcesUntil($until_time, $save_planet);
+    }
+
+    /**
+     * Add resources produced from time_last_update until a timestamp at the planet's stored hourly rates.
+     *
+     * @param int $until_time
+     * @param bool $save_planet
+     * @return void
+     */
+    private function accrueResourcesUntil(int $until_time, bool $save_planet = true): void
+    {
         $time_last_update = $this->planet->time_last_update;
 
         // Initialize time_last_update if not set to prevent calculating from epoch
