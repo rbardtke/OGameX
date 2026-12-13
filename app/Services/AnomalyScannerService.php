@@ -1,0 +1,405 @@
+<?php
+
+namespace OGame\Services;
+
+use Exception;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Date;
+use Illuminate\Support\Facades\DB;
+use OGame\GameConstants\OrionConstants;
+use OGame\Models\Anomaly;
+use OGame\Models\AnomalyOffer;
+use OGame\Models\Planet;
+use OGame\Models\Planet\Coordinate;
+use OGame\Models\Resources;
+use OGame\Models\User;
+use Throwable;
+
+/**
+ * Class AnomalyScannerService.
+ *
+ * The scanner of the Interstellar Anomaly Scanner (Orion): scan costs, offers, claim costs, the
+ * reward value of an offer and the slots bought with resources.
+ *
+ * Live rules (docs/live-parity.md section 9, with their confidence label):
+ * - Highest scannable level = the sum of the IAS levels of all planets (players, fits live readings).
+ * - Scan cost = Lithium per hour of all scanners at 100% ÷ 2 × chosen level ÷ highest level,
+ *   rounded half up (live: 55,066 at 167 of 167 for 110,131 per hour; 407,768 for 815,535).
+ * - Claim cost per wave = Lithium per hour ÷ 4 × level ÷ highest level × stars, rounded half up;
+ *   the offer's claim cost is that × waves, fixed at scan time (live: 839,699 × 2 = 1,679,398 and
+ *   1,102,483 × 4 = 4,409,932; rounding per wave makes every wave cost the same whole amount).
+ * - Reward value = claim cost × 0.3 × (waves + 50) / 50 × type factor (× 2 on PvP, × 1.5 for the
+ *   General on PvE), in metal standard units at 1 / 1.5 / 3 (live for delivery offers; the
+ *   General's bonus: players).
+ * - Range 10, 50 or 150 systems; it changes the distance only (live).
+ *
+ * The random parts of an offer come from AnomalyOfferGenerator (invented, not live).
+ */
+class AnomalyScannerService
+{
+    /**
+     * Tolerance when flooring reward amounts, so float noise does not lose a unit.
+     */
+    private const float FLOAT_EPSILON = 1e-6;
+
+    /**
+     * Tries to find a free position for an offer before the offer is dropped.
+     */
+    private const int COORDINATE_ATTEMPTS = 25;
+
+    public function __construct(
+        private LithiumService $lithiumService,
+        private LithiumConversionService $conversionService,
+        private SettingsService $settingsService,
+        private CharacterClassService $characterClassService,
+        private AnomalyOfferGenerator $generator
+    ) {
+    }
+
+    /**
+     * Highest scannable level: the sum of the scanner levels of all planets of a user.
+     */
+    public function getHighestLevel(int $userId): int
+    {
+        return array_sum($this->lithiumService->getScannerLevels($userId));
+    }
+
+    /**
+     * Scan cost: Lithium per hour (all scanners, 100%) ÷ 2 × chosen level ÷ highest level, rounded
+     * half up. Live.
+     */
+    public function getScanCost(int $lithiumPerHour, int $chosenLevel, int $highestLevel): int
+    {
+        if ($highestLevel <= 0) {
+            return 0;
+        }
+
+        return (int)round($lithiumPerHour * $chosenLevel / (2 * $highestLevel));
+    }
+
+    /**
+     * Claim cost of one wave: Lithium per hour ÷ 4 × level ÷ highest level × stars, rounded half up.
+     * Live.
+     */
+    public function getClaimCostPerWave(int $lithiumPerHour, int $level, int $highestLevel, int $stars): int
+    {
+        if ($highestLevel <= 0) {
+            return 0;
+        }
+
+        return (int)round($lithiumPerHour * $level * $stars / (4 * $highestLevel));
+    }
+
+    /**
+     * Claim cost of an offer: the claim cost of one wave × waves. Live.
+     */
+    public function getClaimCost(int $lithiumPerHour, int $level, int $highestLevel, int $stars, int $waves): int
+    {
+        return $this->getClaimCostPerWave($lithiumPerHour, $level, $highestLevel, $stars) * $waves;
+    }
+
+    /**
+     * Reward value of an offer in metal standard units:
+     * claim cost × 0.3 × (waves + 50) / 50 × type factor × (2 on PvP) × (1.5 for the General on PvE).
+     */
+    public function getRewardValue(int $claimCost, int $waves, string $type, bool $pvp, bool $general): float
+    {
+        $value = $claimCost * OrionConstants::REWARD_VALUE_FACTOR
+            * ($waves + OrionConstants::REWARD_WAVES_OFFSET) / OrionConstants::REWARD_WAVES_OFFSET
+            * $this->getTypeFactor($type);
+
+        if ($pvp) {
+            // PvP doubles the value (live); PvP offers are not generated yet.
+            $value *= 2;
+        }
+
+        if ($general) {
+            // The General's bonus on PvE (players). Its PvP bonus is not implemented with PvP.
+            $value *= OrionConstants::GENERAL_PVE_REWARD_FACTOR;
+        }
+
+        return $value;
+    }
+
+    /**
+     * The possible rewards of an offer: the reward value split into metal, crystal and deuterium by
+     * the type's shares, each rounded down. Live for Delivery: Metal and Delivery: Crystal; one offer
+     * for Valuable Delivery.
+     */
+    public function getPossibleRewards(int $claimCost, int $waves, string $type, bool $pvp, bool $general): Resources
+    {
+        $value = $this->getRewardValue($claimCost, $waves, $type, $pvp, $general);
+        $shares = OrionConstants::OFFER_TYPES[$type]['shares'];
+
+        $amounts = [];
+        foreach (OrionConstants::REWARD_RESOURCE_WORTH as $resource => $worth) {
+            $amounts[$resource] = (int)floor($value * $shares[$resource] / $worth + self::FLOAT_EPSILON);
+        }
+
+        return new Resources($amounts['metal'], $amounts['crystal'], $amounts['deuterium'], 0);
+    }
+
+    /**
+     * Type factor of the reward formula.
+     */
+    public function getTypeFactor(string $type): int
+    {
+        if (!isset(OrionConstants::OFFER_TYPES[$type])) {
+            throw new Exception('Unknown anomaly offer type: ' . $type);
+        }
+
+        return OrionConstants::OFFER_TYPES[$type]['factor'];
+    }
+
+    /**
+     * Offers a scan brings: the base count plus the bought scan results.
+     */
+    public function getScanResultsCount(User $user): int
+    {
+        return OrionConstants::SCAN_RESULTS_BASE + (int)$user->orion_extra_scan_results;
+    }
+
+    /**
+     * Concurrent anomaly missions: 2 plus the bought slots, at most 7.
+     */
+    public function getMissionSlotsMax(User $user): int
+    {
+        return min(OrionConstants::MISSION_SLOTS_MAX, OrionConstants::MISSION_SLOTS_BASE + (int)$user->orion_extra_mission_slots);
+    }
+
+    /**
+     * The offers of a user's last scan.
+     *
+     * @return Collection<int, AnomalyOffer>
+     */
+    public function getOffers(int $userId): Collection
+    {
+        return AnomalyOffer::where('user_id', $userId)->orderBy('id')->get();
+    }
+
+    /**
+     * Scan for anomalies around a planet or moon. Pays the scan cost in Lithium and replaces the
+     * user's previous offers with the new ones.
+     *
+     * @param PlayerService $player
+     * @param PlanetService $from The planet or moon the offers' distances are measured from.
+     * @param int $chosenLevel 1 to the highest scannable level.
+     * @param int $range 10, 50 or 150 systems.
+     * @return Collection<int, AnomalyOffer>
+     * @throws Throwable When Orion is off, the input is invalid or the Lithium is short.
+     */
+    public function scan(PlayerService $player, PlanetService $from, int $chosenLevel, int $range): Collection
+    {
+        if (!$this->settingsService->orionEnabled()) {
+            throw new Exception('Orion is not enabled in this universe.');
+        }
+
+        $user = $player->getUser();
+        $highestLevel = $this->getHighestLevel($user->id);
+        if ($highestLevel < 1) {
+            throw new Exception(__('t_orion.scan_no_scanner'));
+        }
+        if ($chosenLevel < 1 || $chosenLevel > $highestLevel) {
+            throw new Exception(__('t_orion.scan_invalid_level', ['max' => $highestLevel]));
+        }
+        if (!in_array($range, OrionConstants::SCAN_RANGES, true)) {
+            throw new Exception(__('t_orion.scan_invalid_range'));
+        }
+        if ($from->getPlayer()?->getId() !== $user->id) {
+            throw new Exception('The scan has to start from an own planet or moon.');
+        }
+
+        // Lithium is settled lazily per planet: bring it up to date before spending it.
+        $this->conversionService->settleAllPlanets($player);
+
+        $lithiumPerHour = $this->lithiumService->getLithiumPerHourOfAllScanners($user->id);
+        $scanCost = $this->getScanCost($lithiumPerHour, $chosenLevel, $highestLevel);
+        $general = $this->characterClassService->isGeneral($user);
+
+        $rows = $this->generateOfferRows($user->id, $from, $chosenLevel, $highestLevel, $range, $lithiumPerHour, $general, $this->getScanResultsCount($user));
+
+        DB::transaction(function () use ($user, $scanCost, $rows) {
+            // The debit locks the user row, which also serialises concurrent scans of this user.
+            $this->lithiumService->debit($user, $scanCost);
+
+            AnomalyOffer::where('user_id', $user->id)->delete();
+            foreach ($rows as $row) {
+                AnomalyOffer::create($row);
+            }
+        });
+
+        return $this->getOffers($user->id);
+    }
+
+    /**
+     * Whether a position may host a new anomaly: no planet or moon there and no anomaly that still
+     * takes a mission slot (not removed, rewards not expired).
+     */
+    public function isPositionFree(Coordinate $coordinate): bool
+    {
+        $planet = Planet::where('galaxy', $coordinate->galaxy)
+            ->where('system', $coordinate->system)
+            ->where('planet', $coordinate->position)
+            ->exists();
+        if ($planet) {
+            return false;
+        }
+
+        return !Anomaly::where('galaxy', $coordinate->galaxy)
+            ->where('system', $coordinate->system)
+            ->where('position', $coordinate->position)
+            ->whereNull('removed_at')
+            ->where('expires_at', '>', (int)Date::now()->timestamp)
+            ->exists();
+    }
+
+    /**
+     * Price of one more scan result or mission slot.
+     *
+     * @param string $kind 'scan_result' or 'mission_slot'.
+     */
+    public function getSlotPrice(string $kind): Resources
+    {
+        $price = match ($kind) {
+            'scan_result' => OrionConstants::SCAN_RESULT_PRICE,
+            'mission_slot' => OrionConstants::MISSION_SLOT_PRICE,
+            default => throw new Exception('Unknown slot kind.'),
+        };
+
+        return new Resources($price['metal'], $price['crystal'], $price['deuterium'], 0);
+    }
+
+    /**
+     * Whether one more scan result or mission slot can be bought.
+     */
+    public function canBuySlot(User $user, string $kind): bool
+    {
+        return match ($kind) {
+            'scan_result' => (int)$user->orion_extra_scan_results < OrionConstants::SCAN_RESULTS_MAX_EXTRA,
+            'mission_slot' => (int)$user->orion_extra_mission_slots < OrionConstants::MISSION_SLOTS_MAX - OrionConstants::MISSION_SLOTS_BASE,
+            default => false,
+        };
+    }
+
+    /**
+     * Buy one more scan result or mission slot with resources of a planet or moon.
+     *
+     * The slot count is raised with a conditional update and the resources are taken with an atomic
+     * update in the same transaction, so concurrent purchases cannot pass the maximum or overdraw.
+     *
+     * @param string $kind 'scan_result' or 'mission_slot'.
+     * @throws Throwable When Orion is off, the maximum is reached or the resources are short.
+     */
+    public function buySlot(PlayerService $player, PlanetService $planet, string $kind): void
+    {
+        if (!$this->settingsService->orionEnabled()) {
+            throw new Exception('Orion is not enabled in this universe.');
+        }
+
+        [$column, $maxExtra] = match ($kind) {
+            'scan_result' => ['orion_extra_scan_results', OrionConstants::SCAN_RESULTS_MAX_EXTRA],
+            'mission_slot' => ['orion_extra_mission_slots', OrionConstants::MISSION_SLOTS_MAX - OrionConstants::MISSION_SLOTS_BASE],
+            default => throw new Exception('Unknown slot kind.'),
+        };
+
+        $user = $player->getUser();
+        if ($planet->getPlayer()?->getId() !== $user->id) {
+            throw new Exception('Slots are paid from an own planet or moon.');
+        }
+
+        $price = $this->getSlotPrice($kind);
+
+        DB::transaction(function () use ($user, $planet, $column, $maxExtra, $price) {
+            $raised = User::where('id', $user->id)->where($column, '<', $maxExtra)->increment($column);
+            if ($raised === 0) {
+                throw new Exception(__('t_orion.slot_max_reached'));
+            }
+
+            if (!$planet->deductResourcesAtomic($price)) {
+                throw new Exception(__('t_orion.slot_not_enough_resources'));
+            }
+        });
+
+        // Refresh the caller's user model without marking it dirty.
+        $user->setAttribute($column, (int)User::where('id', $user->id)->value($column));
+        $user->syncOriginalAttribute($column);
+        $planet->reloadPlanet();
+    }
+
+    /**
+     * Generate the rows of the offers of one scan.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function generateOfferRows(int $userId, PlanetService $from, int $chosenLevel, int $highestLevel, int $range, int $lithiumPerHour, bool $general, int $count): array
+    {
+        $origin = $from->getPlanetCoordinates();
+        $taken = [];
+        $rows = [];
+
+        for ($i = 0; $i < $count; $i++) {
+            $coordinate = $this->pickCoordinate($origin, $range, $taken);
+            if ($coordinate === null) {
+                continue;
+            }
+            $taken[] = $coordinate->asString();
+
+            $level = $this->generator->pickLevel($chosenLevel);
+            $type = $this->generator->pickType();
+            $stars = $this->generator->pickStars();
+            $waves = $this->generator->pickWaves();
+            $claimCost = $this->getClaimCost($lithiumPerHour, $level, $highestLevel, $stars, $waves);
+            $rewards = $this->getPossibleRewards($claimCost, $waves, $type, false, $general);
+
+            $rows[] = [
+                'user_id' => $userId,
+                'planet_id' => $from->getPlanetId(),
+                'galaxy' => $coordinate->galaxy,
+                'system' => $coordinate->system,
+                'position' => $coordinate->position,
+                'level' => $level,
+                'highest_level' => $highestLevel,
+                'type' => $type,
+                'pvp' => false,
+                'stars' => $stars,
+                'waves' => $waves,
+                'wave_offsets' => $this->generator->pickWaveOffsets($waves),
+                'claim_cost' => $claimCost,
+                'reward_metal' => (int)$rewards->metal->get(),
+                'reward_crystal' => (int)$rewards->crystal->get(),
+                'reward_deuterium' => (int)$rewards->deuterium->get(),
+            ];
+        }
+
+        return $rows;
+    }
+
+    /**
+     * A free coordinate within the range of the origin's system, in the same galaxy. Systems wrap
+     * around like fleet distances do.
+     *
+     * @param array<int, string> $taken Coordinates already used by this scan.
+     */
+    private function pickCoordinate(Coordinate $origin, int $range, array $taken): Coordinate|null
+    {
+        for ($attempt = 0; $attempt < self::COORDINATE_ATTEMPTS; $attempt++) {
+            $system = $origin->system + $this->generator->pickSystemOffset($range);
+            $systemCount = $this->settingsService->numberOfSystems();
+            if ($this->settingsService->systemWrapAround()) {
+                $system = (($system - 1) % $systemCount + $systemCount) % $systemCount + 1;
+            } elseif ($system < 1 || $system > $systemCount) {
+                continue;
+            }
+            $coordinate = new Coordinate($origin->galaxy, $system, $this->generator->pickPosition());
+
+            if (in_array($coordinate->asString(), $taken, true)) {
+                continue;
+            }
+            if ($this->isPositionFree($coordinate)) {
+                return $coordinate;
+            }
+        }
+
+        return null;
+    }
+}

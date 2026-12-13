@@ -22,6 +22,19 @@
             <div class="headerRS"></div>
             <div class="mainRS">
 
+                {{-- Tabs --}}
+                <div class="orionTabs" style="margin: 5px 0 10px 0; text-align: center;">
+                    @foreach (['overview' => __('t_orion.tab_overview'), 'scanner' => __('t_orion.tab_scanner'), 'missions' => __('t_orion.tab_missions')] as $tab_key => $tab_label)
+                        <a href="{{ route('orion.index', ['tab' => $tab_key]) }}" class="btn_blue" id="orion_tab_{{ $tab_key }}" style="{{ $tab === $tab_key ? 'font-weight: bold;' : '' }}">{{ $tab_label }}</a>
+                    @endforeach
+                </div>
+
+                @if ($tab === 'scanner')
+                    @include('ingame.orion.scanner')
+                @elseif ($tab === 'missions')
+                    @include('ingame.orion.missions')
+                @else
+
                 {{-- Lithium stock and storage --}}
                 <table cellpadding="0" cellspacing="0" class="list listOfResourceSettingsPerPlanet" style="margin-top:0px;">
                     <tbody>
@@ -166,6 +179,8 @@
                     @endforeach
                     </tbody>
                 </table>
+
+                @endif
 
             </div>
             <div class="footerRS"></div>

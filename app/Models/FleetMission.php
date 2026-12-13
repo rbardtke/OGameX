@@ -19,6 +19,7 @@ use Illuminate\Support\Carbon;
  * @property int $mission_type
  * @property int|null $union_id
  * @property int|null $union_slot
+ * @property int|null $anomaly_id
  * @property int $time_departure
  * @property int $time_arrival
  * @property float $metal
@@ -137,6 +138,23 @@ class FleetMission extends Model
     public function union(): BelongsTo
     {
         return $this->belongsTo(FleetUnion::class, 'union_id');
+    }
+
+    /**
+     * Mission types whose holding time is part of time_arrival: ACS Defend (5) and Anomaly Encounter
+     * (14). Such a mission is processed when its holding time ends; the fleet physically arrives at
+     * time_arrival - time_holding.
+     *
+     * @var array<int>
+     */
+    public const array HOLDING_INCLUDED_IN_ARRIVAL_TYPES = [5, 14];
+
+    /**
+     * Whether the holding time of a mission type is part of its time_arrival.
+     */
+    public static function isHoldingIncludedInArrival(int $missionType): bool
+    {
+        return in_array($missionType, self::HOLDING_INCLUDED_IN_ARRIVAL_TYPES, true);
     }
 
     /**

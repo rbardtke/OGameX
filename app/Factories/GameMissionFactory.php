@@ -4,6 +4,8 @@ namespace OGame\Factories;
 
 use OGame\GameMissions\Abstracts\GameMission;
 use OGame\GameMissions\AcsDefendMission;
+use OGame\GameMissions\AnomalyEncounterMission;
+use OGame\GameMissions\AnomalyRewardDeliveryMission;
 use OGame\GameMissions\AttackMission;
 use OGame\GameMissions\ColonisationMission;
 use OGame\GameMissions\DeploymentMission;
@@ -33,7 +35,9 @@ class GameMissionFactory
           "7": "Colonisation",
           "8": "Recycle Debris Field",
           "9": "Moon Destruction",
-          "15": "Expedition"
+          "14": "Anomaly Encounter",
+          "15": "Expedition",
+          "20": "Anomaly Reward Delivery"
         }
         */
         return [
@@ -47,7 +51,9 @@ class GameMissionFactory
             8 => resolve(RecycleMission::class),
             9 => resolve(MoonDestructionMission::class),
             10 => resolve(MissileMission::class),
+            14 => resolve(AnomalyEncounterMission::class),
             15 => resolve(ExpeditionMission::class),
+            20 => resolve(AnomalyRewardDeliveryMission::class),
         ];
     }
 
@@ -69,7 +75,9 @@ class GameMissionFactory
             8 => resolve(RecycleMission::class, $dependencies),
             9 => resolve(MoonDestructionMission::class, $dependencies),
             10 => resolve(MissileMission::class, $dependencies),
+            14 => resolve(AnomalyEncounterMission::class, $dependencies),
             15 => resolve(ExpeditionMission::class, $dependencies),
+            20 => resolve(AnomalyRewardDeliveryMission::class, $dependencies),
             default => throw new RuntimeException('Mission not found: ' . $missionId),
         };
     }

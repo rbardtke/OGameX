@@ -8,6 +8,8 @@ use OGame\GameMessages\AcsDefendArrivalHost;
 use OGame\GameMessages\AcsDefendArrivalSender;
 use OGame\GameMessages\AllianceApplicationReceived;
 use OGame\GameMessages\AllianceBroadcast;
+use OGame\GameMessages\AnomalyDissipating;
+use OGame\GameMessages\AnomalyRewardArrived;
 use OGame\GameMessages\BattleReport;
 use OGame\GameMessages\BuddyRemoved;
 use OGame\GameMessages\BuddyRequestAccepted;
@@ -121,6 +123,10 @@ class GameMessageFactory
 
         // Wreck field messages
         'wreck_field_repair_completed' => WreckFieldRepairCompleted::class,
+
+        // Orion anomaly messages
+        'anomaly_dissipating' => AnomalyDissipating::class,
+        'anomaly_reward_arrived' => AnomalyRewardArrived::class,
     ];
 
     /**

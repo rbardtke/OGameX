@@ -9,6 +9,7 @@ use Illuminate\Http\Request;
 use Illuminate\View\View;
 use OGame\Factories\GameMissionFactory;
 use OGame\Factories\PlanetServiceFactory;
+use OGame\GameConstants\OrionConstants;
 use OGame\GameConstants\UniverseConstants;
 use OGame\GameMessages\FleetUnionInvite as FleetUnionInviteMessage;
 use OGame\GameMissions\BattleEngine\Services\TacticalRetreatService;
@@ -219,7 +220,8 @@ class FleetController extends OGameController
             // Missile attacks (mission type 10) cannot be recalled.
             // Planet relocation ship transfers (deployment to self) cannot be recalled.
             $isRelocationTransfer = ($row->mission_type === 4 && $row->planet_id_from === $row->planet_id_to);
-            $eventRowViewModel->is_recallable = ($row->mission_type !== 10 && !$isRelocationTransfer);
+            // The Anomaly Reward Delivery (Orion) is an NPC transport and cannot be recalled.
+            $eventRowViewModel->is_recallable = ($row->mission_type !== 10 && $row->mission_type !== OrionConstants::MISSION_ANOMALY_REWARD_DELIVERY && !$isRelocationTransfer);
 
             // Track union membership for ACS Attack grouping
             $eventRowViewModel->union_id = $row->union_id;
@@ -243,7 +245,12 @@ class FleetController extends OGameController
             // Add return trip info to the same row (not as separate row) if the mission has a return mission
             if ($fleetMissionService->missionHasReturnMission($eventRowViewModel->mission_type) && !$eventRowViewModel->is_return_trip) {
                 $eventRowViewModel->has_return_trip = true;
-                $eventRowViewModel->return_time_arrival = $row->time_arrival + ($row->time_arrival - $row->time_departure) + ($row->time_holding ?? 0);
+                if ($row->mission_type === OrionConstants::MISSION_ANOMALY_ENCOUNTER) {
+                    // time_arrival includes the holding time: the way back takes as long as the way there.
+                    $eventRowViewModel->return_time_arrival = $row->time_arrival + ($row->time_arrival - ($row->time_holding ?? 0) - $row->time_departure);
+                } else {
+                    $eventRowViewModel->return_time_arrival = $row->time_arrival + ($row->time_arrival - $row->time_departure) + ($row->time_holding ?? 0);
+                }
             }
 
             // Calculate timer values
@@ -399,7 +406,7 @@ class FleetController extends OGameController
         }
 
         $orders = [];
-        $possible_mission_types = [1, 2, 3, 4, 5, 6, 7, 8, 9, 15];
+        $possible_mission_types = [1, 2, 3, 4, 5, 6, 7, 8, 9, 14, 15];
         foreach ($possible_mission_types as $mission) {
             if (in_array($mission, $enabledMissions, true)) {
                 $orders[$mission] = true;

@@ -5,12 +5,18 @@ namespace OGame\Http\Controllers;
 use Exception;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Date;
 use Illuminate\View\View;
 use OGame\Facades\AppUtil;
 use OGame\GameConstants\OrionConstants;
 use OGame\Models\Enums\ResourceType;
+use OGame\Models\Resources;
+use OGame\Services\AnomalyRewardService;
+use OGame\Services\AnomalyScannerService;
+use OGame\Services\AnomalyService;
 use OGame\Services\BuildingQueueService;
 use OGame\Services\ControlCentreService;
+use OGame\Services\FleetMissionService;
 use OGame\Services\LithiumConversionService;
 use OGame\Services\LithiumService;
 use OGame\Services\ObjectService;
@@ -20,7 +26,8 @@ use Throwable;
 
 /**
  * The Interstellar Anomaly Scanner page (Orion): Lithium stock and storage, the conversion of each
- * planet, buying Lithium with Dark Matter and the Control Centre of the current planet.
+ * planet, buying Lithium with Dark Matter and the Control Centre of the current planet (overview tab),
+ * the scanner and its offers (Scanner tab) and the anomaly missions (Missions tab).
  *
  * Every action is only available when Orion is enabled in the universe.
  */
@@ -33,7 +40,10 @@ class OrionController extends OGameController
         private SettingsService $settingsService,
         private LithiumService $lithiumService,
         private LithiumConversionService $conversionService,
-        private ControlCentreService $controlCentreService
+        private ControlCentreService $controlCentreService,
+        private AnomalyScannerService $scannerService,
+        private AnomalyService $anomalyService,
+        private AnomalyRewardService $rewardService
     ) {
     }
 
@@ -42,7 +52,7 @@ class OrionController extends OGameController
      *
      * @throws Throwable
      */
-    public function index(PlayerService $player): View|RedirectResponse
+    public function index(Request $request, PlayerService $player, FleetMissionService $fleetMissionService): View|RedirectResponse
     {
         if (!$this->settingsService->orionEnabled()) {
             return redirect()->route('overview.index');
@@ -55,7 +65,19 @@ class OrionController extends OGameController
 
         $user = $player->getUser();
 
-        return view('ingame.orion.index')->with([
+        $tab = (string)$request->query('tab', 'overview');
+        if (!in_array($tab, ['overview', 'scanner', 'missions'], true)) {
+            $tab = 'overview';
+        }
+
+        $tabData = match ($tab) {
+            'scanner' => $this->getScannerData($player, $fleetMissionService),
+            'missions' => $this->getMissionsData($player),
+            default => [],
+        };
+
+        return view('ingame.orion.index')->with($tabData + [
+            'tab' => $tab,
             'lithium' => $this->lithiumService->getBalance($user),
             'lithium_storage' => $this->lithiumService->getStorageCapacity($user->id),
             'lithium_per_hour_full' => $this->lithiumService->getLithiumPerHourOfAllScanners($user->id),
@@ -149,6 +171,102 @@ class OrionController extends OGameController
         }
 
         return redirect()->route('orion.index')->with('status', __('t_ingame.buildings.building_started'));
+    }
+
+    /**
+     * Data of the Scanner tab.
+     *
+     * @return array<string, mixed>
+     */
+    private function getScannerData(PlayerService $player, FleetMissionService $fleetMissionService): array
+    {
+        $user = $player->getUser();
+        $highest = $this->scannerService->getHighestLevel($user->id);
+        $lithiumPerHour = $this->lithiumService->getLithiumPerHourOfAllScanners($user->id);
+        $current = $player->planets->current();
+
+        $offers = [];
+        foreach ($this->scannerService->getOffers($user->id) as $offer) {
+            $from = $offer->planet_id !== null && $player->planets->planetExistsAndOwnedByPlayer($offer->planet_id)
+                ? $player->planets->getById($offer->planet_id)
+                : $current;
+            $offers[] = [
+                'offer' => $offer,
+                'distance' => $fleetMissionService->calculateFleetMissionDistance($from, $offer->getCoordinate()),
+                'from' => $from->getPlanetName() . ' [' . $from->getPlanetCoordinates()->asString() . ']',
+            ];
+        }
+
+        $slotKinds = [];
+        foreach (['mission_slot', 'scan_result'] as $kind) {
+            $slotKinds[$kind] = [
+                'price' => $this->scannerService->getSlotPrice($kind),
+                'can_buy' => $this->scannerService->canBuySlot($user, $kind),
+            ];
+        }
+
+        return [
+            'highest_level' => $highest,
+            'scan_cost_highest' => $this->scannerService->getScanCost($lithiumPerHour, $highest, $highest),
+            'scan_cost_per_level' => $highest > 0 ? $lithiumPerHour / (2 * $highest) : 0,
+            'scan_ranges' => OrionConstants::SCAN_RANGES,
+            'scan_results' => $this->scannerService->getScanResultsCount($user),
+            'mission_slots_used' => $this->anomalyService->getActiveAnomalies($user->id)->count(),
+            'mission_slots_max' => $this->scannerService->getMissionSlotsMax($user),
+            'slot_kinds' => $slotKinds,
+            'offers' => $offers,
+        ];
+    }
+
+    /**
+     * Data of the Missions tab.
+     *
+     * @return array<string, mixed>
+     */
+    private function getMissionsData(PlayerService $player): array
+    {
+        $user = $player->getUser();
+        $now = (int)Date::now()->timestamp;
+        $current = $player->planets->current();
+
+        $missions = [];
+        foreach ($this->anomalyService->getActiveAnomalies($user->id) as $anomaly) {
+            $waves = $anomaly->waveRows()->get();
+            $next = $waves->first(fn ($wave) => !$wave->processed && $wave->arrives_at > $now);
+            $collectable = $this->rewardService->getCollectableWaves($anomaly);
+            $earned = new Resources(0, 0, 0, 0);
+            foreach ($collectable as $wave) {
+                $earned->add($wave->getRewards());
+            }
+
+            $missions[] = [
+                'anomaly' => $anomaly,
+                'waves' => $waves,
+                'next_wave' => $next,
+                'in_space' => $anomaly->isInSpace($now),
+                'collectable_count' => $collectable->count(),
+                'earned' => $earned,
+                'receiving' => $this->rewardService->getReceivingPlanet($player, $anomaly),
+                'holding_hours_default' => max(0, min(OrionAnomalyController::MAX_HOLDING_HOURS, (int)ceil(($anomaly->last_wave_at - $now) / 3600))),
+            ];
+        }
+
+        $ships = [];
+        foreach (ObjectService::getShipObjects() as $ship) {
+            $amount = $current->getObjectAmount($ship->machine_name);
+            if ($amount > 0) {
+                $ships[] = ['machine_name' => $ship->machine_name, 'title' => $ship->title, 'amount' => $amount];
+            }
+        }
+
+        return [
+            'missions' => $missions,
+            'now' => $now,
+            'mission_slots_used' => count($missions),
+            'mission_slots_max' => $this->scannerService->getMissionSlotsMax($user),
+            'current_ships' => $ships,
+            'max_holding_hours' => OrionAnomalyController::MAX_HOLDING_HOURS,
+        ];
     }
 
     /**

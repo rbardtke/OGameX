@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use OGame\Enums\LifeformSpecies;
 use OGame\Enums\Officer;
+use OGame\GameConstants\OrionConstants;
 use OGame\GameObjects\Models\Calculations\CalculationType;
 use OGame\Models\BuildingQueue;
 use OGame\Models\FleetMission;
@@ -589,6 +590,11 @@ class PlayerService
         $fleetMissions = $activeMissions->filter(function ($mission) {
             // Exclude missile attacks
             if ($mission->mission_type === 10) {
+                return false;
+            }
+
+            // Exclude the Anomaly Reward Delivery (Orion): an NPC transport, not a player fleet
+            if ($mission->mission_type === OrionConstants::MISSION_ANOMALY_REWARD_DELIVERY) {
                 return false;
             }
 

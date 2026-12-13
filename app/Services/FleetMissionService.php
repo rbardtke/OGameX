@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Date;
 use OGame\Enums\FleetSpeedType;
 use OGame\Factories\GameMissionFactory;
 use OGame\Factories\PlanetServiceFactory;
+use OGame\GameConstants\OrionConstants;
 use OGame\GameMessages\AcsDefendArrivalHost;
 use OGame\GameMessages\AcsDefendArrivalSender;
 use OGame\GameMissions\Abstracts\GameMission;
@@ -434,9 +435,9 @@ class FleetMissionService
 
         // Filter based on mission type and hold time
         return $missions->filter(function ($mission) use ($currentTime) {
-            // ACS Defend outbound: time_arrival includes hold time, process immediately when arrived
-            $isAcsDefendOutbound = ($mission->mission_type === 5 && $mission->parent_id === null);
-            if ($isAcsDefendOutbound) {
+            // ACS Defend and Anomaly Encounter outbound: time_arrival includes hold time, process immediately when arrived
+            $isHoldingIncludedOutbound = (FleetMission::isHoldingIncludedInArrival($mission->mission_type) && $mission->parent_id === null);
+            if ($isHoldingIncludedOutbound) {
                 return true;
             }
 
@@ -562,8 +563,10 @@ class FleetMissionService
         // IMPORTANT: Holding time is always real time for ALL missions (not affected by fleet speed)
         $holdTime = 0;
         $isAcsDefendOutbound = ($mission->mission_type === 5 && $mission->parent_id === null);
+        // ACS Defend and Anomaly Encounter outbound: time_arrival already includes the hold time.
+        $isHoldingIncludedOutbound = (FleetMission::isHoldingIncludedInArrival($mission->mission_type) && $mission->parent_id === null);
 
-        if ($mission->time_holding !== null && !$isAcsDefendOutbound) {
+        if ($mission->time_holding !== null && !$isHoldingIncludedOutbound) {
             $holdTime = $mission->time_holding;
         }
 
@@ -655,6 +658,11 @@ class FleetMissionService
             return;
         }
 
+        // The Anomaly Reward Delivery (Orion) is an NPC transport and cannot be recalled.
+        if ($mission->mission_type === OrionConstants::MISSION_ANOMALY_REWARD_DELIVERY) {
+            return;
+        }
+
         // Sanity check: only allow cancelling missions that have not yet arrived.
         // For ACS Defend (type 5), time_arrival already includes the hold time, so when
         // time_arrival < now the hold period has also expired and recall is no longer allowed.
@@ -669,7 +677,7 @@ class FleetMissionService
         // The processed flag may be set to 1 by AttackMission when the fleet is attacked during hold time,
         // so we must allow recall in that case too.
         $isAcsDefendInHoldTime = (
-            $mission->mission_type === 5
+            FleetMission::isHoldingIncludedInArrival($mission->mission_type)
             && $mission->time_holding !== null
             && $mission->time_holding > 0
             && ($mission->time_arrival - $mission->time_holding) <= Date::now()->timestamp
@@ -687,10 +695,17 @@ class FleetMissionService
         // informed. Without this, a recall before the first page load since physical arrival
         // would skip the messages entirely because cancel() sets processed=1, causing the
         // query in getArrivedMissionsByPlanetIds() to exclude this mission permanently.
-        if ($isAcsDefendInHoldTime && $mission->processed_hold == 0) {
+        if ($isAcsDefendInHoldTime && $mission->mission_type === 5 && $mission->processed_hold == 0) {
             $this->sendAcsDefendArrivalMessages($mission);
             $mission->processed_hold = 1;
             $mission->save();
+        }
+
+        // Orion: the waves an Anomaly Encounter fleet held so far must be settled before the recall
+        // changes its holding time, because a wave is decided by the fleets holding at its arrival.
+        if ($mission->mission_type === OrionConstants::MISSION_ANOMALY_ENCOUNTER && $mission->anomaly_id !== null) {
+            resolve(AnomalyWaveService::class)->processDueWaves($mission->anomaly_id);
+            $mission->refresh();
         }
 
         $missionObject = $this->gameMissionFactory->getMissionById($mission->mission_type, [

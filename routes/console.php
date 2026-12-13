@@ -6,6 +6,7 @@ use OGame\Console\Commands\Scheduler\DeleteOldMessages;
 use OGame\Console\Commands\Scheduler\GenerateAllianceHighscores;
 use OGame\Console\Commands\Scheduler\GenerateHighscoreRanks;
 use OGame\Console\Commands\Scheduler\GenerateHighscores;
+use OGame\Console\Commands\Scheduler\ProcessAnomalies;
 use OGame\Console\Commands\Scheduler\ResetDebrisFields;
 
 /*
@@ -36,3 +37,6 @@ Schedule::command(DeleteOldMessages::class)->hourly()->withoutOverlapping();
 
 // Process Dark Matter regeneration every 5 minutes
 Schedule::command(DarkMatterRegenerateCommand::class)->everyFiveMinutes()->withoutOverlapping();
+
+// Orion: settle anomaly waves when their owners are offline, and delete ended anomalies
+Schedule::command(ProcessAnomalies::class)->everyMinute()->withoutOverlapping();

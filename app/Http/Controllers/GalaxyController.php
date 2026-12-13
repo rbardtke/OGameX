@@ -15,6 +15,7 @@ use OGame\Models\FleetMission;
 use OGame\Models\Highscore;
 use OGame\Models\Planet;
 use OGame\Models\Planet\Coordinate;
+use OGame\Services\AnomalyService;
 use OGame\Services\BuddyService;
 use OGame\Services\CharacterClassService;
 use OGame\Services\DebrisFieldService;
@@ -780,7 +781,37 @@ class GalaxyController extends OGameController
                 'toGalaxyLink' => route('galaxy.index', ['galaxy' => $galaxy, 'system' => $system]),
                 'usedFleetSlots' => $usedFleetSlots,
             ],
+            'orionAnomalies' => $this->getOrionAnomalies((int)$galaxy, (int)$system, $player),
         ]);
+    }
+
+    /**
+     * Anomalies in space in a system (Orion). Everyone sees them (live); the owner gets a link to send
+     * a fleet from the IAS page. How the live galaxy row looks has not been captured.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function getOrionAnomalies(int $galaxy, int $system, PlayerService $player): array
+    {
+        if (!app(SettingsService::class)->orionEnabled()) {
+            return [];
+        }
+
+        $anomalies = [];
+        foreach (app(AnomalyService::class)->getInSpaceInSystem($galaxy, $system) as $anomaly) {
+            $own = $anomaly->user_id === $player->getId();
+            $anomalies[] = [
+                'position' => $anomaly->position,
+                'name' => __('t_orion.galaxy_anomaly'),
+                'level' => $anomaly->level,
+                'title' => $anomaly->getTypeName(),
+                'own' => $own,
+                'sendFleetLink' => $own ? route('orion.index', ['tab' => 'missions']) : null,
+                'sendFleetLabel' => __('t_orion.send_fleet'),
+            ];
+        }
+
+        return $anomalies;
     }
 
     /**
