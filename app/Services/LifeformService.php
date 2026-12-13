@@ -3,6 +3,7 @@
 namespace OGame\Services;
 
 use OGame\Enums\LifeformSpecies;
+use OGame\GameObjects\Models\Abstracts\LifeformObject;
 use OGame\GameObjects\Models\LifeformBuildingObject;
 use OGame\Models\Resources;
 
@@ -126,5 +127,36 @@ class LifeformService
         }
 
         return $object->getEnergyConsumption($level);
+    }
+
+    /**
+     * Why a lifeform object cannot be queued on this planet right now, or null if it can.
+     *
+     * Sandbox rules: building requirements, population and the energy needed to build are not enforced.
+     *
+     * @param PlanetService $planet
+     * @param LifeformObject $object
+     * @return string|null User-facing message.
+     */
+    public function getQueueError(PlanetService $planet, LifeformObject $object): string|null
+    {
+        if (!$this->isEnabled()) {
+            return __('t_lifeforms.error.disabled');
+        }
+
+        if (!$this->canHaveLifeform($planet)) {
+            return __('t_lifeforms.error.not_a_planet');
+        }
+
+        $species = $this->getSpecies($planet);
+        if ($species === LifeformSpecies::None) {
+            return __('t_lifeforms.error.no_species');
+        }
+
+        if ($object instanceof LifeformBuildingObject && $object->species !== $species) {
+            return __('t_lifeforms.error.wrong_species');
+        }
+
+        return null;
     }
 }

@@ -11,6 +11,15 @@ return [
         'kaelesh' => 'Kaelesh',
     ],
 
+    // TODO: verify against original OGame text (functional messages of the lifeform page).
+    'error' => [
+        'disabled'      => 'Lifeforms are not enabled in this universe.',
+        'not_a_planet'  => 'Lifeforms can only live on planets.',
+        'no_species'    => 'This planet has no lifeform yet.',
+        'wrong_species' => 'This building belongs to another lifeform.',
+        'queue_full'    => 'Maximum number of items already in queue.',
+    ],
+
     // Lifeform building and research names (live OGame English names as public tools list them).
     // TODO: verify against original OGame text (spelling of hyphens, apostrophes and brackets).
     'objects' => [

@@ -1209,6 +1209,11 @@ class PlanetService
                 $this->updateBuildingQueue(false);
 
                 // ------
+                // 1b. Update lifeform building and research queues
+                // ------
+                $this->updateLifeformQueues();
+
+                // ------
                 // 2. Update remaining resources after all buildings processed
                 // ------
                 $this->updateResources(false);
@@ -1626,6 +1631,28 @@ class PlanetService
         if ($build_queue->isEmpty()) {
             $queue->start($this);
         }
+    }
+
+    /**
+     * Complete finished lifeform building and research queue items and start the next ones. Must run inside the
+     * planet lock held by update().
+     *
+     * Note: finished items are processed after the normal building queue, not interleaved with it by end time.
+     *
+     * @return void
+     */
+    public function updateLifeformQueues(): void
+    {
+        $player = $this->getPlayer();
+        if ($player === null) {
+            throw new RuntimeException('Planet has no owner.');
+        }
+
+        if ($player->isInVacationMode()) {
+            return;
+        }
+
+        resolve(LifeformQueueService::class)->processFinished($this);
     }
 
     /**
