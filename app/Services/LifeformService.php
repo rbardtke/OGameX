@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\DB;
 use OGame\Enums\LifeformQueueKind;
 use OGame\Enums\LifeformSpecies;
 use OGame\GameObjects\Models\Abstracts\LifeformObject;
+use OGame\GameObjects\Models\Enums\LifeformEffectType;
 use OGame\GameObjects\Models\LifeformBuildingObject;
 use OGame\GameObjects\Models\LifeformResearchObject;
 use OGame\Models\LifeformQueue;
@@ -24,6 +25,17 @@ use OGame\Models\Resources;
  */
 class LifeformService
 {
+    /**
+     * Highest lifeform XP level that counts (live).
+     */
+    public const XP_MAX_LEVEL = 100;
+
+    /**
+     * Effect bonus per XP level on every lifeform research of planets where that species is active: +0.1% per level
+     * (live, read back from the lifeform bonuses page).
+     */
+    public const XP_BONUS_PER_LEVEL = 0.001;
+
     public function __construct(private SettingsService $settingsService)
     {
     }
@@ -319,5 +331,166 @@ class LifeformService
     {
         Planet::where('id', $planet->getPlanetId())->lockForUpdate()->first();
         $planet->reloadPlanet();
+    }
+
+    /**
+     * Lifeform XP level of a player for a species.
+     *
+     * @param PlayerService $player
+     * @param LifeformSpecies $species
+     * @return int
+     */
+    public function getXpLevel(PlayerService $player, LifeformSpecies $species): int
+    {
+        if ($species === LifeformSpecies::None) {
+            return 0;
+        }
+
+        return $player->getLifeformXpLevel($species);
+    }
+
+    /**
+     * Set the lifeform XP level of a player for a species (admin/dev setter; this sandbox has no lifeform
+     * discovery missions to earn XP).
+     *
+     * @param PlayerService $player
+     * @param LifeformSpecies $species
+     * @param int $level 0-100
+     * @return void
+     * @throws Exception When species or level are out of range.
+     */
+    public function setXpLevel(PlayerService $player, LifeformSpecies $species, int $level): void
+    {
+        if ($species === LifeformSpecies::None) {
+            throw new Exception(__('t_lifeforms.error.no_species'));
+        }
+
+        if ($level < 0 || $level > self::XP_MAX_LEVEL) {
+            throw new Exception(__('t_lifeforms.error.xp_out_of_range', ['max' => self::XP_MAX_LEVEL]));
+        }
+
+        $player->setLifeformXpLevel($species, $level);
+    }
+
+    /**
+     * XP part of the lifeform research factor for a species: 0.001 * min(level, 100) (live).
+     *
+     * @param PlayerService $player
+     * @param LifeformSpecies $species
+     * @return float
+     */
+    public function xpFactor(PlayerService $player, LifeformSpecies $species): float
+    {
+        return self::XP_BONUS_PER_LEVEL * min($this->getXpLevel($player, $species), self::XP_MAX_LEVEL);
+    }
+
+    /**
+     * Tech boost of a planet: raises every lifeform research effect of that planet (Metropolis, High-Performance
+     * Transformer, Chip Mass Production; Cloning Laboratory for Kaelesh research only).
+     *
+     * Hook point (tech-boost buildings, 3rd-party values): returns 0 until that work lands.
+     *
+     * @param PlanetService $planet
+     * @param LifeformResearchObject $research The research whose effect is boosted.
+     * @return float
+     */
+    public function techBoost(PlanetService $planet, LifeformResearchObject $research): float
+    {
+        return 0.0;
+    }
+
+    /**
+     * Factor on a lifeform research's effect on one planet: 1 + XP factor of the planet's active species
+     * + tech boost of that planet.
+     *
+     * @param PlanetService $planet
+     * @param LifeformResearchObject $research
+     * @return float
+     */
+    public function researchEffectFactor(PlanetService $planet, LifeformResearchObject $research): float
+    {
+        $player = $planet->getPlayer();
+        if ($player === null) {
+            return 1.0;
+        }
+
+        return 1 + $this->xpFactor($player, $this->getSpecies($planet)) + $this->techBoost($planet, $research);
+    }
+
+    /**
+     * Empire-wide sum of one lifeform research effect for a player: over every planet, over the research active
+     * there, perLevel * level * (1 + XP + tech boost). Raw sum: caps (LifeformEffect::$max) are left to the caller.
+     *
+     * @param PlayerService $player
+     * @param LifeformEffectType $type
+     * @param int|null $target Only effects that apply to this object/ship id/class value (effects without targets
+     *  apply to all). Null: every effect of the type.
+     * @return float
+     */
+    public function sumResearchEffect(PlayerService $player, LifeformEffectType $type, int|null $target = null): float
+    {
+        if (!$this->isEnabled()) {
+            return 0.0;
+        }
+
+        $sum = 0.0;
+        foreach ($player->planets->allPlanets() as $planet) {
+            foreach ($this->getActiveResearchLevels($planet) as $objectId => $level) {
+                if ($level <= 0) {
+                    continue;
+                }
+
+                $research = ObjectService::getLifeformResearchObjectById($objectId);
+                foreach ($research->getEffects($type) as $effect) {
+                    if ($target !== null && $effect->targets !== [] && !in_array($target, $effect->targets, true)) {
+                        continue;
+                    }
+
+                    $sum += $effect->valueAtLevel($level) * $this->researchEffectFactor($planet, $research);
+                }
+            }
+        }
+
+        return $sum;
+    }
+
+    /**
+     * Sum of one lifeform building effect on a planet (buildings act locally; only the active species counts).
+     * Raw sum: caps are left to the caller.
+     *
+     * @param PlanetService $planet
+     * @param LifeformEffectType $type
+     * @param int|null $target See sumResearchEffect().
+     * @return float
+     */
+    public function sumBuildingEffect(PlanetService $planet, LifeformEffectType $type, int|null $target = null): float
+    {
+        if (!$this->isEnabled()) {
+            return 0.0;
+        }
+
+        $species = $this->getSpecies($planet);
+        if ($species === LifeformSpecies::None) {
+            return 0.0;
+        }
+
+        $sum = 0.0;
+        for ($index = 1; $index <= LifeformSpecies::BUILDING_COUNT; $index++) {
+            $objectId = $species->buildingId($index);
+            $level = $planet->getLifeformLevel($objectId);
+            if ($level <= 0) {
+                continue;
+            }
+
+            foreach (ObjectService::getLifeformObjectById($objectId)->getEffects($type) as $effect) {
+                if ($target !== null && $effect->targets !== [] && !in_array($target, $effect->targets, true)) {
+                    continue;
+                }
+
+                $sum += $effect->valueAtLevel($level);
+            }
+        }
+
+        return $sum;
     }
 }

@@ -21,6 +21,7 @@ return [
         'research_not_in_slot' => 'This research is not in one of the planet\'s research slots.',
         'wrong_slot'    => 'This research does not fit this slot.',
         'slot_busy'     => 'The research in this slot is in the research queue.',
+        'xp_out_of_range' => 'The experience level must be between 0 and :max.',
     ],
 
     // Lifeform building and research names (live OGame English names as public tools list them).

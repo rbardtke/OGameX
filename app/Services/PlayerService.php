@@ -7,6 +7,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use OGame\Enums\LifeformSpecies;
 use OGame\GameObjects\Models\Calculations\CalculationType;
 use OGame\Models\BuildingQueue;
 use OGame\Models\FleetMission;
@@ -17,6 +18,7 @@ use OGame\Models\ResearchQueue;
 use OGame\Models\Resources;
 use OGame\Models\UnitQueue;
 use OGame\Models\User;
+use OGame\Models\UserLifeformXp;
 use OGame\Models\UserTech;
 use RuntimeException;
 use Throwable;
@@ -57,6 +59,13 @@ class PlayerService
      * @var int|null
      */
     private int|null $cachedGeneralScore = null;
+
+    /**
+     * Lifeform XP levels of this player by species value, loaded lazily.
+     *
+     * @var array<int, int>|null
+     */
+    private array|null $lifeformXpLevels = null;
 
     /**
      * Player constructor.
@@ -102,6 +111,7 @@ class PlayerService
         }
 
         $this->user = $user;
+        $this->lifeformXpLevels = null;
 
         // Fetch user tech from model
         /** @var UserTech $tech */
@@ -116,6 +126,42 @@ class PlayerService
         // Fetch all planets of user
         $planet_list_service = resolve(PlanetListService::class, ['player' => $this]);
         $this->planets = $planet_list_service;
+    }
+
+    /**
+     * Lifeform XP level of this player for a species (0 when never set).
+     *
+     * @param LifeformSpecies $species
+     * @return int
+     */
+    public function getLifeformXpLevel(LifeformSpecies $species): int
+    {
+        if ($this->lifeformXpLevels === null) {
+            $this->lifeformXpLevels = UserLifeformXp::where('user_id', $this->getId())
+                ->pluck('level', 'species')
+                ->map(fn ($level) => (int)$level)
+                ->all();
+        }
+
+        return $this->lifeformXpLevels[$species->value] ?? 0;
+    }
+
+    /**
+     * Store the lifeform XP level of this player for a species. Validation is done by LifeformService.
+     *
+     * @param LifeformSpecies $species
+     * @param int $level
+     * @return void
+     */
+    public function setLifeformXpLevel(LifeformSpecies $species, int $level): void
+    {
+        UserLifeformXp::updateOrCreate(
+            ['user_id' => $this->getId(), 'species' => $species->value],
+            ['level' => $level]
+        );
+
+        $this->getLifeformXpLevel($species);
+        $this->lifeformXpLevels[$species->value] = $level;
     }
 
     /**
