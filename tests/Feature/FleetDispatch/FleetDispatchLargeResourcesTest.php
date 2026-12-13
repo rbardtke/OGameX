@@ -26,9 +26,10 @@ class FleetDispatchLargeResourcesTest extends FleetDispatchTestCase
         // 10,000 Large Cargo ships = 250,000,000 total capacity
         $this->planetAddUnit('large_cargo', 10000);
 
-        // Add large resources to the planet (75M of each + buffer for fuel consumption)
-        // Fuel consumption for 10k Large Cargo ships can be ~50k-100k depending on distance
-        $this->planetAddResources(new Resources(75000000, 75000000, 75100000, 0));
+        // Add large resources to the planet (75M of each + buffer for fuel consumption).
+        // Fuel for 10k Large Cargo ships is ~50k-100k to a nearby planet but can exceed 100k when the second
+        // planet is a few systems further away, so keep a 1M deuterium buffer.
+        $this->planetAddResources(new Resources(75000000, 75000000, 76000000, 0));
     }
 
     /**
