@@ -651,7 +651,11 @@ class AttackMission extends GameMission
     private function calculateAttackerWreckField(UnitCollection $attackerUnitsLost, UnitCollection $attackerUnitsStart, PlanetService $originPlanet): array|null
     {
         $spaceDockPlanet = $originPlanet->isMoon() ? $originPlanet->planet() : $originPlanet;
-        $spaceDockLevel = max(1, $spaceDockPlanet->getObjectLevel('space_dock'));
+        // The attacker's wreck field needs a Space Dock at the origin (sim).
+        $spaceDockLevel = $spaceDockPlanet->getObjectLevel('space_dock');
+        if ($spaceDockLevel < 1) {
+            return null;
+        }
         $spaceDockPlayer = $spaceDockPlanet->getPlayer();
         if ($spaceDockPlayer === null) {
             throw new RuntimeException('Space dock planet has no owner.');
@@ -659,13 +663,10 @@ class AttackMission extends GameMission
         $wreckFieldService = new WreckFieldService($spaceDockPlayer, $this->settings);
         $wreckFieldData = $wreckFieldService->calculateShipsForWreckField($attackerUnitsLost, $spaceDockLevel);
 
-        // Check if wreck field conditions are met
-        $totalLostValue = $attackerUnitsLost->toResources()->metal->get() +
-                         $attackerUnitsLost->toResources()->crystal->get() +
-                         $attackerUnitsLost->toResources()->deuterium->get();
-        $totalFleetValue = $attackerUnitsStart->toResources()->metal->get() +
-                          $attackerUnitsStart->toResources()->crystal->get() +
-                          $attackerUnitsStart->toResources()->deuterium->get();
+        // Check if wreck field conditions are met. Only ships that can enter a wreck field count:
+        // espionage probes, solar satellites and crawlers are left out (sim).
+        $totalLostValue = WreckFieldService::wreckFieldValue($attackerUnitsLost);
+        $totalFleetValue = WreckFieldService::wreckFieldValue($attackerUnitsStart);
 
         if ($totalFleetValue > 0) {
             $destroyedPercentage = ($totalLostValue / $totalFleetValue) * 100;

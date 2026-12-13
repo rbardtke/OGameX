@@ -6,6 +6,7 @@ use Exception;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use OGame\GameObjects\Models\Enums\GameObjectType;
+use OGame\GameObjects\Models\UnitObject;
 use OGame\GameObjects\Models\Units\UnitCollection;
 use OGame\Models\Enums\PlanetType;
 use OGame\Models\Planet;
@@ -22,6 +23,14 @@ use OGame\Models\WreckField;
  */
 class WreckFieldService
 {
+    /**
+     * Ships that never enter a wreck field and do not count for its thresholds. All defences
+     * are excluded as well. Confidence: sim (combat simulator rules, not checked in game).
+     *
+     * @var array<int, string>
+     */
+    public const WRECK_FIELD_EXCLUDED_SHIPS = ['espionage_probe', 'solar_satellite', 'crawler'];
+
     /**
      * Original OGame Space Dock wreckage multipliers, applied to the non-debris share.
      */
@@ -200,6 +209,51 @@ class WreckFieldService
     }
 
     /**
+     * Whether a unit can enter a wreck field and counts for its thresholds: ships only, without
+     * espionage probes, solar satellites and crawlers.
+     *
+     * @param UnitObject $unit
+     * @return bool
+     */
+    public static function isWreckFieldUnit(UnitObject $unit): bool
+    {
+        return $unit->type === GameObjectType::Ship
+            && !in_array($unit->machine_name, self::WRECK_FIELD_EXCLUDED_SHIPS, true);
+    }
+
+    /**
+     * Get the units of a collection that can enter a wreck field (see isWreckFieldUnit()).
+     *
+     * @param UnitCollection $units
+     * @return UnitCollection
+     */
+    public static function wreckFieldUnits(UnitCollection $units): UnitCollection
+    {
+        $result = new UnitCollection();
+        foreach ($units->units as $entry) {
+            if ($entry->amount > 0 && self::isWreckFieldUnit($entry->unitObject)) {
+                $result->addUnit($entry->unitObject, $entry->amount);
+            }
+        }
+
+        return $result;
+    }
+
+    /**
+     * Get the value (metal + crystal + deuterium) of the units of a collection that count for the
+     * wreck field thresholds (see isWreckFieldUnit()).
+     *
+     * @param UnitCollection $units
+     * @return int
+     */
+    public static function wreckFieldValue(UnitCollection $units): int
+    {
+        $resources = self::wreckFieldUnits($units)->toResources();
+
+        return (int)($resources->metal->get() + $resources->crystal->get() + $resources->deuterium->get());
+    }
+
+    /**
      * Calculate ships that go into a wreck field based on universe debris settings and Space Dock level.
      *
      * @param UnitCollection $destroyedShips
@@ -212,11 +266,7 @@ class WreckFieldService
         $shipData = [];
 
         foreach ($destroyedShips->units as $unit) {
-            if ($unit->amount > 0 && $unit->unitObject->type === GameObjectType::Ship) {
-                if (in_array($unit->unitObject->machine_name, ['espionage_probe', 'solar_satellite'], true)) {
-                    continue;
-                }
-
+            if ($unit->amount > 0 && self::isWreckFieldUnit($unit->unitObject)) {
                 $wreckFieldCount = (int) floor($unit->amount * $wreckFieldPercentage);
                 if ($wreckFieldCount > 0) {
                     $shipData[] = [
