@@ -118,19 +118,19 @@ class DarkMatterServiceTest extends UnitTestCase
     }
 
     /**
-     * Test that calculateExpeditionReward() returns value within bounds.
+     * Test that calculateExpeditionReward() stays within the package of each find size:
+     * 300–400, 500–700 and 1,000–1,800 (overall "mostly 300 to 1,800").
      */
     public function testCalculateExpeditionRewardWithinBounds(): void
     {
-        // Test with Pathfinder
-        $rewardWithPathfinder = $this->darkMatterService->calculateExpeditionReward(true);
-        $this->assertGreaterThanOrEqual(300, $rewardWithPathfinder);
-        $this->assertLessThanOrEqual(400, $rewardWithPathfinder);
-
-        // Test without Pathfinder
-        $rewardWithoutPathfinder = $this->darkMatterService->calculateExpeditionReward(false);
-        $this->assertGreaterThanOrEqual(150, $rewardWithoutPathfinder);
-        $this->assertLessThanOrEqual(200, $rewardWithoutPathfinder);
+        $packages = ['normal' => [300, 400], 'rare' => [500, 700], 'exceptional' => [1000, 1800]];
+        foreach ($packages as $size => [$min, $max]) {
+            for ($i = 0; $i < 200; $i++) {
+                $reward = $this->darkMatterService->calculateExpeditionReward($size);
+                $this->assertGreaterThanOrEqual($min, $reward, $size);
+                $this->assertLessThanOrEqual($max, $reward, $size);
+            }
+        }
     }
 
     /**

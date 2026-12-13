@@ -509,20 +509,13 @@ class ExpeditionMission extends GameMission
         // Load the mission owner user
         $player = $this->playerServiceFactory->make($mission->user_id, true);
 
-        // Check if fleet has Pathfinder ships
-        // TODO: Pathfinder ship not yet implemented, uncomment when available
-        // $fleetUnits = $this->fleetMissionService->getFleetUnits(mission: $mission);
-        // $objectService = app(ObjectService::class);
-        // $hasPathfinder = $fleetUnits->hasUnit($objectService->getShipObjectByMachineName('pathfinder'));
-        $hasPathfinder = false;
+        // Roll the find size; it picks the Dark Matter package and the message tier.
+        // Class, Pathfinder and fleet size do not change Dark Matter finds.
+        $variant = $this->selectExpeditionFindSize()['variant'];
 
-        // Determine find variant (normal/rare/exceptional) and apply its reward multiplier.
-        $variantData = $this->selectExpeditionFindVariant();
-        $variant = $variantData['variant'];
-
-        // Calculate Dark Matter reward and scale by the variant multiplier.
+        // Calculate Dark Matter reward for the package of the rolled size.
         $darkMatterService = app(DarkMatterService::class);
-        $darkMatterAmount = (int)($darkMatterService->calculateExpeditionReward($hasPathfinder) * $variantData['multiplier']);
+        $darkMatterAmount = $darkMatterService->calculateExpeditionReward($variant);
 
         // Apply dark matter rewards multiplier from settings.
         $settingsService = app(SettingsService::class);
@@ -832,30 +825,6 @@ class ExpeditionMission extends GameMission
         $report->save();
 
         return $report->id;
-    }
-
-    /**
-     * Select a random find variant (normal, rare, or exceptional) using weighted probabilities.
-     * Normal: 89%, Rare: 10%, Exceptional: 1%.
-     *
-     * Returns the selected variant name and a corresponding reward multiplier:
-     * - normal: 1x
-     * - rare: 2–3x (random)
-     * - exceptional: 5–10x (random)
-     *
-     * @return array{variant: string, multiplier: int}
-     */
-    protected function selectExpeditionFindVariant(): array
-    {
-        $selectedVariant = AppUtil::selectWeightedRandom(['normal' => 89, 'rare' => 10, 'exceptional' => 1]);
-
-        $multiplier = match($selectedVariant) {
-            'rare' => random_int(2, 3),
-            'exceptional' => random_int(5, 10),
-            default => 1,
-        };
-
-        return ['variant' => (string)$selectedVariant, 'multiplier' => $multiplier];
     }
 
     /**

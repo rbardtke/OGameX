@@ -860,11 +860,10 @@ class FleetDispatchExpeditionTest extends FleetDispatchTestCase
      * @param string $variant The find variant to force: 'normal', 'rare' or 'exceptional'.
      * @param int $f The whole-number find factor to force.
      * @param int|null $topScore Fixed top player score, or null to read it from the highscore table.
-     * @param int $multiplier Reward multiplier for the dark matter finds.
      */
-    private function bindForcedExpeditionFindVariant(string $variant, int $f, int|null $topScore = null, int $multiplier = 1): void
+    private function bindForcedExpeditionFindVariant(string $variant, int $f, int|null $topScore = null): void
     {
-        $this->app->bind(ExpeditionMission::class, function ($app) use ($variant, $f, $topScore, $multiplier) {
+        $this->app->bind(ExpeditionMission::class, function ($app) use ($variant, $f, $topScore) {
             return new class (
                 $app->make(FleetMissionService::class),
                 $app->make(MessageService::class),
@@ -873,8 +872,7 @@ class FleetDispatchExpeditionTest extends FleetDispatchTestCase
                 $app->make(SettingsService::class),
                 $variant,
                 $f,
-                $topScore,
-                $multiplier
+                $topScore
             ) extends ExpeditionMission {
                 public function __construct(
                     FleetMissionService $fleetMissionService,
@@ -884,8 +882,7 @@ class FleetDispatchExpeditionTest extends FleetDispatchTestCase
                     SettingsService $settings,
                     private readonly string $forcedVariant,
                     private readonly int $forcedF,
-                    private readonly int|null $forcedTopScore,
-                    private readonly int $forcedMultiplier
+                    private readonly int|null $forcedTopScore
                 ) {
                     parent::__construct($fleetMissionService, $messageService, $planetServiceFactory, $playerServiceFactory, $settings);
                 }
@@ -898,11 +895,6 @@ class FleetDispatchExpeditionTest extends FleetDispatchTestCase
                 protected function getTopScore(): int
                 {
                     return $this->forcedTopScore ?? parent::getTopScore();
-                }
-
-                protected function selectExpeditionFindVariant(): array
-                {
-                    return ['variant' => $this->forcedVariant, 'multiplier' => $this->forcedMultiplier];
                 }
             };
         });
@@ -1778,8 +1770,8 @@ class FleetDispatchExpeditionTest extends FleetDispatchTestCase
     }
 
     /**
-     * Test that a forced exceptional variant (10x multiplier) actually multiplies the dark
-     * matter reward: the base reward is 150-200, so the credited amount must be 1500-2000.
+     * Test that an exceptional find gives the large Dark Matter package (1,000–1,800), whatever
+     * the fleet: class, Pathfinder and fleet size have no effect.
      */
     public function testExpeditionGainDarkMatterWithExceptionalVariant(): void
     {
@@ -1795,9 +1787,8 @@ class FleetDispatchExpeditionTest extends FleetDispatchTestCase
         // Send BEFORE binding (dispatchFleet calls reloadApplication which wipes bindings).
         $this->sendTestExpedition(true);
 
-        // Forces an exceptional variant with multiplier=10. Dark matter is not cargo-constrained,
-        // so the rolled variant applies directly. Base reward without pathfinder is 150-200.
-        $this->bindForcedExpeditionFindVariant('exceptional', 200, null, 10);
+        // Forces an exceptional find. Dark matter is not cargo-constrained.
+        $this->bindForcedExpeditionFindVariant('exceptional', 200);
 
         $this->travel(10)->hours();
         $this->get('/overview');
@@ -1808,8 +1799,8 @@ class FleetDispatchExpeditionTest extends FleetDispatchTestCase
         }
         $darkMatterGained = $user->dark_matter - $initialDarkMatter;
 
-        $this->assertGreaterThanOrEqual(1500, $darkMatterGained, 'Exceptional find (10x) should yield at least 1500 dark matter (base 150-200)');
-        $this->assertLessThanOrEqual(2000, $darkMatterGained, 'Exceptional find (10x) should yield at most 2000 dark matter (base 150-200)');
+        $this->assertGreaterThanOrEqual(1000, $darkMatterGained, 'Exceptional find should yield at least 1,000 dark matter');
+        $this->assertLessThanOrEqual(1800, $darkMatterGained, 'Exceptional find should yield at most 1,800 dark matter');
 
         // The message tier must match the rolled exceptional variant.
         $this->assertEquals(
@@ -1820,7 +1811,49 @@ class FleetDispatchExpeditionTest extends FleetDispatchTestCase
     }
 
     /**
-     * Test that selectExpeditionFindVariant() produces the correct tier distribution over many
+     * A normal Dark Matter find is the small package (300–400) even with a Pathfinder in the fleet,
+     * and the admin Dark Matter multipliers still scale it: × 2 × 1.5 gives 900–1,200.
+     */
+    public function testExpeditionGainDarkMatterIgnoresPathfinderAndKeepsAdminMultipliers(): void
+    {
+        $this->basicSetup();
+        $this->planetAddUnit('pathfinder', 1);
+        $this->settingsEnableExpeditionOutcomes([ExpeditionOutcomeType::GainDarkMatter]);
+
+        $initialUser = User::find($this->planetPlayer()->getId());
+        if ($initialUser === null) {
+            $this->fail('User not found.');
+        }
+        $initialDarkMatter = $initialUser->dark_matter;
+
+        $units = new UnitCollection();
+        $units->addUnit(ObjectService::getUnitObjectByMachineName('large_cargo'), 1000);
+        $units->addUnit(ObjectService::getUnitObjectByMachineName('pathfinder'), 1);
+        $this->sendExpeditionAndGetMissionId($units);
+
+        $settings = resolve(SettingsService::class);
+        $settings->set('expedition_reward_multiplier_dark_matter', '2');
+        $settings->set('expedition_dark_matter_multiplier', '1.5');
+        $this->bindForcedExpeditionFindVariant('normal', 50);
+        try {
+            $this->processExpedition();
+        } finally {
+            $settings = resolve(SettingsService::class);
+            $settings->set('expedition_reward_multiplier_dark_matter', '1.0');
+            $settings->set('expedition_dark_matter_multiplier', '1.0');
+        }
+
+        $user = User::find($this->planetPlayer()->getId());
+        if ($user === null) {
+            $this->fail('User not found.');
+        }
+        $darkMatterGained = $user->dark_matter - $initialDarkMatter;
+        $this->assertGreaterThanOrEqual(900, $darkMatterGained);
+        $this->assertLessThanOrEqual(1200, $darkMatterGained);
+    }
+
+    /**
+     * Test that selectExpeditionFindSize() produces the correct tier distribution over many
      * iterations: roughly 89% normal, 10% rare, 1% exceptional.
      *
      * Uses a proxy subclass to expose the protected method. Tolerances are ±5 percentage points
@@ -1840,7 +1873,7 @@ class FleetDispatchExpeditionTest extends FleetDispatchTestCase
         ) extends ExpeditionMission {
             public function callSelectVariant(): array
             {
-                return $this->selectExpeditionFindVariant();
+                return $this->selectExpeditionFindSize();
             }
         };
 
@@ -1850,6 +1883,9 @@ class FleetDispatchExpeditionTest extends FleetDispatchTestCase
         for ($i = 0; $i < $n; $i++) {
             $result = $mission->callSelectVariant();
             $counts[$result['variant']]++;
+            $fRange = ['normal' => [10, 50], 'rare' => [50, 100], 'exceptional' => [100, 200]][$result['variant']];
+            $this->assertGreaterThanOrEqual($fRange[0], $result['f']);
+            $this->assertLessThanOrEqual($fRange[1], $result['f']);
         }
 
         // Expected: normal=8900 (89%), rare=1000 (10%), exceptional=100 (1%).

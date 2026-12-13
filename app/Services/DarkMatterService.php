@@ -225,25 +225,32 @@ class DarkMatterService
     }
 
     /**
-     * Calculate expedition reward amount.
+     * Dark Matter packages of an expedition find by find size: [min, max].
+     * small 300–400, medium 500–700, large 1,000–1,800. Confidence: wiki-unverified for the split;
+     * the overall range "mostly 300 to 1,800" is GF (expedition guide). Class, Pathfinder and
+     * fleet size have no effect (GF).
      *
-     * @param bool $hasPathfinder Whether the expedition fleet has Pathfinder ships
+     * @var array<string, array{0: int, 1: int}>
+     */
+    public const EXPEDITION_DARK_MATTER_PACKAGES = [
+        'normal' => [300, 400],
+        'rare' => [500, 700],
+        'exceptional' => [1000, 1800],
+    ];
+
+    /**
+     * Calculate the Dark Matter of an expedition find.
+     *
+     * @param string $findSize The rolled find size: 'normal', 'rare' or 'exceptional'.
      * @return int
      */
-    public function calculateExpeditionReward(bool $hasPathfinder): int
+    public function calculateExpeditionReward(string $findSize): int
     {
         $multiplier = (float)$this->settingsService->get('expedition_dark_matter_multiplier', '1.0');
 
-        if ($hasPathfinder) {
-            $min = (int)$this->settingsService->get('expedition_dark_matter_min_pathfinder', 300);
-            $max = (int)$this->settingsService->get('expedition_dark_matter_max_pathfinder', 400);
-        } else {
-            $min = (int)$this->settingsService->get('expedition_dark_matter_min_no_pathfinder', 150);
-            $max = (int)$this->settingsService->get('expedition_dark_matter_max_no_pathfinder', 200);
-        }
+        [$min, $max] = self::EXPEDITION_DARK_MATTER_PACKAGES[$findSize] ?? self::EXPEDITION_DARK_MATTER_PACKAGES['normal'];
 
-        $baseReward = rand($min, $max);
-        return (int)($baseReward * $multiplier);
+        return (int)(random_int($min, $max) * $multiplier);
     }
 
     /**
