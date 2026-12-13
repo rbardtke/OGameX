@@ -15,6 +15,7 @@ use OGame\GameMissions\BattleEngine\Services\TacticalRetreatService;
 use OGame\GameObjects\Models\Enums\GameObjectType;
 use OGame\GameObjects\Models\Units\UnitCollection;
 use OGame\Models\Resources;
+use OGame\Services\AllianceClassService;
 use OGame\Services\CharacterClassService;
 use OGame\Services\LifeformService;
 use OGame\Services\ObjectService;
@@ -137,8 +138,11 @@ abstract class BattleEngine
         // Apply General class combat research bonus (+2 levels, raised by the lifeform class enhancement)
         $characterClassService = app(CharacterClassService::class);
         $lifeformService = resolve(LifeformService::class);
-        $attackerCombatBonus = $characterClassService->getAdditionalCombatResearchLevels($attackerPlayer->getUser(), $lifeformService->getClassEnhancement($attackerPlayer));
-        $defenderCombatBonus = $characterClassService->getAdditionalCombatResearchLevels($defenderPlayer->getUser(), $lifeformService->getClassEnhancement($defenderPlayer));
+        $allianceClassService = app(AllianceClassService::class);
+        $attackerCombatBonus = $characterClassService->getAdditionalCombatResearchLevels($attackerPlayer->getUser(), $lifeformService->getClassEnhancement($attackerPlayer))
+            + $allianceClassService->getAdditionalCombatResearchLevels($attackerPlayer->getUser());
+        $defenderCombatBonus = $characterClassService->getAdditionalCombatResearchLevels($defenderPlayer->getUser(), $lifeformService->getClassEnhancement($defenderPlayer))
+            + $allianceClassService->getAdditionalCombatResearchLevels($defenderPlayer->getUser());
 
         $result->attackerWeaponLevel = $attackerWeaponBase + $attackerCombatBonus;
         $result->attackerShieldLevel = $attackerShieldBase + $attackerCombatBonus;

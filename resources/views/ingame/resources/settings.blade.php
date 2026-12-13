@@ -51,19 +51,19 @@
                             <td colspan="2" class="label">{{ __('t_ingame.resource_settings.basic_income') }}</td>
                             <td class="undermark textRight">
                                 <span class="tooltipCustom"
-                                      title="{{ $basic_income->metal->get() }}">{{ $basic_income->metal->getFormattedLong() }}</span>
+                                      title="{{ $basic_income->metal->get() }}">{{ \OGame\Facades\AppUtil::formatNumberMillions($basic_income->metal->get()) }}</span>
                             </td>
                             <td class="undermark textRight">
                                 <span class="tooltipCustom"
-                                      title="{{ $basic_income->crystal->get() }}">{{ $basic_income->crystal->getFormattedLong() }}</span>
+                                      title="{{ $basic_income->crystal->get() }}">{{ \OGame\Facades\AppUtil::formatNumberMillions($basic_income->crystal->get()) }}</span>
                             </td>
                             <td class="normalmark textRight">
                                 <span class="tooltipCustom"
-                                      title="{{ $basic_income->deuterium->get() }}">{{ $basic_income->deuterium->getFormattedLong() }}</span>
+                                      title="{{ $basic_income->deuterium->get() }}">{{ \OGame\Facades\AppUtil::formatNumberMillions($basic_income->deuterium->get()) }}</span>
                             </td>
                             <td class="normalmark textRight">
                                 <span class="tooltipCustom"
-                                      title="{{ $basic_income->energy->get() }}">{{ $basic_income->energy->getFormattedLong() }}</span>
+                                      title="{{ $basic_income->energy->get() }}">{{ \OGame\Facades\AppUtil::formatNumberMillions($basic_income->energy->get()) }}</span>
                             </td>
                             <td></td>
                         </tr>
@@ -76,24 +76,24 @@
                                 </td>
                                 <td class="{{ $row['production']->metal->get() > 0 ? 'undermark' : ($row['production']->metal->get() < 0 ? 'overmark' : 'normalmark') }}">
                                 <span class="tooltipCustom " title="{{ $row['production']->metal->getFormattedFull() }}">
-                                    {{ $row['production']->metal->getFormattedLong() }}
+                                    {{ \OGame\Facades\AppUtil::formatNumberMillions($row['production']->metal->get()) }}
                                 </span>
                                 </td>
                                 <td class="{{ $row['production']->crystal->get() > 0 ? 'undermark' : ($row['production']->crystal->get() < 0 ? 'overmark' : 'normalmark') }}">
                                 <span class="tooltipCustom " title="{{ $row['production']->crystal->getFormattedFull() }}">
-                                    {{ $row['production']->crystal->getFormattedLong() }}
+                                    {{ \OGame\Facades\AppUtil::formatNumberMillions($row['production']->crystal->get()) }}
                                 </span>
                                 </td>
                                 <td class="{{ $row['production']->deuterium->get() > 0 ? 'undermark' : ($row['production']->deuterium->get() < 0 ? 'overmark' : 'normalmark') }}">
                                 <span class="tooltipCustom "
                                       title="{{ $row['production']->deuterium->getFormattedFull() }}">
-                                    {{ $row['production']->deuterium->getFormattedLong() }}
+                                    {{ \OGame\Facades\AppUtil::formatNumberMillions($row['production']->deuterium->get()) }}
                                 </span>
                                 </td>
                                 <td class="{{ $row['production']->energy->get() < 0 ? 'overmark' : 'normalmark' }}">
                                 <span class="tooltipCustom "
                                       title="{{ \OGame\Facades\AppUtil::formatNumber($row['actual_energy_use'] * -1) }}/{{ \OGame\Facades\AppUtil::formatNumber($row['production']->energy->get() * -1) }}">
-                                    {{ \OGame\Facades\AppUtil::formatNumberLong($row['production']->energy->get() * -1) }}
+                                    {{ \OGame\Facades\AppUtil::formatNumberMillions($row['production']->energy->get() * -1) }}
                                 </span>
                                 </td>
                                 <td>
@@ -158,12 +158,12 @@
                                 <td class="{{ $row['production']->deuterium->get() > 0 ? 'undermark' : ($row['production']->deuterium->get() < 0 ? 'overmark' : 'normalmark') }}">
                                 <span class="tooltipCustom "
                                       title="{{ $row['production']->deuterium->getFormattedFull() }}">
-                                    {{ $row['production']->deuterium->getFormattedLong() }}
+                                    {{ \OGame\Facades\AppUtil::formatNumberMillions($row['production']->deuterium->get()) }}
                                 </span>
                                 </td>
                                 <td class="{{ ($row['production']->energy->get()) > 0 ? 'undermark' : 'normalmark' }}">
                                 <span class="tooltipCustom " title=" {{ $row['production']->energy->getFormattedFull() }}">
-                                    {{ $row['production']->energy->getFormattedLong() }}
+                                    {{ \OGame\Facades\AppUtil::formatNumberMillions($row['production']->energy->get()) }}
                                 </span>
                                 </td>
                                 <td>
@@ -213,22 +213,22 @@
                             </td>
                             <td class="{{ $production_total->crawler->metal->get() > 0 ? 'undermark' : 'normalmark' }}">
                                 <span class="tooltipCustom {{ $crawler_count > 0 ? '' : 'disabled' }}" title="{{ $production_total->crawler->metal->getFormattedFull() }}">
-                                    {{ $production_total->crawler->metal->getFormattedLong() }}
+                                    {{ \OGame\Facades\AppUtil::formatNumberMillions($production_total->crawler->metal->get()) }}
                                 </span>
                             </td>
                             <td class="{{ $production_total->crawler->crystal->get() > 0 ? 'undermark' : 'normalmark' }}">
                                 <span class="tooltipCustom {{ $crawler_count > 0 ? '' : 'disabled' }}" title="{{ $production_total->crawler->crystal->getFormattedFull() }}">
-                                    {{ $production_total->crawler->crystal->getFormattedLong() }}
+                                    {{ \OGame\Facades\AppUtil::formatNumberMillions($production_total->crawler->crystal->get()) }}
                                 </span>
                             </td>
                             <td class="{{ $production_total->crawler->deuterium->get() > 0 ? 'undermark' : 'normalmark' }}">
                                 <span class="tooltipCustom {{ $crawler_count > 0 ? '' : 'disabled' }}" title="{{ $production_total->crawler->deuterium->getFormattedFull() }}">
-                                    {{ $production_total->crawler->deuterium->getFormattedLong() }}
+                                    {{ \OGame\Facades\AppUtil::formatNumberMillions($production_total->crawler->deuterium->get()) }}
                                 </span>
                             </td>
                             <td class="{{ $production_total->crawler->energy->get() < 0 ? 'overmark' : 'normalmark' }}">
                                 <span class="tooltipCustom {{ $crawler_count > 0 ? '' : 'disabled' }}" title="{{ \OGame\Facades\AppUtil::formatNumber(abs($production_total->crawler->energy->get())) }}">
-                                    {{ \OGame\Facades\AppUtil::formatNumberLong(abs($production_total->crawler->energy->get())) }}
+                                    {{ \OGame\Facades\AppUtil::formatNumberMillions(abs($production_total->crawler->energy->get())) }}
                                 </span>
                             </td>
                             <td>
@@ -262,22 +262,22 @@
                             </td>
                             <td class="{{ $production_total->plasma_technology->metal->get() > 0 ? 'undermark' : 'normalmark' }}">
                                 <span class="tooltipCustom " title="{{ $production_total->plasma_technology->metal->getFormattedFull() }}">
-                                    {{ $production_total->plasma_technology->metal->getFormattedLong() }}
+                                    {{ \OGame\Facades\AppUtil::formatNumberMillions($production_total->plasma_technology->metal->get()) }}
                                 </span>
                             </td>
                             <td class="{{ $production_total->plasma_technology->crystal->get() > 0 ? 'undermark' : 'normalmark' }}">
                                 <span class="tooltipCustom " title="{{ $production_total->plasma_technology->crystal->getFormattedFull() }}">
-                                    {{ $production_total->plasma_technology->crystal->getFormattedLong() }}
+                                    {{ \OGame\Facades\AppUtil::formatNumberMillions($production_total->plasma_technology->crystal->get()) }}
                                 </span>
                             </td>
                             <td class="{{ $production_total->plasma_technology->deuterium->get() > 0 ? 'undermark' : 'normalmark' }}">
                                 <span class="tooltipCustom " title="{{ $production_total->plasma_technology->deuterium->getFormattedFull() }}">
-                                    {{ $production_total->plasma_technology->deuterium->getFormattedLong() }}
+                                    {{ \OGame\Facades\AppUtil::formatNumberMillions($production_total->plasma_technology->deuterium->get()) }}
                                 </span>
                             </td>
                             <td class="{{ $production_total->plasma_technology->energy->get() > 0 ? 'undermark' : 'normalmark' }}">
                                 <span class="tooltipCustom " title="{{ $production_total->plasma_technology->energy->getFormattedFull() }}">
-                                    {{ $production_total->plasma_technology->energy->getFormattedLong() }}
+                                    {{ \OGame\Facades\AppUtil::formatNumberMillions($production_total->plasma_technology->energy->get()) }}
                                 </span>
                             </td>
                             <td>
@@ -320,7 +320,7 @@
                             @foreach (['metal', 'crystal', 'deuterium', 'energy'] as $resource)
                             <td class="{{ $conversion->{$resource}->get() < 0 ? 'overmark' : 'normalmark' }}">
                                 <span class="tooltipCustom" title="{{ $conversion->{$resource}->getFormattedFull() }}">
-                                    {{ \OGame\Facades\AppUtil::formatNumberLong($conversion->{$resource}->get()) }}
+                                    {{ \OGame\Facades\AppUtil::formatNumberMillions($conversion->{$resource}->get()) }}
                                 </span>
                             </td>
                             @endforeach
@@ -340,22 +340,22 @@
                             </td>
                             <td class="{{ $production_total->engineer->metal->get() > 0 ? 'undermark' : 'normalmark' }}">
                                 <span class="tooltipCustom {{ $officers['engineer'] ? '' : 'disabled' }}" title="{{ $production_total->engineer->metal->getFormattedFull() }}">
-                                    {{ $production_total->engineer->metal->getFormattedLong() }}
+                                    {{ \OGame\Facades\AppUtil::formatNumberMillions($production_total->engineer->metal->get()) }}
                                 </span>
                             </td>
                             <td class="{{ $production_total->engineer->crystal ->get() > 0 ? 'undermark' : 'normalmark' }}">
                                 <span class="tooltipCustom {{ $officers['engineer'] ? '' : 'disabled' }}" title="{{ $production_total->engineer->crystal->getFormattedFull() }}">
-                                    {{ $production_total->engineer->crystal->getFormattedLong() }}
+                                    {{ \OGame\Facades\AppUtil::formatNumberMillions($production_total->engineer->crystal->get()) }}
                                 </span>
                             </td>
                             <td class="{{ $production_total->engineer->deuterium->get() > 0 ? 'undermark' : 'normalmark' }}">
                                 <span class="tooltipCustom {{ $officers['engineer'] ? '' : 'disabled' }}" title="{{ $production_total->engineer->deuterium->getFormattedFull() }}">
-                                    {{ $production_total->engineer->deuterium->getFormattedLong() }}
+                                    {{ \OGame\Facades\AppUtil::formatNumberMillions($production_total->engineer->deuterium->get()) }}
                                 </span>
                             </td>
                             <td class="{{ $production_total->engineer->energy->get() > 0 ? 'undermark' : 'normalmark' }}">
                                 <span class="tooltipCustom {{ $officers['engineer'] ? '' : 'disabled' }}" title="{{ $production_total->engineer->energy->getFormattedFull() }}">
-                                    {{ $production_total->engineer->energy->getFormattedLong() }}
+                                    {{ \OGame\Facades\AppUtil::formatNumberMillions($production_total->engineer->energy->get()) }}
                                 </span>
                             </td>
                             <td>
@@ -372,22 +372,22 @@
                             </td>
                             <td class="{{ $production_total->geologist->metal->get() > 0 ? 'undermark' : 'normalmark' }}">
                                 <span class="tooltipCustom {{ $officers['geologist'] ? '' : 'disabled' }}" title="{{ $production_total->geologist->metal->getFormattedFull() }}">
-                                    {{ $production_total->geologist->metal->getFormattedLong() }}
+                                    {{ \OGame\Facades\AppUtil::formatNumberMillions($production_total->geologist->metal->get()) }}
                                 </span>
                             </td>
                             <td class="{{ $production_total->geologist->crystal->get() > 0 ? 'undermark' : 'normalmark' }}">
                                 <span class="tooltipCustom {{ $officers['geologist'] ? '' : 'disabled' }}" title="{{ $production_total->geologist->crystal->getFormattedFull() }}">
-                                    {{ $production_total->geologist->crystal->getFormattedLong() }}
+                                    {{ \OGame\Facades\AppUtil::formatNumberMillions($production_total->geologist->crystal->get()) }}
                                 </span>
                             </td>
                             <td class="{{ $production_total->geologist->deuterium->get() > 0 ? 'undermark' : 'normalmark' }}">
                                 <span class="tooltipCustom {{ $officers['geologist'] ? '' : 'disabled' }}" title="{{ $production_total->geologist->deuterium->getFormattedFull() }}">
-                                    {{ $production_total->geologist->deuterium->getFormattedLong() }}
+                                    {{ \OGame\Facades\AppUtil::formatNumberMillions($production_total->geologist->deuterium->get()) }}
                                 </span>
                             </td>
                             <td class="{{ $production_total->geologist->energy->get() > 0 ? 'undermark' : 'normalmark' }}">
                                 <span class="tooltipCustom {{ $officers['geologist'] ? '' : 'disabled' }}" title="{{ $production_total->geologist->energy->getFormattedFull() }}">
-                                    {{ $production_total->geologist->energy->getFormattedLong() }}
+                                    {{ \OGame\Facades\AppUtil::formatNumberMillions($production_total->geologist->energy->get()) }}
                                 </span>
                             </td>
                             <td>
@@ -405,22 +405,22 @@
                             </td>
                             <td class="{{ $production_total->commanding_staff->metal->get() > 0 ? 'undermark' : 'normalmark' }}">
                                 <span class="tooltipCustom {{ $officers['commanding_staff'] ? '' : 'disabled' }}" title="{{ $production_total->commanding_staff->metal->getFormattedFull() }}">
-                                    {{ $production_total->commanding_staff->metal->getFormattedLong() }}
+                                    {{ \OGame\Facades\AppUtil::formatNumberMillions($production_total->commanding_staff->metal->get()) }}
                                 </span>
                             </td>
                             <td class="{{ $production_total->commanding_staff->crystal->get() > 0 ? 'undermark' : 'normalmark' }}">
                                 <span class="tooltipCustom {{ $officers['commanding_staff'] ? '' : 'disabled' }}" title="{{ $production_total->commanding_staff->crystal->getFormattedFull() }}">
-                                    {{ $production_total->commanding_staff->crystal->getFormattedLong() }}
+                                    {{ \OGame\Facades\AppUtil::formatNumberMillions($production_total->commanding_staff->crystal->get()) }}
                                 </span>
                             </td>
                             <td class="{{ $production_total->commanding_staff->deuterium->get() > 0 ? 'undermark' : 'normalmark' }}">
                                 <span class="tooltipCustom {{ $officers['commanding_staff'] ? '' : 'disabled' }}" title="{{ $production_total->commanding_staff->deuterium->getFormattedFull() }}">
-                                    {{ $production_total->commanding_staff->deuterium->getFormattedLong() }}
+                                    {{ \OGame\Facades\AppUtil::formatNumberMillions($production_total->commanding_staff->deuterium->get()) }}
                                 </span>
                             </td>
                             <td class="{{ $production_total->commanding_staff->energy->get() > 0 ? 'undermark' : 'normalmark' }}">
                                 <span class="tooltipCustom {{ $officers['commanding_staff'] ? '' : 'disabled' }}" title="{{ $production_total->commanding_staff->energy->getFormattedFull() }}">
-                                    {{ $production_total->commanding_staff->energy->getFormattedLong() }}
+                                    {{ \OGame\Facades\AppUtil::formatNumberMillions($production_total->commanding_staff->energy->get()) }}
                                 </span>
                             </td>
                             <td>
@@ -443,39 +443,41 @@
                             </td>
                             <td class="{{ $production_total->character_class->metal->get() > 0 ? 'undermark' : 'normalmark' }}">
                                 <span class="tooltipCustom {{ $hasClass ? '' : 'disabled' }}" title="{{ $production_total->character_class->metal->getFormattedFull() }}">
-                                    {{ $production_total->character_class->metal->getFormattedLong() }}
+                                    {{ \OGame\Facades\AppUtil::formatNumberMillions($production_total->character_class->metal->get()) }}
                                 </span>
                             </td>
                             <td class="{{ $production_total->character_class->crystal->get() > 0 ? 'undermark' : 'normalmark' }}">
                                 <span class="tooltipCustom {{ $hasClass ? '' : 'disabled' }}" title="{{ $production_total->character_class->crystal->getFormattedFull() }}">
-                                    {{ $production_total->character_class->crystal->getFormattedLong() }}
+                                    {{ \OGame\Facades\AppUtil::formatNumberMillions($production_total->character_class->crystal->get()) }}
                                 </span>
                             </td>
                             <td class="{{ $production_total->character_class->deuterium->get() > 0 ? 'undermark' : 'normalmark' }}">
                                 <span class="tooltipCustom {{ $hasClass ? '' : 'disabled' }}" title="{{ $production_total->character_class->deuterium->getFormattedFull() }}">
-                                    {{ $production_total->character_class->deuterium->getFormattedLong() }}
+                                    {{ \OGame\Facades\AppUtil::formatNumberMillions($production_total->character_class->deuterium->get()) }}
                                 </span>
                             </td>
                             <td class="{{ $production_total->character_class->energy->get() > 0 ? 'undermark' : 'normalmark' }}">
                                 <span class="tooltipCustom {{ $hasClass ? '' : 'disabled' }}" title="{{ $production_total->character_class->energy->getFormattedFull() }}">
-                                    {{ $production_total->character_class->energy->getFormattedLong() }}
+                                    {{ \OGame\Facades\AppUtil::formatNumberMillions($production_total->character_class->energy->get()) }}
                                 </span>
                             </td>
                             <td>
                             </td>
                         </tr>
+                        @php
+                            $allianceClassName = $alliance_class !== null ? $alliance_class->getName() : __('t_ingame.alliance.class_label');
+                        @endphp
                         <tr class="">
                             <td class="label">
-                                {{ __('t_ingame.alliance.class_traders') }}
+                                {{ $allianceClassName }}
                             </td>
                             <td>
-                                {{-- Alliance classes are not implemented: shown inactive with no bonus. --}}
-                                <div class="tooltipCustom sprite allianceclass small trader grayscale" title="{{ __('t_ingame.alliance.class_traders') }}"></div>
+                                <div class="tooltipCustom sprite allianceclass small {{ $alliance_class?->getMachineName() ?? 'none' }} {{ $alliance_class !== null ? '' : 'grayscale' }}" title="{{ $allianceClassName }}"></div>
                             </td>
                             @foreach (['metal', 'crystal', 'deuterium', 'energy'] as $resource)
-                            <td class="normalmark">
-                                <span class="tooltipCustom disabled" title="0">
-                                    0
+                            <td class="{{ $production_total->alliance_class->{$resource}->get() > 0 ? 'undermark' : 'normalmark' }}">
+                                <span class="tooltipCustom {{ $alliance_class !== null ? '' : 'disabled' }}" title="{{ \OGame\Facades\AppUtil::formatNumber(floor($production_total->alliance_class->{$resource}->get())) }}">
+                                    {{ \OGame\Facades\AppUtil::formatNumberMillions(floor($production_total->alliance_class->{$resource}->get())) }}
                                 </span>
                             </td>
                             @endforeach
@@ -490,7 +492,7 @@
                             @foreach (['metal', 'crystal', 'deuterium', 'energy'] as $resource)
                             <td class="{{ $production_total->lifeform_research->{$resource}->get() > 0 ? 'undermark' : 'normalmark' }}">
                                 <span class="tooltipCustom" title="{{ \OGame\Facades\AppUtil::formatNumber(floor($production_total->lifeform_research->{$resource}->get())) }}">
-                                    {{ \OGame\Facades\AppUtil::formatNumberLong(floor($production_total->lifeform_research->{$resource}->get())) }}
+                                    {{ \OGame\Facades\AppUtil::formatNumberMillions(floor($production_total->lifeform_research->{$resource}->get())) }}
                                 </span>
                             </td>
                             @endforeach
@@ -502,17 +504,17 @@
                             <td colspan="2" class="label">{{ __('t_ingame.resource_settings.storage_capacity') }}</td>
                             <td class="{{ $metal >= $metal_storage ? 'overmark' : 'normalmark' }} left2">
                             <span class="tooltipCustom" title="{{ $metal_storage_formatted }}">
-                                {{ $metal_storage_formatted }}
+                                {{ \OGame\Facades\AppUtil::formatNumberMillions($metal_storage) }}
                             </span>
                             </td>
                             <td class="{{ $crystal >= $crystal_storage ? 'overmark' : 'normalmark' }} left2">
                             <span class="tooltipCustom" title="{{ $crystal_storage_formatted }}">
-                                {{ $crystal_storage_formatted }}
+                                {{ \OGame\Facades\AppUtil::formatNumberMillions($crystal_storage) }}
                             </span>
                             </td>
                             <td class="{{ $deuterium >= $deuterium_storage ? 'overmark' : 'normalmark' }} left2">
                             <span class="tooltipCustom" title="{{ $deuterium_storage_formatted }}">
-                                {{ $deuterium_storage_formatted }}
+                                {{ \OGame\Facades\AppUtil::formatNumberMillions($deuterium_storage) }}
                             </span>
                             </td>
                             <td>-</td>
@@ -522,22 +524,22 @@
                             <td colspan="2" class="label"><em>{{ __('t_ingame.resource_settings.total_per_hour') }}</em></td>
                             <td class="undermark">
                             <span class="tooltipCustom" title="{{ $production_total->total->metal->getFormattedFull() }}">
-                                {{ $production_total->total->metal->getFormattedLong() }}
+                                {{ \OGame\Facades\AppUtil::formatNumberMillions($production_total->total->metal->get()) }}
                             </span>
                             </td>
                             <td class="undermark">
                             <span class="tooltipCustom" title="{{ $production_total->total->crystal->getFormattedFull() }}">
-                                {{ $production_total->total->crystal->getFormattedLong() }}
+                                {{ \OGame\Facades\AppUtil::formatNumberMillions($production_total->total->crystal->get()) }}
                             </span>
                             </td>
                             <td class="undermark">
                             <span class="tooltipCustom" title="{{ $production_total->total->deuterium->getFormattedFull() }}">
-                                {{ $production_total->total->deuterium->getFormattedLong() }}
+                                {{ \OGame\Facades\AppUtil::formatNumberMillions($production_total->total->deuterium->get()) }}
                             </span>
                             </td>
                             <td class="{{ ($production_total->total->energy->get() >= 0) ? 'undermark' : 'overmark' }}">
                             <span class="tooltipCustom" title="{{ $production_total->total->energy->getFormattedFull() }}">
-                                {{ $production_total->total->energy->getFormattedLong() }}/{{ \OGame\Facades\AppUtil::formatNumberLong($energy_production_total) }}
+                                {{ \OGame\Facades\AppUtil::formatNumberMillions($production_total->total->energy->get()) }}/{{ \OGame\Facades\AppUtil::formatNumberMillions($energy_production_total) }}
                             </span>
                             </td>
                             <td></td>
@@ -546,22 +548,22 @@
                             <td colspan="2" class="label"><em>{{ __('t_ingame.resource_settings.total_per_day') }}:</em></td>
                             <td class="undermark">
                                 <span class="tooltipCustom" title="{{ \OGame\Facades\AppUtil::formatNumber($production_total->total->metal->get() * 24) }}">
-                                    {{ \OGame\Facades\AppUtil::formatNumberLong($production_total->total->metal->get() * 24) }}
+                                    {{ \OGame\Facades\AppUtil::formatNumberMillions($production_total->total->metal->get() * 24) }}
                                 </span>
                             </td>
                             <td class="undermark">
                                 <span class="tooltipCustom" title="{{ \OGame\Facades\AppUtil::formatNumber($production_total->total->crystal->get() * 24) }}">
-                                    {{ \OGame\Facades\AppUtil::formatNumberLong($production_total->total->crystal->get() * 24) }}
+                                    {{ \OGame\Facades\AppUtil::formatNumberMillions($production_total->total->crystal->get() * 24) }}
                                 </span>
                             </td>
                             <td class="{{ $production_total->total->deuterium->get() > 0 ? 'undermark' : 'overmark' }}">
                                 <span class="tooltipCustom" title="{{ \OGame\Facades\AppUtil::formatNumber($production_total->total->deuterium->get() * 24) }}">
-                                    {{ \OGame\Facades\AppUtil::formatNumberLong($production_total->total->deuterium->get() * 24) }}
+                                    {{ \OGame\Facades\AppUtil::formatNumberMillions($production_total->total->deuterium->get() * 24) }}
                                 </span>
                             </td>
                             <td class="{{ ($production_total->total->energy->get() >= 0) ? 'undermark' : 'overmark' }}">
                                 <span class="tooltipCustom" title="{{ $production_total->total->energy->getFormattedFull() }}">
-                                    {{ $production_total->total->energy->getFormattedLong() }}/{{ \OGame\Facades\AppUtil::formatNumberLong($energy_production_total) }}
+                                    {{ \OGame\Facades\AppUtil::formatNumberMillions($production_total->total->energy->get()) }}/{{ \OGame\Facades\AppUtil::formatNumberMillions($energy_production_total) }}
                                 </span>
                             </td>
                             <td></td>
@@ -570,22 +572,22 @@
                             <td colspan="2" class="label"><em>{{ __('t_ingame.resource_settings.total_per_week') }}</em></td>
                             <td class="undermark">
                                 <span class="tooltipCustom" title="{{ \OGame\Facades\AppUtil::formatNumber($production_total->total->metal->get() * 168) }}">
-                                    {{ \OGame\Facades\AppUtil::formatNumberLong($production_total->total->metal->get() * 168) }}
+                                    {{ \OGame\Facades\AppUtil::formatNumberMillions($production_total->total->metal->get() * 168) }}
                                 </span>
                             </td>
                             <td class="undermark">
                                 <span class="tooltipCustom" title="{{ \OGame\Facades\AppUtil::formatNumber($production_total->total->crystal->get() * 168) }}">
-                                    {{ \OGame\Facades\AppUtil::formatNumberLong($production_total->total->crystal->get() * 168) }}
+                                    {{ \OGame\Facades\AppUtil::formatNumberMillions($production_total->total->crystal->get() * 168) }}
                                 </span>
                             </td>
                             <td class="{{ $production_total->total->deuterium->get() > 0 ? 'undermark' : 'overmark' }}">
                                 <span class="tooltipCustom" title="{{ \OGame\Facades\AppUtil::formatNumber($production_total->total->deuterium->get() * 168) }}">
-                                    {{ \OGame\Facades\AppUtil::formatNumberLong($production_total->total->deuterium->get() * 168) }}
+                                    {{ \OGame\Facades\AppUtil::formatNumberMillions($production_total->total->deuterium->get() * 168) }}
                                 </span>
                             </td>
                             <td class="{{ ($production_total->total->energy->get() >= 0) ? 'undermark' : 'overmark' }}">
                                 <span class="tooltipCustom" title="{{ $production_total->total->energy->getFormattedFull() }}">
-                                    {{ $production_total->total->energy->getFormattedLong() }}/{{ \OGame\Facades\AppUtil::formatNumberLong($energy_production_total) }}
+                                    {{ \OGame\Facades\AppUtil::formatNumberMillions($production_total->total->energy->get()) }}/{{ \OGame\Facades\AppUtil::formatNumberMillions($energy_production_total) }}
                                 </span>
                             </td>
                             <td></td>

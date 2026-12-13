@@ -51,6 +51,11 @@ Done, with tests using the live numbers:
 - §7: H1, H3 (honour points; battle report still shows ±0 honour).
 - §8: L1–L18 (economy and fleet). Not done: L19–L21 (population, unlocking, exploration, other building effects).
 - §9: slice A (IAS, Lithium, conversion, Control Centre, DM purchase) and slice B (PvE delivery missions). Not done: combat waves, PvP, co-op, Lithium Discovery, mission-14 button on the fleet dispatch page.
+- §10: alliance classes. Selection on the alliance page (first free, then 500,000 Dark Matter, 5-minute cooldown:
+  wiki), Traders (+5% production and energy on the Geologist base, reproduces a live resource settings page; +10%
+  transporter speed; +10% storage), Warriors (+1 combat levels, +1 espionage level, +10% speed to members),
+  Researchers (+10% expedition speed, +5% planet size). Not done: system espionage, system phalanx, the class in
+  espionage reports and highscores.
 
 Open:
 
@@ -91,7 +96,7 @@ Proposed order (one area per commit, tests with live numbers):
 | 9 | Highscore split and honour | §7 H2–H4 | 3–5 days |
 | 10 | Combat-engine rules: R3–R7 are covered by the open battle-engine PR #1558; R1 and R2 follow up after it lands | §3 R1–R7 | after #1558 |
 | 11 | Orion PvE delivery missions; moon destruction speed | §9 slice B; §3 F3 | 2–3 weeks |
-| later | Orion combat waves and PvP/co-op, items, alliance classes, population/exploration | §9 C–D, §10 | open |
+| later | Orion combat waves and PvP/co-op, items, population/exploration | §9 C–D, §10 | open |
 
 Not scheduled: F5 (config only, live value unknown) and everything in §12 until it has been checked.
 

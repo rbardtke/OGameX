@@ -219,6 +219,7 @@ Route::middleware(['auth', 'banned', 'globalgame', 'locale', 'firstlogin'])->gro
     Route::post('/alliance/action', [AllianceController::class, 'action'])->name('alliance.action');
     Route::post('/alliance/rank/create', [AllianceController::class, 'createRank'])->name('alliance.rank.create');
     Route::post('/alliance/members/kick', [AllianceController::class, 'kickMemberAction'])->name('alliance.members.kick');
+    Route::post('/alliance/class/select', [AllianceController::class, 'selectClassAction'])->name('alliance.class.select');
     Route::post('/alliance/members/assign-rank', [AllianceController::class, 'assignRankAction'])->name('alliance.members.assign-rank');
     Route::post('/alliance/text/update', [AllianceController::class, 'updateAllianceText'])->name('alliance.text.update');
 

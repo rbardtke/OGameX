@@ -23,6 +23,7 @@ use OGame\Models\FleetUnionInvite;
 use OGame\Models\Planet\Coordinate;
 use OGame\Models\Resources;
 use OGame\Models\User;
+use OGame\Services\AllianceClassService;
 use OGame\Services\CharacterClassService;
 use OGame\Services\CoordinateDistanceCalculator;
 use OGame\Services\FleetMissionService;
@@ -310,7 +311,8 @@ class FleetController extends OGameController
         $currentPlanet = $currentPlayer->planets->current();
 
         // Return ships data for this planet taking into account the current planet's properties and research levels.
-        $expeditionSpeedBonus = resolve(LifeformService::class)->getExpeditionSpeedBonus($currentPlayer);
+        $expeditionSpeedBonus = resolve(LifeformService::class)->getExpeditionSpeedBonus($currentPlayer)
+            + resolve(AllianceClassService::class)->getExpeditionSpeedBonus($currentPlayer->getUser());
         $shipsData = [];
         foreach (ObjectService::getShipObjects() as $shipObject) {
             $speedProperty = $shipObject->properties->speed->calculationService;
@@ -322,7 +324,7 @@ class FleetController extends OGameController
                 // Per-unit fuel, including the General's fuel cut, so JS and PHP use the same values.
                 'fuelConsumption' => $shipObject->properties->fuel->calculate($currentPlayer)->totalValue,
                 'speed' => $shipObject->properties->speed->calculate($currentPlayer)->totalValue,
-                // Speed on expeditions (Telekinetic Drive), used for the expedition flight duration.
+                // Speed on expeditions (Telekinetic Drive, Researchers), used for the expedition flight duration.
                 'expeditionSpeed' => $speedProperty instanceof SpeedPropertyService
                     ? $speedProperty->calculateProperty($currentPlayer, $expeditionSpeedBonus)->totalValue
                     : $shipObject->properties->speed->calculate($currentPlayer)->totalValue,
@@ -363,6 +365,16 @@ class FleetController extends OGameController
             $targetPlayerName = 'Deep space';
             $targetCoordinates = new Coordinate($galaxy, $system, $position);
             $targetInhabited = false;
+        }
+
+        // Alliance class Warriors: flights to another member's planet or moon are faster. The fleet page uses this
+        // speed for the flight duration of every mission except expeditions.
+        $memberSpeedBonus = resolve(AllianceClassService::class)->getMemberFlightSpeedBonus($currentPlayer->getUser(), $targetPlanet?->getPlayer()?->getId());
+        foreach (ObjectService::getShipObjects() as $shipObject) {
+            $speedProperty = $shipObject->properties->speed->calculationService;
+            $shipsData[$shipObject->id]['allianceSpeed'] = $memberSpeedBonus > 0 && $speedProperty instanceof SpeedPropertyService
+                ? $speedProperty->calculateProperty($currentPlayer, $memberSpeedBonus)->totalValue
+                : $shipObject->properties->speed->calculate($currentPlayer)->totalValue;
         }
 
         // Determine enabled/available missions based on the current user, planet and target planet's properties.

@@ -97,6 +97,13 @@ class ProductionIndex
      */
     public Resources $lifeform_research;
 
+    /**
+     * Alliance class bonus (Traders: +5% mines, +5% energy)
+     *
+     * @var Resources
+     */
+    public Resources $alliance_class;
+
     public function __construct()
     {
         $this->basic = new Resources();
@@ -112,6 +119,7 @@ class ProductionIndex
         $this->crawler = new Resources();
         $this->lifeform_buildings = new Resources();
         $this->lifeform_research = new Resources();
+        $this->alliance_class = new Resources();
     }
 
     /**
@@ -135,5 +143,6 @@ class ProductionIndex
         $this->crawler->add($productionIndex->crawler);
         $this->lifeform_buildings->add($productionIndex->lifeform_buildings);
         $this->lifeform_research->add($productionIndex->lifeform_research);
+        $this->alliance_class->add($productionIndex->alliance_class);
     }
 }

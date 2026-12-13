@@ -8,6 +8,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Date;
 use Illuminate\View\View;
 use Log;
+use OGame\Enums\AllianceClass;
 use OGame\Facades\AppUtil;
 use OGame\Factories\PlanetServiceFactory;
 use OGame\Models\Alliance;
@@ -519,9 +520,8 @@ class GalaxyController extends OGameController
                     'highscoreTitle' => (string)$highscoreRank,
                     'infoPageLink' => route('alliance.index'),
                     'infoPageTitle' => __('t_ingame.galaxy.alliance_page'),
-                    // Alliance class not implemented yet
-                    'allianceClassName' => null,
-                    'allianceClassCss' => null,
+                    'allianceClassName' => $alliance->alliance_class !== null ? AllianceClass::tryFrom($alliance->alliance_class)?->getName() : null,
+                    'allianceClassCss' => $alliance->alliance_class !== null ? AllianceClass::tryFrom($alliance->alliance_class)?->getMachineName() : null,
                     // Application link - show if alliance is open and player is not in an alliance
                     'applicationLink' => (!$this->playerService->getUser()->alliance_id && $alliance->is_open)
                         ? route('alliance.index', ['alliance_id' => $alliance->id])

@@ -33593,6 +33593,9 @@ FleetDispatcher.prototype.getDuration = function () {
   // (same as FleetMissionService::calculateFleetMissionDuration; consumption keeps the normal speeds).
   if (this.mission === this.fleetHelper.MISSION_EXPEDITION) {
     maxSpeed = this.fleetHelper.getMaxSpeed(this.getShipIds(), 'expeditionSpeed');
+  } else {
+    // Alliance class Warriors fly faster to other alliance members (speed per target from checkTarget).
+    maxSpeed = this.fleetHelper.getMaxSpeed(this.getShipIds(), 'allianceSpeed');
   }
   return this.fleetHelper.calcDuration(distance, maxSpeed, this.speedPercent, this.mission);
 };

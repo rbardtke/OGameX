@@ -117,7 +117,7 @@ class LifeformResourceSettingsTest extends IsolatedAccountTestCase
             'Rune Technologium', 'Rune Forge', 'Oriktorium', 'Magma Forge', 'Disruption Chamber', 'Megalith',
             'Crystal Refinery', 'Deuterium Synthesiser', 'Mineral Research Centre', 'Advanced Recycling Plant',
             'Solar Satellite', 'Crawler', 'Plasma Technology', 'Items', 'Engineer', 'Geologist', 'Commanding Staff',
-            'Discoverer', 'Traders (Alliance)', 'Lifeform Tech Bonus', 'Storage capacity', 'Total per hour',
+            'Discoverer', 'Alliance Class', 'Lifeform Tech Bonus', 'Storage capacity', 'Total per hour',
         ], false);
         $response->assertSee('Crawler (Number: 992/992)', false);
         $response->assertSee('Solar Satellite', false);

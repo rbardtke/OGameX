@@ -8,7 +8,7 @@
         @foreach (['metal', 'crystal', 'deuterium', 'energy'] as $resource)
             <td class="{{ $lifeform_row['production']->{$resource}->get() > 0 ? 'undermark' : ($lifeform_row['production']->{$resource}->get() < 0 ? 'overmark' : 'normalmark') }}">
                 <span class="tooltipCustom" title="{{ $lifeform_row['production']->{$resource}->getFormattedFull() }}">
-                    {{ \OGame\Facades\AppUtil::formatNumberLong(abs($lifeform_row['production']->{$resource}->get())) }}
+                    {{ \OGame\Facades\AppUtil::formatNumberMillions(abs($lifeform_row['production']->{$resource}->get())) }}
                 </span>
             </td>
         @endforeach

@@ -4,6 +4,7 @@ namespace OGame\Services;
 
 use Exception;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Log;
 use OGame\GameMessages\AllianceApplicationReceived;
@@ -290,6 +291,8 @@ class AllianceService
             $applicant->alliance_left_at = null;
             $applicant->save();
 
+            $this->refreshAllianceClassBonus($application->alliance_id, [$application->user_id]);
+
             DB::commit();
         } catch (Exception $e) {
             DB::rollBack();
@@ -358,6 +361,8 @@ class AllianceService
             $user->alliance_id = null;
             $user->save();
 
+            $this->refreshAllianceClassBonus($allianceId, [$memberUserId]);
+
             DB::commit();
         } catch (Exception $e) {
             DB::rollBack();
@@ -396,9 +401,12 @@ class AllianceService
             $member->delete();
 
             // Update user's alliance_id and set cooldown
+            $allianceId = $member->alliance_id;
             $user->alliance_id = null;
             $user->alliance_left_at = now();
             $user->save();
+
+            $this->refreshAllianceClassBonus($allianceId, [$userId]);
 
             DB::commit();
         } catch (Exception $e) {
@@ -628,6 +636,8 @@ class AllianceService
                 }
             }
 
+            $this->refreshAllianceClassBonus($allianceId, $members->pluck('user_id')->all());
+
             // Delete the alliance (cascade will delete members, ranks, applications)
             Alliance::destroy($allianceId);
 
@@ -793,6 +803,23 @@ class AllianceService
             'alliance_id' => $allianceId,
             'sender_id' => $sendingUserId,
         ]);
+    }
+
+    /**
+     * Recalculate production, energy and storage of users who gained or lost the alliance's class bonus (joining,
+     * leaving, kicked, disbanded), once the current transaction commits. Nothing to do for an alliance without class.
+     *
+     * @param int $allianceId
+     * @param array<int, int> $userIds
+     * @return void
+     */
+    private function refreshAllianceClassBonus(int $allianceId, array $userIds): void
+    {
+        if (Alliance::where('id', $allianceId)->value('alliance_class') === null) {
+            return;
+        }
+
+        app(AllianceClassService::class)->refreshMemberProduction($userIds, (int)Date::now()->timestamp);
     }
 
     /**

@@ -58,6 +58,24 @@ class AppUtil extends Facade
      * @param int|float $number
      * @return string
      */
+    /**
+     * Number as the live resource settings page shows it: whole millions truncated ("223Mn"), smaller numbers with
+     * thousands separators ("592,613"), negative numbers with a minus sign.
+     *
+     * @param int|float $number
+     * @return string
+     */
+    public static function formatNumberMillions(int|float $number): string
+    {
+        $sign = $number < 0 ? '-' : '';
+        $absolute = abs($number);
+        if ($absolute >= 1000000) {
+            return $sign . number_format(floor($absolute / 1000000), 0, '.', ',') . 'Mn';
+        }
+
+        return $sign . number_format(floor($absolute), 0, '.', ',');
+    }
+
     public static function formatNumberLong(int|float $number): string
     {
         if ($number >= 1000000) {

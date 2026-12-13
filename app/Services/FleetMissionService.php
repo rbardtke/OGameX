@@ -16,6 +16,7 @@ use OGame\GameMissions\ExpeditionMission;
 use OGame\GameObjects\Models\Units\UnitCollection;
 use OGame\Models\Enums\PlanetType;
 use OGame\Models\FleetMission;
+use OGame\Models\Planet;
 use OGame\Models\Planet\Coordinate;
 use OGame\Models\Resources;
 
@@ -61,9 +62,16 @@ class FleetMissionService
             throw new Exception('Planet has no owner.');
         }
 
-        // Expeditions fly faster with Telekinetic Drive (lifeform research), there and back. Consumption is
-        // calculated without it (no mission is passed), as the fleet page does.
-        $mission_bonus = $mission instanceof ExpeditionMission ? resolve(LifeformService::class)->getExpeditionSpeedBonus($player) : 0.0;
+        // Expeditions fly faster with Telekinetic Drive (lifeform research) and the Researchers alliance class,
+        // there and back; Warriors fly faster to other alliance members. Consumption is calculated without these
+        // (no mission is passed), as the fleet page does.
+        $mission_bonus = 0.0;
+        if ($mission instanceof ExpeditionMission) {
+            $mission_bonus = resolve(LifeformService::class)->getExpeditionSpeedBonus($player)
+                + resolve(AllianceClassService::class)->getExpeditionSpeedBonus($player->getUser());
+        } elseif ($mission !== null) {
+            $mission_bonus = resolve(AllianceClassService::class)->getMemberFlightSpeedBonus($player->getUser(), $this->getCoordinateOwnerId($to));
+        }
         $slowest_speed = $units->getSlowestUnitSpeed($player, $mission_bonus);
         $distance = $this->calculateFleetMissionDistance($fromPlanet, $to);
 
@@ -84,6 +92,23 @@ class FleetMissionService
             ),
             1
         );
+    }
+
+    /**
+     * Owner of the planet (or moon) at a coordinate, or null when the position is empty.
+     *
+     * @param Coordinate $coordinate
+     * @return int|null
+     */
+    public function getCoordinateOwnerId(Coordinate $coordinate): int|null
+    {
+        $owner = Planet::where('galaxy', $coordinate->galaxy)
+            ->where('system', $coordinate->system)
+            ->where('planet', $coordinate->position)
+            ->whereNotNull('user_id')
+            ->value('user_id');
+
+        return $owner === null ? null : (int)$owner;
     }
 
     /**

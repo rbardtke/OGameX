@@ -868,7 +868,20 @@ return [
         'researcher_bonus_1'            => '+5% larger planets on colonisation',
         'researcher_bonus_2'            => '+10% speed to expedition destination',
         'researcher_bonus_3'            => 'The system phalanx can be used to scan fleet movements in whole systems.',
-        'class_not_implemented'         => 'Alliance class system not yet implemented',
+        // TODO: verify against original OGame text
+        'class_no_permission'           => 'You do not have permission to change the alliance class',
+        // TODO: verify against original OGame text
+        'class_already_active'          => 'This alliance class is already active',
+        // TODO: verify against original OGame text
+        'class_change_cooldown'         => 'The alliance class was changed recently. Please try again later.',
+        // TODO: verify against original OGame text
+        'class_activate'                => 'Activate',
+        // TODO: verify against original OGame text
+        'class_active'                  => 'Active',
+        // TODO: verify against original OGame text
+        'class_changed'                 => 'Alliance class changed',
+        // TODO: verify against original OGame text
+        'class_deactivated'             => 'Alliance class deactivated',
 
         // Create alliance form
         'create_tag_label'              => 'Alliance Tag (3-8 characters)',

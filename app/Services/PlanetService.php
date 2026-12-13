@@ -735,10 +735,9 @@ class PlanetService
      */
     public function energy(): Resource
     {
-        $energy_max = $this->planet->energy_max;
-        $energy_used = $this->energyConsumption()->get();
-
-        $energy = $energy_max - $energy_used;
+        // Live OGame floors production minus the exact consumption (194,763 - 193,413.8 = 1,349), not production
+        // minus the floored consumption.
+        $energy = floor((float)$this->planet->energy_max - $this->energyConsumptionExact() + self::ENERGY_EPSILON);
 
         return new Resource($energy);
     }
@@ -2610,7 +2609,17 @@ class PlanetService
     }
 
     /**
-     * Get planet energy consumption.
+     * Get planet energy consumption exactly (fractional with a lifeform consumption reduction).
+     *
+     * @return float
+     */
+    public function energyConsumptionExact(): float
+    {
+        return (float)$this->planet->energy_used;
+    }
+
+    /**
+     * Get planet energy consumption, floored as live OGame shows it.
      *
      * @return Resource
      */
@@ -2767,10 +2776,14 @@ class PlanetService
             $storage_sum->add($storage);
         }
 
+        // Alliance class Traders: +10% storage capacity on planets and moons (rounding unverified: floored).
+        $player = $this->getPlayer();
+        $storage_multiplier = $player !== null ? app(AllianceClassService::class)->getStorageMultiplier($player->getUser()) : 1.0;
+
         // Write values to planet
-        $this->planet->metal_max = $storage_sum->metal->get();
-        $this->planet->crystal_max = $storage_sum->crystal->get();
-        $this->planet->deuterium_max = $storage_sum->deuterium->get();
+        $this->planet->metal_max = floor($storage_sum->metal->get() * $storage_multiplier);
+        $this->planet->crystal_max = floor($storage_sum->crystal->get() * $storage_multiplier);
+        $this->planet->deuterium_max = floor($storage_sum->deuterium->get() * $storage_multiplier);
         if ($save_planet) {
             $this->save();
         }

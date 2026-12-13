@@ -16,6 +16,7 @@ use OGame\Models\{
     ProductionIndex,
     Resources,
 };
+use OGame\Services\AllianceClassService;
 use OGame\Services\BuildingQueueService;
 use OGame\Services\CharacterClassService;
 use OGame\Services\LifeformService;
@@ -211,7 +212,7 @@ class ResourcesController extends AbstractBuildingsController
         $productionindex_total->total->metal->set(floor($this->planet->getMetalProductionPerHour()));
         $productionindex_total->total->crystal->set(floor($this->planet->getCrystalProductionPerHour()));
         $productionindex_total->total->deuterium->set(floor($this->planet->getDeuteriumProductionPerHour()));
-        $productionindex_total->total->energy->set($this->planet->energyProduction()->get() - $this->planet->energyConsumption()->get());
+        $productionindex_total->total->energy->set($this->planet->energy()->get());
         $energy_production_total = $this->planet->energyProduction()->get();
 
         // Get crawler information
@@ -233,6 +234,7 @@ class ResourcesController extends AbstractBuildingsController
             'lifeform_rows' => $lifeform_rows,
             'show_lifeform_tech_bonus' => $lifeformService->isEnabled(),
             'show_conversion' => $settingsService->orionEnabled(),
+            'alliance_class' => app(AllianceClassService::class)->getAllianceClass($player->getUser()),
             'conversion' => $conversion,
             'energy_production_total' => $energy_production_total,
             'production_total' => $productionindex_total,

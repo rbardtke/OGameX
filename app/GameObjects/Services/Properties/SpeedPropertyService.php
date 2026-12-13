@@ -8,6 +8,7 @@ use OGame\GameObjects\Models\Enums\LifeformEffectType;
 use OGame\GameObjects\Models\Fields\GameObjectPropertyDetails;
 use OGame\GameObjects\Models\Fields\GameObjectSpeedUpgrade;
 use OGame\GameObjects\Services\Properties\Abstracts\ObjectPropertyService;
+use OGame\Services\AllianceClassService;
 use OGame\Services\CharacterClassService;
 use OGame\Services\PlayerService;
 
@@ -68,6 +69,19 @@ class SpeedPropertyService extends ObjectPropertyService
                 'type' => 'Character class bonus',
                 'value' => $classBonusValue,
                 'percentage' => $classBonus,
+            ];
+        }
+
+        // Alliance class Traders: +10% transporter speed, on the base speed like the class bonus.
+        $allianceBonus = app(AllianceClassService::class)->getShipSpeedBonusPercent($player->getUser(), $this->parent_object->id);
+        if ($allianceBonus > 0) {
+            $allianceBonusValue = (($effectiveBase / 100) * $allianceBonus);
+            $totalValue += $allianceBonusValue;
+
+            $breakdown['bonuses'][] = [
+                'type' => 'Alliance class bonus',
+                'value' => $allianceBonusValue,
+                'percentage' => $allianceBonus,
             ];
         }
 

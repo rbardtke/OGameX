@@ -9,6 +9,7 @@ use OGame\Models\{
     Resources,
 };
 use OGame\Services\{
+    AllianceClassService,
     CharacterClassService,
     LifeformService,
     PlanetService,
@@ -148,6 +149,7 @@ class GameObjectProduction
         $this->calculateEngineer($productionIndex);
         $this->calculateGeologist($productionIndex);
         $this->calculateCharacterClass($productionIndex);
+        $this->calculateAllianceClass($productionIndex);
         $this->calculateCrawlerProduction($productionIndex);
         $this->calculateCommandingStaff($productionIndex);
         $this->calculateItems($productionIndex);
@@ -173,11 +175,11 @@ class GameObjectProduction
     /**
      * Energy production bonus shares by source.
      *
-     * @return array{engineer: float, character_class: float, commanding_staff: float, lifeform_buildings: float, lifeform_research: float}
+     * @return array{engineer: float, character_class: float, commanding_staff: float, alliance_class: float, lifeform_buildings: float, lifeform_research: float}
      */
     private function getEnergyBonusShares(): array
     {
-        $shares = ['engineer' => 0.0, 'character_class' => 0.0, 'commanding_staff' => 0.0, 'lifeform_buildings' => 0.0, 'lifeform_research' => 0.0];
+        $shares = ['engineer' => 0.0, 'character_class' => 0.0, 'commanding_staff' => 0.0, 'alliance_class' => 0.0, 'lifeform_buildings' => 0.0, 'lifeform_research' => 0.0];
 
         if ($this->playerService->hasEngineer()) {
             $shares['engineer'] = 0.1;
@@ -194,6 +196,9 @@ class GameObjectProduction
         if ($this->playerService->hasCommandingStaff()) {
             $shares['commanding_staff'] = 0.02;
         }
+
+        // Alliance class Traders: +5% energy on the same base as the officers (live).
+        $shares['alliance_class'] = app(AllianceClassService::class)->getEnergyBonus($this->playerService->getUser());
 
         // Disruption Chamber +1.5% and High-Performance Transformer +1% per level (local), Volcanic Batteries
         // +0.25% per level (empire-wide research). Confidence: live.
@@ -376,6 +381,23 @@ class GameObjectProduction
     }
 
     /**
+     * Calculates the alliance class bonus: Traders +5% mine production and +5% energy, on the same truncated base as
+     * Geologist and Commanding Staff (reproduces a live resource settings page exactly).
+     *
+     * @param ProductionIndex $productionIndex
+     * @return void
+     */
+    private function calculateAllianceClass(ProductionIndex $productionIndex): void
+    {
+        $share = app(AllianceClassService::class)->getProductionBonus($this->playerService->getUser());
+        if ($share > 0) {
+            $this->setResourceBonus($productionIndex, $productionIndex->alliance_class, $share, $share, $share);
+        }
+
+        $this->setEnergyBonus($productionIndex, $productionIndex->alliance_class, $this->getEnergyBonusShares()['alliance_class']);
+    }
+
+    /**
      * Calculates Crawler production bonus (resources only, not energy consumption)
      * Crawlers provide production bonus based on:
      * - Number of crawlers on planet
@@ -541,6 +563,7 @@ class GameObjectProduction
             $productionIndex->engineer,
             $productionIndex->geologist,
             $productionIndex->character_class,
+            $productionIndex->alliance_class,
             $productionIndex->crawler,
             $productionIndex->commanding_staff,
             $productionIndex->items,
@@ -638,6 +661,7 @@ class GameObjectProduction
         $productionIndex->total->add($productionIndex->engineer);
         $productionIndex->total->add($productionIndex->geologist);
         $productionIndex->total->add($productionIndex->character_class);
+        $productionIndex->total->add($productionIndex->alliance_class);
         $productionIndex->total->add($productionIndex->crawler);
         $productionIndex->total->add($productionIndex->commanding_staff);
         $productionIndex->total->add($productionIndex->items);

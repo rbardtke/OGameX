@@ -8,7 +8,9 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 use Log;
+use OGame\Enums\AllianceClass;
 use OGame\Models\AllianceRank;
+use OGame\Services\AllianceClassService;
 use OGame\Services\AllianceService;
 use OGame\Services\HighscoreService;
 use OGame\Services\PlayerService;
@@ -379,12 +381,19 @@ class AllianceController extends OGameController
 
         $alliance = $allianceService->getAllianceById($userAllianceId);
         $member = $allianceService->getAllianceMember($userAllianceId, $userId);
+        $allianceClassService = app(AllianceClassService::class);
 
         return response()->json([
             'content' => [
                 'alliance/alliance_classes' => view('ingame.alliance.classes')->with([
                     'alliance' => $alliance,
                     'member' => $member,
+                    'currentClass' => $alliance?->alliance_class !== null ? AllianceClass::tryFrom($alliance->alliance_class) : null,
+                    'changeCost' => $alliance !== null ? $allianceClassService->getChangeCost($alliance) : 0,
+                    'cooldownRemaining' => $alliance !== null ? $allianceClassService->getCooldownRemaining($alliance) : 0,
+                    'canManage' => $member !== null && $member->hasPermission(AllianceRank::PERMISSION_MANAGE_CLASSES),
+                    'darkMatter' => $player->getUser()->dark_matter,
+                    'lastChange' => $alliance?->alliance_class_changed_at,
                 ])->render(),
             ],
             'files' => [
@@ -400,6 +409,49 @@ class AllianceController extends OGameController
             'serverTime' => time(),
             'target' => 'alliance/alliance_classes',
         ]);
+    }
+
+    /**
+     * Select (class_id 1-3) or deactivate (class_id 0) the alliance class.
+     *
+     * @param Request $request
+     * @param AllianceClassService $allianceClassService
+     * @param PlayerService $player
+     * @return JsonResponse
+     */
+    public function selectClassAction(Request $request, AllianceClassService $allianceClassService, PlayerService $player): JsonResponse
+    {
+        $validated = $request->validate([
+            'class_id' => 'required|integer|min:0|max:3',
+        ]);
+
+        try {
+            $allianceId = $player->getUser()->alliance_id;
+            if (!$allianceId) {
+                throw new Exception(__('t_ingame.alliance.msg_not_in_alliance'));
+            }
+
+            $class = AllianceClass::tryFrom((int)$validated['class_id']);
+            if ($class === null) {
+                $allianceClassService->deactivateClass($allianceId, $player->getId());
+                $message = __('t_ingame.alliance.class_deactivated');
+            } else {
+                $allianceClassService->selectClass($allianceId, $player->getId(), $class);
+                $message = __('t_ingame.alliance.class_changed');
+            }
+
+            return response()->json([
+                'status' => 'success',
+                'message' => $message,
+                'newAjaxToken' => csrf_token(),
+            ]);
+        } catch (Exception $e) {
+            return response()->json([
+                'status' => 'failure',
+                'message' => $e->getMessage(),
+                'newAjaxToken' => csrf_token(),
+            ], 400);
+        }
     }
 
     /**

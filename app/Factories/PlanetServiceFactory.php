@@ -8,6 +8,7 @@ use OGame\GameConstants\UniverseConstants;
 use OGame\Models\Enums\PlanetType;
 use OGame\Models\Planet;
 use OGame\Models\Planet\Coordinate;
+use OGame\Services\AllianceClassService;
 use OGame\Services\CharacterClassService;
 use OGame\Services\PlanetService;
 use OGame\Services\PlayerService;
@@ -582,6 +583,9 @@ class PlanetServiceFactory
                 $characterClassService = app(CharacterClassService::class);
                 $planetSizeMultiplier = $characterClassService->getPlanetSizeBonus($player->getUser());
             }
+
+            // Alliance class Researchers: +5% planet size, added to the Discoverer's +10% (additive: unverified).
+            $planetSizeMultiplier += app(AllianceClassService::class)->getPlanetSizeBonus($player->getUser());
         }
 
         $planet->field_max = (int)($base_fields * $planetSizeMultiplier);
