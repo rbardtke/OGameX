@@ -136,7 +136,7 @@ class LifeformCostDiscountTest extends IsolatedAccountTestCase
 
     /**
      * Improved Stellarator 10 on two Rock'tal planets with Rock'tal XP 20: 2 * 0.0015 * 10 * 1.02 = -3.06% on plasma
-     * technology: level 1 2000/4000/1000 -> 1938/3877/969. The research time keeps the full price.
+     * technology: level 1 2000/4000/1000 -> 1938/3877/969.
      */
     public function testImprovedStellaratorDiscountsPlasma(): void
     {
@@ -151,7 +151,10 @@ class LifeformCostDiscountTest extends IsolatedAccountTestCase
 
         $planet = $this->player()->planets->getById($this->planetService->getPlanetId());
         $this->assertPrice([1938.0, 3877.0, 969.0], ObjectService::getObjectPrice('plasma_technology', $planet));
-        $this->assertSame($timeBefore, $planet->getTechnologyResearchTime('plasma_technology'));
+        // The time keeps the full price; only the Stellarator's own time cut (0.3% per level: 2 * 0.003 * 10 * 1.02
+        // = 6.12%) shortens it: 540 s -> 506 s.
+        $this->assertSame(540.0, $timeBefore);
+        $this->assertSame(506.0, $planet->getTechnologyResearchTime('plasma_technology'));
         $this->assertPrice([0.0, 800.0, 400.0], ObjectService::getObjectPrice('energy_technology', $planet));
     }
 

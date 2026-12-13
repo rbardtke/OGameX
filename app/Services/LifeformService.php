@@ -51,6 +51,11 @@ class LifeformService
      */
     public const COST_REDUCTION_MAX = 0.99;
 
+    /**
+     * Cap of all lifeform time cuts on one object together (each cut also has its own cap). Confidence: serverData.
+     */
+    public const TIME_REDUCTION_MAX = 0.99;
+
     public function __construct(private SettingsService $settingsService)
     {
     }
@@ -160,8 +165,8 @@ class LifeformService
      * Build time in seconds of one level of a lifeform building on a planet.
      *
      * Live: `L * base * factor^L / ((1 + robotics) * 2^nanite) / economy speed`, at least 1 second, rounded down
-     * (public ogame-go tables and formula; matched to the second on a live timer, confidence live).
-     * Hook point for lifeform time reductions (Megalith on Rock'tal buildings).
+     * (public ogame-go tables and formula; matched to the second on a live timer, confidence live), less the
+     * Megalith's cut on Rock'tal buildings (the live timer includes it).
      *
      * @param PlanetService $planet
      * @param int $object_id
@@ -177,6 +182,7 @@ class LifeformService
 
         $seconds = $object->getBaseSeconds($level) / ((1 + $robotics) * 2 ** $nanite);
         $seconds /= max(1, $this->settingsService->economySpeed());
+        $seconds *= 1 - $this->getLifeformBuildingTimeReduction($planet, $object_id);
 
         return (int)floor(max(1, $seconds));
     }
@@ -185,8 +191,8 @@ class LifeformService
      * Research time in seconds of one level of a lifeform research on a planet.
      *
      * Live: `L * base * factor^L / economy speed`, at least 1 second, rounded down; no research lab divisor
-     * (public ogame-go tables and formula; matched to the second on a live timer, confidence live).
-     * Hook point for lifeform research time reductions (research building -2% per level, research time techs).
+     * (public ogame-go tables and formula; matched to the second on a live timer, confidence live), less the
+     * research building and the research-time techs (see getLifeformResearchTimeReduction()).
      *
      * @param PlanetService $planet
      * @param int $object_id
@@ -198,8 +204,92 @@ class LifeformService
         $object = ObjectService::getLifeformResearchObjectById($object_id);
 
         $seconds = $object->getBaseSeconds($level) / max(1, $this->settingsService->economySpeed());
+        $seconds *= 1 - $this->getLifeformResearchTimeReduction($planet, $object_id);
 
         return (int)floor(max(1, $seconds));
+    }
+
+    /**
+     * Time cut (fraction) on a lifeform building of this planet: the Megalith -1% per level on Rock'tal buildings,
+     * at most 50% (serverData; matched on a live timer). Overall cap TIME_REDUCTION_MAX.
+     *
+     * @param PlanetService $planet
+     * @param int $object_id
+     * @return float
+     */
+    public function getLifeformBuildingTimeReduction(PlanetService $planet, int $object_id): float
+    {
+        return min(self::TIME_REDUCTION_MAX, $this->sumBuildingEffect($planet, LifeformEffectType::BuildTimeReduction, $object_id, true));
+    }
+
+    /**
+     * Time cut (fraction) on a lifeform research of this planet: the species' research building -2% per level (its
+     * planet only, not XP scaled, cap 99%) plus the empire-wide research-time techs for all research (Research AI,
+     * Improved Lab Technology, Neuro-Interface, Efficient Swarm Intelligence 0.1%, Robot Assistants 0.2% per
+     * level, each XP and tech boost scaled and capped at 99%), together at most TIME_REDUCTION_MAX.
+     * Confidence: serverData (one live timer reproduced to the second).
+     *
+     * @param PlanetService $planet
+     * @param int $object_id
+     * @return float
+     */
+    public function getLifeformResearchTimeReduction(PlanetService $planet, int $object_id): float
+    {
+        if (!$this->isEnabled()) {
+            return 0.0;
+        }
+
+        $cut = $this->sumBuildingEffect($planet, LifeformEffectType::LifeformResearchTimeReduction, null, true);
+        $player = $planet->getPlayer();
+        if ($player !== null) {
+            $cut += $this->sumResearchEffect($player, LifeformEffectType::ResearchTimeReduction, $object_id, true);
+        }
+
+        return min(self::TIME_REDUCTION_MAX, $cut);
+    }
+
+    /**
+     * Lifeform time cut (fraction) on a normal research: the research-time techs for all research plus those for
+     * this research only (e.g. Improved Stellarator on plasma, Supercomputer on astrophysics), each XP and tech
+     * boost scaled and capped at 99%, together at most TIME_REDUCTION_MAX. It multiplies after the officer and
+     * class cut (Technocrat and Discoverer add up first). Confidence: serverData; the order fits two live timers
+     * within 1%.
+     *
+     * @param PlayerService $player
+     * @param int $research_id
+     * @return float
+     */
+    public function getResearchTimeReduction(PlayerService $player, int $research_id): float
+    {
+        return min(self::TIME_REDUCTION_MAX, $this->sumResearchEffect($player, LifeformEffectType::ResearchTimeReduction, $research_id, true));
+    }
+
+    /**
+     * Lifeform time cut (fraction) on a normal building: research for the Terraformer (High-Performance
+     * Terraformer, Plasma Terraformer), the Missile Silo (Optimised Silo Construction Method) and the Alliance
+     * Depot (Depot AI), 0.2% per level each, XP and tech boost scaled, capped at 99% each and together.
+     * Confidence: serverData.
+     *
+     * @param PlayerService $player
+     * @param int $building_id
+     * @return float
+     */
+    public function getBuildingTimeReduction(PlayerService $player, int $building_id): float
+    {
+        return min(self::TIME_REDUCTION_MAX, $this->sumResearchEffect($player, LifeformEffectType::BuildTimeReduction, $building_id, true));
+    }
+
+    /**
+     * Time cut (fraction) on ships built on this planet (not defence): Automatised Assembly Centre -2% per level
+     * (cap 99%), Ship Manufacturing Hall -1.5% per level (cap 70%), together at most TIME_REDUCTION_MAX.
+     * Confidence: serverData.
+     *
+     * @param PlanetService $planet
+     * @return float
+     */
+    public function getShipTimeReduction(PlanetService $planet): float
+    {
+        return min(self::TIME_REDUCTION_MAX, $this->sumBuildingEffect($planet, LifeformEffectType::ShipBuildTimeReduction, null, true));
     }
 
     /**

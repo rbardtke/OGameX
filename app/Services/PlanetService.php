@@ -998,7 +998,10 @@ class PlanetService
                 );
         }
 
-        $time_seconds = (int)($time_hours * 3600);
+        // Lifeform research shortens the Terraformer, Missile Silo and Alliance Depot (serverData).
+        $lifeform_cut = resolve(LifeformService::class)->getBuildingTimeReduction($this->player, ObjectService::getObjectByMachineName($machine_name)->id);
+
+        $time_seconds = (int)($time_hours * 3600 * (1 - $lifeform_cut));
 
         // Minimum time is always 1 second for all objects/units.
         if ($time_seconds < 1) {
@@ -1124,6 +1127,11 @@ class PlanetService
                 (2500 * (1 + $shipyard_level) * $universe_speed * (2 ** $nanitefactory_level))
             );
 
+        // Lifeform buildings of the planet shorten ships, not defence (serverData).
+        if ($object->type === GameObjectType::Ship) {
+            $time_hours *= 1 - resolve(LifeformService::class)->getShipTimeReduction($this);
+        }
+
         $time_seconds = (int)($time_hours * 3600);
 
         // Minimum time is always 1 second for all objects/units.
@@ -1184,9 +1192,11 @@ class PlanetService
                 (1000 * (1 + $research_lab_level) * $universe_speed)
             );
 
-        // Research time cuts add up and are applied to the unrounded time, which is floored once at the end.
+        // Officer and class research time cuts add up; the lifeform research-time techs then multiply on top
+        // (two live timers fit within 1% this way). Applied to the unrounded time, floored once at the end.
         // Confidence: unverified (only lifeform research was matched to the second; normal research fits).
-        $time_seconds = (int)floor($time_hours * 3600 * (1 - $this->getResearchTimeCut()));
+        $lifeform_cut = resolve(LifeformService::class)->getResearchTimeReduction($this->player, ObjectService::getObjectByMachineName($machine_name)->id);
+        $time_seconds = (int)floor($time_hours * 3600 * (1 - $this->getResearchTimeCut()) * (1 - $lifeform_cut));
 
         // Minimum time is always 1 second for all objects/units.
         if ($time_seconds < 1) {
