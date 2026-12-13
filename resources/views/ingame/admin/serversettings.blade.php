@@ -447,6 +447,27 @@
                             </div>
                         </div>
 
+                        <p class="box_highlight textCenter no_buddies">{{ __('t_ingame.admin.section_orion') }}</p>
+
+                        <div class="group bborder" style="display: block;">
+                            <div class="fieldwrapper">
+                                <label class="styled textBeefy">{{ __('t_ingame.admin.orion_enabled') }}</label>
+                                <div class="thefield">
+                                    <square-checkbox class="square-checkbox">
+                                        <input type="checkbox" id="square-checkOrionEnabled" name="orion_enabled" value="1" {{ $orion_enabled ? 'checked' : '' }}>
+                                        <label for="square-checkOrionEnabled"></label>
+                                    </square-checkbox>
+                                </div>
+                                <div class="smallFont">{{ __('t_ingame.admin.orion_enabled_desc') }}</div>
+                            </div>
+                            <div class="fieldwrapper">
+                                <label class="styled textBeefy">{{ __('t_ingame.admin.orion_lithium_per_dm') }}</label>
+                                <div class="thefield">
+                                    <input type="text" pattern="^[0-9]+$" class="textInput w100 textCenter textBeefy" size="8" name="orion_lithium_per_dark_matter" value="{{ $orion_lithium_per_dark_matter }}">
+                                </div>
+                            </div>
+                        </div>
+
                         <p class="box_highlight textCenter no_buddies">{{ __('t_ingame.admin.section_galaxy') }}</p>
 
                         <div class="group bborder" style="display: block;">

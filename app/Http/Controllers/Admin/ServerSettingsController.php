@@ -37,6 +37,8 @@ class ServerSettingsController extends OGameController
             'dark_matter_bonus' => $settingsService->darkMatterBonus(),
             'alliance_combat_system_on' => $settingsService->allianceCombatSystemOn(),
             'alliance_cooldown_days' => $settingsService->allianceCooldownDays(),
+            'orion_enabled' => $settingsService->orionEnabled(),
+            'orion_lithium_per_dark_matter' => $settingsService->orionLithiumPerDarkMatter(),
             'debris_field_from_ships' => $settingsService->debrisFieldFromShips(),
             'debris_field_from_defense' => $settingsService->debrisFieldFromDefense(),
             'debris_field_deuterium_on' => $settingsService->debrisFieldDeuteriumOn(),
@@ -101,6 +103,8 @@ class ServerSettingsController extends OGameController
         $settingsService->set('dark_matter_bonus', request('dark_matter_bonus'));
         $settingsService->set('alliance_combat_system_on', request('alliance_combat_system_on', 0));
         $settingsService->set('alliance_cooldown_days', request('alliance_cooldown_days', 3));
+        $settingsService->set('orion_enabled', request('orion_enabled', 0));
+        $settingsService->set('orion_lithium_per_dark_matter', max(1, (int)request('orion_lithium_per_dark_matter', 546)));
         $settingsService->set('debris_field_from_ships', request('debris_field_from_ships'));
         $settingsService->set('debris_field_from_defense', request('debris_field_from_defense'));
         $settingsService->set('debris_field_deuterium_on', request('debris_field_deuterium_on', 0));

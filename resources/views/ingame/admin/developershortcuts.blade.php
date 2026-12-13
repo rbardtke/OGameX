@@ -97,6 +97,24 @@
                                     </div>
                                 </div>
 
+                                <p class="box_highlight textCenter no_buddies">{{ __('t_ingame.admin.dev_orion') }}</p>
+                                <div class="group bborder" style="display: block;">
+                                    <div class="fieldwrapper">
+                                        <label class="styled textBeefy">{{ __('t_ingame.admin.dev_orion_mission_level') }}</label>
+                                        <div class="thefield">
+                                            <input type="text" pattern="^[0-9]+$" placeholder="0" class="textInput w50 textCenter textBeefy" size="4" name="orion_mission_level" value="{{ $orionMissionLevel }}">
+                                        </div>
+                                        <input type="submit" class="btn_blue" name="set_orion_mission_level" value="{{ __('t_ingame.admin.dev_orion_set_mission_level') }}">
+                                    </div>
+                                    <div class="fieldwrapper">
+                                        <label class="styled textBeefy">{{ __('t_ingame.admin.dev_orion_lithium') }}</label>
+                                        <div class="thefield">
+                                            <input type="text" pattern="^[0-9,.kmb]+$" placeholder="0" class="textInput w100 textCenter textBeefy" size="8" name="orion_lithium">
+                                        </div>
+                                        <input type="submit" class="btn_blue" name="add_orion_lithium" value="{{ __('t_ingame.admin.dev_orion_add_lithium') }}">
+                                    </div>
+                                </div>
+
                                 <p class="box_highlight textCenter no_buddies">{{ __('t_ingame.admin.dev_reset_planet') }}</p>
                                 <div class="group bborder" style="display: block;">
                                     <div class="fieldwrapper">
