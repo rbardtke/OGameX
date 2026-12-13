@@ -76,4 +76,8 @@ return [
     'offer_position_taken'     => 'This position is no longer free.',
     // TODO: verify against original OGame text
     'anomaly_not_found'        => 'This anomaly mission does not exist.',
+    // TODO: verify against original OGame text
+    'collect_nothing'          => 'There are not that many rewards to collect.',
+    // TODO: verify against original OGame text
+    'collect_expired'          => 'The rewards of this mission have disappeared.',
 ];

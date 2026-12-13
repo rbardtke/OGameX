@@ -1,0 +1,181 @@
+<?php
+
+namespace OGame\Services;
+
+use Exception;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\Date;
+use Illuminate\Support\Facades\DB;
+use OGame\GameConstants\OrionConstants;
+use OGame\Models\Anomaly;
+use OGame\Models\AnomalyWave;
+use OGame\Models\Enums\PlanetType;
+use OGame\Models\FleetMission;
+use OGame\Models\Resources;
+use Throwable;
+
+/**
+ * Class AnomalyRewardService.
+ *
+ * Collecting anomaly rewards (Orion), live rules:
+ * - Earned waves are collected in wave order, per wave or at the end, fully or partly; each wave
+ *   costs the claim cost ÷ waves in Lithium.
+ * - Uncollected rewards are lost one hour after the last wave.
+ * - The rewards fly home as mission 20 "Anomaly Reward Delivery" from deep space [g:s:16] of the
+ *   receiving body's system, in Large Cargos (ceil(resources / 25,000)), in about 20 minutes, and are
+ *   credited on arrival with "Anomaly reward arrived" (one message per collection).
+ * Which body receives them is not known (live observations show both a planet and its moon); here it
+ * is the planet or moon the anomaly was scanned from (assumed).
+ *
+ * Concurrency: a collection locks the anomaly row, then the user row (the Lithium debit), and only
+ * collects waves that are still uncollected, so a wave is collected and paid for once.
+ */
+class AnomalyRewardService
+{
+    public function __construct(
+        private AnomalyWaveService $waveService,
+        private LithiumService $lithiumService,
+        private LithiumConversionService $conversionService,
+        private SettingsService $settingsService
+    ) {
+    }
+
+    /**
+     * Earned waves not collected yet, in wave order.
+     *
+     * @return Collection<int, AnomalyWave>
+     */
+    public function getCollectableWaves(Anomaly $anomaly): Collection
+    {
+        return AnomalyWave::where('anomaly_id', $anomaly->id)
+            ->where('paid', true)
+            ->where('collected', false)
+            ->orderBy('wave')
+            ->get();
+    }
+
+    /**
+     * Lithium to collect $waves waves: claim cost ÷ waves each (live).
+     */
+    public function getCollectCost(Anomaly $anomaly, int $waves): int
+    {
+        return $anomaly->getClaimCostPerWave() * $waves;
+    }
+
+    /**
+     * Large Cargos of the reward transport: ceil(resources / 25,000) (live).
+     */
+    public function getTransportLargeCargos(Resources $resources): int
+    {
+        $total = (int)ceil($resources->sum());
+        if ($total <= 0) {
+            return 0;
+        }
+
+        return intdiv($total + OrionConstants::REWARD_DELIVERY_CARGO_PER_SHIP - 1, OrionConstants::REWARD_DELIVERY_CARGO_PER_SHIP);
+    }
+
+    /**
+     * The body that receives the rewards of an anomaly: the planet or moon it was scanned from, or the
+     * player's first planet when that one is gone.
+     */
+    public function getReceivingPlanet(PlayerService $player, Anomaly $anomaly): PlanetService
+    {
+        if ($anomaly->planet_id !== null && $player->planets->planetExistsAndOwnedByPlayer($anomaly->planet_id)) {
+            return $player->planets->getById($anomaly->planet_id);
+        }
+
+        $first = $player->planets->first();
+        if ($first === null) {
+            throw new Exception('The player has no planet to receive the rewards.');
+        }
+
+        return $first;
+    }
+
+    /**
+     * Collect the next $waves earned waves of an anomaly, in wave order: pay their Lithium and send
+     * their rewards home as an Anomaly Reward Delivery.
+     *
+     * @return FleetMission The reward transport.
+     * @throws Throwable When Orion is off, nothing can be collected, the rewards expired or the Lithium is short.
+     */
+    public function collect(PlayerService $player, int $anomalyId, int $waves): FleetMission
+    {
+        if (!$this->settingsService->orionEnabled()) {
+            throw new Exception('Orion is not enabled in this universe.');
+        }
+        if ($waves < 1) {
+            throw new Exception(__('t_orion.collect_nothing'));
+        }
+
+        // Settle the waves due so far and the Lithium made so far.
+        $this->waveService->processDueWaves($anomalyId);
+        $this->conversionService->settleAllPlanets($player);
+
+        /** @var FleetMission $transport */
+        $transport = DB::transaction(function () use ($player, $anomalyId, $waves) {
+            $anomaly = Anomaly::where('id', $anomalyId)->where('user_id', $player->getId())->lockForUpdate()->first();
+            if ($anomaly === null) {
+                throw new Exception(__('t_orion.anomaly_not_found'));
+            }
+            $now = (int)Date::now()->timestamp;
+            if (!$anomaly->isActive($now)) {
+                throw new Exception(__('t_orion.collect_expired'));
+            }
+
+            $collectable = $this->getCollectableWaves($anomaly);
+            if ($collectable->count() < $waves) {
+                throw new Exception(__('t_orion.collect_nothing'));
+            }
+
+            $chosen = $collectable->take($waves);
+            $resources = new Resources(0, 0, 0, 0);
+            foreach ($chosen as $wave) {
+                $resources->add($wave->getRewards());
+            }
+
+            // Locks the user row; throws when the Lithium is short, which rolls everything back.
+            $this->lithiumService->debit($player->getUser(), $this->getCollectCost($anomaly, $waves));
+
+            AnomalyWave::whereIn('id', $chosen->pluck('id'))->update(['collected' => true]);
+
+            return $this->createTransport($player, $anomaly, $resources, $now);
+        });
+
+        return $transport;
+    }
+
+    /**
+     * Create the Anomaly Reward Delivery that brings the rewards to the receiving body.
+     */
+    private function createTransport(PlayerService $player, Anomaly $anomaly, Resources $resources, int $now): FleetMission
+    {
+        $destination = $this->getReceivingPlanet($player, $anomaly);
+        $coordinate = $destination->getPlanetCoordinates();
+
+        $mission = new FleetMission();
+        $mission->user_id = $player->getId();
+        $mission->mission_type = OrionConstants::MISSION_ANOMALY_REWARD_DELIVERY;
+        $mission->anomaly_id = $anomaly->id;
+        $mission->planet_id_from = null;
+        $mission->type_from = PlanetType::DeepSpace->value;
+        $mission->galaxy_from = $coordinate->galaxy;
+        $mission->system_from = $coordinate->system;
+        $mission->position_from = OrionConstants::REWARD_DELIVERY_POSITION;
+        $mission->planet_id_to = $destination->getPlanetId();
+        $mission->type_to = $destination->getPlanetType()->value;
+        $mission->galaxy_to = $coordinate->galaxy;
+        $mission->system_to = $coordinate->system;
+        $mission->position_to = $coordinate->position;
+        $mission->time_departure = $now;
+        $mission->time_arrival = $now + OrionConstants::REWARD_DELIVERY_SECONDS;
+        $mission->large_cargo = $this->getTransportLargeCargos($resources);
+        $mission->metal = (int)$resources->metal->get();
+        $mission->crystal = (int)$resources->crystal->get();
+        $mission->deuterium = (int)$resources->deuterium->get();
+        $mission->save();
+
+        return $mission;
+    }
+}

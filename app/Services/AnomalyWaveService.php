@@ -2,6 +2,7 @@
 
 namespace OGame\Services;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
@@ -92,17 +93,7 @@ class AnomalyWaveService
             return;
         }
 
-        $now = $this->now();
-        $ids = Anomaly::where('user_id', $userId)
-            ->whereNull('removed_at')
-            ->where(function ($query) use ($now) {
-                $query->whereHas('waveRows', function ($query) use ($now) {
-                    $query->where('processed', false)->where('arrives_at', '<=', $now);
-                })->orWhere(function ($query) use ($now) {
-                    $query->where('dissipated', false)->where('last_wave_at', '<=', $now);
-                });
-            })
-            ->pluck('id');
+        $ids = $this->dueAnomalies()->where('user_id', $userId)->pluck('id');
 
         foreach ($ids as $id) {
             $this->processDueWaves((int)$id);
@@ -117,16 +108,7 @@ class AnomalyWaveService
      */
     public function processAllDue(): int
     {
-        $now = $this->now();
-        $ids = Anomaly::whereNull('removed_at')
-            ->where(function ($query) use ($now) {
-                $query->whereHas('waveRows', function ($query) use ($now) {
-                    $query->where('processed', false)->where('arrives_at', '<=', $now);
-                })->orWhere(function ($query) use ($now) {
-                    $query->where('dissipated', false)->where('last_wave_at', '<=', $now);
-                });
-            })
-            ->pluck('id');
+        $ids = $this->dueAnomalies()->pluck('id');
 
         foreach ($ids as $id) {
             $this->processDueWaves((int)$id);
@@ -224,6 +206,25 @@ class AnomalyWaveService
             ->whereRaw('time_arrival - COALESCE(time_holding, 0) <= ?', [$time])
             ->where('time_arrival', '>=', $time)
             ->get();
+    }
+
+    /**
+     * Anomalies with a wave due or a dissipation due.
+     *
+     * @return Builder<Anomaly>
+     */
+    private function dueAnomalies(): Builder
+    {
+        $now = $this->now();
+
+        return Anomaly::whereNull('removed_at')
+            ->where(function ($query) use ($now) {
+                $query->whereHas('waveRows', function ($query) use ($now) {
+                    $query->where('processed', false)->where('arrives_at', '<=', $now);
+                })->orWhere(function ($query) use ($now) {
+                    $query->where('dissipated', false)->where('last_wave_at', '<=', $now);
+                });
+            });
     }
 
     /**
