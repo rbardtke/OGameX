@@ -458,21 +458,19 @@ class CharacterClassService
     }
 
     /**
-     * Get Reaper auto debris collection percentage.
-     * Returns the percentage of debris that Reaper ships automatically collect
-     * directly after an attack mission.
+     * Get the share of the whole debris field that one side's Reapers harvest directly after a
+     * battle (serverData combatDebrisFieldLimit, default 0.25). Each side is capped separately.
      *
-     * Note: While only General class can BUILD Reapers, the debris collection ability
-     * works for all classes if they have Reapers in their fleet.
+     * Note: only the General can build Reapers, but the harvest works for every class that has
+     * Reapers in its fleet. Whether the live game gates the harvest to the General is not settled
+     * (needs an in-game check), so it stays available to all classes.
      *
      * @param User $user
-     * @return float Percentage as decimal (e.g., 0.30 for 30%)
+     * @return float Share as decimal (e.g. 0.25 for 25%)
      */
     public function getReaperDebrisCollectionPercentage(User $user): float
     {
-        // Reaper debris collection works for all classes (30% of debris)
-        // Only building the Reaper is exclusive to General class
-        return 0.30;
+        return $this->settingsService->combatDebrisFieldLimit();
     }
 
     /**

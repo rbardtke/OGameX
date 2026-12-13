@@ -82,6 +82,7 @@ class ServerSettingsController extends OGameController
             'warrior_bonus_recycler_cargo_capacity' => $settingsService->warriorBonusRecyclerCargoCapacity(),
             'explorer_bonus_increased_research_speed' => $settingsService->explorerBonusIncreasedResearchSpeed(),
             'explorer_bonus_increased_expedition_outcome' => $settingsService->explorerBonusIncreasedExpeditionOutcome(),
+            'combat_debris_field_limit' => $settingsService->combatDebrisFieldLimit(),
         ]);
     }
 
@@ -148,6 +149,8 @@ class ServerSettingsController extends OGameController
         $settingsService->set('expedition_weight_dark_matter', request('expedition_weight_dark_matter', 7.5));
         $settingsService->set('expedition_weight_merchant', request('expedition_weight_merchant', 0.4));
         $settingsService->set('expedition_weight_items', request('expedition_weight_items', 0));
+
+        $settingsService->set('combat_debris_field_limit', (string)min(1, max(0, (float)request('combat_debris_field_limit', '0.25'))));
 
         $settingsService->set('hamill_manoeuvre_chance', max(1, (int)request('hamill_probability', 1000)));
 

@@ -642,6 +642,18 @@ class SettingsService
     }
 
     /**
+     * Returns the share of the whole debris field each side's Reapers harvest after a battle
+     * (serverData combatDebrisFieldLimit, default 0.25). Confidence: serverData (value);
+     * the before-plunder order and per-side cap follow the combat simulator (sim).
+     *
+     * @return float
+     */
+    public function combatDebrisFieldLimit(): float
+    {
+        return (float)$this->get('combat_debris_field_limit', '0.25');
+    }
+
+    /**
      * Returns the Discoverer's bonus on expedition finds as a fraction (serverData
      * explorerBonusIncreasedExpeditionOutcome, live default 0.5: finds × 1.5).
      *

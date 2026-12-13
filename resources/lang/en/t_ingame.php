@@ -1621,6 +1621,8 @@ return [
         'income_metal'                 => 'Basic metal income per hour:',
         'moon_chance'                  => 'Maximum moon chance:',
         'planet_fields_bonus'          => 'Planet fields bonus',
+        'reaper_debris_limit'          => 'Reaper debris harvest limit:',
+        'reaper_debris_limit_desc'     => 'Share of the whole debris field that each side\'s Reapers collect directly after a battle, before plunder (0.25 = 25%).',
         'registration_planet_amount'   => 'Amount of planets to give to player upon registration',
         'relocation_cost'              => 'Planet relocation cost (Dark Matter):',
         'relocation_duration'          => 'Planet relocation duration (seconds):',

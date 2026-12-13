@@ -15,7 +15,8 @@ use OGame\Services\SettingsService;
 use Tests\FleetDispatchTestCase;
 
 /**
- * Test that Reaper ships automatically collect 30% of debris from attacks (all classes).
+ * Test that Reaper ships automatically collect up to 25% of the debris field (combat debris field
+ * limit) directly after attacks, before plunder (all classes).
  */
 class ReaperDebrisCollectionTest extends FleetDispatchTestCase
 {
@@ -41,7 +42,7 @@ class ReaperDebrisCollectionTest extends FleetDispatchTestCase
     }
 
     /**
-     * Test that Reaper ships automatically collect 30% of debris when attacking (any class).
+     * Test that Reaper ships automatically collect debris when attacking (any class).
      *
      * @throws BindingResolutionException
      */
@@ -144,8 +145,8 @@ class ReaperDebrisCollectionTest extends FleetDispatchTestCase
         // Note: Reapers must survive the battle to collect debris
         // Note: Reaper debris collection is capped by cargo capacity (7000 per Reaper, 70000 total for 10 Reapers with bonuses)
         $this->assertGreaterThan(0, $collectedDebris, 'Reapers should have collected debris (requires surviving Reapers)');
-        // The collected amount should be close to 30% of total, but may be limited by cargo capacity
-        $expectedCollected = min((int)($totalDebris * 0.30), 70000);
+        // The collected amount is at most 25% of the field, and may be limited by cargo capacity
+        $expectedCollected = min((int)($totalDebris * 0.25), 100000);
         $this->assertLessThanOrEqual($expectedCollected * 1.3, $collectedDebris, 'Reapers should not collect more than expected');
 
         // Check debris field: should contain remaining debris (100% - collected%)
@@ -266,8 +267,8 @@ class ReaperDebrisCollectionTest extends FleetDispatchTestCase
         // Note: Reapers must survive the battle to collect debris
         // Note: Reaper debris collection is capped by cargo capacity (7000 per Reaper, 70000 total for 10 Reapers with bonuses)
         $this->assertGreaterThan(0, $collectedDebris, 'Reapers should have collected debris (requires surviving Reapers)');
-        // The collected amount should be close to 30% of total, but may be limited by cargo capacity
-        $expectedCollected = min((int)($totalDebris * 0.30), 70000);
+        // The collected amount is at most 25% of the field, and may be limited by cargo capacity
+        $expectedCollected = min((int)($totalDebris * 0.25), 100000);
         $this->assertLessThanOrEqual($expectedCollected * 1.3, $collectedDebris, 'Reapers should not collect more than expected');
     }
 
@@ -346,5 +347,153 @@ class ReaperDebrisCollectionTest extends FleetDispatchTestCase
 
         // Assert: No debris should be collected by attacker (no Reapers in attacking fleet)
         $this->assertEquals(0, $attackerCollectedDebris, 'Attacker should not collect debris without Reaper ships');
+    }
+
+    /**
+     * The attacker's Reapers harvest 25% of the whole debris field before plunder: the harvest
+     * fills the cargo first and the loot only gets the space that is left.
+     */
+    public function testReaperHarvestBeforePlunder(): void
+    {
+        $this->basicSetup();
+
+        $attacker = $this->planetService;
+        $attackerPlayer = $attacker->getPlayer();
+        if ($attackerPlayer === null) {
+            $this->fail('Attacker player is null.');
+        }
+        $attackerPlayer->getUser()->character_class = CharacterClass::GENERAL->value;
+        $attackerPlayer->getUser()->save();
+
+        $attacker->removeUnits($attacker->getShipUnits(), true);
+        $attacker->save();
+        $attacker->addUnit('reaper', 10);
+        $attacker->save();
+        $this->planetAddResources(new Resources(0, 0, 50000, 0));
+
+        $units = new UnitCollection();
+        $units->addUnit(ObjectService::getShipObjectByMachineName('reaper'), 10);
+        $foreignPlanet = $this->sendMissionToOtherPlayerPlanet($units, new Resources(0, 0, 0, 0));
+
+        $foreignPlayer = $foreignPlanet->getPlayer();
+        if ($foreignPlayer === null) {
+            $this->fail('Foreign planet has no player.');
+        }
+        $foreignPlayer->getUser()->tactical_retreat_ratio = 0;
+        $foreignPlayer->getUser()->save();
+        $this->reloadApplication();
+
+        $foreignPlanet->removeUnits($foreignPlanet->getShipUnits(), true);
+        $foreignPlanet->removeUnits($foreignPlanet->getDefenseUnits(), true);
+        // 50 light fighters: 45,000 metal and 15,000 crystal of debris at 30%.
+        $foreignPlanet->addUnit('light_fighter', 50);
+        // Far more resources than the Reapers can carry, so plunder is limited by cargo.
+        $foreignPlanet->addResources(new Resources(2000000, 2000000, 2000000, 0));
+        $foreignPlanet->save();
+
+        $fleetMissionService = resolve(FleetMissionService::class, ['player' => $attacker->getPlayer()]);
+        $fleetMission = $fleetMissionService->getActiveFleetMissionsForCurrentPlayer()->first();
+        if ($fleetMission === null) {
+            $this->fail('No active fleet mission found.');
+        }
+        $this->travel($fleetMission->time_arrival - $fleetMission->time_departure + 1)->seconds();
+        $this->get('/overview');
+
+        $coords = $foreignPlanet->getPlanetCoordinates();
+        $battleReport = BattleReport::query()
+            ->where('planet_galaxy', $coords->galaxy)
+            ->where('planet_system', $coords->system)
+            ->where('planet_position', $coords->position)
+            ->latest()
+            ->first();
+        $this->assertNotNull($battleReport, 'Battle report should be created');
+
+        $debrisMetal = (int)($battleReport->debris['metal'] ?? 0);
+        $debrisCrystal = (int)($battleReport->debris['crystal'] ?? 0);
+        $this->assertGreaterThan(0, $debrisMetal);
+
+        // 25% of the whole field per resource.
+        $harvestMetal = (int)floor($debrisMetal * 0.25);
+        $harvestCrystal = (int)floor($debrisCrystal * 0.25);
+        $this->assertEquals($harvestMetal, (int)($battleReport->debris['attacker_collected_metal'] ?? 0));
+        $this->assertEquals($harvestCrystal, (int)($battleReport->debris['attacker_collected_crystal'] ?? 0));
+
+        // The return fleet is full: harvest first, then loot in the remaining space.
+        $returnMission = $fleetMissionService->getFleetMissionByParentId($fleetMission->id, false);
+        $returnUnits = $fleetMissionService->getFleetUnits($returnMission);
+        $capacity = $returnUnits->getAmountByMachineName('reaper') * 10000;
+        $loot = (int)($battleReport->loot['metal'] ?? 0) + (int)($battleReport->loot['crystal'] ?? 0) + (int)($battleReport->loot['deuterium'] ?? 0);
+        $returnTotal = $returnMission->metal + $returnMission->crystal + $returnMission->deuterium;
+        // Full cargo (up to 2 units lost to the even split of the loot over three resources).
+        $this->assertLessThanOrEqual($capacity, $returnTotal);
+        $this->assertGreaterThanOrEqual($capacity - 2, $returnTotal);
+        // The loot only got the space left after the harvest (and the fuel kept for the way home).
+        $this->assertLessThanOrEqual($capacity - $harvestMetal - $harvestCrystal, $loot);
+        $this->assertEquals($harvestMetal + (int)($battleReport->loot['metal'] ?? 0), $returnMission->metal);
+        $this->assertEquals($harvestCrystal + (int)($battleReport->loot['crystal'] ?? 0), $returnMission->crystal);
+    }
+
+    /**
+     * The defender's Reapers take the configured share of the whole field: with the limit set
+     * to 0.2, 5 defending Reapers (50,000 cargo) collect 20% of the debris of the light fighters
+     * they destroy (at most 150 × 1,200 = 180,000, so the cargo never limits the harvest).
+     */
+    public function testDefenderReaperHarvestUsesLimitSetting(): void
+    {
+        $this->basicSetup();
+        $settingsService = resolve(SettingsService::class);
+        $settingsService->set('combat_debris_field_limit', '0.2');
+
+        try {
+            $attacker = $this->planetService;
+            $attacker->removeUnits($attacker->getShipUnits(), true);
+            $attacker->save();
+            $attacker->addUnit('light_fighter', 150);
+            $attacker->save();
+            $this->planetAddResources(new Resources(0, 0, 50000, 0));
+
+            $units = new UnitCollection();
+            $units->addUnit(ObjectService::getShipObjectByMachineName('light_fighter'), 150);
+            $foreignPlanet = $this->sendMissionToOtherPlayerPlanet($units, new Resources(0, 0, 0, 0));
+
+            $foreignPlayer = $foreignPlanet->getPlayer();
+            if ($foreignPlayer === null) {
+                $this->fail('Foreign planet has no player.');
+            }
+            $foreignPlayer->getUser()->tactical_retreat_ratio = 0;
+            $foreignPlayer->getUser()->save();
+            $this->reloadApplication();
+
+            $foreignPlanet->removeUnits($foreignPlanet->getShipUnits(), true);
+            $foreignPlanet->removeUnits($foreignPlanet->getDefenseUnits(), true);
+            $foreignPlanet->addUnit('reaper', 5);
+            $foreignPlanet->save();
+
+            $fleetMissionService = resolve(FleetMissionService::class, ['player' => $attacker->getPlayer()]);
+            $fleetMission = $fleetMissionService->getActiveFleetMissionsForCurrentPlayer()->first();
+            if ($fleetMission === null) {
+                $this->fail('No active fleet mission found.');
+            }
+            $this->travel($fleetMission->time_arrival - $fleetMission->time_departure + 1)->seconds();
+            $this->get('/overview');
+        } finally {
+            resolve(SettingsService::class)->set('combat_debris_field_limit', '0.25');
+        }
+
+        $coords = $foreignPlanet->getPlanetCoordinates();
+        $battleReport = BattleReport::query()
+            ->where('planet_galaxy', $coords->galaxy)
+            ->where('planet_system', $coords->system)
+            ->where('planet_position', $coords->position)
+            ->latest()
+            ->first();
+        $this->assertNotNull($battleReport, 'Battle report should be created');
+
+        $debrisMetal = (int)($battleReport->debris['metal'] ?? 0);
+        $debrisCrystal = (int)($battleReport->debris['crystal'] ?? 0);
+        $this->assertGreaterThan(0, $debrisMetal);
+        $this->assertEquals((int)floor($debrisMetal * 0.2), (int)($battleReport->debris['defender_collected_metal'] ?? 0));
+        $this->assertEquals((int)floor($debrisCrystal * 0.2), (int)($battleReport->debris['defender_collected_crystal'] ?? 0));
+        $this->assertEquals(0, (int)($battleReport->debris['attacker_collected_metal'] ?? 0));
     }
 }

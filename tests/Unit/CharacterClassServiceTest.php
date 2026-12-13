@@ -273,6 +273,16 @@ class CharacterClassServiceTest extends TestCase
         $this->assertEquals(12.0, $this->characterClassService->getExpeditionResourceMultiplier($discoverer, 8.0));
     }
 
+    public function testReaperDebrisLimitForEveryClass(): void
+    {
+        foreach ([CharacterClass::COLLECTOR, CharacterClass::GENERAL, CharacterClass::DISCOVERER] as $class) {
+            $user = new User();
+            $user->character_class = $class->value;
+            // serverData combatDebrisFieldLimit default 0.25; not gated to the General.
+            $this->assertEquals(0.25, $this->characterClassService->getReaperDebrisCollectionPercentage($user));
+        }
+    }
+
     public function testDiscovererExpeditionBonusFromSetting(): void
     {
         $settingsService = $this->getMockBuilder(SettingsService::class)->onlyMethods(['get'])->getMock();

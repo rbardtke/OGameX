@@ -298,6 +298,13 @@
                                 </div>
                             </div>
                             <div class="fieldwrapper">
+                                <label class="styled textBeefy">{{ __('t_ingame.admin.reaper_debris_limit') }}</label>
+                                <div class="thefield">
+                                    <input type="text" pattern="[0-9]*\.?[0-9]*" class="textInput w50 textCenter textBeefy" value="{{ $combat_debris_field_limit }}" size="6" name="combat_debris_field_limit">
+                                </div>
+                                <div class="smallFont">{{ __('t_ingame.admin.reaper_debris_limit_desc') }}</div>
+                            </div>
+                            <div class="fieldwrapper">
                                 <label class="styled textBeefy">{{ __('t_ingame.admin.hamill_probability') }}</label>
                                 <div class="thefield" style="display: flex; gap: 10px; align-items: center;">
                                     <input type="text" pattern="^[0-9]+$" placeholder="1000" class="textInput w100 textCenter textBeefy" size="6" name="hamill_probability" value="{{ $hamill_probability }}">
