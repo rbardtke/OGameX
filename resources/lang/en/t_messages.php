@@ -91,6 +91,15 @@ Metal: :metal Crystal: :crystal Deuterium: :deuterium',
     ],
 
     // ------------------------
+    // ------------------------
+    // Orion: "Anomaly dissipating" (Fleet Command) is the live subject; the body has not been captured.
+    'anomaly_dissipating' => [
+        'from' => 'Fleet Command',
+        'subject' => 'Anomaly dissipating',
+        // TODO: verify against original OGame text
+        'body' => 'The anomaly at :coordinates is dissipating. Your fleets there are returning. Rewards not collected by :time will be lost.',
+    ],
+
     'acs_defend_arrival_sender' => [
         'from' => 'Fleet Command',
         'subject' => 'Fleet is stopping',

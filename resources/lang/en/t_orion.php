@@ -68,4 +68,12 @@ return [
     'slot_max_reached'         => 'You cannot buy more of these slots.',
     // TODO: verify against original OGame text
     'slot_not_enough_resources' => 'Not enough resources on this planet.',
+    // TODO: verify against original OGame text
+    'offer_not_found'          => 'This offer is no longer available.',
+    // TODO: verify against original OGame text
+    'no_free_mission_slot'     => 'All anomaly mission slots are in use.',
+    // TODO: verify against original OGame text
+    'offer_position_taken'     => 'This position is no longer free.',
+    // TODO: verify against original OGame text
+    'anomaly_not_found'        => 'This anomaly mission does not exist.',
 ];

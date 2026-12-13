@@ -6,6 +6,7 @@ use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use OGame\Factories\PlanetServiceFactory;
+use OGame\Services\AnomalyWaveService;
 use OGame\Services\BuildingQueueService;
 use OGame\Services\DarkMatterService;
 use OGame\Services\FleetMissionService;
@@ -56,6 +57,10 @@ class GlobalGame
             // planet objects are loaded for the first time. This would save one select call to the database.
             // So it's not a big deal, but it's a small performance improvement that could be done.
             $player->planets->current()->update();
+
+            // Orion: settle the player's anomaly waves that are due. This runs before the fleet missions,
+            // because a wave is decided by the fleets holding the anomaly at its arrival time.
+            resolve(AnomalyWaveService::class)->processDueForUser($player->getId());
 
             // Update all fleet missions of player that are associated with any of the player's planets.
             $player->updateFleetMissions();

@@ -19,6 +19,7 @@ use Illuminate\Support\Carbon;
  * @property int $mission_type
  * @property int|null $union_id
  * @property int|null $union_slot
+ * @property int|null $anomaly_id
  * @property int $time_departure
  * @property int $time_arrival
  * @property float $metal

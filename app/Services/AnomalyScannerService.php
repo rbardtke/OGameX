@@ -4,9 +4,11 @@ namespace OGame\Services;
 
 use Exception;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use OGame\GameConstants\OrionConstants;
 use OGame\GameConstants\UniverseConstants;
+use OGame\Models\Anomaly;
 use OGame\Models\AnomalyOffer;
 use OGame\Models\Planet;
 use OGame\Models\Planet\Coordinate;
@@ -231,13 +233,24 @@ class AnomalyScannerService
     }
 
     /**
-     * Whether a position may host a new anomaly: no planet or moon there and no other anomaly.
+     * Whether a position may host a new anomaly: no planet or moon there and no anomaly that still
+     * takes a mission slot (not removed, rewards not expired).
      */
     public function isPositionFree(Coordinate $coordinate): bool
     {
-        return !Planet::where('galaxy', $coordinate->galaxy)
+        $planet = Planet::where('galaxy', $coordinate->galaxy)
             ->where('system', $coordinate->system)
             ->where('planet', $coordinate->position)
+            ->exists();
+        if ($planet) {
+            return false;
+        }
+
+        return !Anomaly::where('galaxy', $coordinate->galaxy)
+            ->where('system', $coordinate->system)
+            ->where('position', $coordinate->position)
+            ->whereNull('removed_at')
+            ->where('expires_at', '>', (int)Date::now()->timestamp)
             ->exists();
     }
 
