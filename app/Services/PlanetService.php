@@ -20,6 +20,7 @@ use OGame\Models\FleetMission;
 use OGame\Models\Planet;
 use OGame\Models\Planet\Coordinate;
 use OGame\Models\PlanetLifeformLevel;
+use OGame\Models\PlanetLifeformResearchSlot;
 use OGame\Models\PlanetMove;
 use OGame\Models\ProductionIndex;
 use OGame\Models\ResearchQueue;
@@ -59,6 +60,14 @@ class PlanetService
      * @var array<int, int>|null
      */
     private array|null $lifeformLevels = null;
+
+    /**
+     * Lifeform research slot picks of this planet: species => slot => research id (explicit picks only), loaded
+     * lazily from planet_lifeform_research_slots. Reset whenever the planet model is (re)loaded.
+     *
+     * @var array<int, array<int, int>>|null
+     */
+    private array|null $lifeformResearchSlots = null;
 
     /**
      * Planet constructor.
@@ -112,6 +121,7 @@ class PlanetService
 
         $this->planet = $planet;
         $this->lifeformLevels = null;
+        $this->lifeformResearchSlots = null;
     }
 
     /**
@@ -188,6 +198,7 @@ class PlanetService
     {
         $this->planet = $planet;
         $this->lifeformLevels = null;
+        $this->lifeformResearchSlots = null;
     }
 
     /**
@@ -243,6 +254,45 @@ class PlanetService
     public function getLifeformLevel(int $object_id): int
     {
         return $this->getLifeformLevels()[$object_id] ?? 0;
+    }
+
+    /**
+     * Explicit lifeform research slot picks of this planet, per species: species value => slot => research id.
+     * Slots without a pick hold the species' own research (see LifeformService::getSlotPick()).
+     *
+     * @return array<int, array<int, int>>
+     */
+    public function getLifeformResearchSlotPicks(): array
+    {
+        if ($this->lifeformResearchSlots === null) {
+            $picks = [];
+            foreach (PlanetLifeformResearchSlot::where('planet_id', $this->planet->id)->get() as $row) {
+                $picks[(int)$row->species][(int)$row->slot] = (int)$row->object_id;
+            }
+            $this->lifeformResearchSlots = $picks;
+        }
+
+        return $this->lifeformResearchSlots;
+    }
+
+    /**
+     * Store which research sits in a slot of a species' slot set on this planet.
+     *
+     * @param LifeformSpecies $species
+     * @param int $slot
+     * @param int $object_id
+     * @return void
+     */
+    public function setLifeformResearchSlotPick(LifeformSpecies $species, int $slot, int $object_id): void
+    {
+        PlanetLifeformResearchSlot::updateOrCreate(
+            ['planet_id' => $this->planet->id, 'species' => $species->value, 'slot' => $slot],
+            ['object_id' => $object_id]
+        );
+
+        $picks = $this->getLifeformResearchSlotPicks();
+        $picks[$species->value][$slot] = $object_id;
+        $this->lifeformResearchSlots = $picks;
     }
 
     /**

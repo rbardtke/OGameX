@@ -9,7 +9,6 @@ use Illuminate\Support\Facades\DB;
 use OGame\Enums\LifeformQueueKind;
 use OGame\GameObjects\Models\LifeformResearchObject;
 use OGame\Models\LifeformQueue;
-use OGame\Models\Planet;
 use OGame\Models\Resources;
 use RuntimeException;
 
@@ -100,7 +99,7 @@ class LifeformQueueService
         $kind = self::kindOfObject($object_id);
 
         DB::transaction(function () use ($planet, $object, $kind) {
-            $this->lockPlanet($planet);
+            $this->lifeformService->lockPlanet($planet);
 
             $error = $this->lifeformService->getQueueError($planet, $object);
             if ($error !== null) {
@@ -206,7 +205,7 @@ class LifeformQueueService
     public function cancel(PlanetService $planet, int $queue_id): void
     {
         DB::transaction(function () use ($planet, $queue_id) {
-            $this->lockPlanet($planet);
+            $this->lifeformService->lockPlanet($planet);
 
             $item = LifeformQueue::where([
                 ['id', $queue_id],
@@ -318,18 +317,5 @@ class LifeformQueueService
         $item->building = 0;
         $item->canceled = 1;
         $item->save();
-    }
-
-    /**
-     * Lock the planet row for the rest of the transaction and reload the planet, so resources, levels and queue
-     * state are read fresh under the lock.
-     *
-     * @param PlanetService $planet
-     * @return void
-     */
-    private function lockPlanet(PlanetService $planet): void
-    {
-        Planet::where('id', $planet->getPlanetId())->lockForUpdate()->first();
-        $planet->reloadPlanet();
     }
 }

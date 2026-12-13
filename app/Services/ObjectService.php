@@ -7,6 +7,7 @@ use OGame\GameObjects\BuildingObjects;
 use OGame\GameObjects\CivilShipObjects;
 use OGame\GameObjects\DefenseObjects;
 use OGame\GameObjects\LifeformBuildingObjects;
+use OGame\GameObjects\LifeformResearchObjects;
 use OGame\GameObjects\MilitaryShipObjects;
 use OGame\GameObjects\Models\Abstracts\GameObject;
 use OGame\GameObjects\Models\Abstracts\LifeformObject;
@@ -16,6 +17,7 @@ use OGame\GameObjects\Models\Enums\GameObjectType;
 use OGame\GameObjects\Models\Fields\GameObjectPrice;
 use OGame\GameObjects\Models\Fields\GameObjectRequirement;
 use OGame\GameObjects\Models\LifeformBuildingObject;
+use OGame\GameObjects\Models\LifeformResearchObject;
 use OGame\GameObjects\Models\ResearchObject;
 use OGame\GameObjects\Models\ShipObject;
 use OGame\GameObjects\Models\StationObject;
@@ -77,7 +79,7 @@ class ObjectService
         if (!isset(self::$lifeformObjectCache[$locale])) {
             $byId = [];
             $byMachineName = [];
-            foreach (LifeformBuildingObjects::get() as $object) {
+            foreach ([...LifeformBuildingObjects::get(), ...LifeformResearchObjects::get()] as $object) {
                 $byId[$object->id] = $object;
                 $byMachineName[$object->machine_name] = $object;
             }
@@ -95,6 +97,32 @@ class ObjectService
     public static function getLifeformBuildingObjects(): array
     {
         return array_values(array_filter(self::lifeformRegistry()['byId'], fn ($object) => $object instanceof LifeformBuildingObject));
+    }
+
+    /**
+     * Get all lifeform research (all four species), ordered by id.
+     *
+     * @return array<LifeformResearchObject>
+     */
+    public static function getLifeformResearchObjects(): array
+    {
+        return array_values(array_filter(self::lifeformRegistry()['byId'], fn ($object) => $object instanceof LifeformResearchObject));
+    }
+
+    /**
+     * Get a lifeform research by its id.
+     *
+     * @param int $object_id
+     * @return LifeformResearchObject
+     */
+    public static function getLifeformResearchObjectById(int $object_id): LifeformResearchObject
+    {
+        $object = self::getLifeformObjectById($object_id);
+        if (!$object instanceof LifeformResearchObject) {
+            throw new RuntimeException('Lifeform research not found with ID: ' . $object_id);
+        }
+
+        return $object;
     }
 
     /**

@@ -2,9 +2,15 @@
 
 namespace OGame\Services;
 
+use Exception;
+use Illuminate\Support\Facades\DB;
+use OGame\Enums\LifeformQueueKind;
 use OGame\Enums\LifeformSpecies;
 use OGame\GameObjects\Models\Abstracts\LifeformObject;
 use OGame\GameObjects\Models\LifeformBuildingObject;
+use OGame\GameObjects\Models\LifeformResearchObject;
+use OGame\Models\LifeformQueue;
+use OGame\Models\Planet;
 use OGame\Models\Resources;
 
 /**
@@ -157,6 +163,140 @@ class LifeformService
             return __('t_lifeforms.error.wrong_species');
         }
 
+        if ($object instanceof LifeformResearchObject && $this->getSlotPick($planet, $species, $object->getSlot()) !== $object->id) {
+            return __('t_lifeforms.error.research_not_in_slot');
+        }
+
         return null;
+    }
+
+    /**
+     * Research that sits in a slot of a species' slot set on this planet: the explicit pick, or the species' own
+     * research for that slot.
+     *
+     * @param PlanetService $planet
+     * @param LifeformSpecies $species
+     * @param int $slot 1-18
+     * @return int Research id.
+     */
+    public function getSlotPick(PlanetService $planet, LifeformSpecies $species, int $slot): int
+    {
+        return $planet->getLifeformResearchSlotPicks()[$species->value][$slot] ?? $species->researchId($slot);
+    }
+
+    /**
+     * The 18 research of a species' slot set on this planet: slot => research id.
+     *
+     * @param PlanetService $planet
+     * @param LifeformSpecies $species
+     * @return array<int, int>
+     */
+    public function getSlotPicks(PlanetService $planet, LifeformSpecies $species): array
+    {
+        if ($species === LifeformSpecies::None) {
+            return [];
+        }
+
+        $picks = [];
+        for ($slot = 1; $slot <= LifeformSpecies::RESEARCH_SLOT_COUNT; $slot++) {
+            $picks[$slot] = $this->getSlotPick($planet, $species, $slot);
+        }
+
+        return $picks;
+    }
+
+    /**
+     * Levels of the research that is active on this planet (the active species' slot set): research id => level.
+     * Empty when the planet has no species. This is what empire-wide lifeform research effects sum over.
+     *
+     * @param PlanetService $planet
+     * @return array<int, int>
+     */
+    public function getActiveResearchLevels(PlanetService $planet): array
+    {
+        $levels = [];
+        foreach ($this->getSlotPicks($planet, $this->getSpecies($planet)) as $objectId) {
+            $levels[$objectId] = $planet->getLifeformLevel($objectId);
+        }
+
+        return $levels;
+    }
+
+    /**
+     * Level of a lifeform research on a planet.
+     *
+     * @param PlanetService $planet
+     * @param int $object_id
+     * @param bool $active_only When true (default), research that is not in the active species' slot set counts as
+     *  level 0: its level is kept (and counts for points) but has no effect.
+     * @return int
+     */
+    public function getResearchLevel(PlanetService $planet, int $object_id, bool $active_only = true): int
+    {
+        if ($active_only) {
+            return $this->getActiveResearchLevels($planet)[$object_id] ?? 0;
+        }
+
+        return $planet->getLifeformLevel($object_id);
+    }
+
+    /**
+     * Put a research into a slot of the planet's active species' slot set. Free in this sandbox: any species'
+     * research for that slot number, no population or artefact gating, all three tiers open. The research it
+     * replaces keeps its level (inactive).
+     *
+     * @param PlanetService $planet
+     * @param int $slot 1-18
+     * @param int $object_id Research id whose slot number is $slot.
+     * @return void
+     * @throws Exception When the pick is not allowed (message is user facing).
+     */
+    public function pickResearch(PlanetService $planet, int $slot, int $object_id): void
+    {
+        $object = ObjectService::getLifeformResearchObjectById($object_id);
+        if ($object->getSlot() !== $slot) {
+            throw new Exception(__('t_lifeforms.error.wrong_slot'));
+        }
+
+        DB::transaction(function () use ($planet, $slot, $object) {
+            $this->lockPlanet($planet);
+
+            if (!$this->isEnabled()) {
+                throw new Exception(__('t_lifeforms.error.disabled'));
+            }
+
+            $species = $this->getSpecies($planet);
+            if ($species === LifeformSpecies::None) {
+                throw new Exception(__('t_lifeforms.error.no_species'));
+            }
+
+            // The research of this slot must not be queued while it is swapped out.
+            $current = $this->getSlotPick($planet, $species, $slot);
+            $queued = LifeformQueue::where([
+                ['planet_id', $planet->getPlanetId()],
+                ['kind', LifeformQueueKind::Research->value],
+                ['object_id', $current],
+                ['processed', 0],
+                ['canceled', 0],
+            ])->exists();
+            if ($queued && $current !== $object->id) {
+                throw new Exception(__('t_lifeforms.error.slot_busy'));
+            }
+
+            $planet->setLifeformResearchSlotPick($species, $slot, $object->id);
+        });
+    }
+
+    /**
+     * Lock the planet row for the rest of the current transaction and reload the planet, so resources, levels,
+     * slot picks and queue state are read fresh under the lock. Call inside DB::transaction().
+     *
+     * @param PlanetService $planet
+     * @return void
+     */
+    public function lockPlanet(PlanetService $planet): void
+    {
+        Planet::where('id', $planet->getPlanetId())->lockForUpdate()->first();
+        $planet->reloadPlanet();
     }
 }

@@ -18,6 +18,9 @@ return [
         'no_species'    => 'This planet has no lifeform yet.',
         'wrong_species' => 'This building belongs to another lifeform.',
         'queue_full'    => 'Maximum number of items already in queue.',
+        'research_not_in_slot' => 'This research is not in one of the planet\'s research slots.',
+        'wrong_slot'    => 'This research does not fit this slot.',
+        'slot_busy'     => 'The research in this slot is in the research queue.',
     ],
 
     // Lifeform building and research names (live OGame English names as public tools list them).
