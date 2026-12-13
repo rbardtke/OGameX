@@ -670,12 +670,14 @@ class CharacterClassService
      * Get inactive player loot percentage (Discoverer only).
      * Returns percentage (e.g., 0.75 for 75%).
      *
-     * @param User $user
+     * @param User $user The attacker.
+     * @param bool $defenderInactive Whether the defender is an inactive player.
      * @return float
      */
-    public function getInactiveLootPercentage(User $user): float
+    public function getInactiveLootPercentage(User $user, bool $defenderInactive): float
     {
-        if ($this->isDiscoverer($user)) {
+        // Discoverer: 75% loot from inactive players only.
+        if ($defenderInactive && $this->isDiscoverer($user)) {
             return 0.75; // 75% loot
         }
 

@@ -62,9 +62,12 @@ abstract class BattleEngine
             throw new InvalidArgumentException('At least one attacker fleet is required');
         }
 
-        // Determine loot percentage based on character class and defender status
+        // Determine loot percentage based on character class and defender status: the Discoverer's
+        // higher loot applies to inactive defenders only.
         $characterClassService = app(CharacterClassService::class);
-        $this->lootPercentage = (int)($characterClassService->getInactiveLootPercentage($primaryAttacker->player->getUser()) * 100);
+        $defenderPlayer = $this->defenderPlanet->getPlayer();
+        $defenderInactive = $defenderPlayer !== null && $defenderPlayer->isInactive();
+        $this->lootPercentage = (int)($characterClassService->getInactiveLootPercentage($primaryAttacker->player->getUser(), $defenderInactive) * 100);
     }
 
     /**

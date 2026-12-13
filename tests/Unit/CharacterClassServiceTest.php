@@ -382,8 +382,9 @@ class CharacterClassServiceTest extends TestCase
         $collector = new User();
         $collector->character_class = CharacterClass::COLLECTOR->value;
 
-        $this->assertEquals(0.75, $this->characterClassService->getInactiveLootPercentage($discoverer));
-        $this->assertEquals(0.5, $this->characterClassService->getInactiveLootPercentage($collector));
+        $this->assertEquals(0.75, $this->characterClassService->getInactiveLootPercentage($discoverer, true));
+        $this->assertEquals(0.5, $this->characterClassService->getInactiveLootPercentage($discoverer, false));
+        $this->assertEquals(0.5, $this->characterClassService->getInactiveLootPercentage($collector, true));
     }
 
     public function testDiscovererHasExpeditionDebrisFieldsVisible(): void
