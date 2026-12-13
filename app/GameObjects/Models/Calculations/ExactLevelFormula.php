@@ -16,6 +16,13 @@ class ExactLevelFormula
     private const LIMB = 1000000000;
 
     /**
+     * Decimals kept of a scale (see floorBaseTimesPowerScaled()).
+     */
+    private const SCALE_DECIMALS = 9;
+
+    private const SCALE_DENOMINATOR = 1000000000;
+
+    /**
      * @param int $base Non-negative integer base value.
      * @param float $factor Decimal factor with at most 6 decimals.
      * @param int $exponent Non-negative exponent.
@@ -38,6 +45,42 @@ class ExactLevelFormula
 
         $digits = self::toDecimalString($limbs);
         $drop = $decimals * $exponent;
+        if ($drop >= strlen($digits)) {
+            return 0.0;
+        }
+
+        return (float)substr($digits, 0, strlen($digits) - $drop);
+    }
+
+    /**
+     * Exact floor(base * multiplier * factor^exponent * scale) for a scale in [0, 1] (a cost after a discount,
+     * scale = 1 - discount). The scale is taken to 9 decimals, which holds every sum of per-level discounts exactly.
+     *
+     * @param int $base Non-negative integer base value.
+     * @param float $factor Decimal factor with at most 6 decimals.
+     * @param int $exponent Non-negative exponent.
+     * @param int $multiplier Non-negative integer multiplier.
+     * @param float $scale Scale in [0, 1].
+     * @return float
+     */
+    public static function floorBaseTimesPowerScaled(int $base, float $factor, int $exponent, int $multiplier, float $scale): float
+    {
+        $scaleNumerator = (int)round(max(0.0, min(1.0, $scale)) * self::SCALE_DENOMINATOR);
+        if ($base <= 0 || $multiplier <= 0 || $exponent < 0 || $scaleNumerator <= 0) {
+            return 0.0;
+        }
+
+        [$numerator, $decimals] = self::decimalParts($factor);
+
+        $limbs = self::fromInt($base);
+        $limbs = self::multiply($limbs, $multiplier);
+        $limbs = self::multiply($limbs, $scaleNumerator);
+        for ($i = 0; $i < $exponent; $i++) {
+            $limbs = self::multiply($limbs, $numerator);
+        }
+
+        $digits = self::toDecimalString($limbs);
+        $drop = $decimals * $exponent + self::SCALE_DECIMALS;
         if ($drop >= strlen($digits)) {
             return 0.0;
         }

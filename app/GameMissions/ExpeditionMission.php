@@ -40,6 +40,7 @@ use OGame\Services\DarkMatterService;
 use OGame\Services\DebrisFieldService;
 use OGame\Services\ExpeditionFindService;
 use OGame\Services\HonourService;
+use OGame\Services\LifeformService;
 use OGame\Services\MerchantService;
 use OGame\Services\NPCFleetGeneratorService;
 use OGame\Services\NPCPlanetService;
@@ -943,7 +944,7 @@ class ExpeditionMission extends GameMission
         $player = $this->playerServiceFactory->make($mission->user_id, true);
         $characterClassService = app(CharacterClassService::class);
         $economySpeed = $this->settings->economySpeed();
-        $factor = $characterClassService->getExpeditionResourceMultiplier($player->getUser(), $economySpeed);
+        $factor = $characterClassService->getExpeditionResourceMultiplier($player->getUser(), $economySpeed, resolve(LifeformService::class)->getClassEnhancement($player));
 
         // If the fleet contains a Pathfinder, double the find.
         if ($fleetUnits->getAmountByMachineName('pathfinder') > 0) {
@@ -972,7 +973,7 @@ class ExpeditionMission extends GameMission
 
         $player = $this->playerServiceFactory->make($mission->user_id, true);
         $characterClassService = app(CharacterClassService::class);
-        $factor = $characterClassService->getExpeditionResourceMultiplier($player->getUser(), $this->settings->economySpeed());
+        $factor = $characterClassService->getExpeditionResourceMultiplier($player->getUser(), $this->settings->economySpeed(), resolve(LifeformService::class)->getClassEnhancement($player));
 
         // If the fleet contains a Pathfinder, double the find.
         if ($fleetUnits->getAmountByMachineName('pathfinder') > 0) {

@@ -46,4 +46,16 @@ class LifeformEffect
 
         return $this->perLevel * $level;
     }
+
+    /**
+     * Whether this effect applies to a target: null asks for every effect of the type; effects without targets
+     * apply to every object.
+     *
+     * @param int|null $target
+     * @return bool
+     */
+    public function appliesTo(int|null $target): bool
+    {
+        return $target === null || $this->targets === [] || in_array($target, $this->targets, true);
+    }
 }

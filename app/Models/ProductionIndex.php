@@ -83,6 +83,20 @@ class ProductionIndex
      */
     public Resources $crawler;
 
+    /**
+     * Lifeform buildings of the planet (production and energy bonus)
+     *
+     * @var Resources
+     */
+    public Resources $lifeform_buildings;
+
+    /**
+     * Lifeform research of the whole empire (production and energy bonus)
+     *
+     * @var Resources
+     */
+    public Resources $lifeform_research;
+
     public function __construct()
     {
         $this->basic = new Resources();
@@ -96,6 +110,8 @@ class ProductionIndex
         $this->items = new Resources();
         $this->character_class = new Resources();
         $this->crawler = new Resources();
+        $this->lifeform_buildings = new Resources();
+        $this->lifeform_research = new Resources();
     }
 
     /**
@@ -117,5 +133,7 @@ class ProductionIndex
         $this->items->add($productionIndex->items);
         $this->character_class->add($productionIndex->character_class);
         $this->crawler->add($productionIndex->crawler);
+        $this->lifeform_buildings->add($productionIndex->lifeform_buildings);
+        $this->lifeform_research->add($productionIndex->lifeform_research);
     }
 }

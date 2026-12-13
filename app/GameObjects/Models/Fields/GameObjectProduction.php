@@ -3,12 +3,14 @@
 namespace OGame\GameObjects\Models\Fields;
 
 use Closure;
+use OGame\GameObjects\Models\Enums\LifeformEffectType;
 use OGame\Models\{
     ProductionIndex,
     Resources,
 };
 use OGame\Services\{
     CharacterClassService,
+    LifeformService,
     PlanetService,
     PlayerService,
 };
@@ -91,6 +93,13 @@ class GameObjectProduction
     public ?CharacterClassService $characterClassService = null;
 
     /**
+     * The lifeform service for lifeform building and research bonuses (resolved when not set)
+     *
+     * @var LifeformService|null
+     */
+    public ?LifeformService $lifeformService = null;
+
+    /**
      * The Universe speed, set by a server admin.
      *
      * @var int
@@ -142,6 +151,8 @@ class GameObjectProduction
         $this->calculateCrawlerProduction($productionIndex);
         $this->calculateCommandingStaff($productionIndex);
         $this->calculateItems($productionIndex);
+        $this->calculateLifeformBuildings($productionIndex);
+        $this->calculateLifeformResearch($productionIndex);
         $this->applyProductionFactor($productionIndex, $production_factor);
         $this->calculateTotal($productionIndex);
 
@@ -149,7 +160,8 @@ class GameObjectProduction
     }
 
     /**
-     * Energy multiplier applied to floored energy sources: 1 + Engineer + Commanding Staff + class bonus.
+     * Energy multiplier applied to floored energy sources: 1 + Engineer + Commanding Staff + class bonus + lifeform
+     * buildings (Disruption Chamber, High-Performance Transformer) + lifeform research (Volcanic Batteries).
      *
      * @return float
      */
@@ -161,18 +173,18 @@ class GameObjectProduction
     /**
      * Energy production bonus shares by source.
      *
-     * @return array{engineer: float, character_class: float, commanding_staff: float}
+     * @return array{engineer: float, character_class: float, commanding_staff: float, lifeform_buildings: float, lifeform_research: float}
      */
     private function getEnergyBonusShares(): array
     {
-        $shares = ['engineer' => 0.0, 'character_class' => 0.0, 'commanding_staff' => 0.0];
+        $shares = ['engineer' => 0.0, 'character_class' => 0.0, 'commanding_staff' => 0.0, 'lifeform_buildings' => 0.0, 'lifeform_research' => 0.0];
 
         if ($this->playerService->hasEngineer()) {
             $shares['engineer'] = 0.1;
         }
 
         if ($this->characterClassService) {
-            $energyBonus = $this->characterClassService->getEnergyProductionBonus($this->playerService->getUser());
+            $energyBonus = $this->characterClassService->getEnergyProductionBonus($this->playerService->getUser(), $this->getClassEnhancement());
             if ($energyBonus > 1.0) {
                 // Collector energy bonus. Confidence: unverified (the live energy rounding is only checked without it).
                 $shares['character_class'] = $energyBonus - 1.0;
@@ -182,6 +194,11 @@ class GameObjectProduction
         if ($this->playerService->hasCommandingStaff()) {
             $shares['commanding_staff'] = 0.02;
         }
+
+        // Disruption Chamber +1.5% and High-Performance Transformer +1% per level (local), Volcanic Batteries
+        // +0.25% per level (empire-wide research). Confidence: live.
+        $shares['lifeform_buildings'] = $this->getLifeformService()->sumBuildingEffect($this->planetService, LifeformEffectType::EnergyProduction);
+        $shares['lifeform_research'] = $this->getLifeformService()->sumResearchEffect($this->playerService, LifeformEffectType::EnergyProduction);
 
         return $shares;
     }
@@ -349,7 +366,7 @@ class GameObjectProduction
             return;
         }
 
-        $mineBonus = $this->characterClassService->getMineProductionBonus($this->playerService->getUser());
+        $mineBonus = $this->characterClassService->getMineProductionBonus($this->playerService->getUser(), $this->getClassEnhancement());
         if ($mineBonus > 1.0) {
             $share = $mineBonus - 1.0;
             $this->setResourceBonus($productionIndex, $productionIndex->character_class, $share, $share, $share);
@@ -401,7 +418,7 @@ class GameObjectProduction
         // Apply character class multiplier (Collector: +50% crawler effectiveness)
         if ($this->characterClassService) {
             $user = $this->playerService->getUser();
-            $crawlerMultiplier = $this->characterClassService->getCrawlerBonusMultiplier($user);
+            $crawlerMultiplier = $this->characterClassService->getCrawlerBonusMultiplier($user, $this->getClassEnhancement());
             $crawlerBaseBonus *= $crawlerMultiplier;
         }
 
@@ -456,17 +473,34 @@ class GameObjectProduction
 
     /**
      * Calculate maximum usable crawlers based on mine levels.
-     * Formula: max crawlers = (metal mine level + crystal mine level + deuterium mine level) * 8
+     * Formula: max crawlers = floor((metal mine level + crystal mine level + deuterium mine level) * per level),
+     * 8 per level, for a Collector with Geologist 8 * (1 + 10% * (1 + class enhancement)) (unverified).
      *
      * @return int
      */
-    private function getMaxUsableCrawlers(): int
+    public function getMaxUsableCrawlers(): int
     {
         $metalMineLevel = $this->planetService->getObjectLevel('metal_mine');
         $crystalMineLevel = $this->planetService->getObjectLevel('crystal_mine');
         $deuteriumMineLevel = $this->planetService->getObjectLevel('deuterium_synthesizer');
 
-        return ($metalMineLevel + $crystalMineLevel + $deuteriumMineLevel) * 8;
+        $perLevel = CharacterClassService::CRAWLERS_PER_MINE_LEVEL;
+        if ($this->characterClassService) {
+            $perLevel = $this->characterClassService->getCrawlersPerMineLevel($this->playerService->getUser(), $this->playerService->hasGeologist(), $this->getClassEnhancement());
+        }
+
+        // A tiny tolerance so that an exact whole number is not floored to one below.
+        return (int)floor(($metalMineLevel + $crystalMineLevel + $deuteriumMineLevel) * $perLevel + 1e-9);
+    }
+
+    /**
+     * Class enhancement of the player (lifeform slot-18 research), 0 without lifeforms.
+     *
+     * @return float
+     */
+    private function getClassEnhancement(): float
+    {
+        return $this->getLifeformService()->getClassEnhancement($this->playerService);
     }
 
     /**
@@ -510,6 +544,8 @@ class GameObjectProduction
             $productionIndex->crawler,
             $productionIndex->commanding_staff,
             $productionIndex->items,
+            $productionIndex->lifeform_buildings,
+            $productionIndex->lifeform_research,
         ];
 
         foreach ($rows as $row) {
@@ -519,6 +555,60 @@ class GameObjectProduction
                 }
             }
         }
+    }
+
+    /**
+     * Lifeform service, resolved lazily when the caller did not set one.
+     *
+     * @return LifeformService
+     */
+    private function getLifeformService(): LifeformService
+    {
+        return $this->lifeformService ??= app(LifeformService::class);
+    }
+
+    /**
+     * Calculates the lifeform building bonus of this planet: e.g. Rock'tal Magma Forge, Crystal Refinery and
+     * Deuterium Synthesiser +2% per level, Human High Energy Smelting and Fusion-Powered Production. Only the
+     * planet's active species counts. Added to the other bonuses on the same truncated mine base (live).
+     *
+     * @param ProductionIndex $productionIndex
+     * @return void
+     */
+    private function calculateLifeformBuildings(ProductionIndex $productionIndex): void
+    {
+        $lifeforms = $this->getLifeformService();
+
+        $this->setResourceBonus(
+            $productionIndex,
+            $productionIndex->lifeform_buildings,
+            $lifeforms->sumBuildingEffect($this->planetService, LifeformEffectType::MetalProduction),
+            $lifeforms->sumBuildingEffect($this->planetService, LifeformEffectType::CrystalProduction),
+            $lifeforms->sumBuildingEffect($this->planetService, LifeformEffectType::DeuteriumProduction)
+        );
+        $this->setEnergyBonus($productionIndex, $productionIndex->lifeform_buildings, $this->getEnergyBonusShares()['lifeform_buildings']);
+    }
+
+    /**
+     * Calculates the lifeform research bonus: the empire-wide total of every production research (each planet's
+     * levels scaled by 1 + XP + tech boost of that planet), added to the other bonuses on the same truncated
+     * mine base (live).
+     *
+     * @param ProductionIndex $productionIndex
+     * @return void
+     */
+    private function calculateLifeformResearch(ProductionIndex $productionIndex): void
+    {
+        $lifeforms = $this->getLifeformService();
+
+        $this->setResourceBonus(
+            $productionIndex,
+            $productionIndex->lifeform_research,
+            $lifeforms->sumResearchEffect($this->playerService, LifeformEffectType::MetalProduction),
+            $lifeforms->sumResearchEffect($this->playerService, LifeformEffectType::CrystalProduction),
+            $lifeforms->sumResearchEffect($this->playerService, LifeformEffectType::DeuteriumProduction)
+        );
+        $this->setEnergyBonus($productionIndex, $productionIndex->lifeform_research, $this->getEnergyBonusShares()['lifeform_research']);
     }
 
     /**
@@ -551,5 +641,7 @@ class GameObjectProduction
         $productionIndex->total->add($productionIndex->crawler);
         $productionIndex->total->add($productionIndex->commanding_staff);
         $productionIndex->total->add($productionIndex->items);
+        $productionIndex->total->add($productionIndex->lifeform_buildings);
+        $productionIndex->total->add($productionIndex->lifeform_research);
     }
 }

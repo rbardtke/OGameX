@@ -47,6 +47,12 @@ class PlanetService
     public const TECHNOCRAT_RESEARCH_TIME_CUT = 0.25;
 
     /**
+     * Tolerance when flooring the stored energy consumption (a product of a sum and 1 - reduction may land just
+     * below a whole number).
+     */
+    private const ENERGY_EPSILON = 1e-9;
+
+    /**
      * The planet object from the model.
      *
      * @var Planet
@@ -229,6 +235,7 @@ class PlanetService
     public function setLifeformSpecies(LifeformSpecies $species, bool $save_planet = true): void
     {
         $this->planet->lifeform_species = $species->value;
+        $this->player->forgetLifeformResearchWeights();
         if ($save_planet) {
             $this->save();
         }
@@ -300,6 +307,7 @@ class PlanetService
         $picks = $this->getLifeformResearchSlotPicks();
         $picks[$species->value][$slot] = $object_id;
         $this->lifeformResearchSlots = $picks;
+        $this->player->forgetLifeformResearchWeights();
     }
 
     /**
@@ -319,6 +327,7 @@ class PlanetService
         $levels = $this->getLifeformLevels();
         $levels[$object_id] = $level;
         $this->lifeformLevels = $levels;
+        $this->player->forgetLifeformResearchWeights();
     }
 
     /**
@@ -420,6 +429,7 @@ class PlanetService
 
         // Delete the planet from the database
         $this->planet->delete();
+        $this->player->forgetLifeformResearchWeights();
     }
 
     /**
@@ -726,7 +736,7 @@ class PlanetService
     public function energy(): Resource
     {
         $energy_max = $this->planet->energy_max;
-        $energy_used = $this->planet->energy_used;
+        $energy_used = $this->energyConsumption()->get();
 
         $energy = $energy_max - $energy_used;
 
@@ -955,7 +965,10 @@ class PlanetService
 
         $current_level = $this->getObjectLevel($machine_name);
         $next_level = $current_level + 1;
-        $price = ObjectService::getObjectPrice($machine_name, $this);
+        // Build time comes from the full price: a lifeform cost discount (Mineral Research Centre) does not shorten
+        // it. Not checked in game (one public library says it does, a public calculator says it does not); the
+        // full price is kept until a live timer settles it. Confidence: unverified.
+        $price = ObjectService::getObjectFullPrice($machine_name, $this);
 
         $robotfactory_level = $this->getObjectLevel('robot_factory');
         $nanitefactory_level = $this->getObjectLevel('nano_factory');
@@ -985,7 +998,10 @@ class PlanetService
                 );
         }
 
-        $time_seconds = (int)($time_hours * 3600);
+        // Lifeform research shortens the Terraformer, Missile Silo and Alliance Depot (serverData).
+        $lifeform_cut = resolve(LifeformService::class)->getBuildingTimeReduction($this->player, ObjectService::getObjectByMachineName($machine_name)->id);
+
+        $time_seconds = (int)($time_hours * 3600 * (1 - $lifeform_cut));
 
         // Minimum time is always 1 second for all objects/units.
         if ($time_seconds < 1) {
@@ -1111,6 +1127,11 @@ class PlanetService
                 (2500 * (1 + $shipyard_level) * $universe_speed * (2 ** $nanitefactory_level))
             );
 
+        // Lifeform buildings of the planet shorten ships, not defence (serverData).
+        if ($object->type === GameObjectType::Ship) {
+            $time_hours *= 1 - resolve(LifeformService::class)->getShipTimeReduction($this);
+        }
+
         $time_seconds = (int)($time_hours * 3600);
 
         // Minimum time is always 1 second for all objects/units.
@@ -1131,7 +1152,8 @@ class PlanetService
     {
         // Character class research time multiplier (Discoverer: -25%).
         $characterClassService = app(CharacterClassService::class);
-        $cut = 1 - $characterClassService->getResearchTimeMultiplier($this->player->getUser());
+        $enhancement = resolve(LifeformService::class)->getClassEnhancement($this->player);
+        $cut = 1 - $characterClassService->getResearchTimeMultiplier($this->player->getUser(), $enhancement);
 
         // Technocrat: -25% research time. Value: player wiki; adding it to the class cut: unverified.
         if ($this->player->hasTechnocrat()) {
@@ -1150,7 +1172,9 @@ class PlanetService
      */
     public function getTechnologyResearchTime(string $machine_name): float
     {
-        $price = ObjectService::getObjectPrice($machine_name, $this);
+        // Research time comes from the full price: the Improved Stellarator's plasma discount does not shorten it
+        // (not checked in game, see getBuildingConstructionTime()). Confidence: unverified.
+        $price = ObjectService::getObjectFullPrice($machine_name, $this);
         $research_lab_level = $this->getResearchNetworkLabLevel($machine_name);
 
         // Research speed is = (economy x research speed).
@@ -1169,9 +1193,11 @@ class PlanetService
                 (1000 * (1 + $research_lab_level) * $universe_speed)
             );
 
-        // Research time cuts add up and are applied to the unrounded time, which is floored once at the end.
+        // Officer and class research time cuts add up; the lifeform research-time techs then multiply on top
+        // (two live timers fit within 1% this way). Applied to the unrounded time, floored once at the end.
         // Confidence: unverified (only lifeform research was matched to the second; normal research fits).
-        $time_seconds = (int)floor($time_hours * 3600 * (1 - $this->getResearchTimeCut()));
+        $lifeform_cut = resolve(LifeformService::class)->getResearchTimeReduction($this->player, ObjectService::getObjectByMachineName($machine_name)->id);
+        $time_seconds = (int)floor($time_hours * 3600 * (1 - $this->getResearchTimeCut()) * (1 - $lifeform_cut));
 
         // Minimum time is always 1 second for all objects/units.
         if ($time_seconds < 1) {
@@ -2401,6 +2427,13 @@ class PlanetService
             $energy_consumption_total += abs($crawlerEnergy);
         }
 
+        // Lifeform buildings of the active species use energy per level, and the Disruption Chamber cuts the
+        // planet's whole consumption (mines, crawlers, lifeform buildings). The total is kept exact; live OGame
+        // shows it floored. Confidence: live (Rock'tal; reproduces the Empire view's consumption).
+        $lifeformService = app(LifeformService::class);
+        $energy_consumption_total += $lifeformService->getPlanetBuildingEnergyConsumption($this);
+        $energy_consumption_total *= 1 - $lifeformService->getEnergyConsumptionReduction($this);
+
         // If the fusion reactor burns more deuterium than the planet produces and there is no deuterium in
         // storage, the reactor produces no energy.
         // Compared against the net deuterium production (burn included), as before.
@@ -2412,7 +2445,7 @@ class PlanetService
         // Live OGame: energy production = floor(sum of floored sources * total multiplier).
         $energy_production_total += floor($energy_sources * $energy_multiplier);
 
-        $this->planet->energy_used = (int) $energy_consumption_total;
+        $this->planet->energy_used = (float)$energy_consumption_total;
         $this->planet->energy_max  = (int) $energy_production_total;
 
         // The production factor applies to mine production only; basic income and the fusion
@@ -2533,7 +2566,8 @@ class PlanetService
      */
     public function getResourceProductionFactorExact(): float
     {
-        $consumption = $this->energyConsumption()->get();
+        // The exact (unfloored) consumption, as live OGame uses it for the factor.
+        $consumption = (float)$this->planet->energy_used;
 
         // if no consumption, then there should be no impact to production factor
         if ($consumption <= 0) {
@@ -2582,9 +2616,10 @@ class PlanetService
      */
     public function energyConsumption(): Resource
     {
-        $energy_consumption = $this->planet->energy_used;
+        // Stored exactly (a lifeform consumption reduction makes it fractional); live OGame shows it floored.
+        $energy_consumption = floor((float)$this->planet->energy_used + self::ENERGY_EPSILON);
 
-        return new Resource((float)$energy_consumption);
+        return new Resource($energy_consumption);
     }
 
     /**

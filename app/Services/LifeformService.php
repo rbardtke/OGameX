@@ -3,6 +3,7 @@
 namespace OGame\Services;
 
 use Exception;
+use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use OGame\Enums\LifeformQueueKind;
 use OGame\Enums\LifeformSpecies;
@@ -10,8 +11,11 @@ use OGame\GameObjects\Models\Abstracts\LifeformObject;
 use OGame\GameObjects\Models\Enums\LifeformEffectType;
 use OGame\GameObjects\Models\LifeformBuildingObject;
 use OGame\GameObjects\Models\LifeformResearchObject;
+use OGame\Models\Enums\PlanetType;
 use OGame\Models\LifeformQueue;
 use OGame\Models\Planet;
+use OGame\Models\PlanetLifeformLevel;
+use OGame\Models\PlanetLifeformResearchSlot;
 use OGame\Models\Resources;
 
 /**
@@ -35,6 +39,22 @@ class LifeformService
      * (live, read back from the lifeform bonuses page).
      */
     public const XP_BONUS_PER_LEVEL = 0.001;
+
+    /**
+     * Cap of the energy consumption reduction (no cap is known for the Disruption Chamber; the general 99% cap of
+     * lifeform reductions is assumed). Confidence: unverified.
+     */
+    public const ENERGY_CONSUMPTION_REDUCTION_MAX = 0.99;
+
+    /**
+     * Cap of all lifeform cost discounts on one object together. Confidence: 3rd-party.
+     */
+    public const COST_REDUCTION_MAX = 0.99;
+
+    /**
+     * Cap of all lifeform time cuts on one object together (each cut also has its own cap). Confidence: serverData.
+     */
+    public const TIME_REDUCTION_MAX = 0.99;
 
     public function __construct(private SettingsService $settingsService)
     {
@@ -87,10 +107,9 @@ class LifeformService
     }
 
     /**
-     * Price of one level of a lifeform building or research, as the player pays it.
-     *
-     * Hook point for lifeform cost discounts (Megalith, Mineral Research Centre, research buildings): apply them
-     * here, never in GameObjectPrice, so that points keep counting the full price.
+     * Price of one level of a lifeform building or research, as the player pays it: the full price less the
+     * lifeform cost discounts of the planet (see getCostReduction()). Points keep counting the full price
+     * (GameObjectPrice / ObjectService::getObjectCumulativeCost()).
      *
      * @param PlanetService $planet
      * @param int $object_id
@@ -101,15 +120,53 @@ class LifeformService
     {
         $object = ObjectService::getLifeformObjectById($object_id);
 
-        return $object->price->forLevel($level);
+        return $object->price->forLevel($level, $this->getCostReduction($planet, $object_id));
+    }
+
+    /**
+     * Lifeform cost discount (fraction) on an object built or researched on this planet, at most
+     * COST_REDUCTION_MAX. Rule: 3rd-party, not checked against an in-game cost (Improved Stellarator matches the
+     * live bonuses page). Only the planet's active species' buildings count; a building being upgraded counts at
+     * its current level (Megalith on itself).
+     *
+     * - Mineral Research Centre: -0.5% per level on the planet's metal mine, crystal mine and deuterium synthesizer;
+     * - Megalith: -1% per level on the planet's Rock'tal buildings;
+     * - the species' research building: -0.25% per level from level 2 on lifeform research of the planet;
+     * - Improved Stellarator (research, empire-wide, XP and tech boost scaled): -0.15% per level on plasma
+     *   technology, at most 50%.
+     *
+     * @param PlanetService $planet
+     * @param int $object_id
+     * @return float
+     */
+    public function getCostReduction(PlanetService $planet, int $object_id): float
+    {
+        if (!$this->isEnabled()) {
+            return 0.0;
+        }
+
+        $reduction = $this->sumBuildingEffect($planet, LifeformEffectType::CostReduction, $object_id, true);
+
+        if (LifeformSpecies::fromObjectId($object_id) !== LifeformSpecies::None) {
+            if (ObjectService::getLifeformObjectById($object_id) instanceof LifeformResearchObject) {
+                $reduction += $this->sumBuildingEffect($planet, LifeformEffectType::LifeformResearchCostReduction, null, true);
+            }
+        } else {
+            $player = $planet->getPlayer();
+            if ($player !== null) {
+                $reduction += $this->sumResearchEffect($player, LifeformEffectType::CostReduction, $object_id, true);
+            }
+        }
+
+        return min(self::COST_REDUCTION_MAX, $reduction);
     }
 
     /**
      * Build time in seconds of one level of a lifeform building on a planet.
      *
      * Live: `L * base * factor^L / ((1 + robotics) * 2^nanite) / economy speed`, at least 1 second, rounded down
-     * (public ogame-go tables and formula; matched to the second on a live timer, confidence live).
-     * Hook point for lifeform time reductions (Megalith on Rock'tal buildings).
+     * (public ogame-go tables and formula; matched to the second on a live timer, confidence live), less the
+     * Megalith's cut on Rock'tal buildings (the live timer includes it).
      *
      * @param PlanetService $planet
      * @param int $object_id
@@ -125,6 +182,7 @@ class LifeformService
 
         $seconds = $object->getBaseSeconds($level) / ((1 + $robotics) * 2 ** $nanite);
         $seconds /= max(1, $this->settingsService->economySpeed());
+        $seconds *= 1 - $this->getLifeformBuildingTimeReduction($planet, $object_id);
 
         return (int)floor(max(1, $seconds));
     }
@@ -133,8 +191,8 @@ class LifeformService
      * Research time in seconds of one level of a lifeform research on a planet.
      *
      * Live: `L * base * factor^L / economy speed`, at least 1 second, rounded down; no research lab divisor
-     * (public ogame-go tables and formula; matched to the second on a live timer, confidence live).
-     * Hook point for lifeform research time reductions (research building -2% per level, research time techs).
+     * (public ogame-go tables and formula; matched to the second on a live timer, confidence live), less the
+     * research building and the research-time techs (see getLifeformResearchTimeReduction()).
      *
      * @param PlanetService $planet
      * @param int $object_id
@@ -146,8 +204,92 @@ class LifeformService
         $object = ObjectService::getLifeformResearchObjectById($object_id);
 
         $seconds = $object->getBaseSeconds($level) / max(1, $this->settingsService->economySpeed());
+        $seconds *= 1 - $this->getLifeformResearchTimeReduction($planet, $object_id);
 
         return (int)floor(max(1, $seconds));
+    }
+
+    /**
+     * Time cut (fraction) on a lifeform building of this planet: the Megalith -1% per level on Rock'tal buildings,
+     * at most 50% (serverData; matched on a live timer). Overall cap TIME_REDUCTION_MAX.
+     *
+     * @param PlanetService $planet
+     * @param int $object_id
+     * @return float
+     */
+    public function getLifeformBuildingTimeReduction(PlanetService $planet, int $object_id): float
+    {
+        return min(self::TIME_REDUCTION_MAX, $this->sumBuildingEffect($planet, LifeformEffectType::BuildTimeReduction, $object_id, true));
+    }
+
+    /**
+     * Time cut (fraction) on a lifeform research of this planet: the species' research building -2% per level (its
+     * planet only, not XP scaled, cap 99%) plus the empire-wide research-time techs for all research (Research AI,
+     * Improved Lab Technology, Neuro-Interface, Efficient Swarm Intelligence 0.1%, Robot Assistants 0.2% per
+     * level, each XP and tech boost scaled and capped at 99%), together at most TIME_REDUCTION_MAX.
+     * Confidence: serverData (one live timer reproduced to the second).
+     *
+     * @param PlanetService $planet
+     * @param int $object_id
+     * @return float
+     */
+    public function getLifeformResearchTimeReduction(PlanetService $planet, int $object_id): float
+    {
+        if (!$this->isEnabled()) {
+            return 0.0;
+        }
+
+        $cut = $this->sumBuildingEffect($planet, LifeformEffectType::LifeformResearchTimeReduction, null, true);
+        $player = $planet->getPlayer();
+        if ($player !== null) {
+            $cut += $this->sumResearchEffect($player, LifeformEffectType::ResearchTimeReduction, $object_id, true);
+        }
+
+        return min(self::TIME_REDUCTION_MAX, $cut);
+    }
+
+    /**
+     * Lifeform time cut (fraction) on a normal research: the research-time techs for all research plus those for
+     * this research only (e.g. Improved Stellarator on plasma, Supercomputer on astrophysics), each XP and tech
+     * boost scaled and capped at 99%, together at most TIME_REDUCTION_MAX. It multiplies after the officer and
+     * class cut (Technocrat and Discoverer add up first). Confidence: serverData; the order fits two live timers
+     * within 1%.
+     *
+     * @param PlayerService $player
+     * @param int $research_id
+     * @return float
+     */
+    public function getResearchTimeReduction(PlayerService $player, int $research_id): float
+    {
+        return min(self::TIME_REDUCTION_MAX, $this->sumResearchEffect($player, LifeformEffectType::ResearchTimeReduction, $research_id, true));
+    }
+
+    /**
+     * Lifeform time cut (fraction) on a normal building: research for the Terraformer (High-Performance
+     * Terraformer, Plasma Terraformer), the Missile Silo (Optimised Silo Construction Method) and the Alliance
+     * Depot (Depot AI), 0.2% per level each, XP and tech boost scaled, capped at 99% each and together.
+     * Confidence: serverData.
+     *
+     * @param PlayerService $player
+     * @param int $building_id
+     * @return float
+     */
+    public function getBuildingTimeReduction(PlayerService $player, int $building_id): float
+    {
+        return min(self::TIME_REDUCTION_MAX, $this->sumResearchEffect($player, LifeformEffectType::BuildTimeReduction, $building_id, true));
+    }
+
+    /**
+     * Time cut (fraction) on ships built on this planet (not defence): Automatised Assembly Centre -2% per level
+     * (cap 99%), Ship Manufacturing Hall -1.5% per level (cap 70%), together at most TIME_REDUCTION_MAX.
+     * Confidence: serverData.
+     *
+     * @param PlanetService $planet
+     * @return float
+     */
+    public function getShipTimeReduction(PlanetService $planet): float
+    {
+        return min(self::TIME_REDUCTION_MAX, $this->sumBuildingEffect($planet, LifeformEffectType::ShipBuildTimeReduction, null, true));
     }
 
     /**
@@ -166,6 +308,44 @@ class LifeformService
         }
 
         return $object->getEnergyConsumption($level);
+    }
+
+    /**
+     * Energy used by the lifeform buildings of the planet's active species, summed (buildings whose live value is
+     * not known count as 0). 0 when lifeforms are off.
+     *
+     * @param PlanetService $planet
+     * @return int
+     */
+    public function getPlanetBuildingEnergyConsumption(PlanetService $planet): int
+    {
+        if (!$this->isEnabled()) {
+            return 0;
+        }
+
+        $species = $this->getSpecies($planet);
+        if ($species === LifeformSpecies::None) {
+            return 0;
+        }
+
+        $total = 0;
+        for ($index = 1; $index <= LifeformSpecies::BUILDING_COUNT; $index++) {
+            $total += $this->getBuildingEnergyConsumption($planet, ObjectService::getLifeformBuildingObjectById($species->buildingId($index))) ?? 0;
+        }
+
+        return $total;
+    }
+
+    /**
+     * Reduction of the planet's whole energy consumption (Disruption Chamber -0.5% per level, live), at most
+     * ENERGY_CONSUMPTION_REDUCTION_MAX.
+     *
+     * @param PlanetService $planet
+     * @return float
+     */
+    public function getEnergyConsumptionReduction(PlanetService $planet): float
+    {
+        return min(self::ENERGY_CONSUMPTION_REDUCTION_MAX, $this->sumBuildingEffect($planet, LifeformEffectType::EnergyConsumptionReduction));
     }
 
     /**
@@ -324,7 +504,19 @@ class LifeformService
                 throw new Exception(__('t_lifeforms.error.slot_busy'));
             }
 
+            if ($current === $object->id) {
+                return;
+            }
+
             $planet->setLifeformResearchSlotPick($species, $slot, $object->id);
+
+            // The slot set is empire-wide: production changes on every planet of the player.
+            $player = $planet->getPlayer();
+            if ($player !== null) {
+                $now = (int)Date::now()->timestamp;
+                $this->refreshPlanetProduction($planet, $now);
+                $this->refreshEmpireProduction($player, $now, $planet->getPlanetId());
+            }
         });
     }
 
@@ -378,6 +570,9 @@ class LifeformService
         }
 
         $player->setLifeformXpLevel($species, $level);
+
+        // XP scales lifeform research on every planet of that species: recalculate production empire-wide.
+        $this->refreshEmpireProduction($player, (int)Date::now()->timestamp);
     }
 
     /**
@@ -394,9 +589,7 @@ class LifeformService
 
     /**
      * Tech boost of a planet: raises every lifeform research effect of that planet (Metropolis, High-Performance
-     * Transformer, Chip Mass Production; Cloning Laboratory for Kaelesh research only).
-     *
-     * Hook point (tech-boost buildings, 3rd-party values): returns 0 until that work lands.
+     * Transformer, Chip Mass Production; Cloning Laboratory for Kaelesh research only). 0 when lifeforms are off.
      *
      * @param PlanetService $planet
      * @param LifeformResearchObject $research The research whose effect is boosted.
@@ -404,7 +597,27 @@ class LifeformService
      */
     public function techBoost(PlanetService $planet, LifeformResearchObject $research): float
     {
-        return 0.0;
+        if (!$this->isEnabled()) {
+            return 0.0;
+        }
+
+        return $this->techBoostFromLevels($this->getSpecies($planet), $planet->getLifeformLevels(), $research->id);
+    }
+
+    /**
+     * Tech boost from a planet's stored levels and active species: the TechBoost effects of its lifeform buildings
+     * that apply to the research (Metropolis 0.5%, High-Performance Transformer 0.3%, Chip Mass Production 0.4% per
+     * level on every research of the planet; Cloning Laboratory 0.25% per level on Kaelesh research only). No cap is
+     * known. Confidence: 3rd-party (values in LifeformBuildingObjects; Chip Mass Production disputed, 0.3% elsewhere).
+     *
+     * @param LifeformSpecies $species
+     * @param array<int, int> $levels
+     * @param int $research_id
+     * @return float
+     */
+    private function techBoostFromLevels(LifeformSpecies $species, array $levels, int $research_id): float
+    {
+        return $this->sumBuildingEffectFromLevels($species, $levels, LifeformEffectType::TechBoost, $research_id, false);
     }
 
     /**
@@ -426,36 +639,97 @@ class LifeformService
     }
 
     /**
+     * Empire-wide weights of a player's lifeform research: research id => sum over every planet where the research
+     * is active of level * (1 + XP factor of the planet's species + tech boost of that planet for the research).
+     * Every research effect is perLevel * weight (live: each planet's levels scaled by its own factor, summed).
+     *
+     * Read in bulk from the database (three queries) rather than from PlanetService instances, which may hold
+     * stale per-instance level caches; cached on the PlayerService until a lifeform level, slot pick, species or XP
+     * of the player changes (the setters drop the cache).
+     *
+     * @param PlayerService $player
+     * @return array<int, float>
+     */
+    public function getResearchWeights(PlayerService $player): array
+    {
+        $cached = $player->getCachedLifeformResearchWeights();
+        if ($cached !== null) {
+            return $cached;
+        }
+
+        $species = Planet::where('user_id', $player->getId())
+            ->where('planet_type', PlanetType::Planet->value)
+            ->pluck('lifeform_species', 'id')
+            ->all();
+
+        $planetIds = array_keys($species);
+        $levels = [];
+        $picks = [];
+        if ($planetIds !== []) {
+            foreach (PlanetLifeformLevel::whereIn('planet_id', $planetIds)->where('level', '>', 0)->get(['planet_id', 'object_id', 'level']) as $row) {
+                $levels[(int)$row->planet_id][(int)$row->object_id] = (int)$row->level;
+            }
+            foreach (PlanetLifeformResearchSlot::whereIn('planet_id', $planetIds)->get(['planet_id', 'species', 'slot', 'object_id']) as $row) {
+                $picks[(int)$row->planet_id][(int)$row->species][(int)$row->slot] = (int)$row->object_id;
+            }
+        }
+
+        $weights = [];
+        foreach ($species as $planetId => $speciesValue) {
+            $planetSpecies = LifeformSpecies::tryFrom((int)$speciesValue) ?? LifeformSpecies::None;
+            if ($planetSpecies === LifeformSpecies::None) {
+                continue;
+            }
+
+            $planetLevels = $levels[$planetId] ?? [];
+            $xp = $this->xpFactor($player, $planetSpecies);
+            for ($slot = 1; $slot <= LifeformSpecies::RESEARCH_SLOT_COUNT; $slot++) {
+                $researchId = $picks[$planetId][$planetSpecies->value][$slot] ?? $planetSpecies->researchId($slot);
+                $level = $planetLevels[$researchId] ?? 0;
+                if ($level <= 0) {
+                    continue;
+                }
+
+                $boost = $this->techBoostFromLevels($planetSpecies, $planetLevels, $researchId);
+                $weights[$researchId] = ($weights[$researchId] ?? 0.0) + $level * (1 + $xp + $boost);
+            }
+        }
+
+        $player->cacheLifeformResearchWeights($weights);
+
+        return $weights;
+    }
+
+    /**
      * Empire-wide sum of one lifeform research effect for a player: over every planet, over the research active
-     * there, perLevel * level * (1 + XP + tech boost). Raw sum: caps (LifeformEffect::$max) are left to the caller.
+     * there, perLevel * level * (1 + XP + tech boost).
      *
      * @param PlayerService $player
      * @param LifeformEffectType $type
      * @param int|null $target Only effects that apply to this object/ship id/class value (effects without targets
      *  apply to all). Null: every effect of the type.
+     * @param bool $cap_each Cap each research's empire-wide total at its own maximum (LifeformEffect::$max) before
+     *  adding it up. The caller applies any overall cap.
      * @return float
      */
-    public function sumResearchEffect(PlayerService $player, LifeformEffectType $type, int|null $target = null): float
+    public function sumResearchEffect(PlayerService $player, LifeformEffectType $type, int|null $target = null, bool $cap_each = false): float
     {
         if (!$this->isEnabled()) {
             return 0.0;
         }
 
         $sum = 0.0;
-        foreach ($player->planets->allPlanets() as $planet) {
-            foreach ($this->getActiveResearchLevels($planet) as $objectId => $level) {
-                if ($level <= 0) {
+        foreach ($this->getResearchWeights($player) as $objectId => $weight) {
+            foreach (ObjectService::getLifeformResearchObjectById($objectId)->getEffects($type) as $effect) {
+                if (!$effect->appliesTo($target) || $effect->perLevel === null) {
                     continue;
                 }
 
-                $research = ObjectService::getLifeformResearchObjectById($objectId);
-                foreach ($research->getEffects($type) as $effect) {
-                    if ($target !== null && $effect->targets !== [] && !in_array($target, $effect->targets, true)) {
-                        continue;
-                    }
-
-                    $sum += $effect->valueAtLevel($level) * $this->researchEffectFactor($planet, $research);
+                $value = $effect->perLevel * $weight;
+                if ($cap_each && $effect->max !== null) {
+                    $value = min($value, $effect->max);
                 }
+                $sum += $value;
             }
         }
 
@@ -464,20 +738,34 @@ class LifeformService
 
     /**
      * Sum of one lifeform building effect on a planet (buildings act locally; only the active species counts).
-     * Raw sum: caps are left to the caller.
      *
      * @param PlanetService $planet
      * @param LifeformEffectType $type
      * @param int|null $target See sumResearchEffect().
+     * @param bool $cap_each Cap each building's effect at its own maximum before adding it up.
      * @return float
      */
-    public function sumBuildingEffect(PlanetService $planet, LifeformEffectType $type, int|null $target = null): float
+    public function sumBuildingEffect(PlanetService $planet, LifeformEffectType $type, int|null $target = null, bool $cap_each = false): float
     {
         if (!$this->isEnabled()) {
             return 0.0;
         }
 
-        $species = $this->getSpecies($planet);
+        return $this->sumBuildingEffectFromLevels($this->getSpecies($planet), $planet->getLifeformLevels(), $type, $target, $cap_each);
+    }
+
+    /**
+     * Sum of one lifeform building effect from a planet's stored levels and active species.
+     *
+     * @param LifeformSpecies $species
+     * @param array<int, int> $levels Object id => level of the planet.
+     * @param LifeformEffectType $type
+     * @param int|null $target
+     * @param bool $cap_each
+     * @return float
+     */
+    private function sumBuildingEffectFromLevels(LifeformSpecies $species, array $levels, LifeformEffectType $type, int|null $target, bool $cap_each): float
+    {
         if ($species === LifeformSpecies::None) {
             return 0.0;
         }
@@ -485,21 +773,136 @@ class LifeformService
         $sum = 0.0;
         for ($index = 1; $index <= LifeformSpecies::BUILDING_COUNT; $index++) {
             $objectId = $species->buildingId($index);
-            $level = $planet->getLifeformLevel($objectId);
+            $level = $levels[$objectId] ?? 0;
             if ($level <= 0) {
                 continue;
             }
 
             foreach (ObjectService::getLifeformObjectById($objectId)->getEffects($type) as $effect) {
-                if ($target !== null && $effect->targets !== [] && !in_array($target, $effect->targets, true)) {
+                if (!$effect->appliesTo($target)) {
                     continue;
                 }
 
-                $sum += $effect->valueAtLevel($level);
+                $value = $effect->valueAtLevel($level);
+                if ($cap_each && $effect->max !== null) {
+                    $value = min($value, $effect->max);
+                }
+                $sum += $value;
             }
         }
 
         return $sum;
+    }
+
+    /**
+     * Whether a change of this object's level changes production or energy on other planets of the player:
+     * lifeform research with a production, energy or class enhancement effect (empire-wide), and buildings that
+     * boost the planet's lifeform research.
+     *
+     * @param LifeformObject $object
+     * @return bool
+     */
+    public function affectsEmpireProduction(LifeformObject $object): bool
+    {
+        $types = $object instanceof LifeformResearchObject
+            ? [LifeformEffectType::MetalProduction, LifeformEffectType::CrystalProduction, LifeformEffectType::DeuteriumProduction,
+                LifeformEffectType::EnergyProduction, LifeformEffectType::ClassEnhancement]
+            : [LifeformEffectType::TechBoost];
+
+        foreach ($types as $type) {
+            if ($object->getEffects($type) !== []) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Bring a planet's production up to date after a lifeform change on it: resources accrue until $at at the
+     * stored (old) rates, then production and energy are recalculated. Expects the caller to hold the planet lock.
+     *
+     * @param PlanetService $planet
+     * @param int $at Time of the change.
+     * @param bool $save_planet
+     * @return void
+     */
+    public function refreshPlanetProduction(PlanetService $planet, int $at, bool $save_planet = true): void
+    {
+        $planet->updateResourcesUntil($at, false);
+        $planet->updateResourceProductionStats(false);
+        if ($save_planet) {
+            $planet->save();
+        }
+    }
+
+    /**
+     * Recalculate production on the player's other planets after an empire-wide lifeform change (research level,
+     * slot pick, species, XP, tech boost). Each planet first accrues until $at at its old rates.
+     *
+     * Runs after the current transaction commits, and locks one planet at a time, so it never holds two planet
+     * locks at once (no lock-order deadlock with planet updates or fleet processing).
+     *
+     * @param PlayerService $player
+     * @param int $at Time of the change.
+     * @param int|null $except_planet_id Planet the caller refreshes itself (it holds its lock), or null.
+     * @return void
+     */
+    public function refreshEmpireProduction(PlayerService $player, int $at, int|null $except_planet_id = null): void
+    {
+        $player->forgetLifeformResearchWeights();
+        if (!$this->isEnabled()) {
+            return;
+        }
+
+        DB::afterCommit(function () use ($player, $at, $except_planet_id) {
+            $player->forgetLifeformResearchWeights();
+            foreach ($player->planets->allPlanets() as $planet) {
+                if ($planet->getPlanetId() === $except_planet_id) {
+                    continue;
+                }
+
+                DB::transaction(function () use ($planet, $at) {
+                    $this->lockPlanet($planet);
+                    $this->refreshPlanetProduction($planet, $at);
+                });
+            }
+        });
+    }
+
+    /**
+     * Class enhancement of a player (slot-18 lifeform research): the empire-wide total of the enhancement research
+     * of the player's own class, 0.2% per level, XP and tech boost scaled. Every bonus of that class is multiplied
+     * by (1 + this). Rock'tal Collector Enhancement, Mechan General Enhancement: 3rd-party; Kaelesh Discoverer
+     * Enhancement: live. 0 without a class or without lifeforms.
+     *
+     * Wired for the economy and research parts (Collector mine, energy and crawler bonuses, crawler limit;
+     * Discoverer research time, expedition factor and slots). The General's fleet parts (combat ship and recycler
+     * speed, Recycler/Pathfinder cargo, deuterium consumption cut, extra combat research levels) and the Collector's
+     * transporter speed and cargo should use getClassBonusFactor().
+     *
+     * @param PlayerService $player
+     * @return float
+     */
+    public function getClassEnhancement(PlayerService $player): float
+    {
+        $class = $player->getUser()->character_class;
+        if ($class === null) {
+            return 0.0;
+        }
+
+        return $this->sumResearchEffect($player, LifeformEffectType::ClassEnhancement, (int)$class);
+    }
+
+    /**
+     * Factor on every bonus of the player's own class: 1 + class enhancement (see getClassEnhancement()).
+     *
+     * @param PlayerService $player
+     * @return float
+     */
+    public function getClassBonusFactor(PlayerService $player): float
+    {
+        return 1 + $this->getClassEnhancement($player);
     }
 
     /**
@@ -537,8 +940,20 @@ class LifeformService
                 return;
             }
 
+            // Resources up to now at the production of the old species, before refunds touch the storage.
+            $now = (int)Date::now()->timestamp;
+            $planet->updateResourcesUntil($now, false);
+
             resolve(LifeformQueueService::class)->cancelAll($planet);
             $planet->setLifeformSpecies($species);
+
+            // Other buildings and research become active: production changes here and, through the research,
+            // on every planet of the player.
+            $player = $planet->getPlayer();
+            $this->refreshPlanetProduction($planet, $now);
+            if ($player !== null) {
+                $this->refreshEmpireProduction($player, $now, $planet->getPlanetId());
+            }
         });
     }
 
