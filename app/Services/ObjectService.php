@@ -678,7 +678,7 @@ class ObjectService
             $metal = $base_price->resources->metal->get() * ($base_price->factor ** ($level - 1));
             $crystal = $base_price->resources->crystal->get() * ($base_price->factor ** ($level - 1));
             $deuterium = $base_price->resources->deuterium->get() * ($base_price->factor ** ($level - 1));
-            $energy = $base_price->resources->energy->get() * ($base_price->factor ** ($level - 1));
+            $energy = $base_price->resources->energy->get() * ($base_price->getEnergyFactor() ** ($level - 1));
 
             // Round price
             $metal = floor($metal);

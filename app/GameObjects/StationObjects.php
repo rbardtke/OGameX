@@ -11,6 +11,12 @@ use OGame\Models\Enums\PlanetType;
 class StationObjects
 {
     /**
+     * Per-level factor of the Space Dock's energy cost. Confidence: unverified (the live value is open;
+     * resources use factor 5 per the wiki).
+     */
+    public const SPACE_DOCK_ENERGY_FACTOR = 2;
+
+    /**
      * Returns all station (facilities) objects.
      *
      * @return array<StationObject>
@@ -153,7 +159,9 @@ class StationObjects
         $spaceDock->requirements = [
             new GameObjectRequirement('shipyard', 2),
         ];
-        $spaceDock->price = new GameObjectPrice(200, 0, 50, 50, 2);
+        // Resource cost factor 5 (confidence: wiki). The energy cost factor is not verified against
+        // live OGame and stays at 2 until it is.
+        $spaceDock->price = new GameObjectPrice(200, 0, 50, 50, 5, false, self::SPACE_DOCK_ENERGY_FACTOR);
         $spaceDock->consumesPlanetField = false; // Space Dock floats in orbit and doesn't consume a field
         $spaceDock->valid_planet_types = [PlanetType::Planet];
         $spaceDock->assets = new GameObjectAssets();
@@ -189,7 +197,7 @@ class StationObjects
         $sensorPhalanx->requirements = [
             new GameObjectRequirement('lunar_base', 1),
         ];
-        $sensorPhalanx->price = new GameObjectPrice(20000, 40000, 10000, 0, 2);
+        $sensorPhalanx->price = new GameObjectPrice(20000, 40000, 20000, 0, 2);
         $sensorPhalanx->valid_planet_types = [PlanetType::Moon];
         $sensorPhalanx->assets = new GameObjectAssets();
         $sensorPhalanx->assets->imgMicro = 'sensor_phalanx_micro.jpg';
