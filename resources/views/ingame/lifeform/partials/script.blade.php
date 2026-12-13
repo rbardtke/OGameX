@@ -5,6 +5,10 @@
 </form>
 <script type="text/javascript">
     $(function () {
+        // OGameX hides plain selects until its dropdown script has styled them.
+        if (typeof $.fn.ogameDropDown === 'function') {
+            $('#lfdetails_wrapper select').ogameDropDown();
+        }
         // A tile click opens its details panel (one at a time); the upgrade button queues the next level.
         $('li.technology[data-lf-details]').on('click', function (e) {
             if ($(e.target).closest('.js_lf_upgrade').length) {

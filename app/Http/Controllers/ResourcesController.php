@@ -315,7 +315,8 @@ class ResourcesController extends AbstractBuildingsController
                 $values[] = $breakdown($type, $shipId)['total'];
             }
             $values[] = min(LifeformResearchObjects::FUEL_REDUCTION_MAX, $breakdown(LifeformEffectType::ShipFuelReduction, $shipId)['total']);
-            $ships[] = ['title' => ObjectService::getObjectById($shipId)->title, 'values' => $values];
+            $ship = ObjectService::getObjectById($shipId);
+            $ships[] = ['title' => $ship->title, 'class_name' => $ship->class_name, 'values' => $values];
         }
         $defenses = [];
         foreach ([401, 402, 403, 404, 405, 406, 407, 408] as $defenseId) {
@@ -323,14 +324,17 @@ class ResourcesController extends AbstractBuildingsController
             foreach ([LifeformEffectType::ShipArmour, LifeformEffectType::ShipShield, LifeformEffectType::ShipWeapon] as $type) {
                 $values[] = $breakdown($type, $defenseId)['total'];
             }
-            $defenses[] = ['title' => ObjectService::getObjectById($defenseId)->title, 'values' => $values];
+            $defense = ObjectService::getObjectById($defenseId);
+            $defenses[] = ['title' => $defense->title, 'class_name' => $defense->class_name, 'values' => $values];
         }
 
         // Cost and time reduction of the classic research, in live order, then lifeform research.
         $reductions = [];
         foreach ([114, 113, 120, 121, 122, 115, 117, 118, 106, 108, 124, 123, 199, 109, 110, 111] as $researchId) {
+            $research = ObjectService::getObjectById($researchId);
             $reductions[] = [
-                'title' => ObjectService::getObjectById($researchId)->title,
+                'title' => $research->title,
+                'class_name' => $research->class_name,
                 'cost' => $lifeformService->getCostReduction($planet, $researchId),
                 // Live shows a cost cap only where a research sets one (Improved Stellarator: plasma, 50%).
                 'cost_max' => $this->getEffectCap(LifeformEffectType::CostReduction, $researchId),
@@ -342,6 +346,7 @@ class ResourcesController extends AbstractBuildingsController
         // planet's own research building cut is not part of this page).
         $reductions[] = [
             'title' => __('t_lifeforms.page.development'),
+            'class_name' => null,
             'cost' => 0.0,
             'cost_max' => null,
             'time' => $lifeformService->getResearchTimeReduction($player, LifeformSpecies::Humans->researchId(1)),

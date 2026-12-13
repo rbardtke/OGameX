@@ -25,6 +25,11 @@ class LifeformResearchObjects
     private const CIVIL_SHIPS = [202, 203, 208, 209, 210];
 
     /**
+     * Defence units: Rocket Launcher to Large Shield Dome.
+     */
+    private const DEFENCES = [401, 402, 403, 404, 405, 406, 407, 408];
+
+    /**
      * Every ship that flies (no Solar Satellite, no Crawler).
      */
     private const FLYING_SHIPS = [202, 203, 204, 205, 206, 207, 208, 209, 210, 211, 213, 214, 215, 218, 219];
@@ -194,6 +199,13 @@ class LifeformResearchObjects
             12212 => [new LifeformEffect(E::DeuteriumProduction, null, 'unverified')], // Magma-Powered Pump Systems
             12214 => [new LifeformEffect(E::BuildTimeReduction, 0.002, 'serverData', [44], 0.99)], // Optimised Silo Construction Method
             12215 => [new LifeformEffect(E::ResearchTimeReduction, 0.002, 'serverData', [113], 0.99)], // Diamond Energy Transmitter: energy
+            // Obsidian Shield Reinforcement: defence structural integrity, shield and weapons +0.5% per level (live
+            // bonus page: 21.29% from a summed weight of 42.588).
+            12216 => [
+                new LifeformEffect(E::ShipWeapon, 0.005, 'live', self::DEFENCES),
+                new LifeformEffect(E::ShipShield, 0.005, 'live', self::DEFENCES),
+                new LifeformEffect(E::ShipArmour, 0.005, 'live', self::DEFENCES),
+            ],
             12217 => [new LifeformEffect(E::ResearchTimeReduction, 0.002, 'serverData', [111], 0.99)], // Rune Shields: armour
             12218 => [new LifeformEffect(E::ClassEnhancement, 0.002, '3rd-party', [CharacterClass::COLLECTOR->value])], // Rock'tal Collector Enhancement
 
