@@ -215,7 +215,8 @@ class LifeformResearchObjects
             13215 => self::shipStats([211], 0.003, 'unverified'), // General Overhaul (Bomber)
             13216 => self::shipStats([213], 0.003, 'live'), // General Overhaul (Destroyer)
             13217 => [new LifeformEffect(E::ResearchTimeReduction, 0.002, 'serverData', [109], 0.99)], // Experimental Weapons Technology: weapons
-            13218 => [new LifeformEffect(E::ClassEnhancement, 0.002, '3rd-party', [CharacterClass::GENERAL->value])], // Mechan General Enhancement
+            // Mechan General Enhancement: 0.4% per level (live bonus page: level 5 at XP 96 shows General 2.36%).
+            13218 => [new LifeformEffect(E::ClassEnhancement, 0.004, 'live', [CharacterClass::GENERAL->value])],
 
             // Kaelesh
             // Heat Recovery: 0.03% per level, capped together with Efficiency Module.
