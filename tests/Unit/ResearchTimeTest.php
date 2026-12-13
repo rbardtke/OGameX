@@ -2,6 +2,7 @@
 
 namespace Tests\Unit;
 
+use Illuminate\Support\Facades\Date;
 use OGame\Enums\CharacterClass;
 use OGame\Services\SettingsService;
 use Tests\UnitTestCase;
@@ -32,6 +33,7 @@ class ResearchTimeTest extends UnitTestCase
     protected function tearDown(): void
     {
         $this->playerService->getUser()->character_class = null;
+        $this->playerService->getUser()->officer_technocrat_until = null;
         parent::tearDown();
     }
 
@@ -55,5 +57,38 @@ class ResearchTimeTest extends UnitTestCase
         $this->playerService->getUser()->character_class = CharacterClass::DISCOVERER->value;
 
         $this->assertEquals(154, $this->planetService->getTechnologyResearchTime('computer_technology'));
+    }
+
+    /**
+     * Technocrat -25%: floor(205.714 * 0.75) = 154.
+     */
+    public function testTechnocratResearchTime(): void
+    {
+        $this->playerService->getUser()->character_class = CharacterClass::COLLECTOR->value;
+        $this->playerService->getUser()->officer_technocrat_until = Date::now()->addDay();
+
+        $this->assertEquals(154, $this->planetService->getTechnologyResearchTime('computer_technology'));
+    }
+
+    /**
+     * Discoverer and Technocrat cuts add up to -50%: floor(205.714 * 0.5) = 102.
+     */
+    public function testDiscovererAndTechnocratCutsAdd(): void
+    {
+        $this->playerService->getUser()->character_class = CharacterClass::DISCOVERER->value;
+        $this->playerService->getUser()->officer_technocrat_until = Date::now()->addDay();
+
+        $this->assertEquals(102, $this->planetService->getTechnologyResearchTime('computer_technology'));
+    }
+
+    /**
+     * An expired Technocrat no longer cuts research time.
+     */
+    public function testExpiredTechnocratHasNoEffect(): void
+    {
+        $this->playerService->getUser()->character_class = CharacterClass::COLLECTOR->value;
+        $this->playerService->getUser()->officer_technocrat_until = Date::now()->subSecond();
+
+        $this->assertEquals(205, $this->planetService->getTechnologyResearchTime('computer_technology'));
     }
 }

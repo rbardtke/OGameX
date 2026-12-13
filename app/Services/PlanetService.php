@@ -37,6 +37,12 @@ use Throwable;
 class PlanetService
 {
     /**
+     * Research time cut of the Technocrat officer. Confidence: player wiki (value); that it adds to the
+     * Discoverer cut is unverified.
+     */
+    public const TECHNOCRAT_RESEARCH_TIME_CUT = 0.25;
+
+    /**
      * The planet object from the model.
      *
      * @var Planet
@@ -969,7 +975,8 @@ class PlanetService
     }
 
     /**
-     * Total research time cut (0..1) from the character class.
+     * Total research time cut (0..1): the character class cut and the Technocrat's cut add up
+     * (Discoverer and Technocrat together: -50%).
      *
      * @return float
      */
@@ -977,8 +984,14 @@ class PlanetService
     {
         // Character class research time multiplier (Discoverer: -25%).
         $characterClassService = app(CharacterClassService::class);
+        $cut = 1 - $characterClassService->getResearchTimeMultiplier($this->player->getUser());
 
-        return 1 - $characterClassService->getResearchTimeMultiplier($this->player->getUser());
+        // Technocrat: -25% research time. Value: player wiki; adding it to the class cut: unverified.
+        if ($this->player->hasTechnocrat()) {
+            $cut += self::TECHNOCRAT_RESEARCH_TIME_CUT;
+        }
+
+        return min(1.0, $cut);
     }
 
     /**
