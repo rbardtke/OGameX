@@ -443,7 +443,9 @@ class FleetDispatchExpeditionTest extends FleetDispatchTestCase
     }
 
     /**
-     * Send an expedition mission with high player points expecting large resource gain.
+     * A fleet above the expedition point cap finds f × cap metal: 1000 large cargos are 60,000
+     * points, a top score of 100M caps them at 25,000, so a normal find with f = 50 is worth
+     * 1,250,000 metal (625,000 crystal or 416,666 deuterium).
      *
      * @return void
      */
@@ -464,33 +466,19 @@ class FleetDispatchExpeditionTest extends FleetDispatchTestCase
         ]);
         $highscore->save();
 
-        // Send the expedition mission with 1000 large cargos.
-        $this->sendTestExpedition(true);
+        $units = new UnitCollection();
+        $units->addUnit(ObjectService::getUnitObjectByMachineName('large_cargo'), 1000);
+        $missionId = $this->sendExpeditionAndGetMissionId($units);
 
-        // Get the mission ID.
-        $fleetMissionService = resolve(FleetMissionService::class, ['player' => $this->planetService->getPlayer()]);
-        $originalMission = $fleetMissionService->getActiveFleetMissionsForCurrentPlayer()->first();
-        if ($originalMission === null) {
-            $this->fail('No active fleet mission found.');
-        }
+        // Pin the roll to the top of the normal range; the top score comes from the highscore table.
+        $this->bindForcedExpeditionFindVariant('normal', 50);
 
-        // Wait for the mission to complete.
-        $this->travel(10)->hours();
-
-        // Load the planet again to get the latest state.
-        $this->get('/overview');
-        $this->planetService->reloadPlanet();
+        $this->processExpedition();
 
         // Delete the highscore record to not interfere with other tests.
         $highscore->delete();
 
-        // Get the return trip mission for the original mission
-        // and assert that at least one resource type is >= 500000 (adjusted for crystal and deut ratio)
-        $returnTripMission = $fleetMissionService->getFleetMissionByParentId($originalMission->id, false);
-        $this->assertTrue(
-            $returnTripMission->metal >= 500000 || $returnTripMission->crystal >= 333000 || $returnTripMission->deuterium >= 166000,
-            'At least one of metal, crystal, or deuterium should be >= 500000 with 100M player points'
-        );
+        $this->assertResourceFind(1250000, $this->getFoundResources($missionId));
 
         // Assert that the expedition message contains the correct information.
         $this->assertMessageReceivedAndContains('fleets', 'expeditions', [
@@ -500,7 +488,8 @@ class FleetDispatchExpeditionTest extends FleetDispatchTestCase
     }
 
     /**
-     * Send an expedition mission with 4 large cargos and high player points expecting exactly 100k resources.
+     * A fleet below the expedition point cap finds f × its own points: 4 large cargos are 240
+     * points, so a normal find with f = 50 is worth 12,000 metal whatever the top score.
      *
      * @return void
      */
@@ -511,51 +500,20 @@ class FleetDispatchExpeditionTest extends FleetDispatchTestCase
         // Enable only the "gain resources" expedition outcome.
         $this->settingsEnableExpeditionOutcomes([ExpeditionOutcomeType::GainResources]);
 
-        // Set all existing highscores to 0 for this test.
-        Highscore::query()->update(['general' => 0]);
+        $units = new UnitCollection();
+        $units->addUnit(ObjectService::getUnitObjectByMachineName('large_cargo'), 4);
+        $missionId = $this->sendExpeditionAndGetMissionId($units);
 
-        // Create a highscore record with 100.000.000 points.
-        $highscore = Highscore::create([
-            'player_id' => $this->planetPlayer()->getId(),
-            'general' => 100000000,
-        ]);
-        $highscore->save();
+        $this->bindForcedExpeditionFindVariant('normal', 50, 100000000);
 
-        // Send the expedition mission with only 4 large cargos.
-        $unitCollection = new UnitCollection();
-        $unitCollection->addUnit(ObjectService::getUnitObjectByMachineName('large_cargo'), 4);
-        $this->sendMissionToPosition16($unitCollection, new Resources(1, 1, 0, 0), true);
+        $this->processExpedition();
 
-        // Get the mission ID.
-        $fleetMissionService = resolve(FleetMissionService::class, ['player' => $this->planetService->getPlayer()]);
-        $originalMission = $fleetMissionService->getActiveFleetMissionsForCurrentPlayer()->first();
-        if ($originalMission === null) {
-            $this->fail('No active fleet mission found.');
-        }
-
-        // Wait for the mission to complete.
-        $this->travel(10)->hours();
-
-        // Load the planet again to get the latest state.
-        $this->get('/overview');
-        $this->planetService->reloadPlanet();
-
-        // Delete the highscore record to not interfere with other tests.
-        $highscore->delete();
-
-        // Get the return trip mission for the original mission
-        // and assert that total resources is exactly 100k (limited by cargo capacity)
-        $returnTripMission = $fleetMissionService->getFleetMissionByParentId($originalMission->id, false);
-        $totalResources = $returnTripMission->metal + $returnTripMission->crystal + $returnTripMission->deuterium;
-        $this->assertEquals(
-            100000,
-            $totalResources,
-            'Total resources should be exactly 100k when sending 4 large cargos (cargo capacity limit)'
-        );
+        $this->assertResourceFind(12000, $this->getFoundResources($missionId));
     }
 
     /**
-     * Send an expedition mission with low player points expecting less than 100k resources.
+     * With a top score below 10,000 the cap is 200 expedition points: 1000 large cargos then find
+     * at most 200 × f, i.e. 10,000 metal for a normal find with f = 50.
      *
      * @return void
      */
@@ -576,39 +534,73 @@ class FleetDispatchExpeditionTest extends FleetDispatchTestCase
         ]);
         $highscore->save();
 
-        // Send the expedition mission with 1000 large cargos.
-        $this->sendTestExpedition(true);
+        $units = new UnitCollection();
+        $units->addUnit(ObjectService::getUnitObjectByMachineName('large_cargo'), 1000);
+        $missionId = $this->sendExpeditionAndGetMissionId($units);
 
-        // Get the mission ID.
-        $fleetMissionService = resolve(FleetMissionService::class, ['player' => $this->planetService->getPlayer()]);
-        $originalMission = $fleetMissionService->getActiveFleetMissionsForCurrentPlayer()->first();
-        if ($originalMission === null) {
-            $this->fail('No active fleet mission found.');
-        }
+        $this->bindForcedExpeditionFindVariant('normal', 50);
 
-        // Pin variant to normal (1x multiplier) so the assertion tests the base highscore cap,
-        // not the tier multiplier.
-        $this->bindForcedExpeditionFindVariant('normal', 1);
-
-        // Wait for the mission to complete.
-        $this->travel(10)->hours();
-
-        // Load the planet again to get the latest state.
-        $this->get('/overview');
-        $this->planetService->reloadPlanet();
+        $this->processExpedition();
 
         // Delete the highscore record to not interfere with other tests.
         $highscore->delete();
 
-        // Get the return trip mission for the original mission
-        // and assert that total resources is less than 100k (limited by low player points)
-        $returnTripMission = $fleetMissionService->getFleetMissionByParentId($originalMission->id, false);
-        $totalResources = $returnTripMission->metal + $returnTripMission->crystal + $returnTripMission->deuterium;
-        $this->assertLessThan(
-            100000,
-            $totalResources,
-            'Total resources should be less than 100k with only 1 player point'
-        );
+        $this->assertResourceFind(10000, $this->getFoundResources($missionId));
+    }
+
+    /**
+     * Without a forced roll, a resource find stays within the bounds of the find formula:
+     * 1000 large cargos at the 25,000 point cap find between 10 × 25,000 / 3 deuterium (smallest
+     * normal find) and 200 × 25,000 metal (largest huge find).
+     */
+    public function testExpeditionGainResourcesWithinFormulaBounds(): void
+    {
+        $this->basicSetup();
+        $this->settingsEnableExpeditionOutcomes([ExpeditionOutcomeType::GainResources]);
+
+        Highscore::query()->update(['general' => 0]);
+        $highscore = Highscore::create([
+            'player_id' => $this->planetPlayer()->getId(),
+            'general' => 100000000,
+        ]);
+
+        $units = new UnitCollection();
+        $units->addUnit(ObjectService::getUnitObjectByMachineName('large_cargo'), 1000);
+        $missionId = $this->sendExpeditionAndGetMissionId($units);
+
+        $this->processExpedition();
+        $highscore->delete();
+
+        $found = $this->getFoundResources($missionId);
+        $total = $found['metal'] + $found['crystal'] + $found['deuterium'];
+        $this->assertGreaterThanOrEqual(83333, $total);
+        $this->assertLessThanOrEqual(5000000, $total);
+        // The metal value of the find is a whole multiple of the 25,000 capped points.
+        $metalValue = $found['metal'] + 2 * $found['crystal'] + 3 * $found['deuterium'];
+        $this->assertGreaterThanOrEqual(249998, $metalValue);
+        $this->assertLessThanOrEqual(5000000, $metalValue);
+    }
+
+    /**
+     * A Pathfinder in the fleet doubles the find: 1000 large cargos and 1 Pathfinder at the 25,000
+     * point cap find 2 × 10 × 25,000 = 500,000 metal on a normal find with f = 10.
+     */
+    public function testExpeditionGainResourcesPathfinderDoublesFind(): void
+    {
+        $this->basicSetup();
+        $this->planetAddUnit('pathfinder', 1);
+        $this->settingsEnableExpeditionOutcomes([ExpeditionOutcomeType::GainResources]);
+
+        $units = new UnitCollection();
+        $units->addUnit(ObjectService::getUnitObjectByMachineName('large_cargo'), 1000);
+        $units->addUnit(ObjectService::getUnitObjectByMachineName('pathfinder'), 1);
+        $missionId = $this->sendExpeditionAndGetMissionId($units);
+
+        $this->bindForcedExpeditionFindVariant('normal', 10, 100000000);
+
+        $this->processExpedition();
+
+        $this->assertResourceFind(500000, $this->getFoundResources($missionId));
     }
 
     /**
@@ -776,7 +768,7 @@ class FleetDispatchExpeditionTest extends FleetDispatchTestCase
 
     /**
      * Bind an ExpeditionMission subclass into the container that forces the expedition find
-     * variant roll to the given variant/multiplier and optionally pins the base max find amount.
+     * size roll (variant and whole-number factor f) and optionally the top player's score.
      *
      * IMPORTANT: this must be called AFTER dispatching the expedition (sendTestExpedition() /
      * sendMissionToPosition16()): dispatchFleet() calls reloadApplication() internally, which
@@ -784,12 +776,14 @@ class FleetDispatchExpeditionTest extends FleetDispatchTestCase
      * later (e.g. via a /overview request), which is when this binding takes effect.
      *
      * @param string $variant The find variant to force: 'normal', 'rare' or 'exceptional'.
-     * @param int $multiplier The reward multiplier to force.
-     * @param int|null $baseMaxFind Fixed base max find amount, or null to keep the highscore-based roll.
+     * @param int $f The whole-number find factor to force.
+     * @param int|null $topScore Fixed top player score, or null to read it from the highscore table.
+     * @param int $multiplier Reward multiplier for the ship and dark matter finds.
+     * @param int|null $baseMaxFind Fixed base max find for ship finds, or null to keep the highscore-based roll.
      */
-    private function bindForcedExpeditionFindVariant(string $variant, int $multiplier, int|null $baseMaxFind = null): void
+    private function bindForcedExpeditionFindVariant(string $variant, int $f, int|null $topScore = null, int $multiplier = 1, int|null $baseMaxFind = null): void
     {
-        $this->app->bind(ExpeditionMission::class, function ($app) use ($variant, $multiplier, $baseMaxFind) {
+        $this->app->bind(ExpeditionMission::class, function ($app) use ($variant, $f, $topScore, $multiplier, $baseMaxFind) {
             return new class (
                 $app->make(FleetMissionService::class),
                 $app->make(MessageService::class),
@@ -797,6 +791,8 @@ class FleetDispatchExpeditionTest extends FleetDispatchTestCase
                 $app->make(PlayerServiceFactory::class),
                 $app->make(SettingsService::class),
                 $variant,
+                $f,
+                $topScore,
                 $multiplier,
                 $baseMaxFind
             ) extends ExpeditionMission {
@@ -807,10 +803,22 @@ class FleetDispatchExpeditionTest extends FleetDispatchTestCase
                     PlayerServiceFactory $playerServiceFactory,
                     SettingsService $settings,
                     private readonly string $forcedVariant,
+                    private readonly int $forcedF,
+                    private readonly int|null $forcedTopScore,
                     private readonly int $forcedMultiplier,
                     private readonly int|null $forcedBaseMaxFind
                 ) {
                     parent::__construct($fleetMissionService, $messageService, $planetServiceFactory, $playerServiceFactory, $settings);
+                }
+
+                protected function selectExpeditionFindSize(): array
+                {
+                    return ['variant' => $this->forcedVariant, 'f' => $this->forcedF];
+                }
+
+                protected function getTopScore(): int
+                {
+                    return $this->forcedTopScore ?? parent::getTopScore();
                 }
 
                 protected function selectExpeditionFindVariant(): array
@@ -824,6 +832,72 @@ class FleetDispatchExpeditionTest extends FleetDispatchTestCase
                 }
             };
         });
+    }
+
+    /**
+     * Get the resources found on the return trip of the expedition, minus the 1 metal and
+     * 1 crystal sent along by sendMissionToPosition16() in these tests.
+     *
+     * @param int $originalMissionId
+     * @return array{metal: int, crystal: int, deuterium: int}
+     */
+    private function getFoundResources(int $originalMissionId): array
+    {
+        $fleetMissionService = resolve(FleetMissionService::class, ['player' => $this->planetService->getPlayer()]);
+        $returnTripMission = $fleetMissionService->getFleetMissionByParentId($originalMissionId, false);
+
+        return [
+            'metal' => (int)$returnTripMission->metal - 1,
+            'crystal' => (int)$returnTripMission->crystal - 1,
+            'deuterium' => (int)$returnTripMission->deuterium,
+        ];
+    }
+
+    /**
+     * Assert that exactly one resource was found and that it equals the metal value of the find
+     * converted to that resource (crystal 1/2, deuterium 1/3, floored).
+     *
+     * @param int $metalValue
+     * @param array{metal: int, crystal: int, deuterium: int} $found
+     */
+    private function assertResourceFind(int $metalValue, array $found): void
+    {
+        $expected = [
+            'metal' => [$metalValue, 0, 0],
+            'crystal' => [0, intdiv($metalValue, 2), 0],
+            'deuterium' => [0, 0, intdiv($metalValue, 3)],
+        ];
+        $actual = [$found['metal'], $found['crystal'], $found['deuterium']];
+        $this->assertContains($actual, array_values($expected), 'Found resources ' . json_encode($found) . ' do not match a find worth ' . $metalValue . ' metal');
+    }
+
+    /**
+     * Send an expedition and return the id of the outbound mission.
+     *
+     * @param UnitCollection $units
+     * @return int
+     */
+    private function sendExpeditionAndGetMissionId(UnitCollection $units): int
+    {
+        $this->sendMissionToPosition16($units, new Resources(1, 1, 0, 0), true);
+
+        $fleetMissionService = resolve(FleetMissionService::class, ['player' => $this->planetService->getPlayer()]);
+        $originalMission = $fleetMissionService->getActiveFleetMissionsForCurrentPlayer()->first();
+        if ($originalMission === null) {
+            $this->fail('No active fleet mission found.');
+        }
+
+        return $originalMission->id;
+    }
+
+    /**
+     * Let the expedition arrive and be processed.
+     */
+    private function processExpedition(): void
+    {
+        $this->travel(10)->hours();
+        $this->get('/overview');
+        $this->planetService->reloadPlanet();
     }
 
     /**
@@ -1489,41 +1563,24 @@ class FleetDispatchExpeditionTest extends FleetDispatchTestCase
     }
 
     /**
-     * Test that a forced rare variant (2-3x multiplier) produces resources within the expected
-     * multiplied range compared to a fixed base amount.
+     * A large ("rare") find uses f from 50 to 100: with f = 100 and 1000 large cargos at the
+     * 25,000 point cap, the find is worth 2,500,000 metal and gets a rare-tier message.
      */
     public function testExpeditionGainResourcesWithRareVariant(): void
     {
         $this->basicSetup();
         $this->settingsEnableExpeditionOutcomes([ExpeditionOutcomeType::GainResources]);
 
-        // Send the expedition BEFORE binding: dispatchFleet() calls reloadApplication() which would
-        // wipe any binding registered before it. The mission itself is processed later via /overview.
-        $this->sendTestExpedition(true);
+        $units = new UnitCollection();
+        $units->addUnit(ObjectService::getUnitObjectByMachineName('large_cargo'), 1000);
+        $missionId = $this->sendExpeditionAndGetMissionId($units);
 
-        $fleetMissionService = resolve(FleetMissionService::class, ['player' => $this->planetService->getPlayer()]);
-        $originalMission = $fleetMissionService->getActiveFleetMissionsForCurrentPlayer()->first();
-        if ($originalMission === null) {
-            $this->fail('No active fleet mission found.');
-        }
+        // Bind AFTER sending: dispatchFleet() calls reloadApplication() which wipes bindings.
+        $this->bindForcedExpeditionFindVariant('rare', 100, 100000000);
 
-        // Forces a rare variant with multiplier=3 and a fixed base of 1,000,000.
-        // With multiplier=3: metal find=3M, crystal find=2M, deut find=1M.
-        $this->bindForcedExpeditionFindVariant('rare', 3, 1000000);
+        $this->processExpedition();
 
-        $this->travel(10)->hours();
-        $this->get('/overview');
-        $this->planetService->reloadPlanet();
-
-        $returnTripMission = $fleetMissionService->getFleetMissionByParentId($originalMission->id, false);
-
-        // Original cargo was 1 metal + 1 crystal. Subtract to isolate found resources.
-        $totalFound = $returnTripMission->metal + $returnTripMission->crystal + $returnTripMission->deuterium - 2;
-
-        // With base=1M and rare multiplier=3: metal=3M, crystal=2M, deut=1M.
-        // The minimum possible find (deut) is 1M; the maximum (metal) is 3M.
-        $this->assertGreaterThanOrEqual(1000000, $totalFound, 'Rare find (3x) should yield at least 1M total resources');
-        $this->assertLessThanOrEqual(3000000, $totalFound, 'Rare find (3x) should yield at most 3M total resources');
+        $this->assertResourceFind(2500000, $this->getFoundResources($missionId));
 
         // The message tier must match the rolled rare variant.
         $this->assertContains(
@@ -1534,40 +1591,24 @@ class FleetDispatchExpeditionTest extends FleetDispatchTestCase
     }
 
     /**
-     * Test that a forced exceptional variant (5-10x multiplier) produces resources within the
-     * expected multiplied range compared to a fixed base amount.
+     * A huge ("exceptional") find uses f from 100 to 200: with f = 200 and 1000 large cargos at the
+     * 25,000 point cap, the find is worth 5,000,000 metal, the largest find of that universe.
      */
     public function testExpeditionGainResourcesWithExceptionalVariant(): void
     {
         $this->basicSetup();
         $this->settingsEnableExpeditionOutcomes([ExpeditionOutcomeType::GainResources]);
 
-        // Send BEFORE binding (dispatchFleet calls reloadApplication which wipes bindings).
-        $this->sendTestExpedition(true);
+        $units = new UnitCollection();
+        $units->addUnit(ObjectService::getUnitObjectByMachineName('large_cargo'), 1000);
+        $missionId = $this->sendExpeditionAndGetMissionId($units);
 
-        $fleetMissionService = resolve(FleetMissionService::class, ['player' => $this->planetService->getPlayer()]);
-        $originalMission = $fleetMissionService->getActiveFleetMissionsForCurrentPlayer()->first();
-        if ($originalMission === null) {
-            $this->fail('No active fleet mission found.');
-        }
+        // Bind AFTER sending: dispatchFleet() calls reloadApplication() which wipes bindings.
+        $this->bindForcedExpeditionFindVariant('exceptional', 200, 100000000);
 
-        // Forces an exceptional variant with multiplier=10 and a fixed base of 1,000,000.
-        // With multiplier=10: metal find=10M, crystal find≈6.67M, deut find≈3.33M.
-        $this->bindForcedExpeditionFindVariant('exceptional', 10, 1000000);
+        $this->processExpedition();
 
-        $this->travel(10)->hours();
-        $this->get('/overview');
-        $this->planetService->reloadPlanet();
-
-        $returnTripMission = $fleetMissionService->getFleetMissionByParentId($originalMission->id, false);
-
-        // Original cargo was 1 metal + 1 crystal. Subtract to isolate found resources.
-        $totalFound = $returnTripMission->metal + $returnTripMission->crystal + $returnTripMission->deuterium - 2;
-
-        // With base=1M and exceptional multiplier=10: metal=10M, crystal≈6.67M, deut≈3.33M.
-        // The minimum possible find (deut) is 3,333,333; the maximum (metal) is 10,000,000.
-        $this->assertGreaterThanOrEqual(3333333, $totalFound, 'Exceptional find (10x) should yield at least ~3.33M total resources');
-        $this->assertLessThanOrEqual(10000000, $totalFound, 'Exceptional find (10x) should yield at most 10M total resources');
+        $this->assertResourceFind(5000000, $this->getFoundResources($missionId));
 
         // The message tier must match the rolled exceptional variant.
         $this->assertEquals(
@@ -1580,38 +1621,29 @@ class FleetDispatchExpeditionTest extends FleetDispatchTestCase
     /**
      * Test that when the cargo capacity clips the reward, the message tier still reflects the
      * rolled variant, matching the original game: the message describes the size of the
-     * discovery, not the amount the fleet was able to carry home. A small fleet rolling an
-     * exceptional find gets a cargo-capped payout but keeps the exceptional-tier message.
+     * discovery, not the amount the fleet was able to carry home. 1000 light fighters are
+     * 20,000 expedition points but hold only 50,000 resources, so an exceptional find (at least
+     * 100 × 20,000 / 3 deuterium) is cargo-capped while keeping the exceptional-tier message.
      */
     public function testExpeditionGainResourcesCargoLimitedKeepsRolledTierMessage(): void
     {
         $this->basicSetup();
+        $this->planetAddUnit('light_fighter', 1000);
         $this->settingsEnableExpeditionOutcomes([ExpeditionOutcomeType::GainResources]);
 
-        // Send the expedition with only 4 large cargos: cargo capacity limits the payout to 100k.
-        $unitCollection = new UnitCollection();
-        $unitCollection->addUnit(ObjectService::getUnitObjectByMachineName('large_cargo'), 4);
-        $this->sendMissionToPosition16($unitCollection, new Resources(1, 1, 0, 0), true);
+        $units = new UnitCollection();
+        $units->addUnit(ObjectService::getUnitObjectByMachineName('light_fighter'), 1000);
+        $missionId = $this->sendExpeditionAndGetMissionId($units);
 
+        $this->bindForcedExpeditionFindVariant('exceptional', 200, 100000000);
+
+        $this->processExpedition();
+
+        // The payout is capped at the cargo capacity (50k including the 2 resources in cargo).
         $fleetMissionService = resolve(FleetMissionService::class, ['player' => $this->planetService->getPlayer()]);
-        $originalMission = $fleetMissionService->getActiveFleetMissionsForCurrentPlayer()->first();
-        if ($originalMission === null) {
-            $this->fail('No active fleet mission found.');
-        }
-
-        // Force an exceptional variant (10x) with a fixed base of 1,000,000. Even the smallest
-        // possible base find (deuterium: 1M / 3) far exceeds the 100k cargo capacity, so the
-        // payout is fully cargo-capped while the rolled tier remains exceptional.
-        $this->bindForcedExpeditionFindVariant('exceptional', 10, 1000000);
-
-        $this->travel(10)->hours();
-        $this->get('/overview');
-        $this->planetService->reloadPlanet();
-
-        // The payout is capped at the cargo capacity (100k including the 2 resources in cargo).
-        $returnTripMission = $fleetMissionService->getFleetMissionByParentId($originalMission->id, false);
+        $returnTripMission = $fleetMissionService->getFleetMissionByParentId($missionId, false);
         $totalResources = $returnTripMission->metal + $returnTripMission->crystal + $returnTripMission->deuterium;
-        $this->assertEquals(100000, $totalResources, 'Cargo-limited find should be capped at the cargo capacity');
+        $this->assertEquals(50000, $totalResources, 'Cargo-limited find should be capped at the cargo capacity');
 
         // The message must still be the exceptional-tier variation of the rolled variant.
         $this->assertEquals(
@@ -1642,7 +1674,7 @@ class FleetDispatchExpeditionTest extends FleetDispatchTestCase
 
         // Forces an exceptional variant with multiplier=10 and a fixed base of 100,000,
         // giving a ship find budget of 1,000,000 (far below the 25M cargo capacity).
-        $this->bindForcedExpeditionFindVariant('exceptional', 10, 100000);
+        $this->bindForcedExpeditionFindVariant('exceptional', 200, null, 10, 100000);
 
         $this->travel(10)->hours();
         $this->get('/overview');
@@ -1695,7 +1727,7 @@ class FleetDispatchExpeditionTest extends FleetDispatchTestCase
 
         // Forces an exceptional variant with multiplier=10. Dark matter is not cargo-constrained,
         // so the rolled variant applies directly. Base reward without pathfinder is 150-200.
-        $this->bindForcedExpeditionFindVariant('exceptional', 10);
+        $this->bindForcedExpeditionFindVariant('exceptional', 200, null, 10);
 
         $this->travel(10)->hours();
         $this->get('/overview');
