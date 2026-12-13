@@ -25,6 +25,7 @@ use OGame\Models\FleetMission;
 use OGame\Models\Planet\Coordinate;
 use OGame\Models\Resources;
 use OGame\Services\DebrisFieldService;
+use OGame\Services\HonourService;
 use OGame\Services\PlanetService;
 use OGame\Services\PlayerService;
 use RuntimeException;
@@ -155,6 +156,9 @@ class MoonDestructionMission extends GameMission
 
         // Set the attacker's origin planet ID on the battle result for the battle report.
         $battleResult->attackerPlanetId = $mission->planet_id_from;
+
+        // Award honour points to both sides of the fight.
+        resolve(HonourService::class)->awardBattleHonour($battleResult, $targetMoonPlayer->getId());
 
         // Deduct loot from the target moon
         $targetMoon->deductResources($battleResult->loot);

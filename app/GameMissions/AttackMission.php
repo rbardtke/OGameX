@@ -20,6 +20,7 @@ use OGame\Models\Planet\Coordinate;
 use OGame\Models\Resources;
 use OGame\Services\CharacterClassService;
 use OGame\Services\DebrisFieldService;
+use OGame\Services\HonourService;
 use OGame\Services\ObjectService;
 use OGame\Services\PlanetService;
 use OGame\Services\PlayerService;
@@ -134,6 +135,9 @@ class AttackMission extends GameMission
             throw new RuntimeException('Attack mission has no origin planet.');
         }
         $battleResult->attackerPlanetId = $mission->planet_id_from;
+
+        // Award honour points to every player of both sides (single and ACS attacks).
+        resolve(HonourService::class)->awardBattleHonour($battleResult, $defenderPlayer->getId());
 
         // Deduct loot from the target planet.
         $defenderPlanet->deductResources($battleResult->loot);

@@ -1211,6 +1211,50 @@ class FleetDispatchExpeditionTest extends FleetDispatchTestCase
     }
 
     /**
+     * An expedition fight gives honour for the destroyed pirate ships, but only when the player wins.
+     */
+    public function testExpeditionPirateBattleHonourOnlyForAWin(): void
+    {
+        $this->basicSetup();
+        $this->planetAddUnit('battlecruiser', 50);
+        $this->planetAddUnit('cruiser', 100);
+        $this->playerSetResearchLevel('weapon_technology', 10);
+        $this->playerSetResearchLevel('shielding_technology', 10);
+        $this->playerSetResearchLevel('armor_technology', 10);
+
+        $honourBefore = (int)User::findOrFail($this->currentUserId)->honour_points;
+
+        $this->settingsEnableExpeditionOutcomes([ExpeditionOutcomeType::BattlePirates]);
+        $this->sendTestExpedition(true);
+        $this->travel(10)->hours();
+        $this->get('/overview');
+
+        $report = BattleReport::where('planet_user_id', $this->planetPlayer()->getId())->orderByDesc('id')->first();
+        $this->assertNotNull($report, 'Battle report should be created');
+
+        // In the expedition report the pirates are the attacker and the player is the defender.
+        $rounds = $report->rounds ?? [];
+        $lastRound = end($rounds);
+        $pirateStart = $report->attacker['units'] ?? [];
+        $piratesLeft = is_array($lastRound) ? array_sum($lastRound['attacker_ships']) : array_sum($pirateStart);
+        $playerLeft = is_array($lastRound) ? array_sum($lastRound['defender_ships']) : array_sum($report->defender['units'] ?? []);
+
+        $expected = 0;
+        if ($piratesLeft === 0 && $playerLeft > 0) {
+            $excluded = ['small_cargo', 'large_cargo', 'colony_ship', 'recycler', 'espionage_probe', 'solar_satellite', 'crawler'];
+            $value = 0;
+            foreach ($pirateStart as $machineName => $amount) {
+                if (!in_array($machineName, $excluded, true)) {
+                    $value += ObjectService::getUnitObjectByMachineName($machineName)->price->resources->sum() * $amount;
+                }
+            }
+            $expected = $value > 0 ? (int)floor(($value ** 0.9) / 1000) : 0;
+        }
+
+        $this->assertSame($honourBefore + $expected, (int)User::findOrFail($this->currentUserId)->honour_points);
+    }
+
+    /**
      * Test expedition with alien battle outcome.
      *
      * @return void

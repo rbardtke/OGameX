@@ -8,16 +8,20 @@ use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use OGame\Factories\PlanetServiceFactory;
 use OGame\GameMissions\AttackMission;
+use OGame\GameObjects\Models\Enums\GameObjectType;
 use OGame\GameObjects\Models\Units\UnitCollection;
 use OGame\Models\BattleReport;
 use OGame\Models\Enums\PlanetType;
 use OGame\Models\FleetMission;
+use OGame\Models\Highscore;
 use OGame\Models\Message;
 use OGame\Models\Planet;
 use OGame\Models\Resources;
+use OGame\Models\User;
 use OGame\Services\DebrisFieldService;
 use OGame\Services\FleetMissionService;
 use OGame\Services\ObjectService;
+use OGame\Services\PlanetService;
 use OGame\Services\PlayerService;
 use OGame\Services\SettingsService;
 use Tests\FleetDispatchTestCase;
@@ -44,8 +48,29 @@ class FleetDispatchAttackTest extends FleetDispatchTestCase
     {
         $settingsService = resolve(SettingsService::class);
         $settingsService->set('attack_block_until', 0);
+
+        // Remove the planets of the honour test targets so later tests do not fight their defence.
+        if ($this->honourTargetPlanetIds !== []) {
+            DB::statement('SET FOREIGN_KEY_CHECKS=0');
+            try {
+                DB::table('fleet_missions')
+                    ->whereIn('planet_id_from', $this->honourTargetPlanetIds)
+                    ->orWhereIn('planet_id_to', $this->honourTargetPlanetIds)
+                    ->delete();
+                DB::table('planets')->whereIn('id', $this->honourTargetPlanetIds)->delete();
+            } finally {
+                DB::statement('SET FOREIGN_KEY_CHECKS=1');
+            }
+            $this->honourTargetPlanetIds = [];
+        }
+
         parent::tearDown();
     }
+
+    /**
+     * @var array<int, int> Planets created for the honour tests.
+     */
+    private array $honourTargetPlanetIds = [];
 
     /**
      * Prepare the planet for the test, so it has the required buildings and research.
@@ -1728,5 +1753,183 @@ class FleetDispatchAttackTest extends FleetDispatchTestCase
             $post->assertStatus(200);
             $this->assertFalse($post->json('success'), "Fleet dispatch should fail with invalid speed {$speed}");
         }
+    }
+
+    /**
+     * Create a recently active target player with a planet holding the given units.
+     *
+     * @param array<string, int> $units
+     * @return array{User, PlanetService}
+     */
+    private function createHonourTarget(array $units): array
+    {
+        $targetUser = User::factory()->create(['time' => (string)time()]);
+        $targetPlanet = $this->createPlanetAtSafeCoordinate($targetUser->id, 4, 12);
+        $this->honourTargetPlanetIds[] = $targetPlanet->getPlanetId();
+
+        $columns = [];
+        foreach (ObjectService::getUnitObjects() as $object) {
+            $columns[$object->machine_name] = $units[$object->machine_name] ?? 0;
+        }
+        DB::table('planets')->where('id', $targetPlanet->getPlanetId())->update($columns);
+
+        return [$targetUser, $targetPlanet];
+    }
+
+    /**
+     * Set the military points and rank the honour classification reads.
+     */
+    private function setMilitaryScore(int $playerId, int $points, int $rank): void
+    {
+        Highscore::updateOrCreate(['player_id' => $playerId], ['military' => $points, 'military_rank' => $rank]);
+    }
+
+    /**
+     * Send an attack to the target planet and process the fight. Returns the battle report.
+     */
+    private function attackForHonour(PlanetService $targetPlanet, UnitCollection $units, int $targetUserId): BattleReport
+    {
+        $this->dispatchFleet($targetPlanet->getPlanetCoordinates(), $units, new Resources(0, 0, 0, 0), PlanetType::Planet);
+
+        $fleetMissionService = resolve(FleetMissionService::class, ['player' => $this->planetService->getPlayer()]);
+        $mission = $fleetMissionService->getActiveFleetMissionsForCurrentPlayer()->first();
+        $this->assertNotNull($mission, 'Attack mission should exist');
+
+        $this->travelTo(Date::createFromTimestamp($mission->time_arrival + 10));
+        $this->reloadApplication();
+        $this->get('/overview')->assertStatus(200);
+
+        $report = BattleReport::where('planet_user_id', $targetUserId)->orderByDesc('id')->first();
+        $this->assertNotNull($report, 'Battle report should exist');
+
+        return $report;
+    }
+
+    /**
+     * Honour for what one side lost in the fight, worked out from the stored battle report:
+     * floor(value^0.9 / 1000), civil ships left out, defence only for the share that is not rebuilt.
+     *
+     * @param array<string, int> $start Units at the start of the fight.
+     * @param array<string, int> $end Units after the last round.
+     */
+    private function expectedHonour(array $start, array $end, int $repairRate): int
+    {
+        $excluded = ['small_cargo', 'large_cargo', 'colony_ship', 'recycler', 'espionage_probe', 'solar_satellite', 'crawler'];
+        $value = 0;
+        foreach ($start as $machineName => $amount) {
+            $lost = $amount - ($end[$machineName] ?? 0);
+            if ($lost <= 0 || in_array($machineName, $excluded, true)) {
+                continue;
+            }
+            $object = ObjectService::getUnitObjectByMachineName($machineName);
+            $cost = $object->price->resources->sum() * $lost;
+            $value += $object->type === GameObjectType::Defense ? $cost * (100 - $repairRate) / 100 : $cost;
+        }
+
+        return $value > 0 ? (int)floor(($value ** 0.9) / 1000) : 0;
+    }
+
+    /**
+     * @return array{array<string, int>, array<string, int>, array<string, int>, array<string, int>} attacker start, attacker end, defender start, defender end
+     */
+    private function reportUnits(BattleReport $report): array
+    {
+        $rounds = $report->rounds ?? [];
+        $lastRound = end($rounds);
+        $this->assertIsArray($lastRound, 'Battle report should have rounds');
+
+        return [$report->attacker['units'] ?? [], $lastRound['attacker_ships'], $report->defender['units'] ?? [], $lastRound['defender_ships']];
+    }
+
+    /**
+     * An honourable attack gives the attacker honour for the ships and the not-rebuilt share of the
+     * defence it destroyed. 200 LF + 100 RL fully destroyed at 70% repair is 860,000 -> 219.
+     */
+    public function testAttackHonourableGivesAttackerHonour(): void
+    {
+        $this->basicSetup();
+        resolve(SettingsService::class)->set('defense_repair_rate', 70);
+        $this->planetAddUnit('battle_ship', 300);
+
+        [$targetUser, $targetPlanet] = $this->createHonourTarget(['light_fighter' => 200, 'rocket_launcher' => 100]);
+        // Equal military points: honourable.
+        $this->setMilitaryScore($this->currentUserId, 0, 1);
+        $this->setMilitaryScore($targetUser->id, 0, 2);
+        $attackerHonourBefore = (int)User::findOrFail($this->currentUserId)->honour_points;
+
+        $units = new UnitCollection();
+        $units->addUnit(ObjectService::getUnitObjectByMachineName('battle_ship'), 300);
+        $report = $this->attackForHonour($targetPlanet, $units, $targetUser->id);
+
+        [$attackerStart, $attackerEnd, $defenderStart, $defenderEnd] = $this->reportUnits($report);
+        $repairRate = resolve(SettingsService::class)->defenseRepairRate();
+        $expectedAttacker = $this->expectedHonour($defenderStart, $defenderEnd, $repairRate);
+        $expectedDefender = $this->expectedHonour($attackerStart, $attackerEnd, 0);
+
+        if ($defenderEnd === ['light_fighter' => 0, 'rocket_launcher' => 0]) {
+            // The usual outcome: everything destroyed. (200 x 4,000 + 100 x 2,000 x 30%)^0.9 / 1000 = 219.
+            $this->assertSame(219, $expectedAttacker);
+        }
+        $this->assertSame($attackerHonourBefore + $expectedAttacker, (int)User::findOrFail($this->currentUserId)->honour_points);
+        $this->assertSame($expectedDefender, (int)User::findOrFail($targetUser->id)->honour_points);
+    }
+
+    /**
+     * A dishonourable attack takes the honour away from the attacker; the defender loses nothing.
+     */
+    public function testAttackDishonourableTakesHonourFromAttacker(): void
+    {
+        $this->basicSetup();
+        $this->planetAddUnit('battle_ship', 300);
+
+        [$targetUser, $targetPlanet] = $this->createHonourTarget(['light_fighter' => 100]);
+        // The attacker has 100 times the target's military points and is far ahead in rank.
+        $this->setMilitaryScore($this->currentUserId, 100000, 1);
+        $this->setMilitaryScore($targetUser->id, 1000, 1000000);
+        $attackerHonourBefore = (int)User::findOrFail($this->currentUserId)->honour_points;
+
+        $units = new UnitCollection();
+        $units->addUnit(ObjectService::getUnitObjectByMachineName('battle_ship'), 300);
+        $report = $this->attackForHonour($targetPlanet, $units, $targetUser->id);
+
+        [$attackerStart, $attackerEnd, $defenderStart, $defenderEnd] = $this->reportUnits($report);
+        $expectedAttacker = $this->expectedHonour($defenderStart, $defenderEnd, 0);
+        if ($defenderEnd === ['light_fighter' => 0]) {
+            // 100 LF = 400,000 -> 110.
+            $this->assertSame(110, $expectedAttacker);
+        }
+
+        $this->assertSame($attackerHonourBefore - $expectedAttacker, (int)User::findOrFail($this->currentUserId)->honour_points);
+        // For the much weaker defender the fight is honourable, so it gains what it destroyed (never loses).
+        $this->assertSame($this->expectedHonour($attackerStart, $attackerEnd, 0), (int)User::findOrFail($targetUser->id)->honour_points);
+    }
+
+    /**
+     * The defender earns honour for the attacking ships it destroys, whoever wins.
+     */
+    public function testAttackGivesDefenderHonour(): void
+    {
+        $this->basicSetup();
+        $this->planetAddUnit('light_fighter', 95);
+
+        // Plasma Turrets the Light Fighters cannot hurt.
+        [$targetUser, $targetPlanet] = $this->createHonourTarget(['plasma_turret' => 50]);
+        $this->setMilitaryScore($this->currentUserId, 0, 1);
+        $this->setMilitaryScore($targetUser->id, 0, 2);
+        $attackerHonourBefore = (int)User::findOrFail($this->currentUserId)->honour_points;
+
+        $units = new UnitCollection();
+        $units->addUnit(ObjectService::getUnitObjectByMachineName('light_fighter'), 100);
+        $report = $this->attackForHonour($targetPlanet, $units, $targetUser->id);
+
+        [$attackerStart, $attackerEnd, $defenderStart, $defenderEnd] = $this->reportUnits($report);
+        $expectedDefender = $this->expectedHonour($attackerStart, $attackerEnd, 0);
+        if ($attackerEnd === ['light_fighter' => 0]) {
+            // 100 LF = 400,000 -> 110.
+            $this->assertSame(110, $expectedDefender);
+        }
+
+        $this->assertSame($expectedDefender, (int)User::findOrFail($targetUser->id)->honour_points);
+        $this->assertSame($attackerHonourBefore + $this->expectedHonour($defenderStart, $defenderEnd, resolve(SettingsService::class)->defenseRepairRate()), (int)User::findOrFail($this->currentUserId)->honour_points);
     }
 }
