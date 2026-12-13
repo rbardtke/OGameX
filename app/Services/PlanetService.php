@@ -229,6 +229,7 @@ class PlanetService
     public function setLifeformSpecies(LifeformSpecies $species, bool $save_planet = true): void
     {
         $this->planet->lifeform_species = $species->value;
+        $this->player->forgetLifeformResearchWeights();
         if ($save_planet) {
             $this->save();
         }
@@ -300,6 +301,7 @@ class PlanetService
         $picks = $this->getLifeformResearchSlotPicks();
         $picks[$species->value][$slot] = $object_id;
         $this->lifeformResearchSlots = $picks;
+        $this->player->forgetLifeformResearchWeights();
     }
 
     /**
@@ -319,6 +321,7 @@ class PlanetService
         $levels = $this->getLifeformLevels();
         $levels[$object_id] = $level;
         $this->lifeformLevels = $levels;
+        $this->player->forgetLifeformResearchWeights();
     }
 
     /**
@@ -420,6 +423,7 @@ class PlanetService
 
         // Delete the planet from the database
         $this->planet->delete();
+        $this->player->forgetLifeformResearchWeights();
     }
 
     /**

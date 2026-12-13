@@ -3,12 +3,14 @@
 namespace OGame\GameObjects\Models\Fields;
 
 use Closure;
+use OGame\GameObjects\Models\Enums\LifeformEffectType;
 use OGame\Models\{
     ProductionIndex,
     Resources,
 };
 use OGame\Services\{
     CharacterClassService,
+    LifeformService,
     PlanetService,
     PlayerService,
 };
@@ -91,6 +93,13 @@ class GameObjectProduction
     public ?CharacterClassService $characterClassService = null;
 
     /**
+     * The lifeform service for lifeform building and research bonuses (resolved when not set)
+     *
+     * @var LifeformService|null
+     */
+    public ?LifeformService $lifeformService = null;
+
+    /**
      * The Universe speed, set by a server admin.
      *
      * @var int
@@ -142,6 +151,8 @@ class GameObjectProduction
         $this->calculateCrawlerProduction($productionIndex);
         $this->calculateCommandingStaff($productionIndex);
         $this->calculateItems($productionIndex);
+        $this->calculateLifeformBuildings($productionIndex);
+        $this->calculateLifeformResearch($productionIndex);
         $this->applyProductionFactor($productionIndex, $production_factor);
         $this->calculateTotal($productionIndex);
 
@@ -510,6 +521,8 @@ class GameObjectProduction
             $productionIndex->crawler,
             $productionIndex->commanding_staff,
             $productionIndex->items,
+            $productionIndex->lifeform_buildings,
+            $productionIndex->lifeform_research,
         ];
 
         foreach ($rows as $row) {
@@ -519,6 +532,58 @@ class GameObjectProduction
                 }
             }
         }
+    }
+
+    /**
+     * Lifeform service, resolved lazily when the caller did not set one.
+     *
+     * @return LifeformService
+     */
+    private function getLifeformService(): LifeformService
+    {
+        return $this->lifeformService ??= app(LifeformService::class);
+    }
+
+    /**
+     * Calculates the lifeform building bonus of this planet: e.g. Rock'tal Magma Forge, Crystal Refinery and
+     * Deuterium Synthesiser +2% per level, Human High Energy Smelting and Fusion-Powered Production. Only the
+     * planet's active species counts. Added to the other bonuses on the same truncated mine base (live).
+     *
+     * @param ProductionIndex $productionIndex
+     * @return void
+     */
+    private function calculateLifeformBuildings(ProductionIndex $productionIndex): void
+    {
+        $lifeforms = $this->getLifeformService();
+
+        $this->setResourceBonus(
+            $productionIndex,
+            $productionIndex->lifeform_buildings,
+            $lifeforms->sumBuildingEffect($this->planetService, LifeformEffectType::MetalProduction),
+            $lifeforms->sumBuildingEffect($this->planetService, LifeformEffectType::CrystalProduction),
+            $lifeforms->sumBuildingEffect($this->planetService, LifeformEffectType::DeuteriumProduction)
+        );
+    }
+
+    /**
+     * Calculates the lifeform research bonus: the empire-wide total of every production research (each planet's
+     * levels scaled by 1 + XP + tech boost of that planet), added to the other bonuses on the same truncated
+     * mine base (live).
+     *
+     * @param ProductionIndex $productionIndex
+     * @return void
+     */
+    private function calculateLifeformResearch(ProductionIndex $productionIndex): void
+    {
+        $lifeforms = $this->getLifeformService();
+
+        $this->setResourceBonus(
+            $productionIndex,
+            $productionIndex->lifeform_research,
+            $lifeforms->sumResearchEffect($this->playerService, LifeformEffectType::MetalProduction),
+            $lifeforms->sumResearchEffect($this->playerService, LifeformEffectType::CrystalProduction),
+            $lifeforms->sumResearchEffect($this->playerService, LifeformEffectType::DeuteriumProduction)
+        );
     }
 
     /**
@@ -551,5 +616,7 @@ class GameObjectProduction
         $productionIndex->total->add($productionIndex->crawler);
         $productionIndex->total->add($productionIndex->commanding_staff);
         $productionIndex->total->add($productionIndex->items);
+        $productionIndex->total->add($productionIndex->lifeform_buildings);
+        $productionIndex->total->add($productionIndex->lifeform_research);
     }
 }

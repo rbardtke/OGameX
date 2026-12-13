@@ -79,6 +79,14 @@ class PlayerService
     private array|null $lifeformXpLevels = null;
 
     /**
+     * Empire-wide lifeform research weights of this player (research id => sum over planets of level * (1 + XP +
+     * tech boost)), computed by LifeformService and cached here until a lifeform level, slot, species or XP changes.
+     *
+     * @var array<int, float>|null
+     */
+    private array|null $lifeformResearchWeights = null;
+
+    /**
      * Player constructor.
      *
      * @param int $player_id
@@ -123,6 +131,7 @@ class PlayerService
 
         $this->user = $user;
         $this->lifeformXpLevels = null;
+        $this->lifeformResearchWeights = null;
 
         // Fetch user tech from model
         /** @var UserTech $tech */
@@ -173,6 +182,40 @@ class PlayerService
 
         $this->getLifeformXpLevel($species);
         $this->lifeformXpLevels[$species->value] = $level;
+        $this->forgetLifeformResearchWeights();
+    }
+
+    /**
+     * Cached empire-wide lifeform research weights (see LifeformService::getResearchWeights()), or null when they
+     * have to be computed.
+     *
+     * @return array<int, float>|null
+     */
+    public function getCachedLifeformResearchWeights(): array|null
+    {
+        return $this->lifeformResearchWeights;
+    }
+
+    /**
+     * Cache the empire-wide lifeform research weights.
+     *
+     * @param array<int, float> $weights
+     * @return void
+     */
+    public function cacheLifeformResearchWeights(array $weights): void
+    {
+        $this->lifeformResearchWeights = $weights;
+    }
+
+    /**
+     * Drop the cached lifeform research weights. Called whenever a lifeform level, research slot pick, species or
+     * XP of this player changes.
+     *
+     * @return void
+     */
+    public function forgetLifeformResearchWeights(): void
+    {
+        $this->lifeformResearchWeights = null;
     }
 
     /**

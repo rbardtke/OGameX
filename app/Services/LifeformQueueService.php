@@ -290,6 +290,14 @@ class LifeformQueueService
 
             $planet->setLifeformLevel($item->object_id, $item->object_level_target);
 
+            // Production and energy from the new level count from its end time on: on this planet (lifeform
+            // buildings, and research, which also acts here) and, for empire-wide effects, on the other planets.
+            $planet->updateResourceProductionStats(false);
+            $player = $planet->getPlayer();
+            if ($player !== null && $this->lifeformService->affectsEmpireProduction(ObjectService::getLifeformObjectById($item->object_id))) {
+                $this->lifeformService->refreshEmpireProduction($player, $item->time_end, $planet->getPlanetId());
+            }
+
             $this->start($planet, $item->kind, $item->time_end);
         }
     }
