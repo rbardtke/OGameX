@@ -975,6 +975,8 @@ return [
 
         // Property tooltip
         'tooltip_basic_value'                   => 'Basic value',
+        // TODO: verify against original OGame text
+        'tooltip_lifeform_bonus'                => 'Lifeform bonus',
 
         // Rapidfire
         'rapidfire_from'                        => 'Rapidfire from',

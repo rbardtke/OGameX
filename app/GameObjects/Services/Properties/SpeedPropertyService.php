@@ -4,6 +4,7 @@ namespace OGame\GameObjects\Services\Properties;
 
 use Exception;
 use OGame\GameObjects\Models\Enums\GameObjectType;
+use OGame\GameObjects\Models\Enums\LifeformEffectType;
 use OGame\GameObjects\Models\Fields\GameObjectPropertyDetails;
 use OGame\GameObjects\Models\Fields\GameObjectSpeedUpgrade;
 use OGame\GameObjects\Services\Properties\Abstracts\ObjectPropertyService;
@@ -20,9 +21,17 @@ class SpeedPropertyService extends ObjectPropertyService
     protected string $propertyName = 'speed';
 
     /**
+     * Lifeform speed bonus per ship (live OGame).
+     */
+    protected LifeformEffectType|null $lifeformEffectType = LifeformEffectType::ShipSpeed;
+
+    /**
      * Calculate the total value of the speed property, honoring both:
      * - drive bonus percentage (10/20/30% per level)
      * - base speed override at upgrade thresholds (e.g. SC @ Impulse 5 => 10,000)
+     *
+     * Research, class and lifeform bonuses are percentages of the (drive) base speed; their sum is rounded once
+     * (live OGame).
      */
     public function calculateProperty(PlayerService $player): GameObjectPropertyDetails
     {
@@ -55,10 +64,20 @@ class SpeedPropertyService extends ObjectPropertyService
                 'value' => $classBonusValue,
                 'percentage' => $classBonus,
             ];
-            $breakdown['totalValue'] = $totalValue;
         }
 
-        return new GameObjectPropertyDetails($effectiveBase, $bonusValue, $totalValue, $breakdown);
+        // Lifeform speed bonus: a fraction of the base speed (live OGame).
+        $lifeformBonus = $this->getLifeformBonus($player);
+        if ($lifeformBonus > 0) {
+            $lifeformBonusValue = $effectiveBase * $lifeformBonus;
+            $totalValue += $lifeformBonusValue;
+            $breakdown['bonuses'][] = $this->lifeformBreakdownEntry($lifeformBonusValue, $lifeformBonus);
+        }
+
+        $totalValue = (int)round($totalValue);
+        $breakdown['totalValue'] = $totalValue;
+
+        return new GameObjectPropertyDetails($effectiveBase, (int)round($bonusValue), $totalValue, $breakdown);
     }
 
     /**

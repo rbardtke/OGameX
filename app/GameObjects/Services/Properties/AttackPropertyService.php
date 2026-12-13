@@ -2,6 +2,7 @@
 
 namespace OGame\GameObjects\Services\Properties;
 
+use OGame\GameObjects\Models\Enums\LifeformEffectType;
 use OGame\GameObjects\Services\Properties\Abstracts\ObjectPropertyService;
 use OGame\Services\CharacterClassService;
 use OGame\Services\PlayerService;
@@ -14,6 +15,11 @@ use OGame\Services\PlayerService;
 class AttackPropertyService extends ObjectPropertyService
 {
     protected string $propertyName = 'attack';
+
+    /**
+     * Lifeform weapon bonus per ship (live OGame).
+     */
+    protected LifeformEffectType|null $lifeformEffectType = LifeformEffectType::ShipWeapon;
 
     /**
      * @inheritdoc

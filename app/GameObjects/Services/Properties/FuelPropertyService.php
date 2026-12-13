@@ -2,10 +2,13 @@
 
 namespace OGame\GameObjects\Services\Properties;
 
+use OGame\GameObjects\LifeformResearchObjects;
+use OGame\GameObjects\Models\Enums\LifeformEffectType;
 use OGame\GameObjects\Models\Fields\GameObjectPropertyDetails;
 use OGame\GameObjects\Models\Fields\GameObjectSpeedUpgrade;
 use OGame\GameObjects\Services\Properties\Abstracts\ObjectPropertyService;
 use OGame\Services\CharacterClassService;
+use OGame\Services\LifeformService;
 use OGame\Services\PlayerService;
 
 /**
@@ -43,22 +46,51 @@ class FuelPropertyService extends ObjectPropertyService
             'totalValue' => $effectiveBase,
         ];
 
-        // General fuel cut per ship: floor(fuel · (100 − cut) / 100), at least 1. Espionage Probe and
-        // Deathstar are exempt (live OGame, confidence: sim).
+        // Fuel cut per ship: floor(fuel · (100 − cut) / 100), at least 1. Espionage Probe and Deathstar are exempt
+        // (live OGame, confidence: sim). The cut is the General's class cut plus the lifeform fuel research, together
+        // at most 90%.
         if ($effectiveBase > 0 && !in_array($this->parent_object->id, self::FUEL_CUT_EXEMPT_UNIT_IDS, true)) {
-            $cut = app(CharacterClassService::class)->getFuelConsumptionReductionPercent($player->getUser());
-            if ($cut > 0) {
-                $totalValue = max(1, intdiv($effectiveBase * (100 - $cut), 100));
+            $classCut = app(CharacterClassService::class)->getFuelConsumptionReductionPercent($player->getUser());
+            if ($classCut > 0) {
+                $totalValue = max(1, intdiv($effectiveBase * (100 - $classCut), 100));
                 $breakdown['bonuses'][] = [
                     'type' => 'Character class bonus',
                     'value' => $totalValue - $effectiveBase,
-                    'percentage' => -$cut,
+                    'percentage' => -$classCut,
+                ];
+                $breakdown['totalValue'] = $totalValue;
+            }
+
+            $lifeformCut = $this->getLifeformFuelCutPercent($player);
+            if ($lifeformCut > 0) {
+                $withoutLifeform = $totalValue;
+                $cut = min($classCut + $lifeformCut, CharacterClassService::MAX_FUEL_CONSUMPTION_REDUCTION_PERCENT);
+                $totalValue = max(1, (int)floor($effectiveBase * (100 - $cut) / 100 + self::FLOOR_TOLERANCE));
+                $breakdown['bonuses'][] = [
+                    'type' => __('t_ingame.techtree.tooltip_lifeform_bonus'),
+                    'value' => $totalValue - $withoutLifeform,
+                    'percentage' => -round($lifeformCut, 2),
                 ];
                 $breakdown['totalValue'] = $totalValue;
             }
         }
 
         return new GameObjectPropertyDetails($effectiveBase, $totalValue - $effectiveBase, $totalValue, $breakdown);
+    }
+
+    /**
+     * Lifeform fuel cut of this ship in percent: Efficiency Module and Heat Recovery, empire-wide, together at most
+     * LifeformResearchObjects::FUEL_REDUCTION_MAX (30%; whether the cap is per research or together is unverified,
+     * together is assumed).
+     *
+     * @param PlayerService $player
+     * @return float
+     */
+    private function getLifeformFuelCutPercent(PlayerService $player): float
+    {
+        $cut = resolve(LifeformService::class)->sumResearchEffect($player, LifeformEffectType::ShipFuelReduction, $this->parent_object->id);
+
+        return min($cut, LifeformResearchObjects::FUEL_REDUCTION_MAX) * 100;
     }
 
     /**

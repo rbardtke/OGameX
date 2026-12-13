@@ -2,6 +2,7 @@
 
 namespace OGame\GameObjects\Services\Properties;
 
+use OGame\GameObjects\Models\Enums\LifeformEffectType;
 use OGame\GameObjects\Models\Fields\GameObjectPropertyDetails;
 use OGame\GameObjects\Services\Properties\Abstracts\ObjectPropertyService;
 use OGame\Services\CharacterClassService;
@@ -17,7 +18,12 @@ class CapacityPropertyService extends ObjectPropertyService
     protected string $propertyName = 'capacity';
 
     /**
-     * Calculate the total value of the capacity property including character class bonuses.
+     * Lifeform cargo bonus per ship (live OGame).
+     */
+    protected LifeformEffectType|null $lifeformEffectType = LifeformEffectType::ShipCargo;
+
+    /**
+     * Calculate the total value of the capacity property including character class and lifeform bonuses.
      *
      * @param PlayerService $player
      * @return GameObjectPropertyDetails
@@ -54,6 +60,16 @@ class CapacityPropertyService extends ObjectPropertyService
                 'value' => $classBonusValue,
                 'percentage' => $classBonus,
             ];
+            $breakdown['totalValue'] = $totalValue;
+        }
+
+        // Lifeform cargo bonus: a fraction of the base value added next to the research and class bonuses, then
+        // floored once (live OGame).
+        $lifeformBonus = $this->getLifeformBonus($player);
+        if ($lifeformBonus > 0) {
+            $withoutLifeform = $totalValue;
+            $totalValue = $this->floorSum($this->base_value * ($bonusPercentage + $classBonus) / 100 + $this->base_value * $lifeformBonus);
+            $breakdown['bonuses'][] = $this->lifeformBreakdownEntry($totalValue - $withoutLifeform, $lifeformBonus);
             $breakdown['totalValue'] = $totalValue;
         }
 

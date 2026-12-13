@@ -3,6 +3,7 @@
 namespace OGame\GameObjects\Services\Properties;
 
 use Exception;
+use OGame\GameObjects\Models\Enums\LifeformEffectType;
 use OGame\GameObjects\Services\Properties\Abstracts\ObjectPropertyService;
 use OGame\Services\CharacterClassService;
 use OGame\Services\PlayerService;
@@ -15,6 +16,11 @@ use OGame\Services\PlayerService;
 class StructuralIntegrityPropertyService extends ObjectPropertyService
 {
     protected string $propertyName = 'structural_integrity';
+
+    /**
+     * Lifeform armour bonus per ship (live OGame).
+     */
+    protected LifeformEffectType|null $lifeformEffectType = LifeformEffectType::ShipArmour;
 
     /**
      * @inheritdoc
