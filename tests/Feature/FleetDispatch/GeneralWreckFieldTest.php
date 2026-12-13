@@ -135,6 +135,66 @@ class GeneralWreckFieldTest extends FleetDispatchTestCase
     }
 
     /**
+     * A General without a Space Dock at the origin gets no attacker wreck field (needs Space Dock > 0).
+     *
+     * @throws BindingResolutionException
+     */
+    public function testNoAttackerWreckFieldWithoutSpaceDock(): void
+    {
+        Message::where('battle_report_id', '!=', null)->delete();
+        BattleReport::query()->delete();
+        WreckField::query()->delete();
+
+        $settingsService = resolve(SettingsService::class);
+        $settingsService->set('debris_field_from_ships', 30);
+        $settingsService->set('wreck_field_min_resources_loss', 0);
+        $settingsService->set('wreck_field_min_fleet_percentage', 0);
+
+        $attacker = $this->planetService;
+        $attackerPlayer = $attacker->getPlayer();
+        if ($attackerPlayer === null) {
+            $this->fail('Attacker player is null.');
+        }
+        $attackerPlayer->getUser()->character_class = CharacterClass::GENERAL->value;
+        $attackerPlayer->getUser()->save();
+
+        DB::table('planets')
+            ->where('id', $attacker->getPlanetId())
+            ->update(['space_dock' => 0, 'shipyard' => 2]);
+
+        $attacker->removeUnits($attacker->getShipUnits(), true);
+        $attacker->save();
+        $attacker->reloadPlanet();
+        $attacker->addUnit('cruiser', 100);
+        $attacker->save();
+        $this->planetAddResources(new Resources(0, 0, 200000, 0));
+
+        $units = new UnitCollection();
+        $units->addUnit(ObjectService::getShipObjectByMachineName('cruiser'), 100);
+        $foreignPlanet = $this->sendMissionToOtherPlayerPlanet($units, new Resources(0, 0, 0, 0));
+
+        $fleetMissionService = resolve(FleetMissionService::class, ['player' => $attacker->getPlayer()]);
+        $fleetMission = $fleetMissionService->getActiveFleetMissionsForCurrentPlayer()->first();
+        if ($fleetMission === null) {
+            $this->fail('No active fleet mission found.');
+        }
+
+        DB::table('planets')->where('id', $foreignPlanet->getPlanetId())->update([
+            'rocket_launcher' => 500,
+        ]);
+
+        $this->travel($fleetMission->time_arrival - $fleetMission->time_departure + 1)->seconds();
+        $this->get('/overview');
+
+        $settingsService = resolve(SettingsService::class);
+        $settingsService->set('wreck_field_min_resources_loss', 150000);
+        $settingsService->set('wreck_field_min_fleet_percentage', 5);
+
+        $returnMission = $fleetMissionService->getFleetMissionByParentId($fleetMission->id, false);
+        $this->assertNull($returnMission->wreck_field_data, 'No attacker wreck field without a Space Dock');
+    }
+
+    /**
      * Test that wreck field is NOT created if all attacker ships are destroyed.
      *
      * @throws BindingResolutionException

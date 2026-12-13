@@ -308,7 +308,7 @@ class PlanetServiceFactory
 
         // Ensure starting galaxy is within valid bounds (wrap if needed)
         $galaxy = $lastAssignedGalaxy > $maxGalaxies ? UniverseConstants::MIN_GALAXY : $lastAssignedGalaxy;
-        $system = $lastAssignedSystem;
+        $system = $lastAssignedSystem > $this->settings->numberOfSystems() ? UniverseConstants::MIN_SYSTEM : $lastAssignedSystem;
 
         $maxPlanetsForTier = $this->getMaxPlanetsForDensityTier($densityTier);
 
@@ -335,7 +335,7 @@ class PlanetServiceFactory
 
             // System is full, move to next system
             $system++;
-            if ($system > UniverseConstants::MAX_SYSTEM_COUNT) {
+            if ($system > $this->settings->numberOfSystems()) {
                 // Galaxy is full, move to next galaxy
                 $system = UniverseConstants::MIN_SYSTEM;
                 $galaxy++;

@@ -26,7 +26,6 @@ use OGame\GameMissions\BattleEngine\Models\DefenderFleet;
 use OGame\GameMissions\BattleEngine\RustBattleEngine;
 use OGame\GameMissions\Models\ExpeditionOutcomeType;
 use OGame\GameMissions\Models\MissionPossibleStatus;
-use OGame\GameObjects\Models\ShipObject;
 use OGame\GameObjects\Models\Units\UnitCollection;
 use OGame\Models\BattleReport;
 use OGame\Models\Enums\PlanetType;
@@ -39,6 +38,7 @@ use OGame\Models\User;
 use OGame\Services\CharacterClassService;
 use OGame\Services\DarkMatterService;
 use OGame\Services\DebrisFieldService;
+use OGame\Services\ExpeditionFindService;
 use OGame\Services\HonourService;
 use OGame\Services\MerchantService;
 use OGame\Services\NPCFleetGeneratorService;
@@ -349,35 +349,35 @@ class ExpeditionMission extends GameMission
         $resourcesInCargo = $mission->metal + $mission->crystal + $mission->deuterium;
         $maxCargoCapacity = $totalCargoCapacity - $resourcesInCargo;
 
-        // Determine find variant (normal/rare/exceptional) and apply its reward multiplier.
-        $variantData = $this->selectExpeditionFindVariant();
-        $variant = $variantData['variant'];
+        // Roll the find size (normal/rare/exceptional) and its whole-number factor f.
+        $findSize = $this->selectExpeditionFindSize();
+        $variant = $findSize['variant'];
 
-        // Determine the max resource find and scale by the variant multiplier.
-        $maxResourceFind = (int)($this->determineMaxResourceFind($mission) * $variantData['multiplier']);
+        // Metal value of the find: f × min(expedition points, cap) × factors.
+        $metalValue = $this->determineResourceFindMetalValue($mission, $findSize['f']);
 
-        // Determine the resource type: metal, crystal or deuterium.
+        // Determine the resource type: metal, crystal (1/2 of the metal value) or deuterium (1/3).
         $cargoCapacityConstrainedAmount = 0;
         $resource_type_int = random_int(0, 2);
         switch ($resource_type_int) {
             case 0:
                 $resource_type = ResourceType::Metal;
 
-                $cargoCapacityConstrainedAmount = min($maxCargoCapacity, $maxResourceFind);
+                $cargoCapacityConstrainedAmount = max(0, min($maxCargoCapacity, $metalValue));
                 $resourcesFound->metal->set($cargoCapacityConstrainedAmount);
                 break;
             case 1:
                 $resource_type = ResourceType::Crystal;
 
-                $adjustedMaxResourceFind = $maxResourceFind * (2 / 3);
-                $cargoCapacityConstrainedAmount = min($maxCargoCapacity, $adjustedMaxResourceFind);
+                $adjustedResourceFind = (int)floor($metalValue * ExpeditionFindService::CRYSTAL_FIND_RATIO);
+                $cargoCapacityConstrainedAmount = max(0, min($maxCargoCapacity, $adjustedResourceFind));
                 $resourcesFound->crystal->set($cargoCapacityConstrainedAmount);
                 break;
             case 2:
                 $resource_type = ResourceType::Deuterium;
 
-                $adjustedMaxResourceFind = $maxResourceFind * (1 / 3);
-                $cargoCapacityConstrainedAmount = min($maxCargoCapacity, $adjustedMaxResourceFind);
+                $adjustedResourceFind = (int)floor($metalValue * ExpeditionFindService::DEUTERIUM_FIND_RATIO);
+                $cargoCapacityConstrainedAmount = max(0, min($maxCargoCapacity, $adjustedResourceFind));
                 $resourcesFound->deuterium->set($cargoCapacityConstrainedAmount);
                 break;
         }
@@ -402,113 +402,34 @@ class ExpeditionMission extends GameMission
         // Load the mission owner user
         $player = $this->playerServiceFactory->make($mission->user_id, true);
 
-        // Get the expedition fleet units to determine what ships can be found
+        // Findable ships: every step of the ship list up to the step after the fleet's own
+        // highest one (a Deathstar counts as the highest step).
         $fleetUnits = $this->fleetMissionService->getFleetUnits(mission: $mission);
-        $objectService = app(ObjectService::class);
-
-        // Define expedition hierarchy levels (eligibility + ceiling).
-        // Pathfinder requires Cruiser (level 4), Reaper requires Destroyer or Reaper (level 8+9).
-        $expeditionLevels = [
-            1 => ['small_cargo', 'light_fighter', 'espionage_probe'],
-            2 => ['large_cargo'],
-            3 => ['heavy_fighter'],
-            4 => ['cruiser'],
-            5 => ['pathfinder'], // Requires Cruiser in fleet
-            6 => ['battle_ship'],
-            7 => ['battlecruiser'],
-            8 => ['bomber'],
-            9 => ['destroyer'],
-            10 => ['reaper'], // Requires Destroyer or Reaper in fleet
-        ];
-
-        // Helper function to find which level a ship belongs to
-        $getShipLevel = function ($shipMachineName) use ($expeditionLevels) {
-            foreach ($expeditionLevels as $level => $ships) {
-                if (in_array($shipMachineName, $ships)) {
-                    return $level;
-                }
-            }
-            return 0;
-        };
-
-        // Find the highest expedition level in the fleet
-        $maxExpeditionLevel = 0;
-        foreach ($fleetUnits->units as $unit) {
-            if ($unit->unitObject instanceof ShipObject) {
-                $shipMachineName = $unit->unitObject->machine_name;
-                $shipLevel = $getShipLevel($shipMachineName);
-                if ($shipLevel > 0) {
-                    $maxExpeditionLevel = max($maxExpeditionLevel, $shipLevel);
-                }
-            }
-        }
-
-        // If no expedition-capable ships found, default to level 1
-        if ($maxExpeditionLevel === 0) {
-            $maxExpeditionLevel = 1;
-        }
-
-        // Collect all ships that can be found up to one tier above the highest tier present,
-        // capped at the highest defined tier.
-        $highestDefinedLevel = max(array_keys($expeditionLevels));
-        $maxFindLevel = min($maxExpeditionLevel + 1, $highestDefinedLevel);
-
-        $possibleShipMachineNames = [];
-        for ($level = 1; $level <= $maxFindLevel; $level++) {
-            $possibleShipMachineNames = array_merge($possibleShipMachineNames, $expeditionLevels[$level]);
-        }
-
-        // Get ship objects for the possible ships
         $possibleShips = [];
-        foreach ($possibleShipMachineNames as $machineName) {
-            try {
-                $ship = $objectService->getShipObjectByMachineName($machineName);
-                $possibleShips[] = $ship;
-            } catch (Exception $e) {
-                // Ship not found. Skip it.
-                continue;
-            }
-        }
-
-        // Filter out class-specific ships if fleet doesn't meet requirements
-        // Pathfinder: requires at least Cruiser tier (level 4) or higher
-        // Reaper: requires at least Destroyer tier (level 9) or higher
-        $possibleShips = array_filter($possibleShips, function ($ship) use ($maxExpeditionLevel) {
-            // Pathfinder requires expedition level 4 or higher (Cruiser tier)
-            if ($ship->machine_name === 'pathfinder' && $maxExpeditionLevel < 4) {
-                return false;
-            }
-            // Reaper requires expedition level 9 or higher (Destroyer tier)
-            if ($ship->machine_name === 'reaper' && $maxExpeditionLevel < 9) {
-                return false;
-            }
-            return true;
-        });
-
-        // If no ships can be found at all for this fleet composition, just return empty.
-        // The caller will decide how to message (fallback to Failed).
-        if (empty($possibleShips)) {
-            return new UnitCollection();
+        foreach (ExpeditionFindService::findableShips($fleetUnits) as $machineName) {
+            $possibleShips[] = ObjectService::getShipObjectByMachineName($machineName);
         }
 
         // Get max cargo capacity of the fleet.
-        $units = $this->fleetMissionService->getFleetUnits(mission: $mission);
-        $totalCargoCapacity = $units->getTotalCargoCapacity($player);
+        $totalCargoCapacity = $fleetUnits->getTotalCargoCapacity($player);
 
         // Subtract resources already in cargo from parent mission
         $resourcesInCargo = $mission->metal + $mission->crystal + $mission->deuterium;
         $maxCargoCapacity = $totalCargoCapacity - $resourcesInCargo;
 
-        // Determine find variant (normal/rare/exceptional) and apply its reward multiplier.
+        // Roll the find size (normal/rare/exceptional) and its whole-number factor f.
         // The message tier matches the rolled variant even when the cargo capacity caps the
         // payout: as in the original game, the message describes the size of the discovery,
         // not the amount the fleet was able to carry home.
-        $variantData = $this->selectExpeditionFindVariant();
-        $variant = $variantData['variant'];
+        $findSize = $this->selectExpeditionFindSize();
+        $variant = $findSize['variant'];
 
-        // Determine the max ship find and scale by the variant multiplier.
-        $maxShipFind = (int)($this->determineMaxShipFind($mission) * $variantData['multiplier']);
-        $cargoCapacityConstrainedAmount = min($maxCargoCapacity, $maxShipFind);
+        // Value (metal + crystal) of the ships found: half a resource find.
+        $shipFindValue = $this->determineShipFindValue($mission, $findSize['f']);
+        $cargoCapacityConstrainedAmount = max(0, min($maxCargoCapacity, $shipFindValue));
+
+        // The ladder starts with the cheapest ship (espionage probe).
+        $cheapestShip = $possibleShips[0];
 
         // Select 1-6 random ship types from possible ships.
         $num_ship_types = min(random_int(1, 6), count($possibleShips));
@@ -527,7 +448,7 @@ class ExpeditionMission extends GameMission
 
         $units = new UnitCollection();
         foreach ($selectedShips as $i => $ship) {
-            $shipPrice = $ship->price->resources->sum();
+            $shipPrice = ExpeditionFindService::shipFindPrice($ship);
 
             if ($i < $numShips - 1) {
                 // For all but the last ship, allocate a random portion (25% to 175%) of the average share
@@ -554,10 +475,8 @@ class ExpeditionMission extends GameMission
         }
 
         if (empty($units->units)) {
-            $cheapest = $units->findCheapestShip($possibleShips);
-
-            if ($cheapest !== null && $cargoCapacityConstrainedAmount >= $cheapest->price->resources->sum()) {
-                $units->addUnit($cheapest, 1);
+            if ($cargoCapacityConstrainedAmount >= ExpeditionFindService::shipFindPrice($cheapestShip)) {
+                $units->addUnit($cheapestShip, 1);
             }
         }
 
@@ -591,20 +510,13 @@ class ExpeditionMission extends GameMission
         // Load the mission owner user
         $player = $this->playerServiceFactory->make($mission->user_id, true);
 
-        // Check if fleet has Pathfinder ships
-        // TODO: Pathfinder ship not yet implemented, uncomment when available
-        // $fleetUnits = $this->fleetMissionService->getFleetUnits(mission: $mission);
-        // $objectService = app(ObjectService::class);
-        // $hasPathfinder = $fleetUnits->hasUnit($objectService->getShipObjectByMachineName('pathfinder'));
-        $hasPathfinder = false;
+        // Roll the find size; it picks the Dark Matter package and the message tier.
+        // Class, Pathfinder and fleet size do not change Dark Matter finds.
+        $variant = $this->selectExpeditionFindSize()['variant'];
 
-        // Determine find variant (normal/rare/exceptional) and apply its reward multiplier.
-        $variantData = $this->selectExpeditionFindVariant();
-        $variant = $variantData['variant'];
-
-        // Calculate Dark Matter reward and scale by the variant multiplier.
+        // Calculate Dark Matter reward for the package of the rolled size.
         $darkMatterService = app(DarkMatterService::class);
-        $darkMatterAmount = (int)($darkMatterService->calculateExpeditionReward($hasPathfinder) * $variantData['multiplier']);
+        $darkMatterAmount = $darkMatterService->calculateExpeditionReward($variant);
 
         // Apply dark matter rewards multiplier from settings.
         $settingsService = app(SettingsService::class);
@@ -920,30 +832,6 @@ class ExpeditionMission extends GameMission
     }
 
     /**
-     * Select a random find variant (normal, rare, or exceptional) using weighted probabilities.
-     * Normal: 89%, Rare: 10%, Exceptional: 1%.
-     *
-     * Returns the selected variant name and a corresponding reward multiplier:
-     * - normal: 1x
-     * - rare: 2–3x (random)
-     * - exceptional: 5–10x (random)
-     *
-     * @return array{variant: string, multiplier: int}
-     */
-    protected function selectExpeditionFindVariant(): array
-    {
-        $selectedVariant = AppUtil::selectWeightedRandom(['normal' => 89, 'rare' => 10, 'exceptional' => 1]);
-
-        $multiplier = match($selectedVariant) {
-            'rare' => random_int(2, 3),
-            'exceptional' => random_int(5, 10),
-            default => 1,
-        };
-
-        return ['variant' => (string)$selectedVariant, 'multiplier' => $multiplier];
-    }
-
-    /**
      * Select a random expedition outcome based on configured weights. Higher weight
      * for a particular outcome means more chance of that outcome being selected
      * relative to the other outcomes.
@@ -1016,127 +904,84 @@ class ExpeditionMission extends GameMission
     }
 
     /**
-     * Get the base max find amount based on the rank 1 highscore points.
-     * Returns a random value between 10% and 100% of the max for variance.
+     * Roll the size of a resource or ship find and its whole-number factor f.
      *
-     * @return int
+     * @return array{variant: string, f: int}
      */
-    protected function getBaseMaxFindFromHighscore(): int
+    protected function selectExpeditionFindSize(): array
     {
-        // Max resources found is according to these params:
-        // Number 1 player highscore "general" points determines the max resources found:
-        // < 10.000 points: 40.000 metal
-        // < 100.000 points: 500.000 metal
-        // < 1.000.000 points: 1.200.000 metal
-        // < 5.000.000 points: 1.800.000 metal
-        // < 25.000.000 points: 2.400.000 metal
-        // < 50.000.000 points: 3.000.000 metal
-        // < 75.000.000 points: 3.600.000 metal
-        // < 100.000.000 points: 4.200.000 metal
-        // > 100.000.000 points: 5.000.000 metal
-        $rank_1_highscore = Highscore::orderByDesc(HighscoreTypeEnum::general->name)->first();
-        $rank_1_highscore_points = $rank_1_highscore === null ? 0 : $rank_1_highscore->general;
-
-        if ($rank_1_highscore_points < 10000) {
-            $max = 40000;
-        } elseif ($rank_1_highscore_points < 100000) {
-            $max = 500000;
-        } elseif ($rank_1_highscore_points < 1000000) {
-            $max = 1200000;
-        } elseif ($rank_1_highscore_points < 5000000) {
-            $max = 1800000;
-        } elseif ($rank_1_highscore_points < 25000000) {
-            $max = 2400000;
-        } elseif ($rank_1_highscore_points < 50000000) {
-            $max = 3000000;
-        } elseif ($rank_1_highscore_points < 75000000) {
-            $max = 3600000;
-        } elseif ($rank_1_highscore_points < 100000000) {
-            $max = 4200000;
-        } else {
-            $max = 5000000;
-        }
-
-        // Set min to at least 10% of the max.
-        $min = max(1, (int)floor($max * 0.1));
-
-        // Pick a random amount between min and max.
-        return random_int($min, $max);
+        return ExpeditionFindService::rollFindSize();
     }
 
     /**
-     * Get the max resource find based on the rank 1 highscore points.
+     * Get the total score of the top player, which sets the expedition point cap.
      *
-     * @param FleetMission $mission
      * @return int
      */
-    private function determineMaxResourceFind(FleetMission $mission): int
+    protected function getTopScore(): int
     {
-        $resourceAmount = $this->getBaseMaxFindFromHighscore();
+        $rank_1_highscore = Highscore::orderByDesc(HighscoreTypeEnum::general->name)->first();
+
+        return $rank_1_highscore === null ? 0 : (int)$rank_1_highscore->general;
+    }
+
+    /**
+     * Get the metal value of a resource find: f × min(fleet expedition points, cap) × class factor,
+     * doubled with a Pathfinder in the fleet and scaled by the admin resource multiplier.
+     *
+     * @param FleetMission $mission
+     * @param int $f The rolled whole-number find factor.
+     * @return int
+     */
+    private function determineResourceFindMetalValue(FleetMission $mission, int $f): int
+    {
+        $fleetUnits = $this->fleetMissionService->getFleetUnits(mission: $mission);
+        $fleetPoints = ExpeditionFindService::fleetExpeditionPoints($fleetUnits);
+        $pointsCap = ExpeditionFindService::expeditionPointsCap($this->getTopScore());
 
         // Apply Discoverer class expedition resource multiplier (economy speed * 1.5 for Discoverer, 1.0 for others)
-        // Crystal is 2/3 of the metal find.
-        // Deuterium is 1/3 of the metal find.
         $player = $this->playerServiceFactory->make($mission->user_id, true);
         $characterClassService = app(CharacterClassService::class);
         $economySpeed = $this->settings->economySpeed();
-        $expeditionMultiplier = $characterClassService->getExpeditionResourceMultiplier($player->getUser(), $economySpeed);
-        $resourceAmount = (int)($resourceAmount * $expeditionMultiplier);
+        $factor = $characterClassService->getExpeditionResourceMultiplier($player->getUser(), $economySpeed);
 
-        // If the fleet contains a Pathfinder, double the max resource find
-        $fleetUnits = $this->fleetMissionService->getFleetUnits(mission: $mission);
-        $objectService = app(ObjectService::class);
-        try {
-            $hasPathfinder = $fleetUnits->hasUnit($objectService->getShipObjectByMachineName('pathfinder'));
-            if ($hasPathfinder) {
-                $resourceAmount = $resourceAmount * 2;
-            }
-        } catch (Exception $e) {
-            // Pathfinder not found in object service, skip bonus
+        // If the fleet contains a Pathfinder, double the find.
+        if ($fleetUnits->getAmountByMachineName('pathfinder') > 0) {
+            $factor *= ExpeditionFindService::PATHFINDER_FIND_MULTIPLIER;
         }
 
         // Apply resource rewards multiplier
-        $settingsService = app(SettingsService::class);
-        $resourceMultiplier = $settingsService->expeditionRewardMultiplierResources();
-        $resourceAmount = $resourceAmount * $resourceMultiplier;
+        $factor *= $this->settings->expeditionRewardMultiplierResources();
 
-        return (int)$resourceAmount;
+        return ExpeditionFindService::resourceFindMetalValue($f, $fleetPoints, $pointsCap, $factor);
     }
 
     /**
-     * Get the max ship find based on the rank 1 highscore points.
+     * Get the value (metal + crystal) of a ship find: f × min(fleet expedition points, cap) / 2 ×
+     * class factor, doubled with a Pathfinder in the fleet and scaled by the admin ship multiplier.
      *
      * @param FleetMission $mission
+     * @param int $f The rolled whole-number find factor.
      * @return int
      */
-    private function determineMaxShipFind(FleetMission $mission): int
+    private function determineShipFindValue(FleetMission $mission, int $f): int
     {
-        $resourceAmount = $this->getBaseMaxFindFromHighscore();
+        $fleetUnits = $this->fleetMissionService->getFleetUnits(mission: $mission);
+        $fleetPoints = ExpeditionFindService::fleetExpeditionPoints($fleetUnits);
+        $pointsCap = ExpeditionFindService::expeditionPointsCap($this->getTopScore());
 
-        // Apply Discoverer class expedition resource multiplier (economy speed * 1.5 for Discoverer, 1.0 for others)
         $player = $this->playerServiceFactory->make($mission->user_id, true);
         $characterClassService = app(CharacterClassService::class);
-        $economySpeed = $this->settings->economySpeed();
-        $expeditionMultiplier = $characterClassService->getExpeditionResourceMultiplier($player->getUser(), $economySpeed);
-        $resourceAmount = (int)($resourceAmount * $expeditionMultiplier);
+        $factor = $characterClassService->getExpeditionResourceMultiplier($player->getUser(), $this->settings->economySpeed());
 
-        // If the fleet contains a Pathfinder, double the max ship find
-        $fleetUnits = $this->fleetMissionService->getFleetUnits(mission: $mission);
-        $objectService = app(ObjectService::class);
-        try {
-            $hasPathfinder = $fleetUnits->hasUnit($objectService->getShipObjectByMachineName('pathfinder'));
-            if ($hasPathfinder) {
-                $resourceAmount = $resourceAmount * 2;
-            }
-        } catch (Exception $e) {
-            // Pathfinder not found in object service, skip bonus
+        // If the fleet contains a Pathfinder, double the find.
+        if ($fleetUnits->getAmountByMachineName('pathfinder') > 0) {
+            $factor *= ExpeditionFindService::PATHFINDER_FIND_MULTIPLIER;
         }
 
         // Apply ship rewards multiplier
-        $settingsService = app(SettingsService::class);
-        $shipMultiplier = $settingsService->expeditionRewardMultiplierShips();
-        $resourceAmount = $resourceAmount * $shipMultiplier;
+        $factor *= $this->settings->expeditionRewardMultiplierShips();
 
-        return (int)$resourceAmount;
+        return ExpeditionFindService::shipFindValue($f, $fleetPoints, $pointsCap, $factor);
     }
 }

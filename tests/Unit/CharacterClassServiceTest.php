@@ -20,7 +20,12 @@ class CharacterClassServiceTest extends TestCase
 
         // Mock the dependencies
         $darkMatterService = $this->createMock(DarkMatterService::class);
-        $settingsService = $this->createMock(SettingsService::class);
+        // Settings return their default value, so class values read from settings keep their defaults.
+        // Class changes are free here (dev setting on), so the fleet checks are reached without Dark Matter.
+        $settingsService = $this->getMockBuilder(SettingsService::class)->onlyMethods(['get', 'set'])->getMock();
+        $settingsService->method('get')->willReturnCallback(
+            fn (string $key, string|int $default = '') => $key === 'dev_free_class_changes' ? '1' : (string)$default
+        );
 
         $this->characterClassService = new CharacterClassService($darkMatterService, $settingsService);
     }
@@ -253,8 +258,44 @@ class CharacterClassServiceTest extends TestCase
 
         $economySpeed = 5.0;
 
+        $general = new User();
+        $general->character_class = CharacterClass::GENERAL->value;
+
+        $noClass = new User();
+
+        // Discoverer: (1 + 0.5) × economy speed.
         $this->assertEquals(7.5, $this->characterClassService->getExpeditionResourceMultiplier($discoverer, $economySpeed));
-        $this->assertEquals(1.0, $this->characterClassService->getExpeditionResourceMultiplier($collector, $economySpeed));
+        // Every other class gets the economy speed alone (since 13.1.0).
+        $this->assertEquals(5.0, $this->characterClassService->getExpeditionResourceMultiplier($collector, $economySpeed));
+        $this->assertEquals(5.0, $this->characterClassService->getExpeditionResourceMultiplier($general, $economySpeed));
+        $this->assertEquals(5.0, $this->characterClassService->getExpeditionResourceMultiplier($noClass, $economySpeed));
+        $this->assertEquals(1.0, $this->characterClassService->getExpeditionResourceMultiplier($collector, 1.0));
+        $this->assertEquals(12.0, $this->characterClassService->getExpeditionResourceMultiplier($discoverer, 8.0));
+    }
+
+    public function testReaperDebrisLimitForEveryClass(): void
+    {
+        foreach ([CharacterClass::COLLECTOR, CharacterClass::GENERAL, CharacterClass::DISCOVERER] as $class) {
+            $user = new User();
+            $user->character_class = $class->value;
+            // serverData combatDebrisFieldLimit default 0.25; not gated to the General.
+            $this->assertEquals(0.25, $this->characterClassService->getReaperDebrisCollectionPercentage($user));
+        }
+    }
+
+    public function testDiscovererExpeditionBonusFromSetting(): void
+    {
+        $settingsService = $this->getMockBuilder(SettingsService::class)->onlyMethods(['get'])->getMock();
+        $settingsService->method('get')->willReturnCallback(
+            fn (string $key, string|int $default = '') => $key === 'explorer_bonus_increased_expedition_outcome' ? '0.75' : (string)$default
+        );
+        $service = new CharacterClassService($this->createMock(DarkMatterService::class), $settingsService);
+
+        $discoverer = new User();
+        $discoverer->character_class = CharacterClass::DISCOVERER->value;
+
+        // (1 + 0.75) × 4
+        $this->assertEquals(7.0, $service->getExpeditionResourceMultiplier($discoverer, 4.0));
     }
 
     public function testDiscovererPlanetSizeBonus(): void

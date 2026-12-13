@@ -230,7 +230,7 @@ class CharacterClassService
     public function getMineProductionBonus(User $user): float
     {
         if ($this->isCollector($user)) {
-            return 1.25; // +25%
+            return 1 + $this->settingsService->minerBonusResourceProduction();
         }
 
         return 1.0;
@@ -246,7 +246,7 @@ class CharacterClassService
     public function getEnergyProductionBonus(User $user): float
     {
         if ($this->isCollector($user)) {
-            return 1.10; // +10%
+            return 1 + $this->settingsService->minerBonusEnergy();
         }
 
         return 1.0;
@@ -262,7 +262,7 @@ class CharacterClassService
     public function getTransporterSpeedBonus(User $user): float
     {
         if ($this->isCollector($user)) {
-            return 2.0; // +100%
+            return 1 + $this->settingsService->minerBonusFasterTradingShips();
         }
 
         return 1.0;
@@ -278,7 +278,7 @@ class CharacterClassService
     public function getTransporterCargoBonus(User $user): float
     {
         if ($this->isCollector($user)) {
-            return 1.25; // +25%
+            return 1 + $this->settingsService->minerBonusIncreasedCargoCapacityForTradingShips();
         }
 
         return 1.0;
@@ -347,7 +347,7 @@ class CharacterClassService
     public function getCombatShipSpeedBonus(User $user): float
     {
         if ($this->isGeneral($user)) {
-            return 2.0; // +100%
+            return 1 + $this->settingsService->warriorBonusFasterCombatShips();
         }
 
         return 1.0;
@@ -363,7 +363,7 @@ class CharacterClassService
     public function getRecyclerSpeedBonus(User $user): float
     {
         if ($this->isGeneral($user)) {
-            return 2.0; // +100%
+            return 1 + $this->settingsService->warriorBonusFasterRecyclers();
         }
 
         return 1.0;
@@ -395,7 +395,7 @@ class CharacterClassService
     public function getRecyclerPathfinderCargoBonus(User $user): float
     {
         if ($this->isGeneral($user)) {
-            return 1.20; // +20%
+            return 1 + $this->settingsService->warriorBonusRecyclerCargoCapacity();
         }
 
         return 1.0;
@@ -458,21 +458,19 @@ class CharacterClassService
     }
 
     /**
-     * Get Reaper auto debris collection percentage.
-     * Returns the percentage of debris that Reaper ships automatically collect
-     * directly after an attack mission.
+     * Get the share of the whole debris field that one side's Reapers harvest directly after a
+     * battle (serverData combatDebrisFieldLimit, default 0.25). Each side is capped separately.
      *
-     * Note: While only General class can BUILD Reapers, the debris collection ability
-     * works for all classes if they have Reapers in their fleet.
+     * Note: only the General can build Reapers, but the harvest works for every class that has
+     * Reapers in its fleet. Whether the live game gates the harvest to the General is not settled
+     * (needs an in-game check), so it stays available to all classes.
      *
      * @param User $user
-     * @return float Percentage as decimal (e.g., 0.30 for 30%)
+     * @return float Share as decimal (e.g. 0.25 for 25%)
      */
     public function getReaperDebrisCollectionPercentage(User $user): float
     {
-        // Reaper debris collection works for all classes (30% of debris)
-        // Only building the Reaper is exclusive to General class
-        return 0.30;
+        return $this->settingsService->combatDebrisFieldLimit();
     }
 
     /**
@@ -485,15 +483,17 @@ class CharacterClassService
     public function getResearchTimeMultiplier(User $user): float
     {
         if ($this->isDiscoverer($user)) {
-            return 0.75; // -25% research time
+            return 1 - $this->settingsService->explorerBonusIncreasedResearchSpeed();
         }
 
         return 1.0;
     }
 
     /**
-     * Get expedition resource multiplier (Discoverer only).
-     * Returns multiplier to apply to expedition gains.
+     * Get the class factor on expedition resource and ship finds.
+     *
+     * Every class gets the economy speed (since OGame 13.1.0; before, only the Discoverer did).
+     * The Discoverer additionally gets × (1 + explorerBonusIncreasedExpeditionOutcome), 1.5 by default.
      *
      * @param User $user
      * @param float $universeEconomicSpeed
@@ -502,10 +502,10 @@ class CharacterClassService
     public function getExpeditionResourceMultiplier(User $user, float $universeEconomicSpeed): float
     {
         if ($this->isDiscoverer($user)) {
-            return 1.5 * $universeEconomicSpeed;
+            return (1 + $this->settingsService->explorerBonusIncreasedExpeditionOutcome()) * $universeEconomicSpeed;
         }
 
-        return 1.0;
+        return $universeEconomicSpeed;
     }
 
     /**

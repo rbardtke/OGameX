@@ -728,13 +728,10 @@ abstract class BattleEngine
         $wreckFieldPercentage = $wreckFieldService->getRecoverableWreckFieldPercentage($spaceDockLevel) / 100;
         $wreckFieldData = $wreckFieldService->calculateShipsForWreckField($defenderUnitsLost, $spaceDockLevel);
 
-        // Check if wreck field conditions are met
-        $totalLostValue = $defenderUnitsLost->toResources()->metal->get() +
-                         $defenderUnitsLost->toResources()->crystal->get() +
-                         $defenderUnitsLost->toResources()->deuterium->get();
-        $totalFleetValue = $defenderUnitsStart->toResources()->metal->get() +
-                          $defenderUnitsStart->toResources()->crystal->get() +
-                          $defenderUnitsStart->toResources()->deuterium->get();
+        // Check if wreck field conditions are met. Only ships that can enter a wreck field count:
+        // defences, espionage probes, solar satellites and crawlers are left out (sim).
+        $totalLostValue = WreckFieldService::wreckFieldValue($defenderUnitsLost);
+        $totalFleetValue = WreckFieldService::wreckFieldValue($defenderUnitsStart);
 
         if ($totalFleetValue > 0) {
             $destroyedPercentage = ($totalLostValue / $totalFleetValue) * 100;

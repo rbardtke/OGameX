@@ -33,7 +33,39 @@
             var galaxy = {{ $current_galaxy }};
             var system = {{ $current_system }};
             var maxGalaxies = {{ $max_galaxies }};
-            var maxSystems = 499;
+            var maxSystems = {{ $max_systems }};
+            var galaxyWrapAround = {{ $galaxy_wrap_around ? 'true' : 'false' }};
+            var systemWrapAround = {{ $system_wrap_around ? 'true' : 'false' }};
+
+            // Galaxy and system navigation: wrap from the last to the first galaxy/system only when
+            // the universe wraps around; otherwise stop at the edge. Replaces the bundled submitOnKey().
+            function submitOnKey(keyCode) {
+                selectShipsPerFleet("0");
+                var previousGalaxy = galaxy;
+                var previousSystem = system;
+
+                if (keyCode === 'ArrowLeft') {
+                    system = system > 1 ? parseInt(system) - 1 : (systemWrapAround ? maxSystems : 1);
+                } else if (keyCode === 'ArrowRight') {
+                    system = system < maxSystems ? parseInt(system) + 1 : (systemWrapAround ? 1 : maxSystems);
+                } else if (keyCode === 'ArrowDown') {
+                    galaxy = galaxy > 1 ? parseInt(galaxy) - 1 : (galaxyWrapAround ? maxGalaxies : 1);
+                } else if (keyCode === 'ArrowUp') {
+                    galaxy = galaxy < maxGalaxies ? parseInt(galaxy) + 1 : (galaxyWrapAround ? 1 : maxGalaxies);
+                } else {
+                    return;
+                }
+
+                if (galaxy == previousGalaxy && system == previousSystem) {
+                    return;
+                }
+
+                if (isMobile) {
+                    loadContent(galaxy, system);
+                } else {
+                    loadContentNew(galaxy, system);
+                }
+            }
             var spionageAmount = 3;
             var contentLink = "{{ route('galaxy.ajax') }}";
             var galaxyContentLink = "{{ route('galaxy.ajax') }}";

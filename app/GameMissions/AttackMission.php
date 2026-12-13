@@ -139,6 +139,44 @@ class AttackMission extends GameMission
         // Award honour points to every player of both sides (single and ACS attacks).
         resolve(HonourService::class)->awardBattleHonour($battleResult, $defenderPlayer->getId());
 
+        // Reaper debris harvest happens before plunder: each side's Reapers take up to the
+        // combat debris field limit (serverData combatDebrisFieldLimit) of the whole field.
+        // The attacker's harvest fills the cargo first, so the loot only gets what is left.
+        $characterClassService = app(CharacterClassService::class);
+        $attackerCollectedDebris = new Resources(0, 0, 0, 0);
+        // TODO: Include Reaper harvest for multi-attacker (ACS) battles. Until each fleet's share
+        // can be carried home, the field is left untouched there.
+        if (count($battleResult->attackerFleetResults) === 1) {
+            $singleFleetResult = $battleResult->attackerFleetResults[0];
+            $attackerCollectedDebris = $this->calculateReaperHarvest(
+                $battleResult->debris,
+                $battleResult->attackerUnitsResult,
+                $attackerPlayer,
+                $characterClassService->getReaperDebrisCollectionPercentage($attackerPlayer->getUser())
+            );
+
+            // The harvest is limited by the cargo space left after the resources the fleet carried.
+            $freeCargoCapacity = max(
+                0,
+                (int)($battleResult->attackerUnitsResult->getTotalCargoCapacity($attackerPlayer) - $singleFleetResult->survivingCargo->sum())
+            );
+            if ($attackerCollectedDebris->sum() > $freeCargoCapacity) {
+                $attackerCollectedDebris = LootService::distributeLoot($attackerCollectedDebris, $freeCargoCapacity);
+            }
+
+            // Plunder only gets the cargo space the harvest left; the rest stays on the planet.
+            $lootCapacity = max(0, $freeCargoCapacity - (int)$attackerCollectedDebris->sum());
+            if ($singleFleetResult->lootShare->sum() > $lootCapacity) {
+                $singleFleetResult->lootShare = LootService::distributeLoot($singleFleetResult->lootShare, $lootCapacity);
+                $battleResult->loot = new Resources(
+                    $singleFleetResult->lootShare->metal->get(),
+                    $singleFleetResult->lootShare->crystal->get(),
+                    $singleFleetResult->lootShare->deuterium->get(),
+                    0
+                );
+            }
+        }
+
         // Deduct loot from the target planet.
         $defenderPlanet->deductResources($battleResult->loot);
 
@@ -302,52 +340,7 @@ class AttackMission extends GameMission
         $debrisFieldService = resolve(DebrisFieldService::class);
         $debrisFieldService->loadOrCreateForCoordinates($defenderPlanet->getPlanetCoordinates());
 
-        // Check if attacker has Reaper ships for automatic debris collection (General class only)
-        $attackerCollectedDebris = new Resources(0, 0, 0, 0);
         $defenderCollectedDebris = new Resources(0, 0, 0, 0);
-        $characterClassService = app(CharacterClassService::class);
-
-        // Attacker Reaper collection
-        $attackerDebrisCollectionPercentage = $characterClassService->getReaperDebrisCollectionPercentage($attackerPlayer->getUser());
-        if ($attackerDebrisCollectionPercentage > 0 && $battleResult->attackerUnitsResult->getAmountByMachineName('reaper') > 0) {
-            // Calculate 30% of the debris to be collected automatically
-            $collectionAmount = new Resources(
-                (int)($battleResult->debris->metal->get() * $attackerDebrisCollectionPercentage),
-                (int)($battleResult->debris->crystal->get() * $attackerDebrisCollectionPercentage),
-                (int)($battleResult->debris->deuterium->get() * $attackerDebrisCollectionPercentage),
-                0
-            );
-
-            // Calculate Reaper cargo capacity
-            $reaperObject = ObjectService::getShipObjectByMachineName('reaper');
-            $reaperCount = $battleResult->attackerUnitsResult->getAmountByMachineName('reaper');
-            $reaperCargoCapacity = $reaperObject->properties->capacity->calculate($attackerPlayer)->totalValue * $reaperCount;
-
-            // Limit collected debris to Reaper cargo capacity
-            // (Can collect maximum 30% of debris OR Reaper capacity, whichever is lower)
-            if ($collectionAmount->sum() <= $reaperCargoCapacity) {
-                $attackerCollectedDebris = $collectionAmount;
-            } else {
-                // Distribute the 30% debris amount across Reaper capacity
-                $attackerCollectedDebris = LootService::distributeLoot($collectionAmount, $reaperCargoCapacity);
-            }
-        }
-
-        // For single-attacker battles, loot and carried resources already occupy part of the
-        // surviving fleet cargo. Cap automatic Reaper collection to only the remaining free
-        // space so excess debris stays in the debris field instead of disappearing.
-        if (count($battleResult->attackerFleetResults) === 1 && $attackerCollectedDebris->sum() > 0) {
-            $singleFleetResult = $battleResult->attackerFleetResults[0];
-            $remainingCargoCapacity = $battleResult->attackerUnitsResult->getTotalCargoCapacity($attackerPlayer);
-            $availableForCollectedDebris = max(
-                0,
-                (int)($remainingCargoCapacity - $singleFleetResult->survivingCargo->sum() - $singleFleetResult->lootShare->sum())
-            );
-
-            if ($attackerCollectedDebris->sum() > $availableForCollectedDebris) {
-                $attackerCollectedDebris = LootService::distributeLoot($attackerCollectedDebris, $availableForCollectedDebris);
-            }
-        }
 
         // Calculate remaining debris after attacker collection
         $debrisAfterAttackerCollection = new Resources(
@@ -357,29 +350,23 @@ class AttackMission extends GameMission
             0
         );
 
-        // Defender Reaper collection (from remaining debris after attacker collection)
-        $defenderDebrisCollectionPercentage = $characterClassService->getReaperDebrisCollectionPercentage($defenderPlayer->getUser());
-        if ($defenderDebrisCollectionPercentage > 0 && $battleResult->defenderUnitsResult->getAmountByMachineName('reaper') > 0) {
-            // Calculate 30% of the remaining debris
-            $collectionAmount = new Resources(
-                (int)($debrisAfterAttackerCollection->metal->get() * $defenderDebrisCollectionPercentage),
-                (int)($debrisAfterAttackerCollection->crystal->get() * $defenderDebrisCollectionPercentage),
-                (int)($debrisAfterAttackerCollection->deuterium->get() * $defenderDebrisCollectionPercentage),
+        // Defender Reaper collection: up to the same share of the whole field, from what is left.
+        $defenderReaperCount = $battleResult->defenderUnitsResult->getAmountByMachineName('reaper');
+        $reaperObject = ObjectService::getShipObjectByMachineName('reaper');
+        $defenderReaperCargoCapacity = $reaperObject->properties->capacity->calculate($defenderPlayer)->totalValue * $defenderReaperCount;
+        if ($defenderReaperCount > 0) {
+            $defenderCollectedDebris = $this->calculateReaperHarvest(
+                $battleResult->debris,
+                $battleResult->defenderUnitsResult,
+                $defenderPlayer,
+                $characterClassService->getReaperDebrisCollectionPercentage($defenderPlayer->getUser())
+            );
+            $defenderCollectedDebris = new Resources(
+                min($defenderCollectedDebris->metal->get(), $debrisAfterAttackerCollection->metal->get()),
+                min($defenderCollectedDebris->crystal->get(), $debrisAfterAttackerCollection->crystal->get()),
+                min($defenderCollectedDebris->deuterium->get(), $debrisAfterAttackerCollection->deuterium->get()),
                 0
             );
-
-            // Calculate defender Reaper cargo capacity
-            $reaperObject = ObjectService::getShipObjectByMachineName('reaper');
-            $defenderReaperCount = $battleResult->defenderUnitsResult->getAmountByMachineName('reaper');
-            $defenderReaperCargoCapacity = $reaperObject->properties->capacity->calculate($defenderPlayer)->totalValue * $defenderReaperCount;
-
-            // Limit collected debris to Reaper cargo capacity
-            if ($collectionAmount->sum() <= $defenderReaperCargoCapacity) {
-                $defenderCollectedDebris = $collectionAmount;
-            } else {
-                // Distribute the 30% debris amount across Reaper capacity
-                $defenderCollectedDebris = LootService::distributeLoot($collectionAmount, $defenderReaperCargoCapacity);
-            }
 
             // Add collected debris to defender planet's resources
             $defenderPlanet->addResources($defenderCollectedDebris);
@@ -609,6 +596,54 @@ class AttackMission extends GameMission
     }
 
     /**
+     * Calculate what one side's Reapers harvest from the debris field: up to the combat debris
+     * field limit of the whole field per resource, limited by the surviving Reapers' cargo.
+     *
+     * @param Resources $debris The whole debris field of the battle.
+     * @param UnitCollection $survivingUnits The side's surviving units.
+     * @param PlayerService $player The owner, for the Reapers' cargo capacity.
+     * @param float $limit Share of the whole field (e.g. 0.25).
+     * @return Resources
+     */
+    private function calculateReaperHarvest(Resources $debris, UnitCollection $survivingUnits, PlayerService $player, float $limit): Resources
+    {
+        $reaperCount = $survivingUnits->getAmountByMachineName('reaper');
+        if ($reaperCount <= 0) {
+            return new Resources(0, 0, 0, 0);
+        }
+
+        $reaperObject = ObjectService::getShipObjectByMachineName('reaper');
+        $reaperCargoCapacity = $reaperObject->properties->capacity->calculate($player)->totalValue * $reaperCount;
+
+        return self::reaperHarvest($debris, $limit, $reaperCargoCapacity);
+    }
+
+    /**
+     * Reaper harvest of one side: the limit's share of each resource of the whole field, floored,
+     * then fitted into the given Reaper cargo capacity.
+     *
+     * @param Resources $debris The whole debris field of the battle.
+     * @param float $limit Share of the whole field (e.g. 0.25).
+     * @param int $reaperCargoCapacity Cargo capacity of the side's surviving Reapers.
+     * @return Resources
+     */
+    public static function reaperHarvest(Resources $debris, float $limit, int $reaperCargoCapacity): Resources
+    {
+        if ($limit <= 0 || $reaperCargoCapacity <= 0) {
+            return new Resources(0, 0, 0, 0);
+        }
+
+        $harvest = new Resources(
+            (int)floor($debris->metal->get() * $limit),
+            (int)floor($debris->crystal->get() * $limit),
+            (int)floor($debris->deuterium->get() * $limit),
+            0
+        );
+
+        return LootService::distributeLoot($harvest, $reaperCargoCapacity);
+    }
+
+    /**
      * Calculate the wreck field for attacker's lost ships (General class perk).
      * Similar logic to defender wreck field but for attacker's ships.
      *
@@ -620,7 +655,11 @@ class AttackMission extends GameMission
     private function calculateAttackerWreckField(UnitCollection $attackerUnitsLost, UnitCollection $attackerUnitsStart, PlanetService $originPlanet): array|null
     {
         $spaceDockPlanet = $originPlanet->isMoon() ? $originPlanet->planet() : $originPlanet;
-        $spaceDockLevel = max(1, $spaceDockPlanet->getObjectLevel('space_dock'));
+        // The attacker's wreck field needs a Space Dock at the origin (sim).
+        $spaceDockLevel = $spaceDockPlanet->getObjectLevel('space_dock');
+        if ($spaceDockLevel < 1) {
+            return null;
+        }
         $spaceDockPlayer = $spaceDockPlanet->getPlayer();
         if ($spaceDockPlayer === null) {
             throw new RuntimeException('Space dock planet has no owner.');
@@ -628,13 +667,10 @@ class AttackMission extends GameMission
         $wreckFieldService = new WreckFieldService($spaceDockPlayer, $this->settings);
         $wreckFieldData = $wreckFieldService->calculateShipsForWreckField($attackerUnitsLost, $spaceDockLevel);
 
-        // Check if wreck field conditions are met
-        $totalLostValue = $attackerUnitsLost->toResources()->metal->get() +
-                         $attackerUnitsLost->toResources()->crystal->get() +
-                         $attackerUnitsLost->toResources()->deuterium->get();
-        $totalFleetValue = $attackerUnitsStart->toResources()->metal->get() +
-                          $attackerUnitsStart->toResources()->crystal->get() +
-                          $attackerUnitsStart->toResources()->deuterium->get();
+        // Check if wreck field conditions are met. Only ships that can enter a wreck field count:
+        // espionage probes, solar satellites and crawlers are left out (sim).
+        $totalLostValue = WreckFieldService::wreckFieldValue($attackerUnitsLost);
+        $totalFleetValue = WreckFieldService::wreckFieldValue($attackerUnitsStart);
 
         if ($totalFleetValue > 0) {
             $destroyedPercentage = ($totalLostValue / $totalFleetValue) * 100;
