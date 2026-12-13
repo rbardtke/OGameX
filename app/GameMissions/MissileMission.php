@@ -14,6 +14,7 @@ use OGame\GameObjects\Models\Units\UnitCollection;
 use OGame\Models\Enums\PlanetType;
 use OGame\Models\FleetMission;
 use OGame\Models\Planet\Coordinate;
+use OGame\Services\CharacterClassService;
 use OGame\Services\MessageService;
 use OGame\Services\ObjectService;
 use OGame\Services\PlanetService;
@@ -32,6 +33,7 @@ use RuntimeException;
  * Damage Formula:
  * - Base damage: 12,000 per missile × (1 + 0.1 × Weapon Tech)
  * - Defense armor: Structure × (1 + 0.1 × Armor Tech) / 10
+ * - Weapon and armour levels include the General's +2 combat levels
  * - Defense cost: Metal + Crystal ONLY (Deuterium excluded!)
  *
  * Flight time formula: (30 + 60 × distance_in_systems) / universe_speed seconds
@@ -325,9 +327,12 @@ class MissileMission extends GameMission
             return $destroyedDefenses;
         }
 
-        // Get technology levels
-        $weaponTech = $attackerPlayer->getResearchLevel('weapon_technology');
-        $armorTech = $defenderPlayer->getResearchLevel('armor_technology');
+        // Get technology levels, including the General's +2 combat levels (live OGame, confidence: sim).
+        $characterClassService = app(CharacterClassService::class);
+        $weaponTech = $attackerPlayer->getResearchLevel('weapon_technology')
+            + $characterClassService->getAdditionalCombatResearchLevels($attackerPlayer->getUser());
+        $armorTech = $defenderPlayer->getResearchLevel('armor_technology')
+            + $characterClassService->getAdditionalCombatResearchLevels($defenderPlayer->getUser());
 
         // Calculate total missile damage with weapon technology bonus
         // Formula: Number of IPMs × 12,000 × (1 + 0.1 × Weapon Tech)
