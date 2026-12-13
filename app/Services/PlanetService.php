@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use OGame\Factories\PlanetServiceFactory;
 use OGame\Factories\PlayerServiceFactory;
+use OGame\GameConstants\OrionConstants;
 use OGame\GameObjects\Models\Abstracts\GameObject;
 use OGame\GameObjects\Models\Enums\GameObjectType;
 use OGame\GameObjects\Models\Units\UnitCollection;
@@ -805,6 +806,11 @@ class PlanetService
      */
     public function getBuildingConstructionTime(string $machine_name): int
     {
+        // Orion Control Centre levels always build in 1 second (live).
+        if (ObjectService::isControlCentreObject($machine_name)) {
+            return OrionConstants::CONTROL_CENTRE_BUILD_TIME_SECONDS;
+        }
+
         $current_level = $this->getObjectLevel($machine_name);
         $next_level = $current_level + 1;
         $price = ObjectService::getObjectPrice($machine_name, $this);
@@ -856,6 +862,11 @@ class PlanetService
      */
     public function getBuildingDowngradeTime(string $machine_name, int|null $target_level = null): int
     {
+        // Orion Control Centre levels build in 1 second (live); tearing one down is assumed to match.
+        if (ObjectService::isControlCentreObject($machine_name)) {
+            return OrionConstants::CONTROL_CENTRE_BUILD_TIME_SECONDS;
+        }
+
         $current_level = $this->getObjectLevel($machine_name);
 
         // If target_level is provided, use it (for calculating downgrade time when upgrades are in queue)

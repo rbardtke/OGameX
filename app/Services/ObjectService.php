@@ -448,19 +448,31 @@ class ObjectService
     }
 
     /**
-     * Check if an object is part of Orion (the Interstellar Anomaly Scanner).
+     * Check if an object is part of Orion (the Interstellar Anomaly Scanner or a Control Centre building).
      *
      * @param string $machine_name
      * @return bool
      */
     public static function isOrionObject(string $machine_name): bool
     {
-        return $machine_name === OrionConstants::IAS_MACHINE_NAME;
+        return $machine_name === OrionConstants::IAS_MACHINE_NAME || self::isControlCentreObject($machine_name);
+    }
+
+    /**
+     * Check if an object is one of the Orion Control Centre buildings (ids 4001–4007).
+     *
+     * @param string $machine_name
+     * @return bool
+     */
+    public static function isControlCentreObject(string $machine_name): bool
+    {
+        return array_key_exists($machine_name, OrionConstants::CONTROL_CENTRE_UNLOCK_MISSION_LEVEL);
     }
 
     /**
      * Check the Orion conditions of an object. Orion objects can only be built when Orion is enabled
-     * in this universe. Objects that are not part of Orion always pass.
+     * in this universe, and each Control Centre building also needs a completed anomaly mission of
+     * its unlock level. Objects that are not part of Orion always pass.
      *
      * @param GameObject $object
      * @param PlanetService $planet
@@ -472,7 +484,20 @@ class ObjectService
             return true;
         }
 
-        return app(SettingsService::class)->orionEnabled();
+        if (!app(SettingsService::class)->orionEnabled()) {
+            return false;
+        }
+
+        if (self::isControlCentreObject($object->machine_name)) {
+            $player = $planet->getPlayer();
+            if ($player === null) {
+                return false;
+            }
+
+            return app(ControlCentreService::class)->isUnlocked($player->getUser(), $object->machine_name);
+        }
+
+        return true;
     }
 
     /**

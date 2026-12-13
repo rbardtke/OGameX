@@ -33,4 +33,48 @@ final class OrionConstants
      * (168 = one week). Live: 18,502,008 = 168 × 110,131 and 137,009,880 = 168 × 815,535.
      */
     public const int LITHIUM_STORAGE_HOURS = 168;
+
+    /**
+     * Control Centre buildings (ids 4001–4007) by machine name, with the anomaly mission level that
+     * has to be completed to unlock each one: 50, 100, … 350 in id order. Live.
+     *
+     * @var array<string, int>
+     */
+    public const array CONTROL_CENTRE_UNLOCK_MISSION_LEVEL = [
+        'intergalactic_recovery_centre' => 50,
+        'lithium_electrolysis_lab' => 100,
+        'metal_recycling_unit' => 150,
+        'crystal_finishing_station' => 200,
+        'anomaly_analysis_centre' => 250,
+        'high_pressure_deuterium_tanks' => 300,
+        'catalytic_convertor' => 350,
+    ];
+
+    /**
+     * Every Control Centre level builds in this many seconds, whatever the level. Live.
+     */
+    public const int CONTROL_CENTRE_BUILD_TIME_SECONDS = 1;
+
+    /**
+     * Metal Recycling Unit (4003): +0.2% metal rewards per level, summed over all planets. Players.
+     */
+    public const float METAL_RECYCLING_UNIT_BONUS_PER_LEVEL = 0.002;
+
+    /**
+     * Crystal Finishing Station (4004): +0.2% crystal rewards per level, summed over all planets. Players.
+     */
+    public const float CRYSTAL_FINISHING_STATION_BONUS_PER_LEVEL = 0.002;
+
+    /**
+     * High-Pressure Deuterium Tanks (4006): +0.2% deuterium rewards per level, summed over all planets,
+     * applied when a wave pays. Live (one observation).
+     */
+    public const float HIGH_PRESSURE_DEUTERIUM_TANKS_BONUS_PER_LEVEL = 0.002;
+
+    /**
+     * Catalytic Convertor (4007): −0.05% per level off the conversion fee, summed over all planets and
+     * taken straight off (fee × (1 − 0.0005 × levels)). Live for food conversion; applying it to metal,
+     * crystal and deuterium conversion is assumed.
+     */
+    public const float CATALYTIC_CONVERTOR_FEE_CUT_PER_LEVEL = 0.0005;
 }

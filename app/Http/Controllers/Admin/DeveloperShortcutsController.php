@@ -15,6 +15,7 @@ use OGame\Models\Resources;
 use OGame\Models\User;
 use OGame\Services\DarkMatterService;
 use OGame\Services\DebrisFieldService;
+use OGame\Services\LithiumService;
 use OGame\Services\ObjectService;
 use OGame\Services\PlayerService;
 use OGame\Services\SettingsService;
@@ -37,6 +38,7 @@ class DeveloperShortcutsController extends OGameController
             'research' => ObjectService::getResearchObjects(),
             'currentPlanet' => $playerService->planets->current(),
             'settings' => $settingsService,
+            'orionMissionLevel' => $playerService->getUser()->orion_max_completed_mission_level,
         ]);
     }
 
@@ -46,10 +48,11 @@ class DeveloperShortcutsController extends OGameController
      * @param Request $request
      * @param PlayerService $playerService
      * @param SettingsService $settingsService
+     * @param LithiumService $lithiumService
      * @return RedirectResponse
      * @throws Exception
      */
-    public function update(Request $request, PlayerService $playerService, SettingsService $settingsService): RedirectResponse
+    public function update(Request $request, PlayerService $playerService, SettingsService $settingsService, LithiumService $lithiumService): RedirectResponse
     {
         if ($request->has('enable_free_class_changes')) {
             // Enable free class changes
@@ -67,6 +70,19 @@ class DeveloperShortcutsController extends OGameController
             $user->character_class_changed_at = null;
             $user->save();
             return redirect()->back()->with('success', 'Character class has been reset. You can now select a class for free.');
+        } elseif ($request->has('set_orion_mission_level')) {
+            // Orion: anomaly missions do not exist yet, so the highest completed mission level that
+            // unlocks the Control Centre buildings is set here.
+            $user = $playerService->getUser();
+            $user->orion_max_completed_mission_level = max(0, (int)$request->input('orion_mission_level', 0));
+            $user->save();
+            return redirect()->back()->with('success', __('Changes saved!'));
+        } elseif ($request->has('add_orion_lithium')) {
+            $amount = (int)AppUtil::parseResourceValue($request->input('orion_lithium', 0));
+            if ($amount > 0) {
+                $lithiumService->creditIgnoringCap($playerService->getUser(), $amount);
+            }
+            return redirect()->back()->with('success', __('Changes saved!'));
         } elseif ($request->has('set_mines')) {
             // Handle "Set all mines to level 30"
             $playerService->planets->current()->setObjectLevel(ObjectService::getObjectByMachineName('metal_mine')->id, 30);

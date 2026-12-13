@@ -59,6 +59,13 @@ use Illuminate\Support\Carbon;
  * @property int $missile_silo
  * @property int $space_dock
  * @property int $interstellar_anomaly_scanner
+ * @property int $intergalactic_recovery_centre
+ * @property int $lithium_electrolysis_lab
+ * @property int $metal_recycling_unit
+ * @property int $crystal_finishing_station
+ * @property int $anomaly_analysis_centre
+ * @property int $high_pressure_deuterium_tanks
+ * @property int $catalytic_convertor
  * @property int $light_fighter
  * @property int $heavy_fighter
  * @property int $cruiser
