@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use OGame\Enums\LifeformQueueKind;
+use OGame\GameMessages\LifeformQueueCanceled;
 use OGame\GameObjects\Models\LifeformResearchObject;
 use OGame\Models\LifeformQueue;
 use OGame\Models\Resources;
@@ -119,6 +120,11 @@ class LifeformQueueService
                 }
             }
 
+            // An item that starts at once must be paid now (later items are paid when they start).
+            if ($queueItems->count() === 0 && !$planet->hasResources($this->lifeformService->getPrice($planet, $object->id, $level + 1))) {
+                throw new Exception(__('t_lifeforms.error.not_enough_resources'));
+            }
+
             $queueItem = new LifeformQueue();
             $queueItem->planet_id = $planet->getPlanetId();
             $queueItem->kind = $kind;
@@ -160,9 +166,15 @@ class LifeformQueueService
         foreach ($waiting as $item) {
             $object = ObjectService::getLifeformObjectById($item->object_id);
 
-            if ($item->object_level_target !== $planet->getLifeformLevel($object->id) + 1
-                || $this->lifeformService->getQueueError($planet, $object) !== null) {
+            if ($item->object_level_target !== $planet->getLifeformLevel($object->id) + 1) {
                 $this->markCanceled($item);
+                continue;
+            }
+
+            $error = $this->lifeformService->getQueueError($planet, $object);
+            if ($error !== null) {
+                $this->markCanceled($item);
+                $this->reportCanceled($planet, $item, $error);
                 continue;
             }
 
@@ -174,8 +186,9 @@ class LifeformQueueService
             try {
                 $planet->deductResources($price);
             } catch (RuntimeException $e) {
-                // Not enough resources: cancel, as the normal building queue does.
+                // Not enough resources: cancel, as the normal building queue does, and tell the player why.
                 $this->markCanceled($item);
+                $this->reportCanceled($planet, $item, __('t_lifeforms.error.not_enough_resources'));
                 continue;
             }
 
@@ -322,6 +335,29 @@ class LifeformQueueService
      * @param LifeformQueue $item
      * @return void
      */
+    /**
+     * Message the player that a queued item could not be started.
+     *
+     * @param PlanetService $planet
+     * @param LifeformQueue $item
+     * @param string $reason
+     * @return void
+     */
+    private function reportCanceled(PlanetService $planet, LifeformQueue $item, string $reason): void
+    {
+        $player = $planet->getPlayer();
+        if ($player === null) {
+            return;
+        }
+
+        resolve(MessageService::class)->sendSystemMessageToPlayer($player, LifeformQueueCanceled::class, [
+            'object' => ObjectService::getLifeformObjectById($item->object_id)->title,
+            'level' => (string)$item->object_level_target,
+            'planet' => $planet->getPlanetName() . ' [' . $planet->getPlanetCoordinates()->asString() . ']',
+            'reason' => $reason,
+        ]);
+    }
+
     private function markCanceled(LifeformQueue $item): void
     {
         $item->building = 0;

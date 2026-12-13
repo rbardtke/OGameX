@@ -114,14 +114,19 @@ class LifeformBuildingQueueTest extends IsolatedAccountTestCase
         $this->queue->add($this->planetService, 12101);
     }
 
-    public function testItemWithoutEnoughResourcesIsCanceled(): void
+    public function testItemWithoutEnoughResourcesIsRefused(): void
     {
         $this->planetService->deductResources(new Resources($this->planetService->metal()->get(), 0, 0, 0));
 
-        $this->queue->add($this->planetService, 12106);
+        try {
+            $this->queue->add($this->planetService, 12106);
+            $this->fail('An item the planet cannot pay was queued.');
+        } catch (Exception $e) {
+            $this->assertSame('Not enough resources.', $e->getMessage());
+        }
 
         $this->assertNull($this->queue->getCurrentItem($this->planetService, LifeformQueueKind::Building));
-        $this->assertSame(1, LifeformQueue::where('planet_id', $this->planetService->getPlanetId())->where('canceled', 1)->count());
+        $this->assertSame(0, LifeformQueue::where('planet_id', $this->planetService->getPlanetId())->count());
     }
 
     public function testOnlyBuildingsOfTheActiveSpeciesCanBeQueued(): void

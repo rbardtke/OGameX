@@ -9,6 +9,8 @@ use Illuminate\Support\Facades\Date;
 use Illuminate\View\View;
 use OGame\Enums\LifeformQueueKind;
 use OGame\Enums\LifeformSpecies;
+use OGame\GameObjects\Models\Abstracts\LifeformObject;
+use OGame\Models\Resources;
 use OGame\Services\LifeformPopulationService;
 use OGame\Services\LifeformQueueService;
 use OGame\Services\LifeformService;
@@ -50,8 +52,8 @@ class LifeformController extends OGameController
                     'level' => $level,
                     'next_level' => $next,
                     'queued' => isset($queuedObjectIds[$object->id]),
-                    'can_queue' => $this->lifeformService->getQueueError($planet, $object) === null,
-                    'price' => $this->lifeformService->getPrice($planet, $object->id, $next),
+                    'price' => $price = $this->lifeformService->getPrice($planet, $object->id, $next),
+                    'refusal' => $this->getRefusal($planet, $object, $price),
                     'duration' => $this->lifeformService->getBuildingConstructionTime($planet, $object->id, $next),
                     'energy' => $object->getEnergyConsumption($level),
                 ];
@@ -105,12 +107,13 @@ class LifeformController extends OGameController
                     'level' => $level,
                     'next_level' => $next,
                     'queued' => isset($queuedObjectIds[$objectId]),
-                    'can_queue' => $this->lifeformService->getQueueError($planet, $object) === null,
+
                     'other_species' => $object->species !== $species,
                     // Below the population its slot needs, the research is deactivated (its level is kept).
                     'inactive' => !$populationService->isSlotPopulated($tierPopulations, $slot),
                     'population_required' => LifeformPopulationService::SLOT_POPULATION[$slot],
-                    'price' => $this->lifeformService->getPrice($planet, $objectId, $next),
+                    'price' => $price = $this->lifeformService->getPrice($planet, $objectId, $next),
+                    'refusal' => $this->getRefusal($planet, $object, $price),
                     'duration' => $this->lifeformService->getResearchTime($planet, $objectId, $next),
                     'options' => $options,
                 ];
@@ -156,6 +159,25 @@ class LifeformController extends OGameController
             'xpMax' => LifeformService::XP_MAX_LEVEL,
             'isAdmin' => $player->isAdmin(),
         ]);
+    }
+
+    /**
+     * Why the next level of a lifeform object cannot be queued now (another species' building, research not in a
+     * slot or without its population, not enough resources), or null if it can.
+     *
+     * @param PlanetService $planet
+     * @param LifeformObject $object
+     * @param Resources $price
+     * @return string|null
+     */
+    private function getRefusal(PlanetService $planet, LifeformObject $object, Resources $price): string|null
+    {
+        $error = $this->lifeformService->getQueueError($planet, $object);
+        if ($error !== null) {
+            return $error;
+        }
+
+        return $planet->hasResources($price) ? null : (string)__('t_lifeforms.error.not_enough_resources');
     }
 
     /**

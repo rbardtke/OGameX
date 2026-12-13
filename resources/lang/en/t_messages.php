@@ -128,6 +128,14 @@ Deuterium: :deuterium',
     ],
 
     // ------------------------
+    // TODO: verify against original OGame text
+    'lifeform_queue_canceled' => [
+        'from' => 'Lifeforms',
+        'subject' => 'Construction cancelled',
+        'body' => ':object (level :level) on :planet could not be started and was removed from the queue: :reason',
+    ],
+
+    // ------------------------
     'colony_establish_fail_astrophysics' => [
         'from' => 'Settlers',
         'subject' => 'Settlement Report',

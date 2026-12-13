@@ -50,7 +50,10 @@
             @csrf
             <input type="hidden" name="return" value="{{ $kind === 'building' ? 'buildings' : 'research' }}">
             <input type="hidden" name="object_id" value="{{ $row['object']->id }}">
-            <button type="submit" class="btn_blue">{{ $kind === 'building' ? __('t_lifeforms.page.improve') : __('t_lifeforms.page.research_button') }}</button>
+            @if ($row['refusal'] !== null)
+                <span class="overmark" style="margin-right: 6px;">{{ $row['refusal'] }}</span>
+            @endif
+            <button type="submit" class="btn_blue" @if ($row['refusal'] !== null) disabled @endif>{{ $kind === 'building' ? __('t_lifeforms.page.improve') : __('t_lifeforms.page.research_button') }}</button>
         </form>
     </div>
     <div class="footer"></div>

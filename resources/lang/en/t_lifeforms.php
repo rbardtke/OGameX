@@ -23,6 +23,10 @@ return [
         'slot_busy'     => 'The research in this slot is in the research queue.',
         'xp_out_of_range' => 'The experience level must be between 0 and :max.',
         'vacation_mode' => 'You cannot do this while in vacation mode.',
+        // TODO: verify against original OGame text
+        'not_enough_resources' => 'Not enough resources.',
+        // TODO: verify against original OGame text
+        'population_too_low' => 'The population of this research tier is too low for this slot.',
     ],
 
     // TODO: verify against original OGame text (labels of the plain lifeform page).

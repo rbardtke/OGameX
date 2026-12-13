@@ -1,7 +1,10 @@
 {{-- One lifeform building or research tile; a click opens its details panel. --}}
 @php
-    $status = $row['queued'] ? 'active' : ($row['inactive'] ?? false ? 'off' : 'on');
+    $status = $row['queued'] ? 'active' : (($row['inactive'] ?? false) ? 'off' : ($row['refusal'] !== null ? 'disabled' : 'on'));
     $title = $row['object']->title;
+    if ($row['refusal'] !== null) {
+        $title .= '<br/>' . $row['refusal'];
+    }
     if ($row['other_species'] ?? false) {
         $title .= '<br/>' . $row['object']->species->getName();
     }
@@ -17,7 +20,7 @@
     aria-label="{{ $row['object']->title }}"
     style="cursor: pointer;">
     <span class="icon lifeformsprite sprite_medium medium lifeformTech{{ $row['object']->id }}">
-        @if ($row['can_queue'])
+        @if ($row['refusal'] === null)
             <button class="upgrade js_lf_upgrade" type="button" data-object-id="{{ $row['object']->id }}"
                     title="{{ $kind === 'building' ? __('t_lifeforms.page.improve') : __('t_lifeforms.page.research_button') }} {{ $row['object']->title }} {{ __('t_lifeforms.page.level') }} {{ $row['next_level'] }}"></button>
         @endif

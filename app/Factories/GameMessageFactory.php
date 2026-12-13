@@ -35,6 +35,7 @@ use OGame\GameMessages\FleetDeployment;
 use OGame\GameMessages\FleetDeploymentWithResources;
 use OGame\GameMessages\FleetLostContact;
 use OGame\GameMessages\FleetUnionInvite;
+use OGame\GameMessages\LifeformQueueCanceled;
 use OGame\GameMessages\MissileAttackReport;
 use OGame\GameMessages\MissileDefenseReport;
 use OGame\GameMessages\MoonDestroyed;
@@ -71,6 +72,7 @@ class GameMessageFactory
         'transport_received' => TransportReceived::class,
         'colony_established' => ColonyEstablished::class,
         'colony_establish_fail_astrophysics' => ColonyEstablishFailAstrophysics::class,
+        'lifeform_queue_canceled' => LifeformQueueCanceled::class,
         'fleet_deployment' => FleetDeployment::class,
         'fleet_deployment_with_resources' => FleetDeploymentWithResources::class,
         'acs_defend_arrival_sender' => AcsDefendArrivalSender::class,

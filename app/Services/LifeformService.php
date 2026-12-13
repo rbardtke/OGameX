@@ -384,6 +384,14 @@ class LifeformService
             return __('t_lifeforms.error.research_not_in_slot');
         }
 
+        // A research slot without the population of its tier is deactivated and cannot be researched.
+        if ($object instanceof LifeformResearchObject) {
+            $populationService = resolve(LifeformPopulationService::class);
+            if (!$populationService->isSlotPopulated($populationService->getTierPopulations($planet), $object->getSlot())) {
+                return __('t_lifeforms.error.population_too_low');
+            }
+        }
+
         return null;
     }
 
