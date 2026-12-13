@@ -554,6 +554,94 @@ class SettingsService
     }
 
     /**
+     * Returns the Collector's mine production bonus as a fraction (default 0.25: +25%).
+     * Key named after serverData's minerBonus* fields; the exact serverData field name is unverified.
+     *
+     * @return float
+     */
+    public function minerBonusResourceProduction(): float
+    {
+        return (float)$this->get('miner_bonus_resource_production', '0.25');
+    }
+
+    /**
+     * Returns the Collector's energy production bonus as a fraction (default 0.1: +10%).
+     * Key named after serverData's minerBonus* fields; the exact serverData field name is unverified.
+     *
+     * @return float
+     */
+    public function minerBonusEnergy(): float
+    {
+        return (float)$this->get('miner_bonus_energy', '0.1');
+    }
+
+    /**
+     * Returns the Collector's Small/Large Cargo speed bonus as a fraction (serverData
+     * minerBonusFasterTradingShips, default 1: +100%).
+     *
+     * @return float
+     */
+    public function minerBonusFasterTradingShips(): float
+    {
+        return (float)$this->get('miner_bonus_faster_trading_ships', '1');
+    }
+
+    /**
+     * Returns the Collector's Small/Large Cargo cargo bonus as a fraction (serverData
+     * minerBonusIncreasedCargoCapacityForTradingShips, default 0.25: +25%).
+     *
+     * @return float
+     */
+    public function minerBonusIncreasedCargoCapacityForTradingShips(): float
+    {
+        return (float)$this->get('miner_bonus_increased_cargo_capacity_for_trading_ships', '0.25');
+    }
+
+    /**
+     * Returns the General's combat ship speed bonus as a fraction (serverData
+     * warriorBonusFasterCombatShips, default 1: +100%).
+     *
+     * @return float
+     */
+    public function warriorBonusFasterCombatShips(): float
+    {
+        return (float)$this->get('warrior_bonus_faster_combat_ships', '1');
+    }
+
+    /**
+     * Returns the General's Recycler speed bonus as a fraction (serverData
+     * warriorBonusFasterRecyclers, default 1: +100%).
+     *
+     * @return float
+     */
+    public function warriorBonusFasterRecyclers(): float
+    {
+        return (float)$this->get('warrior_bonus_faster_recyclers', '1');
+    }
+
+    /**
+     * Returns the General's Recycler and Pathfinder cargo bonus as a fraction (serverData
+     * warriorBonusRecyclerCargoCapacity, default 0.2: +20%).
+     *
+     * @return float
+     */
+    public function warriorBonusRecyclerCargoCapacity(): float
+    {
+        return (float)$this->get('warrior_bonus_recycler_cargo_capacity', '0.2');
+    }
+
+    /**
+     * Returns the Discoverer's research time reduction as a fraction (serverData
+     * explorerBonusIncreasedResearchSpeed, default 0.25: -25% research time).
+     *
+     * @return float
+     */
+    public function explorerBonusIncreasedResearchSpeed(): float
+    {
+        return (float)$this->get('explorer_bonus_increased_research_speed', '0.25');
+    }
+
+    /**
      * Returns the Discoverer's bonus on expedition finds as a fraction (serverData
      * explorerBonusIncreasedExpeditionOutcome, live default 0.5: finds × 1.5).
      *

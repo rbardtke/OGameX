@@ -230,7 +230,7 @@ class CharacterClassService
     public function getMineProductionBonus(User $user): float
     {
         if ($this->isCollector($user)) {
-            return 1.25; // +25%
+            return 1 + $this->settingsService->minerBonusResourceProduction();
         }
 
         return 1.0;
@@ -246,7 +246,7 @@ class CharacterClassService
     public function getEnergyProductionBonus(User $user): float
     {
         if ($this->isCollector($user)) {
-            return 1.10; // +10%
+            return 1 + $this->settingsService->minerBonusEnergy();
         }
 
         return 1.0;
@@ -262,7 +262,7 @@ class CharacterClassService
     public function getTransporterSpeedBonus(User $user): float
     {
         if ($this->isCollector($user)) {
-            return 2.0; // +100%
+            return 1 + $this->settingsService->minerBonusFasterTradingShips();
         }
 
         return 1.0;
@@ -278,7 +278,7 @@ class CharacterClassService
     public function getTransporterCargoBonus(User $user): float
     {
         if ($this->isCollector($user)) {
-            return 1.25; // +25%
+            return 1 + $this->settingsService->minerBonusIncreasedCargoCapacityForTradingShips();
         }
 
         return 1.0;
@@ -347,7 +347,7 @@ class CharacterClassService
     public function getCombatShipSpeedBonus(User $user): float
     {
         if ($this->isGeneral($user)) {
-            return 2.0; // +100%
+            return 1 + $this->settingsService->warriorBonusFasterCombatShips();
         }
 
         return 1.0;
@@ -363,7 +363,7 @@ class CharacterClassService
     public function getRecyclerSpeedBonus(User $user): float
     {
         if ($this->isGeneral($user)) {
-            return 2.0; // +100%
+            return 1 + $this->settingsService->warriorBonusFasterRecyclers();
         }
 
         return 1.0;
@@ -395,7 +395,7 @@ class CharacterClassService
     public function getRecyclerPathfinderCargoBonus(User $user): float
     {
         if ($this->isGeneral($user)) {
-            return 1.20; // +20%
+            return 1 + $this->settingsService->warriorBonusRecyclerCargoCapacity();
         }
 
         return 1.0;
@@ -485,7 +485,7 @@ class CharacterClassService
     public function getResearchTimeMultiplier(User $user): float
     {
         if ($this->isDiscoverer($user)) {
-            return 0.75; // -25% research time
+            return 1 - $this->settingsService->explorerBonusIncreasedResearchSpeed();
         }
 
         return 1.0;

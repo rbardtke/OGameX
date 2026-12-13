@@ -447,6 +447,70 @@
                             </div>
                         </div>
 
+                        <p class="box_highlight textCenter no_buddies">{{ __('t_ingame.admin.section_classes') }}</p>
+
+                        <div class="group bborder" style="display: block;">
+                            <div class="fieldwrapper">
+                                <div class="smallFont" style="margin-bottom: 15px; padding: 10px; background-color: #1e2328; border: 1px solid #4a5568; border-radius: 4px;">
+                                    {{ __('t_ingame.admin.classes_desc') }}
+                                </div>
+                            </div>
+                            <div class="fieldwrapper">
+                                <label class="styled textBeefy">{{ __('t_ingame.admin.class_miner_production') }}</label>
+                                <div class="thefield">
+                                    <input type="text" pattern="[0-9]*\.?[0-9]*" class="textInput w50 textCenter textBeefy" value="{{ $miner_bonus_resource_production }}" size="6" name="miner_bonus_resource_production">
+                                </div>
+                            </div>
+                            <div class="fieldwrapper">
+                                <label class="styled textBeefy">{{ __('t_ingame.admin.class_miner_energy') }}</label>
+                                <div class="thefield">
+                                    <input type="text" pattern="[0-9]*\.?[0-9]*" class="textInput w50 textCenter textBeefy" value="{{ $miner_bonus_energy }}" size="6" name="miner_bonus_energy">
+                                </div>
+                            </div>
+                            <div class="fieldwrapper">
+                                <label class="styled textBeefy">{{ __('t_ingame.admin.class_miner_trading_speed') }}</label>
+                                <div class="thefield">
+                                    <input type="text" pattern="[0-9]*\.?[0-9]*" class="textInput w50 textCenter textBeefy" value="{{ $miner_bonus_faster_trading_ships }}" size="6" name="miner_bonus_faster_trading_ships">
+                                </div>
+                            </div>
+                            <div class="fieldwrapper">
+                                <label class="styled textBeefy">{{ __('t_ingame.admin.class_miner_trading_cargo') }}</label>
+                                <div class="thefield">
+                                    <input type="text" pattern="[0-9]*\.?[0-9]*" class="textInput w50 textCenter textBeefy" value="{{ $miner_bonus_increased_cargo_capacity_for_trading_ships }}" size="6" name="miner_bonus_increased_cargo_capacity_for_trading_ships">
+                                </div>
+                            </div>
+                            <div class="fieldwrapper">
+                                <label class="styled textBeefy">{{ __('t_ingame.admin.class_warrior_combat_speed') }}</label>
+                                <div class="thefield">
+                                    <input type="text" pattern="[0-9]*\.?[0-9]*" class="textInput w50 textCenter textBeefy" value="{{ $warrior_bonus_faster_combat_ships }}" size="6" name="warrior_bonus_faster_combat_ships">
+                                </div>
+                            </div>
+                            <div class="fieldwrapper">
+                                <label class="styled textBeefy">{{ __('t_ingame.admin.class_warrior_recycler_speed') }}</label>
+                                <div class="thefield">
+                                    <input type="text" pattern="[0-9]*\.?[0-9]*" class="textInput w50 textCenter textBeefy" value="{{ $warrior_bonus_faster_recyclers }}" size="6" name="warrior_bonus_faster_recyclers">
+                                </div>
+                            </div>
+                            <div class="fieldwrapper">
+                                <label class="styled textBeefy">{{ __('t_ingame.admin.class_warrior_recycler_cargo') }}</label>
+                                <div class="thefield">
+                                    <input type="text" pattern="[0-9]*\.?[0-9]*" class="textInput w50 textCenter textBeefy" value="{{ $warrior_bonus_recycler_cargo_capacity }}" size="6" name="warrior_bonus_recycler_cargo_capacity">
+                                </div>
+                            </div>
+                            <div class="fieldwrapper">
+                                <label class="styled textBeefy">{{ __('t_ingame.admin.class_explorer_research') }}</label>
+                                <div class="thefield">
+                                    <input type="text" pattern="[0-9]*\.?[0-9]*" class="textInput w50 textCenter textBeefy" value="{{ $explorer_bonus_increased_research_speed }}" size="6" name="explorer_bonus_increased_research_speed">
+                                </div>
+                            </div>
+                            <div class="fieldwrapper">
+                                <label class="styled textBeefy">{{ __('t_ingame.admin.class_explorer_expedition') }}</label>
+                                <div class="thefield">
+                                    <input type="text" pattern="[0-9]*\.?[0-9]*" class="textInput w50 textCenter textBeefy" value="{{ $explorer_bonus_increased_expedition_outcome }}" size="6" name="explorer_bonus_increased_expedition_outcome">
+                                </div>
+                            </div>
+                        </div>
+
                         <p class="box_highlight textCenter no_buddies">{{ __('t_ingame.admin.section_galaxy') }}</p>
 
                         <div class="group bborder" style="display: block;">

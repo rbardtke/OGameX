@@ -73,6 +73,15 @@ class ServerSettingsController extends OGameController
             'expedition_weight_items' => $settingsService->expeditionWeightItems(),
             'hamill_probability' => $settingsService->hamillManoeuvreChance(),
             'highscore_admin_visible' => $settingsService->highscoreAdminVisible(),
+            'miner_bonus_resource_production' => $settingsService->minerBonusResourceProduction(),
+            'miner_bonus_energy' => $settingsService->minerBonusEnergy(),
+            'miner_bonus_faster_trading_ships' => $settingsService->minerBonusFasterTradingShips(),
+            'miner_bonus_increased_cargo_capacity_for_trading_ships' => $settingsService->minerBonusIncreasedCargoCapacityForTradingShips(),
+            'warrior_bonus_faster_combat_ships' => $settingsService->warriorBonusFasterCombatShips(),
+            'warrior_bonus_faster_recyclers' => $settingsService->warriorBonusFasterRecyclers(),
+            'warrior_bonus_recycler_cargo_capacity' => $settingsService->warriorBonusRecyclerCargoCapacity(),
+            'explorer_bonus_increased_research_speed' => $settingsService->explorerBonusIncreasedResearchSpeed(),
+            'explorer_bonus_increased_expedition_outcome' => $settingsService->explorerBonusIncreasedExpeditionOutcome(),
         ]);
     }
 
@@ -143,6 +152,22 @@ class ServerSettingsController extends OGameController
         $settingsService->set('hamill_manoeuvre_chance', max(1, (int)request('hamill_probability', 1000)));
 
         $settingsService->set('highscore_admin_visible', request('highscore_admin_visible', 0));
+
+        // Class bonus values (fractions, e.g. 0.25 = +25%).
+        $classBonusDefaults = [
+            'miner_bonus_resource_production' => '0.25',
+            'miner_bonus_energy' => '0.1',
+            'miner_bonus_faster_trading_ships' => '1',
+            'miner_bonus_increased_cargo_capacity_for_trading_ships' => '0.25',
+            'warrior_bonus_faster_combat_ships' => '1',
+            'warrior_bonus_faster_recyclers' => '1',
+            'warrior_bonus_recycler_cargo_capacity' => '0.2',
+            'explorer_bonus_increased_research_speed' => '0.25',
+            'explorer_bonus_increased_expedition_outcome' => '0.5',
+        ];
+        foreach ($classBonusDefaults as $key => $default) {
+            $settingsService->set($key, (string)max(0, (float)request($key, $default)));
+        }
 
         // Clear highscore cache when admin visibility setting changes
         $this->clearHighscoreCache();
