@@ -39,4 +39,25 @@ class ClassCargoBonusTest extends UnitTestCase
         // Large Cargo 25,000 + 10% hyperspace + 25% class.
         $this->assertEquals(33750, ObjectService::getShipObjectByMachineName('large_cargo')->properties->capacity->calculate($this->playerService)->totalValue);
     }
+
+    /**
+     * A class speed bonus from the settings is applied exactly: Collector Small Cargo speed with
+     * the bonus set to 0.2 is 5,000 × 1.2 = 6,000 (no drive research; truncating gave 5,950).
+     *
+     * @throws Exception
+     */
+    public function testCollectorSpeedBonusFromSetting(): void
+    {
+        $original = $this->settingsService->get('miner_bonus_faster_trading_ships', '1');
+        try {
+            $this->settingsService->set('miner_bonus_faster_trading_ships', '0.2');
+            $this->createAndSetPlanetModel([]);
+            $this->createAndSetUserTechModel([]);
+            $this->playerService->getUser()->character_class = CharacterClass::COLLECTOR->value;
+
+            $this->assertEquals(6000, ObjectService::getShipObjectByMachineName('small_cargo')->properties->speed->calculate($this->playerService)->totalValue);
+        } finally {
+            $this->settingsService->set('miner_bonus_faster_trading_ships', $original);
+        }
+    }
 }

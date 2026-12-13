@@ -164,7 +164,7 @@ class SpeedPropertyService extends ObjectPropertyService
         if ($object->id === 202 || $object->id === 203) {
             $multiplier = $characterClassService->getTransporterSpeedBonus($user);
             if ($multiplier > 1.0) {
-                return (int)(($multiplier - 1.0) * 100);
+                return (int)round(($multiplier - 1.0) * 100);
             }
         }
 
@@ -175,7 +175,7 @@ class SpeedPropertyService extends ObjectPropertyService
             if (!in_array($object->id, $nonCombatShips)) {
                 $multiplier = $characterClassService->getCombatShipSpeedBonus($user);
                 if ($multiplier > 1.0) {
-                    return (int)(($multiplier - 1.0) * 100);
+                    return (int)round(($multiplier - 1.0) * 100);
                 }
             }
         }
@@ -184,7 +184,7 @@ class SpeedPropertyService extends ObjectPropertyService
         if ($object->id === 209) {
             $multiplier = $characterClassService->getRecyclerSpeedBonus($user);
             if ($multiplier > 1.0) {
-                return (int)(($multiplier - 1.0) * 100);
+                return (int)round(($multiplier - 1.0) * 100);
             }
         }
 
