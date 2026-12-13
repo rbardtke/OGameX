@@ -87,17 +87,17 @@ class OrionController extends OGameController
         }
 
         foreach ($settings as $planetId => $planetSettings) {
-            if (!is_array($planetSettings) || !$player->planets->planetExistsAndOwnedByPlayer((int) $planetId)) {
+            if (!is_array($planetSettings) || !$player->planets->planetExistsAndOwnedByPlayer((int)$planetId)) {
                 continue;
             }
 
-            $planet = $player->planets->getById((int) $planetId);
+            $planet = $player->planets->getById((int)$planetId);
             if (!$planet->isPlanet() || $planet->getObjectLevel(OrionConstants::IAS_MACHINE_NAME) < 1) {
                 continue;
             }
 
-            $resource = ResourceType::tryFrom((string) ($planetSettings['resource'] ?? '')) ?? $planet->getLithiumConversionResource();
-            $percent = max(0, min(OrionConstants::CONVERSION_MAX_PERCENT_STEP, (int) ($planetSettings['percent'] ?? 0)));
+            $resource = ResourceType::tryFrom((string)($planetSettings['resource'] ?? '')) ?? $planet->getLithiumConversionResource();
+            $percent = max(0, min(OrionConstants::CONVERSION_MAX_PERCENT_STEP, (int)($planetSettings['percent'] ?? 0)));
             $active = !empty($planetSettings['active']);
 
             $this->conversionService->configure($planet, $resource, $percent, $active);
@@ -116,7 +116,7 @@ class OrionController extends OGameController
         }
 
         try {
-            $bought = $this->lithiumService->buyWithDarkMatter($player->getUser(), (int) $request->input('dark_matter', 0));
+            $bought = $this->lithiumService->buyWithDarkMatter($player->getUser(), (int)$request->input('dark_matter', 0));
         } catch (Exception $e) {
             return redirect()->route('orion.index')->with('error', $e->getMessage());
         }
@@ -138,7 +138,7 @@ class OrionController extends OGameController
         }
 
         try {
-            $object = ObjectService::getObjectById((int) $request->input('technologyId'));
+            $object = ObjectService::getObjectById((int)$request->input('technologyId'));
             if (!ObjectService::isControlCentreObject($object->machine_name)) {
                 throw new Exception('Not a Control Centre building.');
             }

@@ -90,7 +90,7 @@ class LithiumConversionService
     /**
      * Resource needed per Lithium: 3 metal, 2 crystal or 1 deuterium, cut by the Catalytic Convertor.
      *
-     * @param  float  $feeFactor  From ControlCentreService::getConversionFeeFactor().
+     * @param float $feeFactor From ControlCentreService::getConversionFeeFactor().
      */
     public function getCostPerLithium(ResourceType $resource, float $feeFactor): float
     {
@@ -167,8 +167,8 @@ class LithiumConversionService
      *
      * The caller must hold the planet row lock and save the planet afterwards.
      *
-     * @param  float  $hours  Length of the time span in hours.
-     * @param  Resources  $add_resources  Resource change of the time span; changed in place.
+     * @param float $hours Length of the time span in hours.
+     * @param Resources $add_resources Resource change of the time span; changed in place.
      *
      * @throws Exception
      */
@@ -186,7 +186,7 @@ class LithiumConversionService
 
         // A full storage switches the conversion off until the player switches it on again.
         $capacity = $this->lithiumService->getStorageCapacity($user->id);
-        $balance = (int) User::where('id', $user->id)->value('lithium');
+        $balance = (int)User::where('id', $user->id)->value('lithium');
         if ($balance >= $capacity) {
             $planet->setLithiumConversionActive(false, false);
             $planet->setLithiumConversionRemainder(0);
@@ -208,17 +208,12 @@ class LithiumConversionService
                 $drainPerHour,
                 $hours
             );
+            // Lithium made in this span: what the converted resource pays for.
+            $lithium = $converted / $this->getCostPerLithium($resource, $feeFactor);
         } else {
             // A Catalytic Convertor cut of 100% makes the conversion free: production is untouched.
             $stockAfter = $stock + $add_resources->{$resource->value}->get();
             $converted = 0.0;
-        }
-
-        // Lithium made in this span: what the converted resource pays for (the full rate when the
-        // conversion is free).
-        if ($drainPerHour > 0) {
-            $lithium = $converted / $this->getCostPerLithium($resource, $feeFactor);
-        } else {
             $lithium = $lithiumPerHour * $hours;
         }
 
@@ -250,11 +245,11 @@ class LithiumConversionService
      * stock is below the storage capacity. Above the capacity the conversion alone lowers the stock.
      * When the stock is empty, conversion is limited to what production brings in.
      *
-     * @param  float  $stock  Stock at the start.
-     * @param  float  $storage  Storage capacity.
-     * @param  float  $productionPerHour  Production per hour (may be negative for deuterium).
-     * @param  float  $drainPerHour  Conversion per hour (> 0).
-     * @param  float  $hours  Length of the time span.
+     * @param float $stock Stock at the start.
+     * @param float $storage Storage capacity.
+     * @param float $productionPerHour Production per hour (may be negative for deuterium).
+     * @param float $drainPerHour Conversion per hour (> 0).
+     * @param float $hours Length of the time span.
      * @return array{0: float, 1: float} Stock at the end, and the amount converted.
      */
     public function simulate(float $stock, float $storage, float $productionPerHour, float $drainPerHour, float $hours): array
