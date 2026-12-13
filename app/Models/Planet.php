@@ -26,13 +26,13 @@ use Illuminate\Support\Carbon;
  * @property int $temp_min
  * @property int $temp_max
  * @property float $metal
- * @property int $metal_production
+ * @property float $metal_production
  * @property float $metal_max
  * @property float $crystal
- * @property int $crystal_production
+ * @property float $crystal_production
  * @property float $crystal_max
  * @property float $deuterium
- * @property int $deuterium_production
+ * @property float $deuterium_production
  * @property float $deuterium_max
  * @property int $energy_used
  * @property int $energy_max

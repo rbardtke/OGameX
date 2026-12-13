@@ -38,6 +38,12 @@ use Throwable;
 class PlanetService
 {
     /**
+     * Research time cut of the Technocrat officer. Confidence: player wiki (value); that it adds to the
+     * Discoverer cut is unverified.
+     */
+    public const TECHNOCRAT_RESEARCH_TIME_CUT = 0.25;
+
+    /**
      * The planet object from the model.
      *
      * @var Planet
@@ -980,6 +986,26 @@ class PlanetService
     }
 
     /**
+     * Total research time cut (0..1): the character class cut and the Technocrat's cut add up
+     * (Discoverer and Technocrat together: -50%).
+     *
+     * @return float
+     */
+    public function getResearchTimeCut(): float
+    {
+        // Character class research time multiplier (Discoverer: -25%).
+        $characterClassService = app(CharacterClassService::class);
+        $cut = 1 - $characterClassService->getResearchTimeMultiplier($this->player->getUser());
+
+        // Technocrat: -25% research time. Value: player wiki; adding it to the class cut: unverified.
+        if ($this->player->hasTechnocrat()) {
+            $cut += self::TECHNOCRAT_RESEARCH_TIME_CUT;
+        }
+
+        return min(1.0, $cut);
+    }
+
+    /**
      * Gets the time of researching a technology.
      *
      * @param string $machine_name
@@ -1007,14 +1033,9 @@ class PlanetService
                 (1000 * (1 + $research_lab_level) * $universe_speed)
             );
 
-        $time_seconds = (int)($time_hours * 3600);
-
-        // Apply character class research time multiplier (Discoverer: -25%)
-        $characterClassService = app(CharacterClassService::class);
-        $timeMultiplier = $characterClassService->getResearchTimeMultiplier($this->player->getUser());
-        if ($timeMultiplier != 1.0) {
-            $time_seconds = (int)($time_seconds * $timeMultiplier);
-        }
+        // Research time cuts add up and are applied to the unrounded time, which is floored once at the end.
+        // Confidence: unverified (only lifeform research was matched to the second; normal research fits).
+        $time_seconds = (int)floor($time_hours * 3600 * (1 - $this->getResearchTimeCut()));
 
         // Minimum time is always 1 second for all objects/units.
         if ($time_seconds < 1) {
@@ -1217,6 +1238,33 @@ class PlanetService
      * @return void
      */
     public function updateResourcesUntil(int $until_time, bool $save_planet = true): void
+    {
+        // An officer that expired inside the interval pays its bonus only until its expiry: accrue up to
+        // each expiry with the stored rate (which still includes the officer), then recalculate production.
+        $player = $this->getPlayer();
+        if ($player !== null && $this->planet->time_last_update > 0) {
+            foreach ($player->getOfficerExpiriesBetween($this->planet->time_last_update, $until_time) as $expiry) {
+                $this->accrueResourcesUntil($expiry, $save_planet);
+                $player->setOfficerReferenceTime($expiry);
+                try {
+                    $this->updateResourceProductionStats(false);
+                } finally {
+                    $player->setOfficerReferenceTime(null);
+                }
+            }
+        }
+
+        $this->accrueResourcesUntil($until_time, $save_planet);
+    }
+
+    /**
+     * Add resources produced from time_last_update until a timestamp at the planet's stored hourly rates.
+     *
+     * @param int $until_time
+     * @param bool $save_planet
+     * @return void
+     */
+    private function accrueResourcesUntil(int $until_time, bool $save_planet = true): void
     {
         $time_last_update = $this->planet->time_last_update;
 
@@ -2060,7 +2108,14 @@ class PlanetService
             $this->settingsService->basicIncomeEnergy() * $universe_resource_multiplier
         );
 
-        return $this->calculatePlanetBonuses($baseIncome);
+        $baseIncome = $this->calculatePlanetBonuses($baseIncome);
+
+        // Live OGame truncates basic income per resource (e.g. 30 * 1.35 = 40.5 -> 40 at position 8).
+        foreach (['metal', 'crystal', 'deuterium', 'energy'] as $resource) {
+            $baseIncome->{$resource}->set(floor($baseIncome->{$resource}->get()));
+        }
+
+        return $baseIncome;
     }
 
     /**
@@ -2136,28 +2191,43 @@ class PlanetService
      */
     private function updateResourceProductionStatsInner(Resources $production_total, int|float $energy_production_total, int|float $energy_consumption_total, bool $save_planet = true): void
     {
-        // create a separate variable for building production
-        // $production_total includes basic income, and we need
-        // to multiply building production by a production factor later
-        // and basic income is unaffected by production factor
-        $building_production_total = new Resources();
+        // Positive resource production of all objects (scaled by the production factor below) and
+        // negative production (the fusion reactor's deuterium burn, not scaled by the factor).
+        $positive_production = new Resources();
+        $negative_production = new Resources();
+
+        // Floored energy sources (solar plant, fusion reactor, satellites) and the energy multiplier.
+        $energy_sources = 0;
+        $fusion_energy_source = 0;
+        $fusion_deuterium_burn = 0;
+        $energy_multiplier = 1;
 
         foreach (ObjectService::getGameObjectsWithProduction() as $object) {
-            // Retrieve all game objects that have production values.
-            $production = $this->getObjectProduction($object->machine_name, null, true);
+            // Calculate at a production factor of 100%; the factor is applied once it is known.
+            $productionIndex = $this->getObjectProductionIndex($object, 0, true);
+            $object_total = $productionIndex->total;
 
-            if ($production->energy->get() > 0) {
-                $energy_production_total += $production->energy->get();
-            } else {
-                // Convert negative production to positive consumption, same value.
-                $energy_consumption = abs($production->energy->get());
-
-                $building_production_total->energy->add(new Resource($energy_consumption));
-                $energy_consumption_total += $energy_consumption;
+            $energy = $productionIndex->mine->energy->get();
+            if ($energy > 0) {
+                $energy_sources += $energy;
+                $energy_multiplier = $object->production->getEnergyMultiplier();
+            } elseif ($energy < 0) {
+                $energy_consumption_total += abs($energy);
             }
 
-            // Combine values to one array, so we have the total production.
-            $building_production_total->add($production);
+            if ($object->machine_name === 'fusion_plant') {
+                $fusion_energy_source = max(0, $energy);
+                $fusion_deuterium_burn = abs(min(0, $object_total->deuterium->get()));
+            }
+
+            foreach (['metal', 'crystal', 'deuterium'] as $resource) {
+                $value = $object_total->{$resource}->get();
+                if ($value > 0) {
+                    $positive_production->{$resource}->add(new Resource($value));
+                } elseif ($value < 0) {
+                    $negative_production->{$resource}->add(new Resource($value));
+                }
+            }
         }
 
         // Add crawler energy consumption (only once, not per mine)
@@ -2165,47 +2235,33 @@ class PlanetService
         // but their energy consumption should only be counted once per planet
         $crawlerEnergy = $this->getCrawlerEnergyConsumption();
         if ($crawlerEnergy < 0) {
-            $crawler_energy_consumption = abs($crawlerEnergy);
-            $building_production_total->energy->add(new Resource($crawler_energy_consumption));
-            $energy_consumption_total += $crawler_energy_consumption;
+            $energy_consumption_total += abs($crawlerEnergy);
         }
 
-        // After all production values are calculated, we need to calculate the actual fusion plant energy production.
-        // This is done by comparing deuterium consumption with deuterium production. If consumption is higher
-        // than production and there is no deuterium in storage, we need to set the energy production to 0.
-        foreach (ObjectService::getGameObjectsWithProduction() as $object) {
-            if ($object->machine_name === 'fusion_plant') {
-                // Retrieve the fusion plant production.
-                $production = $this->getObjectProduction($object->machine_name, null, true);
-
-                // If fusion plant deuterium production is negative (consumption)
-                // and there is no deuterium in storage, we need to set the energy production to 0.
-                $consumption_higher_than_production = abs($production->deuterium->get()) > $production_total->deuterium->get() + $building_production_total->deuterium->get();
-                if ($consumption_higher_than_production && $this->planet->deuterium == 0) {
-                    // Remove energy production from previously calculated total.
-                    $energy_production_total -= $production->energy->get();
-                }
-            }
+        // If the fusion reactor burns more deuterium than the planet produces and there is no deuterium in
+        // storage, the reactor produces no energy.
+        // Compared against the net deuterium production (burn included), as before.
+        $consumption_higher_than_production = $fusion_deuterium_burn > $production_total->deuterium->get() + $positive_production->deuterium->get() + $negative_production->deuterium->get();
+        if ($fusion_deuterium_burn > 0 && $consumption_higher_than_production && $this->planet->deuterium == 0) {
+            $energy_sources -= $fusion_energy_source;
         }
+
+        // Live OGame: energy production = floor(sum of floored sources * total multiplier).
+        $energy_production_total += floor($energy_sources * $energy_multiplier);
 
         $this->planet->energy_used = (int) $energy_consumption_total;
         $this->planet->energy_max  = (int) $energy_production_total;
 
-        $production_factor = $this->getResourceProductionFactor() / 100;
+        // The production factor applies to mine production only; basic income and the fusion
+        // reactor's deuterium burn are not affected.
+        $positive_production->multiply($this->getResourceProductionFactorExact());
+        $production_total->add($positive_production);
+        $production_total->add($negative_production);
 
-        // multiply() applies the multiplier to energy, which should not be altered
-        $total_energy = $building_production_total->energy->get();
-        $building_production_total->multiply($production_factor);
-        $building_production_total->energy->set($total_energy);
-
-        // add to $total_production, which contains the basic income
-        $production_total->add($building_production_total);
-
-        // Write values to planet.
-        // Use ceil() for positive production to match getObjectProduction() rounding
-        $this->planet->metal_production     = (int) ceil($production_total->metal->get());
-        $this->planet->crystal_production   = (int) ceil($production_total->crystal->get());
-        $this->planet->deuterium_production = (int) ceil($production_total->deuterium->get());
+        // Write the exact per-hour values to the planet; displays floor them.
+        $this->planet->metal_production     = $production_total->metal->get();
+        $this->planet->crystal_production   = $production_total->crystal->get();
+        $this->planet->deuterium_production = $production_total->deuterium->get();
     }
 
     /**
@@ -2229,7 +2285,7 @@ class PlanetService
         // asked for).
         $resource_production_factor = 1;
         if (!$force_factor) {
-            $resource_production_factor = $this->getResourceProductionFactor() / 100;
+            $resource_production_factor = $this->getResourceProductionFactorExact();
         }
 
         if ($object_level === 0) {
@@ -2247,7 +2303,7 @@ class PlanetService
         $object->production->characterClassService = app(CharacterClassService::class);
         $object->production->universe_speed = $this->settingsService->economySpeed();
 
-        return $object->production->calculate($object_level, $resource_production_factor * $building_percentage);
+        return $object->production->calculate($object_level, $building_percentage, $resource_production_factor);
     }
 
     /**
@@ -2274,13 +2330,12 @@ class PlanetService
 
         $productionIndex = $this->getObjectProductionIndex($gameObject, $object_level, $force_factor);
 
-        // Round down for energy.
-        // Round up for positive resources, round down for negative resources.
-        // This makes resource production better, and energy consumption worse.
-        $productionIndex->total->metal->set(ceil($productionIndex->total->metal->get()));
-        $productionIndex->total->crystal->set(ceil($productionIndex->total->crystal->get()));
-        $productionIndex->total->deuterium->set(ceil($productionIndex->total->deuterium->get()));
-        $productionIndex->total->energy->set(floor($productionIndex->total->energy->get()));
+        // Displayed values are truncated, as live OGame shows them. Energy sources are
+        // floor(floored source * multiplier); consumption is already a whole number.
+        foreach (['metal', 'crystal', 'deuterium', 'energy'] as $resource) {
+            $value = $productionIndex->total->{$resource}->get();
+            $productionIndex->total->{$resource}->set($value < 0 ? ceil($value) : floor($value));
+        }
 
         return $productionIndex->total;
     }
@@ -2306,36 +2361,39 @@ class PlanetService
     }
 
     /**
-     * Returns the resource production factor percentage.
+     * Returns the exact resource production factor: min(1, energy production / energy consumption).
      *
-     * This percentage indicates how efficient the resource buildings (mines)
-     * are functioning.
+     * Live OGame uses the exact ratio, not a whole percent.
+     *
+     * @return float
+     *  The production factor between 0 and 1.
+     */
+    public function getResourceProductionFactorExact(): float
+    {
+        $consumption = $this->energyConsumption()->get();
+
+        // if no consumption, then there should be no impact to production factor
+        if ($consumption <= 0) {
+            return 1.0;
+        }
+
+        $production = $this->energyProduction()->get();
+        if ($production <= 0) {
+            return 0.0;
+        }
+
+        return min(1.0, $production / $consumption);
+    }
+
+    /**
+     * Returns the resource production factor as a whole percentage for display (rounded down).
      *
      * @return int
      *  The production factor expressed as a percentage (min 0, max 100).
      */
     public function getResourceProductionFactor(): int
     {
-        // if no consumption, then there should be no impact to production factor
-        if (empty($this->energyConsumption()->get())) {
-            return 100;
-        }
-
-        // if there is consumption, but energy production is 0, then production factor = 0
-        if (empty($this->energyProduction()->get())) {
-            return 0;
-        }
-
-        $production_factor = floor($this->energyProduction()->get() / $this->energyConsumption()->get() * 100);
-
-        // Force min 0, max 100.
-        if ($production_factor > 100) {
-            $production_factor = 100;
-        } elseif ($production_factor < 0) {
-            $production_factor = 0;
-        }
-
-        return (int)$production_factor;
+        return (int)floor($this->getResourceProductionFactorExact() * 100);
     }
 
     /**

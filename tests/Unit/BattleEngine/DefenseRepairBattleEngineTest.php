@@ -2,9 +2,11 @@
 
 namespace Tests\Unit\BattleEngine;
 
+use Illuminate\Support\Facades\Date;
 use OGame\GameMissions\BattleEngine\Models\AttackerFleet;
 use OGame\GameMissions\BattleEngine\Models\DefenderFleet;
 use OGame\GameMissions\BattleEngine\PhpBattleEngine;
+use OGame\GameMissions\BattleEngine\Services\DefenseRepairService;
 use OGame\GameObjects\Models\Units\UnitCollection;
 use OGame\Models\Resources;
 use OGame\Services\ObjectService;
@@ -178,5 +180,47 @@ class DefenseRepairBattleEngineTest extends UnitTestCase
             $averageDebris,
             "Average debris should be around 100000 with 50% repair rate"
         );
+    }
+
+    /**
+     * The Engineer halves defence losses: 70% repaired becomes 85% (sim); rounding to the nearest percent.
+     */
+    public function testRepairRateWithEngineer(): void
+    {
+        $this->assertEquals(85, DefenseRepairService::repairRateWithEngineer(70));
+        $this->assertEquals(50, DefenseRepairService::repairRateWithEngineer(0));
+        $this->assertEquals(100, DefenseRepairService::repairRateWithEngineer(100));
+        $this->assertEquals(90, DefenseRepairService::repairRateWithEngineer(80));
+    }
+
+    /**
+     * A defender with an Engineer loses half as many defences: at a 0% base repair rate, about half of the
+     * destroyed defences are rebuilt (50%), without an Engineer none are.
+     */
+    public function testDefenderEngineerHalvesDefenceLosses(): void
+    {
+        $this->settingsService->set('defense_repair_rate', 0);
+        $this->createAndSetPlanetModel([
+            'rocket_launcher' => 1000,
+        ]);
+
+        $attackerFleet = new UnitCollection();
+        $attackerFleet->addUnit(ObjectService::getUnitObjectByMachineName('bomber'), 2000);
+
+        $battleResult = $this->createBattleEngine($attackerFleet)->simulateBattle();
+        $this->assertEquals(1000, $battleResult->defenderUnitsLost->getAmountByMachineName('rocket_launcher'));
+        $this->assertEquals(0, $battleResult->repairedDefenses->getAmountByMachineName('rocket_launcher'));
+
+        $this->playerService->getUser()->officer_engineer_until = Date::now()->addDay();
+        try {
+            $battleResult = $this->createBattleEngine($attackerFleet)->simulateBattle();
+        } finally {
+            $this->playerService->getUser()->officer_engineer_until = null;
+        }
+
+        // 1000 rolls at 50%: the standard deviation is about 16, so 400..600 is a very wide margin.
+        $repaired = $battleResult->repairedDefenses->getAmountByMachineName('rocket_launcher');
+        $this->assertGreaterThanOrEqual(400, $repaired);
+        $this->assertLessThanOrEqual(600, $repaired);
     }
 }

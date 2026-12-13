@@ -7,6 +7,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use OGame\Enums\Officer;
 use OGame\GameObjects\Models\Calculations\CalculationType;
 use OGame\Models\BuildingQueue;
 use OGame\Models\FleetMission;
@@ -31,6 +32,11 @@ use Throwable;
 class PlayerService
 {
     /**
+     * Additional expedition slots granted by the Admiral officer. Confidence: wiki.
+     */
+    public const ADMIRAL_EXPEDITION_SLOTS = 1;
+
+    /**
      * The planet list object for this player.
      *
      * @var PlanetListService
@@ -43,6 +49,11 @@ class PlayerService
      * @var User
      */
     private User $user;
+
+    /**
+     * Timestamp at which officers are evaluated; null means now.
+     */
+    private int|null $officerReferenceTime = null;
 
     /**
      * The user tech object from the model of this player.
@@ -604,7 +615,10 @@ class PlayerService
         $user = $this->getUser();
         $expedition_slots_bonus = $characterClassService->getExpeditionSlotsBonus($user);
 
-        return $expedition_slots_from_research + $bonus_slots + $expedition_slots_bonus;
+        // Admiral: +1 expedition slot (wiki).
+        $admiral_slots = $this->hasAdmiral() ? self::ADMIRAL_EXPEDITION_SLOTS : 0;
+
+        return (int)($expedition_slots_from_research + $bonus_slots + $expedition_slots_bonus + $admiral_slots);
     }
 
     /**
@@ -941,34 +955,88 @@ class PlayerService
         return false;
     }
 
+    /**
+     * Whether the given officer is active (hired and not yet expired).
+     */
+    public function hasOfficer(Officer $officer): bool
+    {
+        $until = $this->getOfficerExpiry($officer);
+
+        return $until !== null && $until->timestamp > ($this->officerReferenceTime ?? Date::now()->timestamp);
+    }
+
+    /**
+     * Evaluate officers as of the given timestamp instead of now (null resets to now). Used to recalculate
+     * production at the moment an officer expired while resources are accrued in segments.
+     */
+    public function setOfficerReferenceTime(int|null $timestamp): void
+    {
+        $this->officerReferenceTime = $timestamp;
+    }
+
+    /**
+     * Expiry timestamps of officers that expire after $from and before $to, sorted ascending.
+     *
+     * @return array<int>
+     */
+    public function getOfficerExpiriesBetween(int $from, int $to): array
+    {
+        $expiries = [];
+        foreach (Officer::cases() as $officer) {
+            $until = $this->getOfficerExpiry($officer);
+            if ($until !== null && $until->timestamp > $from && $until->timestamp < $to) {
+                $expiries[] = (int)$until->timestamp;
+            }
+        }
+
+        $expiries = array_values(array_unique($expiries));
+        sort($expiries);
+
+        return $expiries;
+    }
+
+    /**
+     * Expiry time of the given officer, or null if it was never hired.
+     */
+    public function getOfficerExpiry(Officer $officer): Carbon|null
+    {
+        $until = $this->user->{$officer->expiryColumn()};
+
+        return $until instanceof Carbon ? $until : null;
+    }
+
+    /**
+     * Set the expiry time of an officer (null removes the officer) and save the user.
+     */
+    public function setOfficerUntil(Officer $officer, Carbon|null $until): void
+    {
+        $this->user->{$officer->expiryColumn()} = $until;
+        $this->user->save();
+    }
+
     public function hasCommander(): bool
     {
-        // TODO: add logic
-        return false;
+        return $this->hasOfficer(Officer::COMMANDER);
     }
 
     public function hasAdmiral(): bool
     {
-        // TODO: add logic
-        return false;
+        return $this->hasOfficer(Officer::ADMIRAL);
     }
 
     public function hasEngineer(): bool
     {
-        // TODO: add logic
-        return false;
+        return $this->hasOfficer(Officer::ENGINEER);
     }
 
     public function hasGeologist(): bool
     {
-        // TODO: add logic
-        return false;
+        return $this->hasOfficer(Officer::GEOLOGIST);
     }
 
     public function hasTechnocrat(): bool
     {
-        // TODO: add logic
-        return false;
+        return $this->hasOfficer(Officer::TECHNOCRAT);
     }
 
     public function hasCommandingStaff(): bool
