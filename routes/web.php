@@ -20,6 +20,7 @@ use OGame\Http\Controllers\GalaxyController;
 use OGame\Http\Controllers\HighscoreController;
 use OGame\Http\Controllers\JumpGateController;
 use OGame\Http\Controllers\LanguageController;
+use OGame\Http\Controllers\LifeformController;
 use OGame\Http\Controllers\MerchantController;
 use OGame\Http\Controllers\MessagesController;
 use OGame\Http\Controllers\NotesController;
@@ -101,6 +102,14 @@ Route::middleware(['auth', 'banned', 'globalgame', 'locale', 'firstlogin'])->gro
     Route::post('/research/add-buildrequest', [ResearchController::class, 'addBuildRequest'])->name('research.addbuildrequest.post');
     Route::post('/research/cancel-buildrequest', [ResearchController::class, 'cancelBuildRequest'])->name('research.cancelbuildrequest');
     Route::post('/ajax/research/halve-research', [ResearchController::class, 'halveResearch'])->name('research.halveresearch');
+
+    // Lifeforms
+    Route::get('/lifeform', [LifeformController::class, 'index'])->name('lifeform.index');
+    Route::post('/lifeform/species', [LifeformController::class, 'switchSpecies'])->name('lifeform.species');
+    Route::post('/lifeform/add-buildrequest', [LifeformController::class, 'addBuildRequest'])->name('lifeform.addbuildrequest');
+    Route::post('/lifeform/cancel-buildrequest', [LifeformController::class, 'cancelBuildRequest'])->name('lifeform.cancelbuildrequest');
+    Route::post('/lifeform/pick-research', [LifeformController::class, 'pickResearch'])->name('lifeform.pickresearch');
+    Route::post('/lifeform/xp', [LifeformController::class, 'setXp'])->name('lifeform.xp');
 
     // Shipyard
     Route::get('/shipyard', [ShipyardController::class, 'index'])->name('shipyard.index');

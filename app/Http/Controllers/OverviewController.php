@@ -6,11 +6,15 @@ use Cache;
 use Exception;
 use Illuminate\Support\Facades\Date;
 use Illuminate\View\View;
+use OGame\Enums\LifeformQueueKind;
 use OGame\Facades\AppUtil;
 use OGame\Models\Highscore;
 use OGame\Services\BuildingQueueService;
 use OGame\Services\FleetMissionService;
 use OGame\Services\HighscoreService;
+use OGame\Services\LifeformQueueService;
+use OGame\Services\LifeformService;
+use OGame\Services\ObjectService;
 use OGame\Services\PlanetMoveService;
 use OGame\Services\PlayerService;
 use OGame\Services\ResearchQueueService;
@@ -105,7 +109,24 @@ class OverviewController extends OGameController
             ? $planetMoveService->getCooldownSecondsForPlanet($planet)
             : 0;
 
+        // Lifeform building and research boxes (only when lifeforms are enabled, planets only).
+        $lifeformBoxes = null;
+        $lifeformService = resolve(LifeformService::class);
+        if ($lifeformService->isEnabled() && $lifeformService->canHaveLifeform($planet)) {
+            $lifeformQueueService = resolve(LifeformQueueService::class);
+            $lifeformBoxes = [];
+            foreach ([LifeformQueueKind::Building, LifeformQueueKind::Research] as $kind) {
+                $item = $lifeformQueueService->getCurrentItem($planet, $kind);
+                $lifeformBoxes[$kind->value] = $item === null ? null : [
+                    'title' => ObjectService::getLifeformObjectById($item->object_id)->title,
+                    'level' => $item->object_level_target,
+                    'remaining' => max(0, $item->time_end - (int)Date::now()->timestamp),
+                ];
+            }
+        }
+
         return view('ingame.overview.index')->with([
+            'lifeform_boxes' => $lifeformBoxes,
             'header_filename' => $planet->isMoon() ? 'moon/' . $planet->getPlanetImageType() : $planet->getPlanetBiomeType(),
             'planet_name' => $planet->getPlanetName(),
             'planet_diameter' => $planet->getPlanetDiameter(),

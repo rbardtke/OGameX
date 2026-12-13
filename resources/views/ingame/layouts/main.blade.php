@@ -277,13 +277,14 @@
             </div>
         </div>
         <div id="commandercomponent" class="">
-            <!-- <div id="lifeform" class="fleft">
-                <a href="#TODO_page=ingame&amp;component=lfsettings" class="tooltipHTML js_hideTipOnMobile ipiHintable"
-                   title="Lifeform|No lifeforms
-" data-ipi-hint="ipiLifeformSettings">
-                    <div class="resourceIcon population"></div>
-                </a>
-            </div> -->
+            @if ($settings->lifeformsEnabled() && $currentPlanet->isPlanet())
+                <div id="lifeform" class="fleft">
+                    <a href="{{ route('lifeform.index') }}" class="tooltipHTML js_hideTipOnMobile ipiHintable"
+                       title="{{ __('t_lifeforms.page.title') }}|{{ $currentPlanet->getLifeformSpecies()->getName() }}" data-ipi-hint="ipiLifeformSettings">
+                        <div class="resourceIcon population"></div>
+                    </a>
+                </div>
+            @endif
             <div id="characterclass" class="fleft">
                 @php
                     $userClass = $currentPlayer->getUser()->getCharacterClassEnum();
@@ -605,6 +606,21 @@
                             <span class="textlabel">{{ __('t_ingame.layout.menu_research') }}</span>
                         </a>
                     </li>
+
+                    @if ($settings->lifeformsEnabled())
+                        <li>
+                            <span class="menu_icon">
+                                <div class="menuImage research {{(Request::is('lifeform') ? 'highlighted' : '') }}"></div>
+                            </span>
+                            <a class="menubutton {{(Request::is('lifeform') ? 'selected' : '') }}"
+                               href="{{ route('lifeform.index') }}"
+                               accesskey=""
+                               target="_self"
+                            >
+                                <span class="textlabel">{{ __('t_lifeforms.page.title') }}</span>
+                            </a>
+                        </li>
+                    @endif
 
                     <li>
                         <span class="menu_icon">

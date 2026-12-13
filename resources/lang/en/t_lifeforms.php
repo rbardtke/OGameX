@@ -24,6 +24,43 @@ return [
         'xp_out_of_range' => 'The experience level must be between 0 and :max.',
     ],
 
+    // TODO: verify against original OGame text (labels of the plain lifeform page).
+    'page' => [
+        'title'           => 'Lifeform',
+        'species'         => 'Lifeform',
+        'switch_hint'     => 'Changing the lifeform keeps all levels; running lifeform constructions and research are cancelled and refunded.',
+        'no_species_hint' => 'Choose a lifeform for this planet.',
+        'buildings'       => 'Lifeform Buildings',
+        'research'        => 'Lifeform Research',
+        'queue'           => 'Queue',
+        'queue_empty'     => 'Nothing in the queue.',
+        'waiting'         => 'Waiting',
+        'name'            => 'Name',
+        'level'           => 'Level',
+        'costs_next'      => 'Costs (metal / crystal / deuterium)',
+        'duration'        => 'Duration',
+        'energy'          => 'Energy use',
+        'improve'         => 'Improve',
+        'research_button' => 'Research',
+        'cancel'          => 'Cancel',
+        'slot'            => 'Slot',
+        'tier'            => 'Tier',
+        'experience'      => 'Experience',
+        'set'             => 'Set',
+    ],
+
+    // Overview boxes (live OGame text).
+    'overview' => [
+        'buildings_title'        => 'Lifeform Buildings',
+        'buildings_idle'         => 'No buildings in construction.',
+        'buildings_idle_tooltip' => 'The lifeforms are not currently constructing any buildings. Click here to view buildings.',
+        'buildings_link'         => 'View Buildings',
+        'research_title'         => 'Lifeform Research',
+        'research_idle'          => 'There is no research in progress at the moment.',
+        'research_idle_tooltip'  => 'There is currently no research in progress. Click here to view lifeform techs.',
+        'research_link'          => 'View Lifeform Development',
+    ],
+
     // Lifeform building and research names (live OGame English names as public tools list them).
     // TODO: verify against original OGame text (spelling of hyphens, apostrophes and brackets).
     'objects' => [

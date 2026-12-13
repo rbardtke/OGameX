@@ -291,37 +291,9 @@
                         <div class="footer"></div>
                     </div>
                 </div>
-                <!--<div id="productionboxlfbuildingcomponent" class="productionboxlfbuilding injectedComponent parent overview"><div class="content-box-s">
-                        <div class="header">
-                            <h3>Lifeform Buildings
-                            </h3>
-                        </div>
-                        <div class="content">
-                            <table cellspacing="0" cellpadding="0" class="construction active">
-                                <tbody>
-                                <tr>
-                                    <td colspan="2" class="idle">
-                                        <a class="tooltip js_hideTipOnMobile " title="The lifeforms are not currently constructing any buildings. Click here to view buildings.
-" href="#TODO_=ingame&amp;component=lfbuildings">
-                                            No buildings in construction.
-                                            <br>
-                                            (View Buildings
-                                            )
-                                        </a>
-                                    </td>
-                                </tr>
-                                </tbody>
-                            </table>
-                        </div>
-                        <div class="footer"></div>
-                    </div>
-                    <script type="text/javascript">
-                        var scheduleBuildListEntryUrl = '#TODOpage=componentOnly&component=buildlistactions&action=scheduleEntry&asJson=1';
-                        var LOCA_ERROR_INQUIRY_NOT_WORKED_TRYAGAIN = 'Your last action could not be processed. Please try again.';
-                        redirectPremiumLink = '#TODOpage=premium&showDarkMatter=1'
-                    </script>
-                </div>
-            </div>-->
+                @if ($lifeform_boxes !== null)
+                    @include ('ingame.lifeform.overview-box', ['box_id' => 'productionboxlfbuildingcomponent', 'box_class' => 'productionboxlfbuilding', 'box_title' => __('t_lifeforms.overview.buildings_title'), 'box_item' => $lifeform_boxes[\OGame\Enums\LifeformQueueKind::Building->value], 'idle_tooltip' => __('t_lifeforms.overview.buildings_idle_tooltip'), 'idle_text' => __('t_lifeforms.overview.buildings_idle'), 'idle_link' => __('t_lifeforms.overview.buildings_link')])
+                @endif
             </div>
             <div class="productionBoxResearch boxColumn research">
                 <div id="productionboxresearchcomponent" class="productionboxresearch injectedComponent parent overview">
@@ -336,30 +308,9 @@
                         <div class="footer"></div>
                     </div>
                 </div>
-                <!--<div id="productionboxlfresearchcomponent" class="productionboxlfresearch injectedComponent parent overview"><div class="content-box-s">
-                        <div class="header">
-                            <h3>Lifeform Research
-                            </h3>
-                        </div>
-                        <div class="content">
-                            <table cellspacing="0" cellpadding="0" class="construction active">
-                                <tbody>
-                                <tr>
-                                    <td colspan="2" class="idle">
-                                        <a class="tooltip js_hideTipOnMobile " title="There is currently no research in progress. Click here to view lifeform techs.
-" href="#TODOpage=ingame&amp;component=lfresearch">
-                                            There is no research in progress at the moment.
-                                            <br>
-                                            (View Lifeform Development
-                                            )
-                                        </a>
-                                    </td>
-                                </tr>
-                                </tbody>
-                            </table>
-                        </div>
-                        <div class="footer"></div>
-                    </div>-->
+                @if ($lifeform_boxes !== null)
+                    @include ('ingame.lifeform.overview-box', ['box_id' => 'productionboxlfresearchcomponent', 'box_class' => 'productionboxlfresearch', 'box_title' => __('t_lifeforms.overview.research_title'), 'box_item' => $lifeform_boxes[\OGame\Enums\LifeformQueueKind::Research->value], 'idle_tooltip' => __('t_lifeforms.overview.research_idle_tooltip'), 'idle_text' => __('t_lifeforms.overview.research_idle'), 'idle_link' => __('t_lifeforms.overview.research_link')])
+                @endif
                 <script type="text/javascript">
                     var scheduleBuildListEntryUrl = '#TODOpage=componentOnly&component=buildlistactions&action=scheduleEntry&asJson=1';
                     var LOCA_ERROR_INQUIRY_NOT_WORKED_TRYAGAIN = 'Your last action could not be processed. Please try again.';
