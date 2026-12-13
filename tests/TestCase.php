@@ -5,7 +5,9 @@ namespace Tests;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\ParallelTesting;
 use OGame\Models\Planet\Coordinate;
 use OGame\Services\SettingsService;
 
@@ -22,7 +24,45 @@ abstract class TestCase extends BaseTestCase
 
         $app->make(Kernel::class)->bootstrap();
 
+        self::useParallelProcessDatabase();
+
         return $app;
+    }
+
+    /**
+     * Whether this parallel test process has already rebuilt its database.
+     */
+    private static bool $processDatabaseReady = false;
+
+    /**
+     * In a parallel run (php artisan test --parallel) every process uses its own database, <database>_test_<token>,
+     * for every test (Laravel only switches tests that use a database trait). The first test of each process
+     * creates it and rebuilds it with migrate:fresh, so every parallel run starts from a clean database and never
+     * touches the configured one. Sequential runs are unchanged.
+     */
+    private static function useParallelProcessDatabase(): void
+    {
+        $token = ParallelTesting::token();
+        if ($token === false || $token === null || $token === '') {
+            return;
+        }
+
+        $connection = (string)config('database.default');
+        $baseDatabase = (string)config("database.connections.{$connection}.database");
+        $database = str_ends_with($baseDatabase, '_test_' . $token) ? $baseDatabase : $baseDatabase . '_test_' . $token;
+
+        if (!self::$processDatabaseReady) {
+            DB::connection($connection)->statement('CREATE DATABASE IF NOT EXISTS `' . $database . '`');
+        }
+
+        config(["database.connections.{$connection}.database" => $database]);
+        DB::purge($connection);
+        DB::reconnect($connection);
+
+        if (!self::$processDatabaseReady) {
+            Artisan::call('migrate:fresh', ['--force' => true]);
+            self::$processDatabaseReady = true;
+        }
     }
 
     /**

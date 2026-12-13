@@ -4,6 +4,7 @@ namespace Tests\Unit;
 
 use OGame\Services\JumpGateService;
 use OGame\Services\SettingsService;
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use Tests\UnitTestCase;
 
@@ -15,6 +16,7 @@ use Tests\UnitTestCase;
  *          cooldown = base_time - (base_time * reduction)
  *          minimum = 1 minute (60 seconds)
  */
+#[AllowMockObjectsWithoutExpectations]
 class JumpGateCooldownTest extends UnitTestCase
 {
     /**

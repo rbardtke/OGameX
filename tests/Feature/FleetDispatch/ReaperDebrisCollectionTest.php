@@ -436,8 +436,9 @@ class ReaperDebrisCollectionTest extends FleetDispatchTestCase
 
     /**
      * The defender's Reapers take the configured share of the whole field: with the limit set
-     * to 0.2, 5 defending Reapers (50,000 cargo) collect 20% of the debris of the light fighters
-     * they destroy (at most 150 × 1,200 = 180,000, so the cargo never limits the harvest).
+     * to 0.2, 20 defending Reapers collect 20% of the debris of the light fighters they destroy
+     * (at most 20% of 150 × 1,200 = 36,000: four surviving Reapers carry that, so the cargo never limits
+     * the harvest; with 5 Reapers a battle that left one of them could cap it at 10,000).
      */
     public function testDefenderReaperHarvestUsesLimitSetting(): void
     {
@@ -467,7 +468,7 @@ class ReaperDebrisCollectionTest extends FleetDispatchTestCase
 
             $foreignPlanet->removeUnits($foreignPlanet->getShipUnits(), true);
             $foreignPlanet->removeUnits($foreignPlanet->getDefenseUnits(), true);
-            $foreignPlanet->addUnit('reaper', 5);
+            $foreignPlanet->addUnit('reaper', 20);
             $foreignPlanet->save();
 
             $fleetMissionService = resolve(FleetMissionService::class, ['player' => $attacker->getPlayer()]);

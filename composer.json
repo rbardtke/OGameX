@@ -69,6 +69,10 @@
         "tests": [
             "@php artisan test"
         ],
+        "tests-parallel": [
+            "Composer\\Config::disableProcessTimeout",
+            "@php artisan test --parallel --processes=10"
+        ],
         "rector": [
             "./vendor/bin/rector --memory-limit=1G"
         ]

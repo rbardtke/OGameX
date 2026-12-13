@@ -11,7 +11,7 @@ OGameX is an open-source PHP/Laravel recreation of OGame, a browser-based space 
   1. `composer run rector`
   2. `composer run cs`
   3. `composer run stan`
-  4. `composer run tests` (or `php artisan test --filter SpecificTest` for targeted runs)
+  4. `composer run tests-parallel` for the full suite (or `php artisan test --filter SpecificTest` for targeted runs)
 - **Game accuracy matters.** OGameX faithfully recreates OGame's mechanics. Before implementing or changing any game mechanic (combat, fleet timing, resource production, building/research requirements, expeditions), verify how it works in the original game. Incorrect mechanics will not be accepted regardless of code quality.
 - **Database schema changes go through new Laravel migrations.** Never edit a migration that has already been merged; add a new migration instead.
 - **Do not run `composer update` or modify lock files** unless the task is explicitly a dependency upgrade.
@@ -41,6 +41,8 @@ OGameX is an open-source PHP/Laravel recreation of OGame, a browser-based space 
 
 ## Testing
 
+- Prefer `composer run tests-parallel` (`php artisan test --parallel --processes=10`) for full runs: about 3 minutes instead of 20+. Each process uses its own database, `<DB_DATABASE>_test_<N>`, which the first test of the process creates and rebuilds with `migrate:fresh` (`tests/TestCase.php`), so every parallel run starts clean and the configured database is not touched. The database user needs the right to create databases.
+- `composer run tests` runs everything in one process against the configured database, which keeps every user and planet earlier runs created. Tests that rank all users (highscores) and tests that look for empty space in the galaxy get slower or fail as it fills up; recreate that database if you use sequential runs.
 - Fleet mission tests live in `tests/Feature/FleetDispatch/` and extend the `FleetDispatchTestCase` base class (`tests/FleetDispatchTestCase.php`). Follow the patterns in existing tests for dispatching fleets and processing arrivals.
 - Fleet logic is timestamp driven. Mock time in tests with Carbon test helpers (`Carbon::setTestNow()`, `travel()`) instead of sleeping or relying on wall-clock time.
 - Anything touching fleet missions, unit queues, or other state processed by concurrent requests or queue workers can race. Consider concurrency in the design, and run the race condition test commands in `app/Console/Commands/Test/` (`php artisan ogamex:test:race-condition-unitqueue`, `php artisan ogamex:test:race-condition-game-mission`) when relevant.
@@ -125,4 +127,5 @@ resources/views/
 | `composer run cs` | PSR-12 code style (fix) |
 | `composer run cs -- --test` | PSR-12 code style (check only) |
 | `composer run stan` | Static analysis |
-| `composer run tests` | Run test suite |
+| `composer run tests` | Run test suite (one process, on the configured database) |
+| `composer run tests-parallel` | Run test suite in 10 processes, each on its own fresh database |
