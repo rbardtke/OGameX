@@ -31,6 +31,7 @@ class GenerateHighscores extends Command
                     'economy' => $highscoreService->getPlayerScoreEconomy($playerService),
                     'research' => $highscoreService->getPlayerScoreResearch($playerService),
                     'military' => $highscoreService->getPlayerScoreMilitary($playerService),
+                    'honour' => (int)$player->honour_points,
                 ]);
                 unset($playerService);
                 $bar->advance();

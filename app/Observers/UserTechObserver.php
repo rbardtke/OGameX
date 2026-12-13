@@ -25,6 +25,7 @@ class UserTechObserver
             'economy_rank' => Highscore::max('economy_rank') + 1,
             'research_rank' => Highscore::max('research_rank') + 1,
             'military_rank' => Highscore::max('military_rank') + 1,
+            'honour_rank' => Highscore::max('honour_rank') + 1,
         ]);
 
         // Clear highscore caches.

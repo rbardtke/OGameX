@@ -18,10 +18,12 @@ use Illuminate\Support\Carbon;
  * @property int $economy
  * @property int $research
  * @property int $military
+ * @property int $honour
  * @property int|null $general_rank
  * @property int|null $economy_rank
  * @property int|null $research_rank
  * @property int|null $military_rank
+ * @property int|null $honour_rank
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read Alliance $alliance
@@ -49,10 +51,12 @@ use Illuminate\Support\Carbon;
     'economy',
     'research',
     'military',
+    'honour',
     'general_rank',
     'economy_rank',
     'research_rank',
     'military_rank',
+    'honour_rank',
 ])]
 class AllianceHighscore extends Model
 {

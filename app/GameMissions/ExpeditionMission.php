@@ -39,6 +39,7 @@ use OGame\Models\User;
 use OGame\Services\CharacterClassService;
 use OGame\Services\DarkMatterService;
 use OGame\Services\DebrisFieldService;
+use OGame\Services\HonourService;
 use OGame\Services\MerchantService;
 use OGame\Services\NPCFleetGeneratorService;
 use OGame\Services\NPCPlanetService;
@@ -749,6 +750,9 @@ class ExpeditionMission extends GameMission
         );
 
         $battleResult = $battleEngine->simulateBattle();
+
+        // Expedition fights give the player honour points only when it wins.
+        resolve(HonourService::class)->awardExpeditionHonour($battleResult, $player->getId());
 
         // Create battle report for expedition battle
         // Note: Battle report uses origin planet coordinates, not deep space position 16

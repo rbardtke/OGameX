@@ -2189,4 +2189,94 @@ class FleetDispatchAcsAttackTest extends FleetDispatchTestCase
             "Initiator return mission should carry exactly {$initiatorCruiserCount} cruisers (not doubled)"
         );
     }
+
+    /**
+     * An ACS attack gives honour to every attacking player: the side's honour is split by the value
+     * of the ships each player brought (here 2:1) and the parts add up to the side's total.
+     */
+    public function testAcsAttackSplitsHonourBetweenAttackers(): void
+    {
+        $this->basicSetup();
+        $this->createTargetPlayer();
+        $this->createAllyPlayer();
+
+        // Recently active players, so the fight is not neutral.
+        DB::table('users')->whereIn('id', [$this->targetUser()->id, $this->allyUser()->id, $this->currentUserId])->update(['time' => (string)time()]);
+
+        // The target has 100 Light Fighters, which cannot hurt Battleships.
+        DB::table('planets')->where('id', $this->targetPlanet()->getPlanetId())->update(['light_fighter' => 100]);
+        $this->planetAddUnit('battle_ship', 20);
+        $this->allyPlanet()->addUnit('battle_ship', 10);
+
+        $initiatorHonourBefore = (int)User::findOrFail($this->currentUserId)->honour_points;
+        $allyHonourBefore = (int)User::findOrFail($this->allyUser()->id)->honour_points;
+
+        $unitCollection = new UnitCollection();
+        $unitCollection->addUnit(ObjectService::getUnitObjectByMachineName('battle_ship'), 20);
+        $this->dispatchFleet($this->targetPlanet()->getPlanetCoordinates(), $unitCollection, new Resources(0, 0, 0, 0), PlanetType::Planet);
+
+        $fleetMissionService = resolve(FleetMissionService::class);
+        $initiatorMission = $fleetMissionService->getActiveFleetMissionsForCurrentPlayer()->first();
+        if ($initiatorMission === null) {
+            $this->fail('No initiator mission found.');
+        }
+
+        $this->post('/ajax/fleet/union/create', [
+            'fleetID' => $initiatorMission->id,
+            'groupname' => 'HonourTest',
+            'unionUsers' => $this->allyUser()->username,
+            '_token' => csrf_token(),
+        ]);
+        $initiatorMission->refresh();
+
+        $allyFleet = new UnitCollection();
+        $allyFleet->addUnit(ObjectService::getUnitObjectByMachineName('battle_ship'), 10);
+        $allyFleetMissionService = resolve(FleetMissionService::class, ['player' => $this->allyPlanet()->getPlayer()]);
+        $allyMission = $allyFleetMissionService->createNewFromPlanet(
+            $this->allyPlanet(),
+            $this->targetPlanet()->getPlanetCoordinates(),
+            PlanetType::Planet,
+            1,
+            $allyFleet,
+            new Resources(0, 0, 0, 0),
+            10,
+            0
+        );
+        $union = FleetUnion::find($initiatorMission->union_id);
+        if ($union === null) {
+            $this->fail('Union not found.');
+        }
+        resolve(FleetUnionService::class)->joinUnion($union, $allyMission);
+
+        $initiatorMission->refresh();
+        $allyMission->refresh();
+        $this->travelTo(Date::createFromTimestamp(max($initiatorMission->time_arrival, $allyMission->time_arrival) + 10));
+        $this->reloadApplication();
+        $this->get('/overview');
+
+        $report = BattleReport::where('planet_user_id', $this->targetUser()->id)->orderByDesc('id')->first();
+        $this->assertNotNull($report, 'Battle report should exist');
+        $rounds = $report->rounds ?? [];
+        $lastRound = end($rounds);
+        $this->assertIsArray($lastRound);
+        $lightFightersLost = 100 - ($lastRound['defender_ships']['light_fighter'] ?? 0);
+
+        // floor((LF lost x 4,000)^0.9 / 1000); with all 100 destroyed 400,000 -> 110.
+        $sideHonour = $lightFightersLost > 0 ? (int)floor((($lightFightersLost * 4000) ** 0.9) / 1000) : 0;
+        if ($lightFightersLost === 100) {
+            $this->assertSame(110, $sideHonour);
+        }
+
+        $initiatorGain = (int)User::findOrFail($this->currentUserId)->honour_points - $initiatorHonourBefore;
+        $allyGain = (int)User::findOrFail($this->allyUser()->id)->honour_points - $allyHonourBefore;
+
+        // 1,200,000 vs 600,000 worth of Battleships: 2/3 and 1/3, rounded so the parts add up.
+        $this->assertSame($sideHonour, $initiatorGain + $allyGain);
+        $this->assertContains($initiatorGain, [(int)floor($sideHonour * 2 / 3), (int)ceil($sideHonour * 2 / 3)]);
+        if ($sideHonour === 110) {
+            // 73.33 and 36.67: the leftover point goes to the larger remainder.
+            $this->assertSame(73, $initiatorGain);
+            $this->assertSame(37, $allyGain);
+        }
+    }
 }

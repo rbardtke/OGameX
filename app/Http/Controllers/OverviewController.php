@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Date;
 use Illuminate\View\View;
 use OGame\Facades\AppUtil;
 use OGame\Models\Highscore;
+use OGame\Models\User;
 use OGame\Services\BuildingQueueService;
 use OGame\Services\FleetMissionService;
 use OGame\Services\HighscoreService;
@@ -118,7 +119,7 @@ class OverviewController extends OGameController
             'user_points' => $user_score,
             'user_rank' => $user_rank,
             'max_rank' => $max_ranks,
-            'user_honor_points' => 0, // @TODO
+            'user_honor_points' => AppUtil::formatNumber((int)User::whereKey($player->getId())->value('honour_points')),
             'build_active' => $build_active,
             'building_count' => $player->planets->current()->getBuildingCount(),
             'max_building_count' => $player->planets->current()->getPlanetFieldMax(),
