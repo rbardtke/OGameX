@@ -7,6 +7,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use OGame\Enums\LifeformSpecies;
 use OGame\Factories\PlanetServiceFactory;
 use OGame\Factories\PlayerServiceFactory;
 use OGame\GameObjects\Models\Abstracts\GameObject;
@@ -18,6 +19,7 @@ use OGame\Models\Enums\ResourceType;
 use OGame\Models\FleetMission;
 use OGame\Models\Planet;
 use OGame\Models\Planet\Coordinate;
+use OGame\Models\PlanetLifeformLevel;
 use OGame\Models\PlanetMove;
 use OGame\Models\ProductionIndex;
 use OGame\Models\ResearchQueue;
@@ -49,6 +51,14 @@ class PlanetService
      * @var PlayerService
      */
     private PlayerService $player;
+
+    /**
+     * Lifeform building and research levels of this planet by object id, loaded lazily from
+     * planet_lifeform_levels. Reset whenever the planet model is (re)loaded.
+     *
+     * @var array<int, int>|null
+     */
+    private array|null $lifeformLevels = null;
 
     /**
      * Planet constructor.
@@ -101,6 +111,7 @@ class PlanetService
         }
 
         $this->planet = $planet;
+        $this->lifeformLevels = null;
     }
 
     /**
@@ -176,6 +187,81 @@ class PlanetService
     public function setPlanet(Planet $planet): void
     {
         $this->planet = $planet;
+        $this->lifeformLevels = null;
+    }
+
+    /**
+     * Active lifeform species of this planet (None if no species has been chosen yet).
+     *
+     * @return LifeformSpecies
+     */
+    public function getLifeformSpecies(): LifeformSpecies
+    {
+        return LifeformSpecies::tryFrom((int)($this->planet->lifeform_species ?? 0)) ?? LifeformSpecies::None;
+    }
+
+    /**
+     * Set the active lifeform species of this planet. Game rules (feature flag, queues) are handled by
+     * LifeformService::switchSpecies(); this only stores the value.
+     *
+     * @param LifeformSpecies $species
+     * @param bool $save_planet
+     * @return void
+     */
+    public function setLifeformSpecies(LifeformSpecies $species, bool $save_planet = true): void
+    {
+        $this->planet->lifeform_species = $species->value;
+        if ($save_planet) {
+            $this->save();
+        }
+    }
+
+    /**
+     * All stored lifeform building and research levels of this planet by object id, of every species
+     * (active or not). Objects at level 0 may be missing.
+     *
+     * @return array<int, int>
+     */
+    public function getLifeformLevels(): array
+    {
+        if ($this->lifeformLevels === null) {
+            $this->lifeformLevels = PlanetLifeformLevel::where('planet_id', $this->planet->id)
+                ->pluck('level', 'object_id')
+                ->map(fn ($level) => (int)$level)
+                ->all();
+        }
+
+        return $this->lifeformLevels;
+    }
+
+    /**
+     * Level of a lifeform building or research on this planet, regardless of the active species.
+     *
+     * @param int $object_id
+     * @return int
+     */
+    public function getLifeformLevel(int $object_id): int
+    {
+        return $this->getLifeformLevels()[$object_id] ?? 0;
+    }
+
+    /**
+     * Store the level of a lifeform building or research on this planet.
+     *
+     * @param int $object_id
+     * @param int $level
+     * @return void
+     */
+    public function setLifeformLevel(int $object_id, int $level): void
+    {
+        PlanetLifeformLevel::updateOrCreate(
+            ['planet_id' => $this->planet->id, 'object_id' => $object_id],
+            ['level' => $level]
+        );
+
+        $levels = $this->getLifeformLevels();
+        $levels[$object_id] = $level;
+        $this->lifeformLevels = $levels;
     }
 
     /**

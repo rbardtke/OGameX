@@ -729,6 +729,17 @@ class SettingsService
     }
 
     /**
+     * Returns whether lifeforms are enabled in this universe (species, lifeform buildings and research).
+     * Off by default.
+     *
+     * @return bool
+     */
+    public function lifeformsEnabled(): bool
+    {
+        return (bool)$this->get('lifeforms_enabled', 0);
+    }
+
+    /**
      * Returns the server rules content (BBCode).
      *
      * @return string
