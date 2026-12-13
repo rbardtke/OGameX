@@ -12,8 +12,8 @@ return new class () extends Migration {
     {
         foreach (['highscores', 'alliance_highscores'] as $tableName) {
             Schema::table($tableName, function (Blueprint $table) {
-                $table->bigInteger('honour')->default(0)->after('military');
-                $table->bigInteger('honour_rank')->nullable()->default(null)->after('military_rank');
+                $table->bigInteger('honour')->default(0);
+                $table->bigInteger('honour_rank')->nullable()->default(null);
             });
         }
     }
