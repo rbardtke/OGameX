@@ -19,8 +19,7 @@ use Tests\IsolatedAccountTestCase;
 /**
  * Fleet parts of the class enhancement (lifeform slot-18 research, 0.2% per level): the class bonuses on ship
  * speed, cargo and fuel are multiplied by (1 + enhancement); the General's extra combat levels are
- * floor(2 * (1 + enhancement)) (assumed). Mechan General Enhancement 0.4% per level (live); Rock'tal Collector
- * Enhancement 3rd-party.
+ * floor(2 * (1 + enhancement)) (assumed). Mechan General and Rock'tal Collector Enhancement values are 3rd-party.
  */
 class LifeformClassFleetBonusTest extends IsolatedAccountTestCase
 {
@@ -51,7 +50,7 @@ class LifeformClassFleetBonusTest extends IsolatedAccountTestCase
     }
 
     /**
-     * General with Mechan General Enhancement 25 (+10% at 0.4% per level). Recycler cargo with Hyperspace Technology 3:
+     * General with Mechan General Enhancement 50 (+10%). Recycler cargo with Hyperspace Technology 3:
      * 20,000 + 3,000 + 20,000 * 20% * 1.1 = 27,400; Pathfinder 10,000 + 1,500 + 2,200 = 13,700.
      */
     public function test_general_recycler_and_pathfinder_cargo(): void
@@ -61,7 +60,7 @@ class LifeformClassFleetBonusTest extends IsolatedAccountTestCase
         $this->assertSame(27000, $this->stat('recycler', 'capacity'));
 
         $this->planetService->setLifeformSpecies(LifeformSpecies::Mechas);
-        $this->planetService->setLifeformLevel(13218, 25);
+        $this->planetService->setLifeformLevel(13218, 50);
 
         $this->assertSame(27400, $this->stat('recycler', 'capacity'));
         $this->assertSame(13700, $this->stat('pathfinder', 'capacity'));
@@ -70,15 +69,15 @@ class LifeformClassFleetBonusTest extends IsolatedAccountTestCase
     }
 
     /**
-     * General with Mechan General Enhancement 25 (+10% at 0.4% per level): combat ship and recycler speed +100% * 1.1: Light Fighter
+     * General with Mechan General Enhancement 50 (+10%): combat ship and recycler speed +100% * 1.1: Light Fighter
      * 12,500 + 13,750 = 26,250, Recycler 2,000 + 2,200 = 4,200. Fuel cut 50% * 1.1 = 55%: Heavy Fighter
-     * floor(75 * 45 / 100) = 33. At level 18 (+7.2%) the cut is 53.6%: floor(75 * 46.4 / 100) = 34.
+     * floor(75 * 45 / 100) = 33. At level 37 (+7.4%) the cut is 53.7%: floor(75 * 46.3 / 100) = 34.
      */
     public function test_general_speed_and_fuel(): void
     {
         $this->setClass(CharacterClass::GENERAL);
         $this->planetService->setLifeformSpecies(LifeformSpecies::Mechas);
-        $this->planetService->setLifeformLevel(13218, 25);
+        $this->planetService->setLifeformLevel(13218, 50);
 
         $this->assertSame(26250, $this->stat('light_fighter', 'speed'));
         $this->assertSame(4200, $this->stat('recycler', 'speed'));
@@ -87,22 +86,22 @@ class LifeformClassFleetBonusTest extends IsolatedAccountTestCase
         $this->assertSame(100, $this->stat('deathstar', 'speed'));
         $this->assertSame(1, $this->stat('deathstar', 'fuel'));
 
-        $this->planetService->setLifeformLevel(13218, 18);
+        $this->planetService->setLifeformLevel(13218, 37);
         $this->assertSame(34, $this->stat('heavy_fighter', 'fuel'));
     }
 
     /**
      * General combat levels: floor(2 * (1 + enhancement)). Weapons 0: Light Fighter 50 + 2 levels = 60 at +10%;
-     * 50 + 3 levels = 65 at +50% (level 125).
+     * 50 + 3 levels = 65 at +50% (level 250).
      */
     public function test_general_combat_levels(): void
     {
         $this->setClass(CharacterClass::GENERAL);
         $this->planetService->setLifeformSpecies(LifeformSpecies::Mechas);
-        $this->planetService->setLifeformLevel(13218, 25);
+        $this->planetService->setLifeformLevel(13218, 50);
         $this->assertSame(60, $this->stat('light_fighter', 'attack'));
 
-        $this->planetService->setLifeformLevel(13218, 125);
+        $this->planetService->setLifeformLevel(13218, 250);
         $this->assertSame(65, $this->stat('light_fighter', 'attack'));
         $this->assertSame(13, $this->stat('light_fighter', 'shield'));
         $this->assertSame(5200, $this->stat('light_fighter', 'structural_integrity'));
@@ -129,14 +128,14 @@ class LifeformClassFleetBonusTest extends IsolatedAccountTestCase
 
     /**
      * The battle report shows the same combat levels the fight uses: weapons 4 plus floor(2 * 1.5) = 3 General
-     * levels at Mechan General Enhancement 125 (+50%), on both sides (attacker and defender are the same player).
+     * levels at Mechan General Enhancement 250 (+50%), on both sides (attacker and defender are the same player).
      */
     public function test_general_battle_report_combat_levels(): void
     {
         $this->setClass(CharacterClass::GENERAL);
         $this->playerSetResearchLevel('weapon_technology', 4);
         $this->planetService->setLifeformSpecies(LifeformSpecies::Mechas);
-        $this->planetService->setLifeformLevel(13218, 125);
+        $this->planetService->setLifeformLevel(13218, 250);
 
         $player = $this->player();
         $planet = $player->planets->getById($this->planetService->getPlanetId());

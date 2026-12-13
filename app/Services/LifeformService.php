@@ -966,9 +966,11 @@ class LifeformService
 
     /**
      * Class enhancement of a player (slot-18 lifeform research): the empire-wide total of the enhancement research
-     * of the player's own class, XP and tech boost scaled: Rock'tal Collector Enhancement 0.2% per level (3rd-party),
-     * Mechan General Enhancement 0.4% (live), Kaelesh Discoverer Enhancement 0.2% (live). Every bonus of that class
-     * is multiplied by (1 + this). 0 without a class or without lifeforms.
+     * of the player's own class, 0.2% per level, XP and tech boost scaled. Every bonus of that class is multiplied
+     * by (1 + this). Mechan General Enhancement and Kaelesh Discoverer Enhancement: live (a live bonus page shows
+     * General 1.18% for level 5 at Mecha XP 96 with High-Performance Transformer 15 and Chip Mass Production 10:
+     * 5 * 0.2% * (1 + 0.096 + 0.045 + 0.04)); Rock'tal Collector Enhancement: 3rd-party. 0 without a class or
+     * without lifeforms.
      *
      * Wired for the economy and research parts (Collector mine, energy and crawler bonuses, crawler limit;
      * Discoverer research time, expedition factor and slots) and the fleet parts (Collector transporter speed and
