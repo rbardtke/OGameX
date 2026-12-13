@@ -7,6 +7,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use OGame\Enums\LifeformSpecies;
 use OGame\Factories\PlanetServiceFactory;
 use OGame\Factories\PlayerServiceFactory;
 use OGame\GameConstants\OrionConstants;
@@ -19,6 +20,8 @@ use OGame\Models\Enums\ResourceType;
 use OGame\Models\FleetMission;
 use OGame\Models\Planet;
 use OGame\Models\Planet\Coordinate;
+use OGame\Models\PlanetLifeformLevel;
+use OGame\Models\PlanetLifeformResearchSlot;
 use OGame\Models\PlanetMove;
 use OGame\Models\ProductionIndex;
 use OGame\Models\ResearchQueue;
@@ -56,6 +59,22 @@ class PlanetService
      * @var PlayerService
      */
     private PlayerService $player;
+
+    /**
+     * Lifeform building and research levels of this planet by object id, loaded lazily from
+     * planet_lifeform_levels. Reset whenever the planet model is (re)loaded.
+     *
+     * @var array<int, int>|null
+     */
+    private array|null $lifeformLevels = null;
+
+    /**
+     * Lifeform research slot picks of this planet: species => slot => research id (explicit picks only), loaded
+     * lazily from planet_lifeform_research_slots. Reset whenever the planet model is (re)loaded.
+     *
+     * @var array<int, array<int, int>>|null
+     */
+    private array|null $lifeformResearchSlots = null;
 
     /**
      * Planet constructor.
@@ -108,6 +127,8 @@ class PlanetService
         }
 
         $this->planet = $planet;
+        $this->lifeformLevels = null;
+        $this->lifeformResearchSlots = null;
     }
 
     /**
@@ -183,6 +204,121 @@ class PlanetService
     public function setPlanet(Planet $planet): void
     {
         $this->planet = $planet;
+        $this->lifeformLevels = null;
+        $this->lifeformResearchSlots = null;
+    }
+
+    /**
+     * Active lifeform species of this planet (None if no species has been chosen yet).
+     *
+     * @return LifeformSpecies
+     */
+    public function getLifeformSpecies(): LifeformSpecies
+    {
+        return LifeformSpecies::tryFrom((int)($this->planet->lifeform_species ?? 0)) ?? LifeformSpecies::None;
+    }
+
+    /**
+     * Set the active lifeform species of this planet. Game rules (feature flag, queues) are handled by
+     * LifeformService::switchSpecies(); this only stores the value.
+     *
+     * @param LifeformSpecies $species
+     * @param bool $save_planet
+     * @return void
+     */
+    public function setLifeformSpecies(LifeformSpecies $species, bool $save_planet = true): void
+    {
+        $this->planet->lifeform_species = $species->value;
+        if ($save_planet) {
+            $this->save();
+        }
+    }
+
+    /**
+     * All stored lifeform building and research levels of this planet by object id, of every species
+     * (active or not). Objects at level 0 may be missing.
+     *
+     * @return array<int, int>
+     */
+    public function getLifeformLevels(): array
+    {
+        if ($this->lifeformLevels === null) {
+            $this->lifeformLevels = PlanetLifeformLevel::where('planet_id', $this->planet->id)
+                ->pluck('level', 'object_id')
+                ->map(fn ($level) => (int)$level)
+                ->all();
+        }
+
+        return $this->lifeformLevels;
+    }
+
+    /**
+     * Level of a lifeform building or research on this planet, regardless of the active species.
+     *
+     * @param int $object_id
+     * @return int
+     */
+    public function getLifeformLevel(int $object_id): int
+    {
+        return $this->getLifeformLevels()[$object_id] ?? 0;
+    }
+
+    /**
+     * Explicit lifeform research slot picks of this planet, per species: species value => slot => research id.
+     * Slots without a pick hold the species' own research (see LifeformService::getSlotPick()).
+     *
+     * @return array<int, array<int, int>>
+     */
+    public function getLifeformResearchSlotPicks(): array
+    {
+        if ($this->lifeformResearchSlots === null) {
+            $picks = [];
+            foreach (PlanetLifeformResearchSlot::where('planet_id', $this->planet->id)->get() as $row) {
+                $picks[(int)$row->species][(int)$row->slot] = (int)$row->object_id;
+            }
+            $this->lifeformResearchSlots = $picks;
+        }
+
+        return $this->lifeformResearchSlots;
+    }
+
+    /**
+     * Store which research sits in a slot of a species' slot set on this planet.
+     *
+     * @param LifeformSpecies $species
+     * @param int $slot
+     * @param int $object_id
+     * @return void
+     */
+    public function setLifeformResearchSlotPick(LifeformSpecies $species, int $slot, int $object_id): void
+    {
+        PlanetLifeformResearchSlot::updateOrCreate(
+            ['planet_id' => $this->planet->id, 'species' => $species->value, 'slot' => $slot],
+            ['object_id' => $object_id]
+        );
+
+        $picks = $this->getLifeformResearchSlotPicks();
+        $picks[$species->value][$slot] = $object_id;
+        $this->lifeformResearchSlots = $picks;
+    }
+
+    /**
+     * Store the level of a lifeform building or research on this planet.
+     *
+     * @param int $object_id
+     * @param int $level
+     * @return void
+     */
+    public function setLifeformLevel(int $object_id, int $level): void
+    {
+        PlanetLifeformLevel::updateOrCreate(
+            ['planet_id' => $this->planet->id, 'object_id' => $object_id],
+            ['level' => $level]
+        );
+
+        $levels = $this->getLifeformLevels();
+        $levels[$object_id] = $level;
+        $this->lifeformLevels = $levels;
     }
 
     /**
@@ -1155,6 +1291,11 @@ class PlanetService
                 $this->updateBuildingQueue(false);
 
                 // ------
+                // 1b. Update lifeform building and research queues
+                // ------
+                $this->updateLifeformQueues();
+
+                // ------
                 // 2. Update remaining resources after all buildings processed
                 // ------
                 $this->updateResources(false);
@@ -1603,6 +1744,28 @@ class PlanetService
         if ($build_queue->isEmpty()) {
             $queue->start($this);
         }
+    }
+
+    /**
+     * Complete finished lifeform building and research queue items and start the next ones. Must run inside the
+     * planet lock held by update().
+     *
+     * Note: finished items are processed after the normal building queue, not interleaved with it by end time.
+     *
+     * @return void
+     */
+    public function updateLifeformQueues(): void
+    {
+        $player = $this->getPlayer();
+        if ($player === null) {
+            throw new RuntimeException('Planet has no owner.');
+        }
+
+        if ($player->isInVacationMode()) {
+            return;
+        }
+
+        resolve(LifeformQueueService::class)->processFinished($this);
     }
 
     /**

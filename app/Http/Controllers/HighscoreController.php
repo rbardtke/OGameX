@@ -6,6 +6,7 @@ use Illuminate\Http\Request;
 use Illuminate\View\View;
 use OGame\Services\HighscoreService;
 use OGame\Services\PlayerService;
+use OGame\Services\SettingsService;
 
 class HighscoreController extends OGameController
 {
@@ -17,12 +18,13 @@ class HighscoreController extends OGameController
      * @param HighscoreService $highscoreService
      * @return View
      */
-    public function index(Request $request, PlayerService $player, HighscoreService $highscoreService): View
+    public function index(Request $request, PlayerService $player, HighscoreService $highscoreService, SettingsService $settingsService): View
     {
         $this->setBodyId('highscore');
 
         return view('ingame.highscore.index')->with([
             'initialContent' => $this->ajax($request, $player, $highscoreService),
+            'lifeformsEnabled' => $settingsService->lifeformsEnabled(),
         ]);
     }
 

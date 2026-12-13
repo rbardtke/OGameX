@@ -88,6 +88,7 @@ class ServerSettingsController extends OGameController
             'explorer_bonus_increased_research_speed' => $settingsService->explorerBonusIncreasedResearchSpeed(),
             'explorer_bonus_increased_expedition_outcome' => $settingsService->explorerBonusIncreasedExpeditionOutcome(),
             'combat_debris_field_limit' => $settingsService->combatDebrisFieldLimit(),
+            'lifeforms_enabled' => $settingsService->lifeformsEnabled(),
         ]);
     }
 
@@ -181,6 +182,7 @@ class ServerSettingsController extends OGameController
         foreach ($classBonusDefaults as $key => $default) {
             $settingsService->set($key, (string)max(0, (float)request($key, $default)));
         }
+        $settingsService->set('lifeforms_enabled', request('lifeforms_enabled', 0));
 
         // Clear highscore cache when admin visibility setting changes
         $this->clearHighscoreCache();

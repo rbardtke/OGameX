@@ -7,13 +7,18 @@ use OGame\GameConstants\OrionConstants;
 use OGame\GameObjects\BuildingObjects;
 use OGame\GameObjects\CivilShipObjects;
 use OGame\GameObjects\DefenseObjects;
+use OGame\GameObjects\LifeformBuildingObjects;
+use OGame\GameObjects\LifeformResearchObjects;
 use OGame\GameObjects\MilitaryShipObjects;
 use OGame\GameObjects\Models\Abstracts\GameObject;
+use OGame\GameObjects\Models\Abstracts\LifeformObject;
 use OGame\GameObjects\Models\BuildingObject;
 use OGame\GameObjects\Models\DefenseObject;
 use OGame\GameObjects\Models\Enums\GameObjectType;
 use OGame\GameObjects\Models\Fields\GameObjectPrice;
 use OGame\GameObjects\Models\Fields\GameObjectRequirement;
+use OGame\GameObjects\Models\LifeformBuildingObject;
+use OGame\GameObjects\Models\LifeformResearchObject;
 use OGame\GameObjects\Models\ResearchObject;
 use OGame\GameObjects\Models\ShipObject;
 use OGame\GameObjects\Models\StationObject;
@@ -44,6 +49,13 @@ class ObjectService
     private static array $cumulativeCostCache = [];
 
     /**
+     * Lifeform objects by id and by machine name, per locale (titles are translated). Built once per process.
+     *
+     * @var array<string, array{byId: array<int, LifeformObject>, byMachineName: array<string, LifeformObject>}>
+     */
+    private static array $lifeformObjectCache = [];
+
+    /**
      * Get all objects.
      *
      * @return array<GameObject>
@@ -52,6 +64,130 @@ class ObjectService
     {
         return [...BuildingObjects::get(), ...StationObjects::get(), ...ResearchObjects::get(),
                 ...MilitaryShipObjects::get(), ...CivilShipObjects::get(), ...DefenseObjects::get()];
+    }
+
+    /**
+     * Lifeform objects registry for the current locale.
+     *
+     * Lifeform buildings and research are deliberately not part of getObjects(): their levels are not planet or
+     * user_tech columns, and the generic building/research code paths must not see them.
+     *
+     * @return array{byId: array<int, LifeformObject>, byMachineName: array<string, LifeformObject>}
+     */
+    private static function lifeformRegistry(): array
+    {
+        $locale = app()->getLocale();
+        if (!isset(self::$lifeformObjectCache[$locale])) {
+            $byId = [];
+            $byMachineName = [];
+            foreach ([...LifeformBuildingObjects::get(), ...LifeformResearchObjects::get()] as $object) {
+                $byId[$object->id] = $object;
+                $byMachineName[$object->machine_name] = $object;
+            }
+            self::$lifeformObjectCache[$locale] = ['byId' => $byId, 'byMachineName' => $byMachineName];
+        }
+
+        return self::$lifeformObjectCache[$locale];
+    }
+
+    /**
+     * Get all lifeform buildings (all four species), ordered by id.
+     *
+     * @return array<LifeformBuildingObject>
+     */
+    public static function getLifeformBuildingObjects(): array
+    {
+        return array_values(array_filter(self::lifeformRegistry()['byId'], fn ($object) => $object instanceof LifeformBuildingObject));
+    }
+
+    /**
+     * Get all lifeform research (all four species), ordered by id.
+     *
+     * @return array<LifeformResearchObject>
+     */
+    public static function getLifeformResearchObjects(): array
+    {
+        return array_values(array_filter(self::lifeformRegistry()['byId'], fn ($object) => $object instanceof LifeformResearchObject));
+    }
+
+    /**
+     * Get a lifeform research by its id.
+     *
+     * @param int $object_id
+     * @return LifeformResearchObject
+     */
+    public static function getLifeformResearchObjectById(int $object_id): LifeformResearchObject
+    {
+        $object = self::getLifeformObjectById($object_id);
+        if (!$object instanceof LifeformResearchObject) {
+            throw new RuntimeException('Lifeform research not found with ID: ' . $object_id);
+        }
+
+        return $object;
+    }
+
+    /**
+     * Get a lifeform building or research by its id.
+     *
+     * @param int $object_id
+     * @return LifeformObject
+     */
+    public static function getLifeformObjectById(int $object_id): LifeformObject
+    {
+        $object = self::lifeformRegistry()['byId'][$object_id] ?? null;
+        if ($object === null) {
+            throw new RuntimeException('Lifeform object not found with ID: ' . $object_id);
+        }
+
+        return $object;
+    }
+
+    /**
+     * Get a lifeform building by its id.
+     *
+     * @param int $object_id
+     * @return LifeformBuildingObject
+     */
+    public static function getLifeformBuildingObjectById(int $object_id): LifeformBuildingObject
+    {
+        $object = self::getLifeformObjectById($object_id);
+        if (!$object instanceof LifeformBuildingObject) {
+            throw new RuntimeException('Lifeform building not found with ID: ' . $object_id);
+        }
+
+        return $object;
+    }
+
+    /**
+     * Get a lifeform building or research by its machine name.
+     *
+     * @param string $machine_name
+     * @return LifeformObject
+     */
+    public static function getLifeformObjectByMachineName(string $machine_name): LifeformObject
+    {
+        $object = self::lifeformRegistry()['byMachineName'][$machine_name] ?? null;
+        if ($object === null) {
+            throw new RuntimeException('Lifeform object not found with machine name: ' . $machine_name);
+        }
+
+        return $object;
+    }
+
+    /**
+     * Find a regular or lifeform object by machine name.
+     *
+     * @param string $machine_name
+     * @return GameObject
+     */
+    private static function getAnyObjectByMachineName(string $machine_name): GameObject
+    {
+        $lifeformObject = self::lifeformRegistry()['byMachineName'][$machine_name] ?? null;
+        if ($lifeformObject !== null) {
+            return $lifeformObject;
+        }
+
+        return self::getObjectByMachineName($machine_name);
     }
 
     /**
@@ -736,13 +872,13 @@ class ObjectService
     public static function getObjectRawPrice(string $machine_name, int $level = 0): Resources
     {
         try {
-            $object = self::getObjectByMachineName($machine_name);
+            $object = self::getAnyObjectByMachineName($machine_name);
         } catch (Exception $e) {
             return new Resources(0, 0, 0, 0);
         }
 
-        // Price calculation for buildings or research (price depends on level)
-        if ($object->type === GameObjectType::Building || $object->type === GameObjectType::Station || $object->type === GameObjectType::Research) {
+        // Price calculation for buildings, research and lifeform objects (price depends on level)
+        if (self::isLeveledType($object->type)) {
             return $object->price->forLevel($level);
         }
 
@@ -756,7 +892,23 @@ class ObjectService
     }
 
     /**
-     * Gets the cumulative cost of all levels from 1 to the specified level for a building or research.
+     * Whether objects of this type have levels (price depends on the level) rather than unit amounts.
+     *
+     * @param GameObjectType $type
+     * @return bool
+     */
+    private static function isLeveledType(GameObjectType $type): bool
+    {
+        return match ($type) {
+            GameObjectType::Building, GameObjectType::Station, GameObjectType::Research,
+            GameObjectType::LifeformBuilding, GameObjectType::LifeformResearch => true,
+            GameObjectType::Ship, GameObjectType::Defense => false,
+        };
+    }
+
+    /**
+     * Gets the cumulative cost of all levels from 1 to the specified level for a building, research or lifeform
+     * building/research (lifeform levels cost base * factor^(L-1) * L, see GameObjectPrice::forLevel()).
      *
      * This is the exact sum of what each level costs (GameObjectPrice::forLevel(), so per-level flooring and
      * Astrophysics' rounding to 100 are included). Prefix sums are built lazily per object and cached, so
@@ -774,14 +926,12 @@ class ObjectService
 
         if (!array_key_exists($machine_name, self::$cumulativeCostCache)) {
             try {
-                $object = self::getObjectByMachineName($machine_name);
+                $object = self::getAnyObjectByMachineName($machine_name);
             } catch (Exception $e) {
                 return new Resources(0, 0, 0, 0);
             }
 
-            if ($object->type !== GameObjectType::Building &&
-                $object->type !== GameObjectType::Station &&
-                $object->type !== GameObjectType::Research) {
+            if (!self::isLeveledType($object->type)) {
                 return new Resources(0, 0, 0, 0);
             }
 

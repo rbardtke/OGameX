@@ -32,6 +32,10 @@ class GenerateHighscores extends Command
                     'research' => $highscoreService->getPlayerScoreResearch($playerService),
                     'military' => $highscoreService->getPlayerScoreMilitary($playerService),
                     'honour' => (int)$player->honour_points,
+                    'lifeform' => $highscoreService->getPlayerScoreLifeform($playerService),
+                    'lifeform_economy' => $highscoreService->getPlayerScoreLifeformEconomy($playerService),
+                    'lifeform_technology' => $highscoreService->getPlayerScoreLifeformTechnology($playerService),
+                    'lifeform_discovery' => $highscoreService->getPlayerScoreLifeformDiscovery($playerService),
                 ]);
                 unset($playerService);
                 $bar->advance();

@@ -19,11 +19,19 @@ use Illuminate\Support\Carbon;
  * @property int $research
  * @property int $military
  * @property int $honour
+ * @property int $lifeform
+ * @property int $lifeform_economy
+ * @property int $lifeform_technology
+ * @property int $lifeform_discovery
  * @property int|null $general_rank
  * @property int|null $economy_rank
  * @property int|null $research_rank
  * @property int|null $military_rank
  * @property int|null $honour_rank
+ * @property int|null $lifeform_rank
+ * @property int|null $lifeform_economy_rank
+ * @property int|null $lifeform_technology_rank
+ * @property int|null $lifeform_discovery_rank
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read Alliance $alliance
@@ -52,11 +60,19 @@ use Illuminate\Support\Carbon;
     'research',
     'military',
     'honour',
+    'lifeform',
+    'lifeform_economy',
+    'lifeform_technology',
+    'lifeform_discovery',
     'general_rank',
     'economy_rank',
     'research_rank',
     'military_rank',
     'honour_rank',
+    'lifeform_rank',
+    'lifeform_economy_rank',
+    'lifeform_technology_rank',
+    'lifeform_discovery_rank',
 ])]
 class AllianceHighscore extends Model
 {
