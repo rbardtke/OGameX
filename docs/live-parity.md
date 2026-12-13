@@ -44,7 +44,9 @@ Done, with tests using the live numbers:
 - §2: T1–T3.
 - §3: U1–U8, B1–B3, F1, F2, F4, R8; a flight with ships costs at least 1 deuterium.
 - §4: E1–E8.
-- §5: C2–C5 (class values, Reaper limit, wreck fields), galaxy/system wrap-around and system count as settings.
+- §5: C1 (Discoverer loot from inactive defenders only), C2–C5 (class values, Reaper limit, wreck fields),
+  galaxy/system wrap-around and system count as settings. The battle report shows the General's combat levels
+  with the class enhancement.
 - §6: officers (admin setter; no Dark Matter purchase), Technocrat, Admiral expedition slot, Engineer defence repair.
 - §7: H1, H3 (honour points; battle report still shows ±0 honour).
 - §8: L1–L18 (economy and fleet). Not done: L19–L21 (population, unlocking, exploration, other building effects).
@@ -52,8 +54,6 @@ Done, with tests using the live numbers:
 
 Open:
 
-- C1 (Discoverer loot from inactive defenders only) and the battle report's General combat levels with a class
-  enhancement: both need a change in `app/GameMissions/BattleEngine/BattleEngine.php` that was not made.
 - H2 belongs to the open highscore PR #1106; after it merges, `HonourService` must read the renamed military columns.
 - R1–R7 belong to the battle-engine PR #1558 (R1, R2 to check after it merges). F3, F5 not done.
 - Everything in §12 still needs an in-game check; the values are kept in labelled constants or settings.

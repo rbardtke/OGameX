@@ -5,7 +5,13 @@ namespace Tests\Feature\Lifeform;
 use OGame\Enums\CharacterClass;
 use OGame\Enums\LifeformSpecies;
 use OGame\Factories\PlayerServiceFactory;
+use OGame\GameMissions\BattleEngine\Models\AttackerFleet;
+use OGame\GameMissions\BattleEngine\Models\DefenderFleet;
+use OGame\GameMissions\BattleEngine\PhpBattleEngine;
+use OGame\GameObjects\Models\Units\UnitCollection;
+use OGame\Models\Resources;
 use OGame\Services\ObjectService;
+use OGame\Services\PlanetService;
 use OGame\Services\PlayerService;
 use OGame\Services\SettingsService;
 use Tests\IsolatedAccountTestCase;
@@ -118,5 +124,41 @@ class LifeformClassFleetBonusTest extends IsolatedAccountTestCase
         $this->planetService->setLifeformLevel(12218, 37);
         $this->assertSame(31712, $this->stat('large_cargo', 'capacity'));
         $this->assertSame(10370, $this->stat('small_cargo', 'speed'));
+    }
+
+    /**
+     * The battle report shows the same combat levels the fight uses: weapons 4 plus floor(2 * 1.5) = 3 General
+     * levels at Mechan General Enhancement 250 (+50%), on both sides (attacker and defender are the same player).
+     */
+    public function test_general_battle_report_combat_levels(): void
+    {
+        $this->setClass(CharacterClass::GENERAL);
+        $this->playerSetResearchLevel('weapon_technology', 4);
+        $this->planetService->setLifeformSpecies(LifeformSpecies::Mechas);
+        $this->planetService->setLifeformLevel(13218, 250);
+
+        $player = $this->player();
+        $planet = $player->planets->getById($this->planetService->getPlanetId());
+        $this->assertInstanceOf(PlanetService::class, $planet);
+
+        $units = new UnitCollection();
+        $units->addUnit(ObjectService::getUnitObjectByMachineName('light_fighter'), 1);
+
+        $attacker = new AttackerFleet();
+        $attacker->units = $units;
+        $attacker->player = $player;
+        $attacker->fleetMissionId = 0;
+        $attacker->ownerId = $player->getId();
+        $attacker->cargoResources = new Resources(0, 0, 0, 0);
+        $attacker->isInitiator = true;
+        $attacker->fleetMission = null;
+
+        $engine = new PhpBattleEngine([$attacker], $planet, [DefenderFleet::fromPlanet($planet)], resolve(SettingsService::class));
+        $result = $engine->simulateBattle();
+
+        $this->assertSame(7, $result->attackerWeaponLevel);
+        $this->assertSame(7, $result->defenderWeaponLevel);
+        $this->assertSame(3, $result->attackerShieldLevel);
+        $this->assertSame(3, $result->defenderArmorLevel);
     }
 }
