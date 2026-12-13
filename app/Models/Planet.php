@@ -35,7 +35,7 @@ use Illuminate\Support\Carbon;
  * @property float $deuterium
  * @property float $deuterium_production
  * @property float $deuterium_max
- * @property int $energy_used
+ * @property float $energy_used
  * @property int $energy_max
  * @property int $time_last_update
  * @property int $metal_mine

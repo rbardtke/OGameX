@@ -40,6 +40,12 @@ class LifeformService
      */
     public const XP_BONUS_PER_LEVEL = 0.001;
 
+    /**
+     * Cap of the energy consumption reduction (no cap is known for the Disruption Chamber; the general 99% cap of
+     * lifeform reductions is assumed). Confidence: unverified.
+     */
+    public const ENERGY_CONSUMPTION_REDUCTION_MAX = 0.99;
+
     public function __construct(private SettingsService $settingsService)
     {
     }
@@ -170,6 +176,44 @@ class LifeformService
         }
 
         return $object->getEnergyConsumption($level);
+    }
+
+    /**
+     * Energy used by the lifeform buildings of the planet's active species, summed (buildings whose live value is
+     * not known count as 0). 0 when lifeforms are off.
+     *
+     * @param PlanetService $planet
+     * @return int
+     */
+    public function getPlanetBuildingEnergyConsumption(PlanetService $planet): int
+    {
+        if (!$this->isEnabled()) {
+            return 0;
+        }
+
+        $species = $this->getSpecies($planet);
+        if ($species === LifeformSpecies::None) {
+            return 0;
+        }
+
+        $total = 0;
+        for ($index = 1; $index <= LifeformSpecies::BUILDING_COUNT; $index++) {
+            $total += $this->getBuildingEnergyConsumption($planet, ObjectService::getLifeformBuildingObjectById($species->buildingId($index))) ?? 0;
+        }
+
+        return $total;
+    }
+
+    /**
+     * Reduction of the planet's whole energy consumption (Disruption Chamber -0.5% per level, live), at most
+     * ENERGY_CONSUMPTION_REDUCTION_MAX.
+     *
+     * @param PlanetService $planet
+     * @return float
+     */
+    public function getEnergyConsumptionReduction(PlanetService $planet): float
+    {
+        return min(self::ENERGY_CONSUMPTION_REDUCTION_MAX, $this->sumBuildingEffect($planet, LifeformEffectType::EnergyConsumptionReduction));
     }
 
     /**

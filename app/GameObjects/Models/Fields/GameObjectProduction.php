@@ -160,7 +160,8 @@ class GameObjectProduction
     }
 
     /**
-     * Energy multiplier applied to floored energy sources: 1 + Engineer + Commanding Staff + class bonus.
+     * Energy multiplier applied to floored energy sources: 1 + Engineer + Commanding Staff + class bonus + lifeform
+     * buildings (Disruption Chamber, High-Performance Transformer) + lifeform research (Volcanic Batteries).
      *
      * @return float
      */
@@ -172,11 +173,11 @@ class GameObjectProduction
     /**
      * Energy production bonus shares by source.
      *
-     * @return array{engineer: float, character_class: float, commanding_staff: float}
+     * @return array{engineer: float, character_class: float, commanding_staff: float, lifeform_buildings: float, lifeform_research: float}
      */
     private function getEnergyBonusShares(): array
     {
-        $shares = ['engineer' => 0.0, 'character_class' => 0.0, 'commanding_staff' => 0.0];
+        $shares = ['engineer' => 0.0, 'character_class' => 0.0, 'commanding_staff' => 0.0, 'lifeform_buildings' => 0.0, 'lifeform_research' => 0.0];
 
         if ($this->playerService->hasEngineer()) {
             $shares['engineer'] = 0.1;
@@ -193,6 +194,11 @@ class GameObjectProduction
         if ($this->playerService->hasCommandingStaff()) {
             $shares['commanding_staff'] = 0.02;
         }
+
+        // Disruption Chamber +1.5% and High-Performance Transformer +1% per level (local), Volcanic Batteries
+        // +0.25% per level (empire-wide research). Confidence: live.
+        $shares['lifeform_buildings'] = $this->getLifeformService()->sumBuildingEffect($this->planetService, LifeformEffectType::EnergyProduction);
+        $shares['lifeform_research'] = $this->getLifeformService()->sumResearchEffect($this->playerService, LifeformEffectType::EnergyProduction);
 
         return $shares;
     }
@@ -563,6 +569,7 @@ class GameObjectProduction
             $lifeforms->sumBuildingEffect($this->planetService, LifeformEffectType::CrystalProduction),
             $lifeforms->sumBuildingEffect($this->planetService, LifeformEffectType::DeuteriumProduction)
         );
+        $this->setEnergyBonus($productionIndex, $productionIndex->lifeform_buildings, $this->getEnergyBonusShares()['lifeform_buildings']);
     }
 
     /**
@@ -584,6 +591,7 @@ class GameObjectProduction
             $lifeforms->sumResearchEffect($this->playerService, LifeformEffectType::CrystalProduction),
             $lifeforms->sumResearchEffect($this->playerService, LifeformEffectType::DeuteriumProduction)
         );
+        $this->setEnergyBonus($productionIndex, $productionIndex->lifeform_research, $this->getEnergyBonusShares()['lifeform_research']);
     }
 
     /**

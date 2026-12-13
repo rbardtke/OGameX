@@ -47,6 +47,12 @@ class PlanetService
     public const TECHNOCRAT_RESEARCH_TIME_CUT = 0.25;
 
     /**
+     * Tolerance when flooring the stored energy consumption (a product of a sum and 1 - reduction may land just
+     * below a whole number).
+     */
+    private const ENERGY_EPSILON = 1e-9;
+
+    /**
      * The planet object from the model.
      *
      * @var Planet
@@ -730,7 +736,7 @@ class PlanetService
     public function energy(): Resource
     {
         $energy_max = $this->planet->energy_max;
-        $energy_used = $this->planet->energy_used;
+        $energy_used = $this->energyConsumption()->get();
 
         $energy = $energy_max - $energy_used;
 
@@ -2405,6 +2411,13 @@ class PlanetService
             $energy_consumption_total += abs($crawlerEnergy);
         }
 
+        // Lifeform buildings of the active species use energy per level, and the Disruption Chamber cuts the
+        // planet's whole consumption (mines, crawlers, lifeform buildings). The total is kept exact; live OGame
+        // shows it floored. Confidence: live (Rock'tal; reproduces the Empire view's consumption).
+        $lifeformService = app(LifeformService::class);
+        $energy_consumption_total += $lifeformService->getPlanetBuildingEnergyConsumption($this);
+        $energy_consumption_total *= 1 - $lifeformService->getEnergyConsumptionReduction($this);
+
         // If the fusion reactor burns more deuterium than the planet produces and there is no deuterium in
         // storage, the reactor produces no energy.
         // Compared against the net deuterium production (burn included), as before.
@@ -2416,7 +2429,7 @@ class PlanetService
         // Live OGame: energy production = floor(sum of floored sources * total multiplier).
         $energy_production_total += floor($energy_sources * $energy_multiplier);
 
-        $this->planet->energy_used = (int) $energy_consumption_total;
+        $this->planet->energy_used = (float)$energy_consumption_total;
         $this->planet->energy_max  = (int) $energy_production_total;
 
         // The production factor applies to mine production only; basic income and the fusion
@@ -2537,7 +2550,8 @@ class PlanetService
      */
     public function getResourceProductionFactorExact(): float
     {
-        $consumption = $this->energyConsumption()->get();
+        // The exact (unfloored) consumption, as live OGame uses it for the factor.
+        $consumption = (float)$this->planet->energy_used;
 
         // if no consumption, then there should be no impact to production factor
         if ($consumption <= 0) {
@@ -2586,9 +2600,10 @@ class PlanetService
      */
     public function energyConsumption(): Resource
     {
-        $energy_consumption = $this->planet->energy_used;
+        // Stored exactly (a lifeform consumption reduction makes it fractional); live OGame shows it floored.
+        $energy_consumption = floor((float)$this->planet->energy_used + self::ENERGY_EPSILON);
 
-        return new Resource((float)$energy_consumption);
+        return new Resource($energy_consumption);
     }
 
     /**
