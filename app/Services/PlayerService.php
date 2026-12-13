@@ -7,6 +7,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use OGame\Enums\Officer;
 use OGame\GameObjects\Models\Calculations\CalculationType;
 use OGame\Models\BuildingQueue;
 use OGame\Models\FleetMission;
@@ -941,34 +942,58 @@ class PlayerService
         return false;
     }
 
+    /**
+     * Whether the given officer is active (hired and not yet expired).
+     */
+    public function hasOfficer(Officer $officer): bool
+    {
+        $until = $this->getOfficerExpiry($officer);
+
+        return $until !== null && $until->isFuture();
+    }
+
+    /**
+     * Expiry time of the given officer, or null if it was never hired.
+     */
+    public function getOfficerExpiry(Officer $officer): Carbon|null
+    {
+        $until = $this->user->{$officer->expiryColumn()};
+
+        return $until instanceof Carbon ? $until : null;
+    }
+
+    /**
+     * Set the expiry time of an officer (null removes the officer) and save the user.
+     */
+    public function setOfficerUntil(Officer $officer, Carbon|null $until): void
+    {
+        $this->user->{$officer->expiryColumn()} = $until;
+        $this->user->save();
+    }
+
     public function hasCommander(): bool
     {
-        // TODO: add logic
-        return false;
+        return $this->hasOfficer(Officer::COMMANDER);
     }
 
     public function hasAdmiral(): bool
     {
-        // TODO: add logic
-        return false;
+        return $this->hasOfficer(Officer::ADMIRAL);
     }
 
     public function hasEngineer(): bool
     {
-        // TODO: add logic
-        return false;
+        return $this->hasOfficer(Officer::ENGINEER);
     }
 
     public function hasGeologist(): bool
     {
-        // TODO: add logic
-        return false;
+        return $this->hasOfficer(Officer::GEOLOGIST);
     }
 
     public function hasTechnocrat(): bool
     {
-        // TODO: add logic
-        return false;
+        return $this->hasOfficer(Officer::TECHNOCRAT);
     }
 
     public function hasCommandingStaff(): bool

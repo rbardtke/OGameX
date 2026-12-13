@@ -1,0 +1,122 @@
+<?php
+
+namespace Tests\Feature;
+
+use Illuminate\Support\Facades\Date;
+use OGame\Enums\Officer;
+use OGame\Factories\PlayerServiceFactory;
+use OGame\Models\User;
+use OGame\Services\PlayerService;
+use Tests\IsolatedAccountTestCase;
+
+/**
+ * Per-user officer state with expiry, and the admin setter on the developer shortcuts page.
+ */
+class OfficerTest extends IsolatedAccountTestCase
+{
+    private function makeAdmin(): void
+    {
+        $user = User::findOrFail($this->currentUserId);
+        $user->assignRole('admin');
+        $this->actingAs($user);
+    }
+
+    private function player(): PlayerService
+    {
+        return resolve(PlayerServiceFactory::class)->make($this->currentUserId, true);
+    }
+
+    public function testOfficersInactiveByDefault(): void
+    {
+        $player = $this->player();
+
+        foreach (Officer::cases() as $officer) {
+            $this->assertFalse($player->hasOfficer($officer));
+            $this->assertNull($player->getOfficerExpiry($officer));
+        }
+        $this->assertFalse($player->hasCommandingStaff());
+    }
+
+    public function testOfficerActiveUntilExpiry(): void
+    {
+        $player = $this->player();
+        $player->setOfficerUntil(Officer::GEOLOGIST, Date::now()->addHour());
+
+        $this->assertTrue($player->hasGeologist());
+        $this->assertFalse($player->hasEngineer());
+
+        $this->travel(59)->minutes();
+        $this->assertTrue($this->player()->hasGeologist());
+
+        $this->travel(2)->minutes();
+        $this->assertFalse($this->player()->hasGeologist());
+    }
+
+    public function testCommandingStaffNeedsAllFiveOfficers(): void
+    {
+        $player = $this->player();
+        foreach ([Officer::COMMANDER, Officer::ADMIRAL, Officer::ENGINEER, Officer::GEOLOGIST] as $officer) {
+            $player->setOfficerUntil($officer, Date::now()->addDay());
+        }
+        $this->assertFalse($player->hasCommandingStaff());
+
+        $player->setOfficerUntil(Officer::TECHNOCRAT, Date::now()->addDay());
+        $this->assertTrue($player->hasCommandingStaff());
+
+        $player->setOfficerUntil(Officer::ADMIRAL, null);
+        $this->assertFalse($player->hasCommandingStaff());
+    }
+
+    public function testAdminCanHireAndDismissOfficers(): void
+    {
+        $this->makeAdmin();
+
+        $response = $this->post(route('admin.developershortcuts.update'), [
+            '_token' => csrf_token(),
+            'officer_engineer' => '1',
+            'officer_days' => 7,
+        ]);
+        $response->assertRedirect();
+
+        $player = $this->player();
+        $this->assertTrue($player->hasEngineer());
+        $this->assertFalse($player->hasGeologist());
+        $this->assertEquals(Date::now()->addDays(7)->timestamp, $player->getOfficerExpiry(Officer::ENGINEER)?->timestamp);
+
+        $this->post(route('admin.developershortcuts.update'), [
+            '_token' => csrf_token(),
+            'officer_all' => '1',
+            'officer_days' => 3,
+        ])->assertRedirect();
+        $this->assertTrue($this->player()->hasCommandingStaff());
+
+        $this->post(route('admin.developershortcuts.update'), [
+            '_token' => csrf_token(),
+            'officer_engineer' => '1',
+            'officer_days' => 0,
+        ])->assertRedirect();
+        $player = $this->player();
+        $this->assertFalse($player->hasEngineer());
+        $this->assertTrue($player->hasGeologist());
+    }
+
+    public function testHiringEngineerRecalculatesPlanetEnergy(): void
+    {
+        $this->makeAdmin();
+        $this->planetSetObjectLevel('solar_plant', 10);
+
+        $planet = $this->player()->planets->current();
+        $planet->updateResourceProductionStats();
+        $energyWithout = $planet->energyProduction()->get();
+
+        $this->post(route('admin.developershortcuts.update'), [
+            '_token' => csrf_token(),
+            'officer_engineer' => '1',
+            'officer_days' => 7,
+        ])->assertRedirect();
+
+        // Solar plant 10: floor(20 * 10 * 1.1^10) = 518; Engineer +10%: floor(518 * 1.1) = 569.
+        $this->assertEquals(518, $energyWithout);
+        $this->assertEquals(569, $this->player()->planets->current()->energyProduction()->get());
+    }
+}

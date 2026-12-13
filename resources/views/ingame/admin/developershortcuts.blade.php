@@ -80,6 +80,24 @@
                                         @endforeach
                                     </div>
                                 </div>
+                                <p class="box_highlight textCenter no_buddies">{{ __('t_ingame.admin.dev_officers') }}</p>
+                                <div class="group bborder" style="display: block;">
+                                    <div class="fieldwrapper">
+                                        <label class="styled textBeefy">{{ __('t_ingame.admin.dev_officer_days') }}</label>
+                                        <div class="thefield">
+                                            <input type="text" pattern="^[0-9]+$" placeholder="7" class="textInput w50 textCenter textBeefy" size="3" name="officer_days" value="7">
+                                        </div>
+                                    </div>
+                                    <div class="fieldwrapper">
+                                        @foreach ($officers as $officer)
+                                            @php $officerUntil = $playerService->getOfficerExpiry($officer); @endphp
+                                            <input type="submit" name="officer_{{ $officer->value }}" class="btn_blue" value="{{ __('t_ingame.admin.dev_officer_' . $officer->value) }}{{ $playerService->hasOfficer($officer) && $officerUntil !== null ? ' (' . $officerUntil->format('Y-m-d H:i') . ')' : '' }}">
+                                        @endforeach
+                                        <input type="submit" name="officer_all" class="btn_blue" value="{{ __('t_ingame.admin.dev_officer_all') }}">
+                                    </div>
+                                    <div class="smallFont">{{ __('t_ingame.admin.dev_officers_desc') }}</div>
+                                </div>
+
                                 <!-- TODO: refactor this to add/substract DM to any player instead of free changes, this removes unecessary/complex free change logic -->
                                 <p class="box_highlight textCenter no_buddies">{{ __('t_ingame.admin.dev_class_settings') }}</p>
                                 <div class="group bborder" style="display: block;">

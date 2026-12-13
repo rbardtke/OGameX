@@ -5,7 +5,9 @@ namespace OGame\Http\Controllers\Admin;
 use Exception;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Date;
 use Illuminate\View\View;
+use OGame\Enums\Officer;
 use OGame\Facades\AppUtil;
 use OGame\Factories\PlanetServiceFactory;
 use OGame\GameConstants\UniverseConstants;
@@ -36,6 +38,8 @@ class DeveloperShortcutsController extends OGameController
             'buildings' => [...ObjectService::getBuildingObjects(), ...ObjectService::getStationObjects()],
             'research' => ObjectService::getResearchObjects(),
             'currentPlanet' => $playerService->planets->current(),
+            'officers' => Officer::cases(),
+            'playerService' => $playerService,
             'settings' => $settingsService,
         ]);
     }
@@ -51,6 +55,23 @@ class DeveloperShortcutsController extends OGameController
      */
     public function update(Request $request, PlayerService $playerService, SettingsService $settingsService): RedirectResponse
     {
+        $officers = $this->requestedOfficers($request);
+        if ($officers !== []) {
+            // Hire (days > 0) or dismiss (days = 0) officers for the current player.
+            $days = max(0, (int)$request->input('officer_days', 0));
+            $until = $days > 0 ? Date::now()->addDays($days) : null;
+            foreach ($officers as $officer) {
+                $playerService->setOfficerUntil($officer, $until);
+            }
+
+            // Officers change production and energy, which are cached on the planets.
+            foreach ($playerService->planets->all() as $planet) {
+                $planet->updateResourceProductionStats();
+            }
+
+            return redirect()->back()->with('success', __('t_ingame.admin.dev_officers_updated'));
+        }
+
         if ($request->has('enable_free_class_changes')) {
             // Enable free class changes
             $settingsService->set('dev_free_class_changes', 1);
@@ -453,5 +474,23 @@ class DeveloperShortcutsController extends OGameController
 
         return redirect()->route('overview.index')
             ->with('success', __('Now impersonating :username', ['username' => $targetUser->username]));
+    }
+
+    /**
+     * Officers selected by the officer buttons of the developer shortcuts form.
+     *
+     * @param Request $request
+     * @return array<Officer>
+     */
+    private function requestedOfficers(Request $request): array
+    {
+        if ($request->has('officer_all')) {
+            return Officer::cases();
+        }
+
+        return array_values(array_filter(
+            Officer::cases(),
+            fn (Officer $officer) => $request->has('officer_' . $officer->value)
+        ));
     }
 }
