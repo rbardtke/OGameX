@@ -58,4 +58,14 @@ return [
     'control_centre_moon'      => 'The Control Centre can only be built on planets.',
     // TODO: verify against original OGame text
     'upgrade'                  => 'Upgrade',
+    // TODO: verify against original OGame text
+    'scan_no_scanner'          => 'You need an Interstellar Anomaly Scanner to scan.',
+    // TODO: verify against original OGame text
+    'scan_invalid_level'       => 'Choose a level between 1 and :max.',
+    // TODO: verify against original OGame text
+    'scan_invalid_range'       => 'Choose a range of 10, 50 or 150 systems.',
+    // TODO: verify against original OGame text
+    'slot_max_reached'         => 'You cannot buy more of these slots.',
+    // TODO: verify against original OGame text
+    'slot_not_enough_resources' => 'Not enough resources on this planet.',
 ];

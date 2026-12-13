@@ -95,4 +95,159 @@ final class OrionConstants
      * Highest conversion workload step: 10 steps of 10% (0% to 100%). Live.
      */
     public const int CONVERSION_MAX_PERCENT_STEP = 10;
+
+    /**
+     * Scan ranges in systems around the selected planet or moon: 10, 50 or 150. The range changes the
+     * distance of the offers only, not the scan cost. Live (whether it changes the rewards is open).
+     *
+     * @var array<int>
+     */
+    public const array SCAN_RANGES = [10, 50, 150];
+
+    /**
+     * Offers come at a level within ±20% of the chosen scan level and may exceed the highest
+     * scannable level. Live.
+     */
+    public const float OFFER_LEVEL_SPREAD = 0.2;
+
+    /**
+     * Offers per scan before purchases. Assumed: one PTS scan showed three offers; the base count has
+     * not been published.
+     */
+    public const int SCAN_RESULTS_BASE = 3;
+
+    /**
+     * Most scan results that can be bought on top of the base count. Invented, not live.
+     */
+    public const int SCAN_RESULTS_MAX_EXTRA = 3;
+
+    /**
+     * Concurrent anomaly missions at first ("Anomaly missions: 2 / 2"). Live.
+     */
+    public const int MISSION_SLOTS_BASE = 2;
+
+    /**
+     * Most concurrent anomaly missions, purchases included. Players.
+     */
+    public const int MISSION_SLOTS_MAX = 7;
+
+    /**
+     * Price of one more scan result: 300M metal, 150M crystal, 75M deuterium. Live for the first
+     * purchase; whether later purchases cost more is not known, so every purchase costs this (assumed).
+     *
+     * @var array<string, int>
+     */
+    public const array SCAN_RESULT_PRICE = ['metal' => 300_000_000, 'crystal' => 150_000_000, 'deuterium' => 75_000_000];
+
+    /**
+     * Price of one more mission ("discovery") slot: 3M metal, 1.5M crystal, 0.75M deuterium. Live for
+     * the first purchase; later purchases cost the same (assumed). That the "discovery slot" is the
+     * concurrent mission slot is assumed.
+     *
+     * @var array<string, int>
+     */
+    public const array MISSION_SLOT_PRICE = ['metal' => 3_000_000, 'crystal' => 1_500_000, 'deuterium' => 750_000];
+
+    /**
+     * Reward value of an offer, in metal standard units:
+     * claim cost × REWARD_VALUE_FACTOR × (waves + REWARD_WAVES_OFFSET) / REWARD_WAVES_OFFSET × type factor
+     * (× 2 on PvP, × the General's bonus). Live, exact for delivery offers.
+     */
+    public const float REWARD_VALUE_FACTOR = 0.3;
+
+    /**
+     * See REWARD_VALUE_FACTOR. Live.
+     */
+    public const int REWARD_WAVES_OFFSET = 50;
+
+    /**
+     * Worth of one unit of metal, crystal and deuterium in metal standard units when the reward value
+     * is paid out in resources (1 / 1.5 / 3). Live: the delivery rewards fit these rates exactly.
+     *
+     * @var array<string, float>
+     */
+    public const array REWARD_RESOURCE_WORTH = ['metal' => 1.0, 'crystal' => 1.5, 'deuterium' => 3.0];
+
+    /**
+     * General class bonus on PvE anomaly rewards (+50%). Players.
+     */
+    public const float GENERAL_PVE_REWARD_FACTOR = 1.5;
+
+    /**
+     * Offer types of this implementation (delivery only), with the in-game English name, the type
+     * factor of the reward formula and the share of the reward value (metal standard units) paid as
+     * metal, crystal and deuterium.
+     * - Delivery: Metal and Delivery: Crystal: factor 13 (live); all metal or all crystal (live).
+     * - Valuable Delivery: factor 11 (live); 37.5% / 33.25% / 29.25% of the value as metal / crystal /
+     *   deuterium (live, one offer, within a few units).
+     *
+     * @var array<string, array{name: string, factor: int, shares: array<string, float>}>
+     */
+    public const array OFFER_TYPES = [
+        'delivery_metal' => [
+            'name' => 'Delivery: Metal',
+            'factor' => 13,
+            'shares' => ['metal' => 1.0, 'crystal' => 0.0, 'deuterium' => 0.0],
+        ],
+        'delivery_crystal' => [
+            'name' => 'Delivery: Crystal',
+            'factor' => 13,
+            'shares' => ['metal' => 0.0, 'crystal' => 1.0, 'deuterium' => 0.0],
+        ],
+        'valuable_delivery' => [
+            'name' => 'Valuable Delivery',
+            'factor' => 11,
+            'shares' => ['metal' => 0.375, 'crystal' => 0.3325, 'deuterium' => 0.2925],
+        ],
+    ];
+
+    /**
+     * Delivery waves arrive every 40 to 45 minutes. Live.
+     */
+    public const int DELIVERY_WAVE_INTERVAL_MIN_SECONDS = 40 * 60;
+
+    /**
+     * See DELIVERY_WAVE_INTERVAL_MIN_SECONDS. Live.
+     */
+    public const int DELIVERY_WAVE_INTERVAL_MAX_SECONDS = 45 * 60;
+
+    /**
+     * Uncollected rewards disappear one hour after the last wave. Live.
+     */
+    public const int REWARD_EXPIRY_SECONDS = 3600;
+
+    /**
+     * Ships a delivery fleet may hold an anomaly with. Any other ship (a warship) makes the convoy flee
+     * and the wave's rewards are forfeited (live). Which ships count as warships is assumed: OGame's
+     * combat ships (Pathfinder and Reaper included) are warships, its civil ships are not.
+     *
+     * @var array<string>
+     */
+    public const array DELIVERY_ALLOWED_SHIPS = ['small_cargo', 'large_cargo', 'colony_ship', 'recycler', 'espionage_probe'];
+
+    /**
+     * Mission id of "Anomaly Encounter", the fleet flying to and holding an anomaly. Live.
+     */
+    public const int MISSION_ANOMALY_ENCOUNTER = 14;
+
+    /**
+     * Mission id of "Anomaly Reward Delivery", the transport bringing collected rewards home. Live.
+     */
+    public const int MISSION_ANOMALY_REWARD_DELIVERY = 20;
+
+    /**
+     * The reward transport starts at this position (deep space) of the receiving body's system. Live.
+     */
+    public const int REWARD_DELIVERY_POSITION = 16;
+
+    /**
+     * The reward transport takes about 20 minutes. Live (approximate; whether it scales with the
+     * fleet speed is not known).
+     */
+    public const int REWARD_DELIVERY_SECONDS = 1200;
+
+    /**
+     * The reward transport is shown as Large Cargos: ceil(resources / 25,000). Live.
+     */
+    public const int REWARD_DELIVERY_CARGO_PER_SHIP = 25_000;
 }
