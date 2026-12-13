@@ -20,6 +20,7 @@ class LifeformPointsTest extends IsolatedAccountTestCase
     public function testLifeformPointsSumEveryLevelAtFullCost(): void
     {
         resolve(SettingsService::class)->set('lifeforms_enabled', 1);
+        resolve(SettingsService::class)->set('lifeform_population_required', 0);
         $highscoreService = resolve(HighscoreService::class);
 
         $before = $this->freshPlayer();
@@ -66,6 +67,7 @@ class LifeformPointsTest extends IsolatedAccountTestCase
         // The lifeform type buttons only show when lifeforms are enabled.
         $this->get('/highscore')->assertStatus(200)->assertDontSee('subnav_lifeformscore');
         resolve(SettingsService::class)->set('lifeforms_enabled', 1);
+        resolve(SettingsService::class)->set('lifeform_population_required', 0);
         $this->get('/highscore')->assertStatus(200)->assertSee('subnav_lifeformscore');
     }
 

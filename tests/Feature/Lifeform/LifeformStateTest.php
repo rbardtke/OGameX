@@ -20,6 +20,8 @@ class LifeformStateTest extends IsolatedAccountTestCase
         $this->assertFalse(resolve(LifeformService::class)->isEnabled());
 
         resolve(SettingsService::class)->set('lifeforms_enabled', 1);
+
+        resolve(SettingsService::class)->set('lifeform_population_required', 0);
         $this->assertTrue(resolve(LifeformService::class)->isEnabled());
     }
 

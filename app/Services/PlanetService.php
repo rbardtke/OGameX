@@ -242,6 +242,44 @@ class PlanetService
     }
 
     /**
+     * T1 lifeform population of this planet, or null when it was never settled (see LifeformPopulationService).
+     *
+     * @return float|null
+     */
+    public function getLifeformPopulation(): float|null
+    {
+        return $this->planet->lifeform_population === null ? null : (float)$this->planet->lifeform_population;
+    }
+
+    /**
+     * Food stock of this planet, or null when it was never settled.
+     *
+     * @return float|null
+     */
+    public function getLifeformFood(): float|null
+    {
+        return $this->planet->lifeform_food === null ? null : (float)$this->planet->lifeform_food;
+    }
+
+    /**
+     * Store the T1 population and food stock (null: start again at the living space and a full food storage).
+     *
+     * @param float|null $population
+     * @param float|null $food
+     * @param bool $save_planet
+     * @return void
+     */
+    public function setLifeformPopulationAndFood(float|null $population, float|null $food, bool $save_planet = true): void
+    {
+        $this->planet->lifeform_population = $population;
+        $this->planet->lifeform_food = $food;
+        $this->player->forgetLifeformResearchWeights();
+        if ($save_planet) {
+            $this->save();
+        }
+    }
+
+    /**
      * All stored lifeform building and research levels of this planet by object id, of every species
      * (active or not). Objects at level 0 may be missing.
      *
@@ -1483,7 +1521,15 @@ class PlanetService
 
             // Orion: the Interstellar Anomaly Scanner converts one resource into account-wide Lithium.
             // This replaces the computed change of that resource with production minus conversion.
-            app(LithiumConversionService::class)->settle($this, $hours_difference, $add_resources);
+            $conversionService = app(LithiumConversionService::class);
+            $conversionService->settle($this, $hours_difference, $add_resources);
+
+            // Lifeforms: population grows and eats, food is made (and converted to Lithium when the scanner
+            // converts food).
+            if (app(LifeformService::class)->isEnabled() && $this->isPlanet()) {
+                $converted = app(LifeformPopulationService::class)->settle($this, $hours_difference, $conversionService->getFoodDrainPerHour($this));
+                $conversionService->creditFoodConversion($this, $converted);
+            }
 
             $this->addResources($add_resources, $save_planet);
             $this->planet->time_last_update = $until_time;
@@ -1833,6 +1879,35 @@ class PlanetService
     public function getLithiumConversionResource(): ResourceType
     {
         return ResourceType::tryFrom((string)$this->planet->lithium_conversion_resource) ?? ResourceType::Metal;
+    }
+
+    /**
+     * Whether this planet's scanner converts lifeform food (instead of metal, crystal or deuterium).
+     *
+     * @return bool
+     */
+    public function isLithiumConversionFood(): bool
+    {
+        return $this->planet->lithium_conversion_resource === OrionConstants::CONVERSION_FOOD;
+    }
+
+    /**
+     * Let this planet's scanner convert lifeform food.
+     *
+     * @param int $percent Workload 0 to 10.
+     * @param bool $active
+     * @param bool $save_planet
+     * @return void
+     */
+    public function setLithiumConversionFood(int $percent, bool $active, bool $save_planet = true): void
+    {
+        $this->planet->lithium_conversion_resource = OrionConstants::CONVERSION_FOOD;
+        $this->planet->lithium_conversion_percent = max(0, min(OrionConstants::CONVERSION_MAX_PERCENT_STEP, $percent));
+        $this->planet->lithium_conversion_active = $active;
+
+        if ($save_planet) {
+            $this->save();
+        }
     }
 
     /**

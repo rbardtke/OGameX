@@ -8,6 +8,7 @@
                 @if ($row['other_species'])
                     &middot; {{ $row['object']->species->getName() }}
                 @endif
+                &middot; {{ __('t_lifeforms.page.population_required') }}: {{ \OGame\Facades\AppUtil::formatNumber($row['population_required']) }}
                 @if ($row['inactive'])
                     &middot; <span class="overmark">{{ __('t_lifeforms.page.inactive') }}</span>
                 @endif

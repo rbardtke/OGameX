@@ -156,6 +156,7 @@ return [
         'metal'              => 'Metal',
         'crystal'            => 'Crystal',
         'deuterium'          => 'Deuterium',
+        'food'               => 'Food',
         'energy'             => 'Energy',
         'basic_income'       => 'Basic Income',
         'level'              => 'Level',
@@ -1202,6 +1203,24 @@ return [
         'res_current_production'    => 'Current production',
         'res_den_capacity'          => 'Den Capacity',
         'res_consumption'           => 'Consumption',
+        // TODO: verify against original OGame text
+        'res_population' => 'Population',
+        // TODO: verify against original OGame text
+        'res_food' => 'Food',
+        // TODO: verify against original OGame text
+        'res_living_space' => 'Living Space',
+        // TODO: verify against original OGame text
+        'res_satisfied' => 'Satisfied',
+        // TODO: verify against original OGame text
+        'res_hungry' => 'Hungry',
+        // TODO: verify against original OGame text
+        'res_growth_rate' => 'Growth rate',
+        // TODO: verify against original OGame text
+        'res_production' => 'Production',
+        // TODO: verify against original OGame text
+        'res_conversion' => 'Conversion',
+        // TODO: verify against original OGame text
+        'res_consumed_in' => 'Consumed in',
         'res_purchase_dm'           => 'Purchase Dark Matter',
         'res_metal'                 => 'Metal',
         'res_crystal'               => 'Crystal',
@@ -1662,6 +1681,8 @@ return [
         'income_metal'                 => 'Basic metal income per hour:',
         'lifeforms_enabled'            => 'Lifeforms enabled:',
         'lifeforms_enabled_desc'       => 'When enabled, every planet can pick a lifeform species and build lifeform buildings and research. Disabled by default.',
+        'lifeform_population_required'  => 'Research needs population',
+        'lifeform_population_required_desc' => 'When enabled, a lifeform research is only active while the planet has the population its slot needs (tier 1, 2 or 3), as in OGame. When disabled, every slot is always active.',
         'moon_chance'                  => 'Maximum moon chance:',
         'orion_enabled'                => 'Orion (Interstellar Anomaly Scanner):',
         'orion_enabled_desc'           => 'Enables the Interstellar Anomaly Scanner, Lithium and the Control Centre in this universe.',

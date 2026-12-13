@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Date;
+use OGame\Enums\LifeformSpecies;
 use OGame\Facades\AppUtil;
 use OGame\Models\Alliance;
 use OGame\Models\AllianceMember;
@@ -15,6 +16,8 @@ use OGame\Services\BuddyService;
 use OGame\Services\ChatService;
 use OGame\Services\FleetMissionService;
 use OGame\Services\HighscoreService;
+use OGame\Services\LifeformPopulationService;
+use OGame\Services\LithiumConversionService;
 use OGame\Services\MessageService;
 use OGame\Services\PlayerService;
 use OGame\Services\SettingsService;
@@ -98,6 +101,37 @@ class IngameMainComposer
                 'amount_formatted' => AppUtil::formatNumber($this->player->getDarkMatter()),
             ],
         ];
+
+        // Lifeform population and food of the current planet (live resource bar tiles; values per second as live
+        // shows them in the tooltips).
+        $resources['lifeform'] = null;
+        if ($this->settingsService->lifeformsEnabled() && $current_planet->isPlanet() && $current_planet->getLifeformSpecies() !== LifeformSpecies::None) {
+            $populationService = resolve(LifeformPopulationService::class);
+            $population = $populationService->getPopulation($current_planet);
+            $made = $populationService->getFoodProductionPerHour($current_planet) / 3600;
+            $eaten = $population * $populationService->getFoodPerLifeformPerHour($current_planet) / 3600;
+            $converted = resolve(LithiumConversionService::class)->getFoodDrainPerHour($current_planet) / 3600;
+            $food = $populationService->getFood($current_planet);
+            $net = $made - $eaten - $converted;
+            $satisfied = min($population, $populationService->getCapableToFeed($current_planet));
+            $resources['lifeform'] = [
+                'population' => $population,
+                'population_formatted' => AppUtil::formatNumber(floor($population)),
+                'living_space' => AppUtil::formatNumber(floor($populationService->getLivingSpace($current_planet))),
+                'satisfied' => AppUtil::formatNumber(floor($satisfied)),
+                'hungry' => AppUtil::formatNumber(floor(max(0.0, $population - $satisfied))),
+                'growth' => number_format($populationService->getGrowthPerHour($current_planet) / 3600, 3, '.', ','),
+                'food' => $food,
+                'food_formatted' => AppUtil::formatNumber(floor($food)),
+                'food_storage' => AppUtil::formatNumber(floor($populationService->getFoodStorage($current_planet))),
+                'food_full' => $food >= $populationService->getFoodStorage($current_planet),
+                'food_production' => number_format($made, 3, '.', ','),
+                'food_consumption' => number_format(max(0.0, $eaten - $made), 3, '.', ','),
+                'food_conversion' => number_format($converted, 3, '.', ','),
+                // Time until the stock runs out, or null when it does not shrink.
+                'food_runs_out' => $net < 0 && $food > 0 ? AppUtil::formatTimeDuration((int)floor($food / -$net)) : null,
+            ];
+        }
 
         // Include body_id, which might have been set in the controller.
         $body_id = $this->request->attributes->get('body_id');

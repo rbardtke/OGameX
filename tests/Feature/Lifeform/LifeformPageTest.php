@@ -27,6 +27,7 @@ class LifeformPageTest extends IsolatedAccountTestCase
     public function testChooseSpeciesAndBuild(): void
     {
         resolve(SettingsService::class)->set('lifeforms_enabled', 1);
+        resolve(SettingsService::class)->set('lifeform_population_required', 0);
         $this->planetAddResources(new Resources(10000000, 10000000, 10000000, 0));
 
         $this->get('/overview')->assertStatus(200)
@@ -76,6 +77,7 @@ class LifeformPageTest extends IsolatedAccountTestCase
     public function testErrorsAreShownOnThePage(): void
     {
         resolve(SettingsService::class)->set('lifeforms_enabled', 1);
+        resolve(SettingsService::class)->set('lifeform_population_required', 0);
         $this->planetService->setLifeformSpecies(LifeformSpecies::Rocktal);
 
         // A Mecha building on a Rock'tal planet.
@@ -87,6 +89,7 @@ class LifeformPageTest extends IsolatedAccountTestCase
     public function testPickResearchForASlot(): void
     {
         resolve(SettingsService::class)->set('lifeforms_enabled', 1);
+        resolve(SettingsService::class)->set('lifeform_population_required', 0);
         $this->planetService->setLifeformSpecies(LifeformSpecies::Rocktal);
 
         $this->post('/lifeform/pick-research', ['_token' => csrf_token(), 'slot' => 1, 'object_id' => 13201, 'return' => 'research'])
@@ -102,6 +105,7 @@ class LifeformPageTest extends IsolatedAccountTestCase
     public function testOnlyAdminsCanSetXp(): void
     {
         resolve(SettingsService::class)->set('lifeforms_enabled', 1);
+        resolve(SettingsService::class)->set('lifeform_population_required', 0);
 
         $this->post('/lifeform/xp', ['_token' => csrf_token(), 'species' => 2, 'level' => 50])->assertStatus(403);
         $this->get('/lifeform/settings')->assertStatus(200)->assertSee('lifeformXp')->assertDontSee(route('lifeform.xp'));

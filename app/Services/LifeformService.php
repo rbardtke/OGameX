@@ -431,8 +431,14 @@ class LifeformService
      */
     public function getActiveResearchLevels(PlanetService $planet): array
     {
+        $populationService = resolve(LifeformPopulationService::class);
+        $tiers = $populationService->getTierPopulations($planet);
         $levels = [];
-        foreach ($this->getSlotPicks($planet, $this->getSpecies($planet)) as $objectId) {
+        foreach ($this->getSlotPicks($planet, $this->getSpecies($planet)) as $slot => $objectId) {
+            // A slot without the population of its tier is deactivated (its level is kept).
+            if (!$populationService->isSlotPopulated($tiers, $slot)) {
+                continue;
+            }
             $levels[$objectId] = $planet->getLifeformLevel($objectId);
         }
 
@@ -682,6 +688,11 @@ class LifeformService
             ->where('planet_type', PlanetType::Planet->value)
             ->pluck('lifeform_species', 'id')
             ->all();
+        $populations = Planet::where('user_id', $player->getId())
+            ->where('planet_type', PlanetType::Planet->value)
+            ->pluck('lifeform_population', 'id')
+            ->all();
+        $populationService = resolve(LifeformPopulationService::class);
 
         $planetIds = array_keys($species);
         $levels = [];
@@ -704,7 +715,16 @@ class LifeformService
 
             $planetLevels = $levels[$planetId] ?? [];
             $xp = $this->xpFactor($player, $planetSpecies);
+            // Each slot needs the population of its tier (a planet never settled counts as full).
+            $tiers = LifeformPopulationService::tierPopulationsFrom(
+                $populations[$planetId] !== null ? (float)$populations[$planetId] : LifeformPopulationService::livingSpaceFor($planetSpecies, $planetLevels),
+                $planetLevels[$planetSpecies->buildingId(4)] ?? 0,
+                $planetLevels[$planetSpecies->buildingId(5)] ?? 0
+            );
             for ($slot = 1; $slot <= LifeformSpecies::RESEARCH_SLOT_COUNT; $slot++) {
+                if (!$populationService->isSlotPopulated($tiers, $slot)) {
+                    continue;
+                }
                 $researchId = $picks[$planetId][$planetSpecies->value][$slot] ?? $planetSpecies->researchId($slot);
                 $level = $planetLevels[$researchId] ?? 0;
                 if ($level <= 0) {
@@ -1055,6 +1075,8 @@ class LifeformService
 
             resolve(LifeformQueueService::class)->cancelAll($planet);
             $planet->setLifeformSpecies($species);
+            // The old population leaves and its food is gone: the new species starts from nothing (live).
+            $planet->setLifeformPopulationAndFood(0.0, 0.0);
 
             // Other buildings and research become active: production changes here and, through the research,
             // on every planet of the player.

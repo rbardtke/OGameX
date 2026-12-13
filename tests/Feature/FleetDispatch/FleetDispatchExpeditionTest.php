@@ -711,6 +711,8 @@ class FleetDispatchExpeditionTest extends FleetDispatchTestCase
         $missionId = $this->sendExpeditionAndGetMissionId($units);
 
         resolve(SettingsService::class)->set('lifeforms_enabled', 1);
+
+        resolve(SettingsService::class)->set('lifeform_population_required', 0);
         $this->bindForcedExpeditionFindVariant('normal', 10, 100000000);
         try {
             $this->processExpedition();
@@ -739,6 +741,8 @@ class FleetDispatchExpeditionTest extends FleetDispatchTestCase
         $missionId = $this->sendExpeditionAndGetMissionId($units);
 
         resolve(SettingsService::class)->set('lifeforms_enabled', 1);
+
+        resolve(SettingsService::class)->set('lifeform_population_required', 0);
         $this->bindForcedExpeditionFindVariant('normal', 10, 100000000);
         try {
             $mission = app(ExpeditionMission::class);
@@ -771,6 +775,8 @@ class FleetDispatchExpeditionTest extends FleetDispatchTestCase
         $this->sendTestExpedition(true);
 
         resolve(SettingsService::class)->set('lifeforms_enabled', 1);
+
+        resolve(SettingsService::class)->set('lifeform_population_required', 0);
         $this->bindForcedExpeditionFindVariant('normal', 10);
         $this->app->bind(DarkMatterService::class, function ($app) {
             return new class ($app->make(DarkMatterTransactionService::class), $app->make(SettingsService::class)) extends DarkMatterService {
@@ -805,6 +811,8 @@ class FleetDispatchExpeditionTest extends FleetDispatchTestCase
         $this->planetService->setLifeformLevel(14210, 100);
 
         resolve(SettingsService::class)->set('lifeforms_enabled', 1);
+
+        resolve(SettingsService::class)->set('lifeform_population_required', 0);
         try {
             $units = new UnitCollection();
             $units->addUnit(ObjectService::getUnitObjectByMachineName('large_cargo'), 100);

@@ -918,6 +918,17 @@ class SettingsService
     }
 
     /**
+     * Whether lifeform research needs the population of its tier (live OGame: each research slot has a population
+     * threshold; below it the research is deactivated). On by default.
+     *
+     * @return bool
+     */
+    public function lifeformPopulationRequired(): bool
+    {
+        return (bool)$this->get('lifeform_population_required', 1);
+    }
+
+    /**
      * Returns the server rules content (BBCode).
      *
      * @return string

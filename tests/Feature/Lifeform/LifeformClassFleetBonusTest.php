@@ -29,6 +29,7 @@ class LifeformClassFleetBonusTest extends IsolatedAccountTestCase
 
         $settings = resolve(SettingsService::class);
         $settings->set('lifeforms_enabled', 1);
+        $settings->set('lifeform_population_required', 0);
         $settings->set('general_fuel_consumption_reduction', '0.5');
     }
 

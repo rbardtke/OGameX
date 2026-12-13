@@ -558,6 +558,16 @@
                                 </div>
                                 <div class="smallFont">{{ __('t_ingame.admin.lifeforms_enabled_desc') }}</div>
                             </div>
+                            <div class="fieldwrapper">
+                                <label class="styled textBeefy">{{ __('t_ingame.admin.lifeform_population_required') }}</label>
+                                <div class="thefield">
+                                    <square-checkbox class="square-checkbox">
+                                        <input type="checkbox" id="square-checkLifeformPopulationRequired" name="lifeform_population_required" value="1" {{ $lifeform_population_required ? 'checked' : '' }}>
+                                        <label for="square-checkLifeformPopulationRequired"></label>
+                                    </square-checkbox>
+                                </div>
+                                <div class="smallFont">{{ __('t_ingame.admin.lifeform_population_required_desc') }}</div>
+                            </div>
                         </div>
 
                         <p class="box_highlight textCenter no_buddies">{{ __('t_ingame.admin.section_galaxy') }}</p>

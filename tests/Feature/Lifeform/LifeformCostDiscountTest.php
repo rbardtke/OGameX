@@ -27,6 +27,8 @@ class LifeformCostDiscountTest extends IsolatedAccountTestCase
         parent::setUp();
 
         resolve(SettingsService::class)->set('lifeforms_enabled', 1);
+
+        resolve(SettingsService::class)->set('lifeform_population_required', 0);
         $this->lifeformService = resolve(LifeformService::class);
     }
 

@@ -17,6 +17,7 @@ use OGame\Services\AnomalyService;
 use OGame\Services\BuildingQueueService;
 use OGame\Services\ControlCentreService;
 use OGame\Services\FleetMissionService;
+use OGame\Services\LifeformService;
 use OGame\Services\LithiumConversionService;
 use OGame\Services\LithiumService;
 use OGame\Services\ObjectService;
@@ -118,10 +119,16 @@ class OrionController extends OGameController
                 continue;
             }
 
-            $resource = ResourceType::tryFrom((string)($planetSettings['resource'] ?? '')) ?? $planet->getLithiumConversionResource();
             $percent = max(0, min(OrionConstants::CONVERSION_MAX_PERCENT_STEP, (int)($planetSettings['percent'] ?? 0)));
             $active = !empty($planetSettings['active']);
 
+            // Lifeform food (100 per Lithium) only with lifeforms on.
+            if (($planetSettings['resource'] ?? '') === OrionConstants::CONVERSION_FOOD && resolve(LifeformService::class)->isEnabled()) {
+                $this->conversionService->configureFood($planet, $percent, $active);
+                continue;
+            }
+
+            $resource = ResourceType::tryFrom((string)($planetSettings['resource'] ?? '')) ?? $planet->getLithiumConversionResource();
             $this->conversionService->configure($planet, $resource, $percent, $active);
         }
 
@@ -291,8 +298,8 @@ class OrionController extends OGameController
                 'level' => $level,
                 'lithium_per_hour_full' => $this->lithiumService->getLithiumPerHourAtLevel($level),
                 'lithium_per_hour' => $converting ? $this->conversionService->getLithiumPerHour($planet) : 0,
-                'drain_per_hour' => $this->conversionService->getResourceDrainPerHour($planet),
-                'resource' => $planet->getLithiumConversionResource(),
+                'drain_per_hour' => $planet->isLithiumConversionFood() ? $this->conversionService->getFoodDrainPerHour($planet) : $this->conversionService->getResourceDrainPerHour($planet),
+                'resource' => $planet->isLithiumConversionFood() ? OrionConstants::CONVERSION_FOOD : $planet->getLithiumConversionResource(),
                 'percent' => $planet->getLithiumConversionPercent(),
                 'active' => $planet->isLithiumConversionActive(),
             ];

@@ -240,27 +240,29 @@
                     </span>
                     </div>
                 </div>
-                <!-- <div class="resource_tile population">
+                @if ($resources['lifeform'] !== null)
+                @php $lf = $resources['lifeform']; @endphp
+                <div class="resource_tile population">
                     <div id="population_box" class="population tooltipHTML resource ipiHintable tpd-hideOnClickOutside"
-                         title="Population|<table class=&quot;resourceTooltip&quot;><tr><th>Available:</th><td><span class=&quot;overmark&quot;>100</span></td></tr><tr><th>Living Space
-</th><td><span class=&quot;overmark&quot;>0</span></td></tr><tr><th>Satisfied</th><td><span class=&quot;undermark&quot;>0</span></td></tr><tr><th>Hungry</th><td><span class=&quot;overmark&quot;>0</span></td></tr><tr><th>Growth rate</th><td><span class=&quot;&quot;>±0</span></td></tr><tr><th>Bunker Space
-</th><td><span class=&quot;middlemark&quot;>100</span></td></tr></table>" data-ipi-hint="ipiResourcepopulation">
+                         title="{{ __('t_ingame.layout.res_population') }}|<table class=&quot;resourceTooltip&quot;><tr><th>{{ __('t_ingame.layout.res_available') }}:</th><td><span class=&quot;&quot;>{{ $lf['population_formatted'] }}</span></td></tr><tr><th>{{ __('t_ingame.layout.res_living_space') }}</th><td><span class=&quot;&quot;>{{ $lf['living_space'] }}</span></td></tr><tr><th>{{ __('t_ingame.layout.res_satisfied') }}</th><td><span class=&quot;undermark&quot;>{{ $lf['satisfied'] }}</span></td></tr><tr><th>{{ __('t_ingame.layout.res_hungry') }}</th><td><span class=&quot;overmark&quot;>{{ $lf['hungry'] }}</span></td></tr><tr><th>{{ __('t_ingame.layout.res_growth_rate') }}</th><td><span class=&quot;&quot;>±{{ $lf['growth'] }}</span></td></tr></table>"
+                         data-ipi-hint="ipiResourcepopulation">
                         <div class="resourceIcon population"></div>
                         <span class="value">
-                        <span id="resources_population" data-raw="100" class="overmark">100</span>
+                        <span id="resources_population" data-raw="{{ $lf['population'] }}" class="">{{ $lf['population_formatted'] }}</span>
                     </span>
                     </div>
                 </div>
                 <div class="resource_tile food">
                     <div id="food_box" class="food tooltipHTML resource ipiHintable tpd-hideOnClickOutside"
-                         title="Food|<table class=&quot;resourceTooltip&quot;><tr><th>Available:</th><td><span class=&quot;overmark&quot;>0</span></td></tr><tr><th>Storage capacity</th><td><span class=&quot;overmark&quot;>0</span></td></tr><tr><th>Overproduction</th><td><span class=&quot;undermark&quot;>0</span></td></tr><tr><th>Consumption</th><td><span class=&quot;overmark&quot;>0</span></td></tr><tr><th>Consumed in</th><td><span class=&quot;overmark timeTillFoodRunsOut&quot;>~</span></td></tr></table>"
+                         title="{{ __('t_ingame.layout.res_food') }}|<table class=&quot;resourceTooltip&quot;><tr><th>{{ __('t_ingame.layout.res_available') }}:</th><td><span class=&quot;&quot;>{{ $lf['food_formatted'] }}</span></td></tr><tr><th>{{ __('t_ingame.layout.res_storage_capacity') }}</th><td><span class=&quot;&quot;>{{ $lf['food_storage'] }}</span></td></tr><tr><th>{{ __('t_ingame.layout.res_production') }}</th><td><span class=&quot;undermark&quot;>{{ $lf['food_production'] }}</span></td></tr><tr><th>{{ __('t_ingame.layout.res_consumption') }}</th><td><span class=&quot;overmark&quot;>{{ $lf['food_consumption'] }}</span></td></tr><tr><th>{{ __('t_ingame.layout.res_conversion') }}</th><td><span class=&quot;overmark&quot;>{{ $lf['food_conversion'] }}</span></td></tr><tr><th>{{ __('t_ingame.layout.res_consumed_in') }}</th><td><span class=&quot;overmark timeTillFoodRunsOut&quot;>{{ $lf['food_runs_out'] ?? '~' }}</span></td></tr></table>"
                          data-ipi-hint="ipiResourcefood">
                         <div class="resourceIcon food"></div>
                         <span class="value">
-                        <span id="resources_food" data-raw="0" class="overmark">0</span>
+                        <span id="resources_food" data-raw="{{ $lf['food'] }}" class="{{ $lf['food_full'] ? 'overmark' : '' }}">{{ $lf['food_formatted'] }}</span>
                     </span>
                     </div>
-                </div> -->
+                </div>
+                @endif
                 <div class="resource_tile darkmatter">
                     <div id="darkmatter_box" class="darkmatter tooltipHTML resource ipiHintable tpd-hideOnClickOutside"
                          title="{{ __('t_ingame.layout.res_dark_matter') }}|<table class=&quot;resourceTooltip&quot;><tr><th>{{ __('t_ingame.layout.res_available') }}:</th><td><span class=&quot;&quot;>{!! $resources['darkmatter']['amount_formatted'] !!}</span></td></tr></table>"

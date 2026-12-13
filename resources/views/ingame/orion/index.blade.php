@@ -88,6 +88,9 @@
                                             @foreach ($resource_types as $resource_type)
                                                 <option value="{{ $resource_type->value }}" {{ $row['resource'] === $resource_type ? 'selected' : '' }}>{{ __('t_ingame.resource_settings.' . $resource_type->value) }}</option>
                                             @endforeach
+                                            @if (app(\OGame\Services\SettingsService::class)->lifeformsEnabled())
+                                                <option value="{{ \OGame\GameConstants\OrionConstants::CONVERSION_FOOD }}" {{ $row['resource'] === \OGame\GameConstants\OrionConstants::CONVERSION_FOOD ? 'selected' : '' }}>{{ __('t_ingame.resource_settings.food') }}</option>
+                                            @endif
                                         </select>
                                     </td>
                                     <td>

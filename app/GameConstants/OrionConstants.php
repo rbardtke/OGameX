@@ -89,7 +89,13 @@ final class OrionConstants
         'metal' => 3,
         'crystal' => 2,
         'deuterium' => 1,
+        'food' => 100,
     ];
+
+    /**
+     * Stored conversion choice for lifeform food (not a ResourceType: food is not a cargo or loot resource here).
+     */
+    public const string CONVERSION_FOOD = 'food';
 
     /**
      * Highest conversion workload step: 10 steps of 10% (0% to 100%). Live.

@@ -103,7 +103,7 @@ class LithiumConversionService
      */
     public function getResourceDrainPerHour(PlanetService $planet): float
     {
-        if (!$this->isConverting($planet)) {
+        if (!$this->isConverting($planet) || $planet->isLithiumConversionFood()) {
             return 0;
         }
 
@@ -115,6 +115,92 @@ class LithiumConversionService
         $feeFactor = $this->controlCentreService->getConversionFeeFactor($player->getId());
 
         return $this->getLithiumPerHour($planet) * $this->getCostPerLithium($planet->getLithiumConversionResource(), $feeFactor);
+    }
+
+    /**
+     * Food this planet's scanner converts per hour at its current workload: 100 food per Lithium, cut by the
+     * Catalytic Convertor (live). 0 when it does not convert food.
+     *
+     * @param PlanetService $planet
+     * @return float
+     */
+    public function getFoodDrainPerHour(PlanetService $planet): float
+    {
+        if (!$planet->isLithiumConversionFood() || !$this->isConverting($planet)) {
+            return 0.0;
+        }
+
+        $player = $planet->getPlayer();
+        if ($player === null) {
+            return 0.0;
+        }
+
+        $feeFactor = $this->controlCentreService->getConversionFeeFactor($player->getId());
+
+        return $this->getLithiumPerHour($planet) * OrionConstants::CONVERSION_COST_PER_LITHIUM[OrionConstants::CONVERSION_FOOD] * $feeFactor;
+    }
+
+    /**
+     * Credit the Lithium for food a planet converted (see LifeformPopulationService::settle()). When the Lithium
+     * storage fills up, the food that did not fit goes back to the planet and the conversion switches off.
+     *
+     * The caller must hold the planet row lock and save the planet afterwards.
+     *
+     * @param PlanetService $planet
+     * @param float $converted Food converted.
+     * @return void
+     * @throws Exception
+     */
+    public function creditFoodConversion(PlanetService $planet, float $converted): void
+    {
+        if ($converted <= 0) {
+            return;
+        }
+
+        $player = $planet->getPlayer();
+        if ($player === null) {
+            return;
+        }
+        $user = $player->getUser();
+
+        $feeFactor = $this->controlCentreService->getConversionFeeFactor($user->id);
+        $foodPerLithium = OrionConstants::CONVERSION_COST_PER_LITHIUM[OrionConstants::CONVERSION_FOOD] * $feeFactor;
+        $lithium = $foodPerLithium > 0 ? $converted / $foodPerLithium : 0.0;
+
+        $capacity = $this->lithiumService->getStorageCapacity($user->id);
+        $remainder = $planet->getLithiumConversionRemainder();
+        $total = $remainder + $lithium;
+        $toCredit = (int)floor($total + self::FLOAT_EPSILON);
+        $credited = $toCredit > 0 ? $this->lithiumService->credit($user, $toCredit, $capacity) : 0;
+
+        if ($credited < $toCredit) {
+            $usedShare = $lithium > 0 ? max(0.0, min(1.0, ($credited - $remainder) / $lithium)) : 0.0;
+            $planet->setLifeformPopulationAndFood($planet->getLifeformPopulation(), ($planet->getLifeformFood() ?? 0.0) + $converted * (1 - $usedShare), false);
+            $planet->setLithiumConversionActive(false, false);
+            $planet->setLithiumConversionRemainder(0);
+        } else {
+            $planet->setLithiumConversionRemainder(max(0.0, $total - $toCredit));
+        }
+    }
+
+    /**
+     * Let a planet's scanner convert lifeform food (see configure()).
+     *
+     * @param PlanetService $planet
+     * @param int $percent
+     * @param bool $active
+     * @return void
+     * @throws Throwable
+     */
+    public function configureFood(PlanetService $planet, int $percent, bool $active): void
+    {
+        $planet->update();
+
+        DB::transaction(function () use ($planet, $percent, $active) {
+            Planet::where('id', $planet->getPlanetId())->lockForUpdate()->first();
+            $planet->reloadPlanet();
+            $planet->setLithiumConversionFood($percent, $active);
+        });
     }
 
     /**
@@ -174,7 +260,8 @@ class LithiumConversionService
      */
     public function settle(PlanetService $planet, float $hours, Resources $add_resources): void
     {
-        if ($hours <= 0 || !$this->isConverting($planet)) {
+        // Food conversion is settled with the lifeform population (LifeformPopulationService).
+        if ($hours <= 0 || !$this->isConverting($planet) || $planet->isLithiumConversionFood()) {
             return;
         }
 

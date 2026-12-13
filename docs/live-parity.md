@@ -49,7 +49,10 @@ Done, with tests using the live numbers:
   with the class enhancement.
 - §6: officers (admin setter; no Dark Matter purchase), Technocrat, Admiral expedition slot, Engineer defence repair.
 - §7: H1, H3 (honour points; battle report still shows ±0 honour).
-- §8: L1–L18 (economy and fleet). Not done: L19–L21 (population, unlocking, exploration, other building effects).
+- §8: L1–L18 (economy and fleet), L19 population and food (living space, growth, food made, eaten, stored and
+  converted by the IAS, starvation, T2/T3, research deactivated below its slot's population; master data as the
+  public LF Food Planner publishes it, food storage live for Rock'tal only). Not done: L20–L21 (unlocking,
+  exploration, other building effects), T2/T3 training speed (not known).
 - §9: slice A (IAS, Lithium, conversion, Control Centre, DM purchase) and slice B (PvE delivery missions). Not done: combat waves, PvP, co-op, Lithium Discovery, mission-14 button on the fleet dispatch page.
 - §10: alliance classes. Selection on the alliance page (first free, then 500,000 Dark Matter, 5-minute cooldown:
   wiki), Traders (+5% production and energy on the Geologist base, reproduces a live resource settings page; +10%

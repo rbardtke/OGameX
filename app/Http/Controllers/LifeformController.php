@@ -9,11 +9,13 @@ use Illuminate\Support\Facades\Date;
 use Illuminate\View\View;
 use OGame\Enums\LifeformQueueKind;
 use OGame\Enums\LifeformSpecies;
+use OGame\Services\LifeformPopulationService;
 use OGame\Services\LifeformQueueService;
 use OGame\Services\LifeformService;
 use OGame\Services\ObjectService;
 use OGame\Services\PlanetService;
 use OGame\Services\PlayerService;
+use OGame\Services\SettingsService;
 
 /**
  * Lifeform pages of the current planet, split as in live OGame: Lifeform Buildings (menu entry), Lifeform Research
@@ -83,6 +85,8 @@ class LifeformController extends OGameController
         [$queues, $queuedObjectIds] = $this->getQueues($planet);
 
         $tiers = [1 => [], 2 => [], 3 => []];
+        $populationService = resolve(LifeformPopulationService::class);
+        $tierPopulations = $populationService->getTierPopulations($planet);
         if ($species !== LifeformSpecies::None) {
             foreach ($this->lifeformService->getSlotPicks($planet, $species) as $slot => $objectId) {
                 $object = ObjectService::getLifeformResearchObjectById($objectId);
@@ -103,7 +107,9 @@ class LifeformController extends OGameController
                     'queued' => isset($queuedObjectIds[$objectId]),
                     'can_queue' => $this->lifeformService->getQueueError($planet, $object) === null,
                     'other_species' => $object->species !== $species,
-                    'inactive' => false,
+                    // Below the population its slot needs, the research is deactivated (its level is kept).
+                    'inactive' => !$populationService->isSlotPopulated($tierPopulations, $slot),
+                    'population_required' => LifeformPopulationService::SLOT_POPULATION[$slot],
                     'price' => $this->lifeformService->getPrice($planet, $objectId, $next),
                     'duration' => $this->lifeformService->getResearchTime($planet, $objectId, $next),
                     'options' => $options,
@@ -118,6 +124,8 @@ class LifeformController extends OGameController
             'canHaveLifeform' => $this->lifeformService->canHaveLifeform($planet),
             'species' => $species,
             'tiers' => $tiers,
+            'tierPopulations' => $tierPopulations,
+            'populationRequired' => resolve(SettingsService::class)->lifeformPopulationRequired(),
             'researchQueue' => $queues[LifeformQueueKind::Research->value],
         ]);
     }
@@ -253,6 +261,34 @@ class LifeformController extends OGameController
         ]);
 
         return $this->run(fn () => $this->lifeformService->pickResearch($player->planets->current(), (int)$request->input('slot'), (int)$request->input('object_id')));
+    }
+
+    /**
+     * Reset a research tier of the current planet: its six slots go back to the planet species' own research (the
+     * levels are kept). Live charges artefacts for picks of other species; OGameX has no artefacts, so this is free.
+     *
+     * @param Request $request
+     * @param PlayerService $player
+     * @return RedirectResponse
+     */
+    public function resetTier(Request $request, PlayerService $player): RedirectResponse
+    {
+        $request->validate(['tier' => 'required|integer|between:1,3']);
+
+        return $this->run(function () use ($request, $player) {
+            $planet = $player->planets->current();
+            $species = $this->lifeformService->getSpecies($planet);
+            if ($species === LifeformSpecies::None) {
+                return;
+            }
+
+            $tier = (int)$request->input('tier');
+            for ($slot = ($tier - 1) * 6 + 1; $slot <= $tier * 6; $slot++) {
+                if ($this->lifeformService->getSlotPick($planet, $species, $slot) !== $species->researchId($slot)) {
+                    $this->lifeformService->pickResearch($planet, $slot, $species->researchId($slot));
+                }
+            }
+        });
     }
 
     /**

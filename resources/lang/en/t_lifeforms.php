@@ -57,6 +57,14 @@ return [
         // TODO: verify against original OGame text
         'inactive'        => 'Inactive',
         // TODO: verify against original OGame text
+        'population_warning' => 'Research is deactivated if the population falls below the required number.',
+        // TODO: verify against original OGame text
+        'tier_population'    => 'Population',
+        // TODO: verify against original OGame text
+        'population_required' => 'Population required',
+        // TODO: verify against original OGame text
+        'reset_tier'         => 'Reset Tier :tier',
+        // TODO: verify against original OGame text
         'research_slot_hint' => 'Click a research to see its costs or to put another lifeform\'s research into its slot.',
     ],
 

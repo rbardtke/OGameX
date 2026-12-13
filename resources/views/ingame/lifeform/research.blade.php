@@ -21,6 +21,9 @@
                 <div id="additionalinformation"><p><a href="{{ route('lifeform.settings') }}">{{ __('t_lifeforms.page.no_species_hint') }}</a></p></div>
             @else
                 <div id="additionalinformation">
+                    @if ($populationRequired)
+                        <p><span class="icon icon-warning"></span>{{ __('t_lifeforms.page.population_warning') }}</p>
+                    @endif
                     <p>{{ __('t_lifeforms.page.research_slot_hint') }}</p>
                 </div>
 
@@ -36,12 +39,18 @@
                     @foreach ($tiers as $tier => $tierSlots)
                         <div class="tier{{ $tier }}Container">
                             <h3>{{ __('t_lifeforms.page.tier_research', ['tier' => $tier]) }}</h3>
-                            <div class="populationSubHeading">&nbsp;</div>
+                            <div class="populationSubHeading">{{ __('t_lifeforms.page.tier_population') }}: {{ \OGame\Facades\AppUtil::formatNumber($tierPopulations[$tier]) }}</div>
                             <ul class="icons" id="lifeformResearchTier{{ $tier }}">
                                 @foreach ($tierSlots as $row)
                                     @include('ingame.lifeform.partials.tile', ['row' => $row, 'kind' => 'research'])
                                 @endforeach
                             </ul>
+                            <form method="POST" action="{{ route('lifeform.resettier') }}" style="text-align: center; margin-bottom: 8px;">
+                                @csrf
+                                <input type="hidden" name="return" value="research">
+                                <input type="hidden" name="tier" value="{{ $tier }}">
+                                <button type="submit" class="btn_blue">{{ __('t_lifeforms.page.reset_tier', ['tier' => $tier]) }}</button>
+                            </form>
                         </div>
                     @endforeach
                 </div>

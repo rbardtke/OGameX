@@ -28,6 +28,8 @@ class LifeformBuildingQueueTest extends IsolatedAccountTestCase
         parent::setUp();
 
         resolve(SettingsService::class)->set('lifeforms_enabled', 1);
+
+        resolve(SettingsService::class)->set('lifeform_population_required', 0);
         $this->planetService->setLifeformSpecies(LifeformSpecies::Rocktal);
         $this->planetAddResources(new Resources(100000000, 100000000, 100000000, 0));
         $this->queue = resolve(LifeformQueueService::class);
