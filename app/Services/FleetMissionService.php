@@ -194,11 +194,13 @@ class FleetMissionService
             $ship_speed = $ship->properties->speed->calculate($player)->totalValue;
 
             if (!empty($shipAmount)) {
+                // Fuel usage per unit of the active drive.
+                $shipFuel = $ship->properties->fuel->calculate($player)->totalValue;
                 $shipSpeedValue = 35000 / $speedValue * sqrt($distance * 10 / $ship_speed);
-                $holdingCosts += $ship->properties->fuel->rawValue * $shipAmount * $holdingHours;
+                $holdingCosts += $shipFuel * $shipAmount * $holdingHours;
 
                 $consumption += max(
-                    $ship->properties->fuel->rawValue * $shipAmount * $distance / 35000 *
+                    $shipFuel * $shipAmount * $distance / 35000 *
                     (pow(($shipSpeedValue / 10 + 1), 2)),
                     1
                 );

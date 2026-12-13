@@ -42,9 +42,10 @@ class CivilShipObjects
             new GameObjectRapidfire('crawler', 5),
         ];
         $smallCargo->properties = new GameObjectProperties($smallCargo, 4000, 10, 5, 5000, 5000, 10);
-        // Switch to Impulse at 5 and bump base speed to 10,000
+        // Switch to Impulse at 5 and bump base speed to 10,000.
+        // Fuel 20 on impulse (live OGame, confidence: sim).
         $smallCargo->properties->speed_upgrade = [
-            new GameObjectSpeedUpgrade('impulse_drive', 5, 10000),
+            new GameObjectSpeedUpgrade('impulse_drive', 5, 10000, 20),
         ];
         $smallCargo->assets = new GameObjectAssets();
         $smallCargo->assets->imgSmall = 'small_cargo_small.jpg';
@@ -122,10 +123,11 @@ class CivilShipObjects
             new GameObjectRapidfire('crawler', 5),
         ];
         $recycler->properties = new GameObjectProperties($recycler, 16000, 10, 1, 2000, 20000, 300);
-        // Switch to Impulse at 17 (base 4,000), then Hyperspace at 15 (base 6,000)
+        // Switch to Impulse at 17 (base 4,000), then Hyperspace at 15 (base 6,000).
+        // Fuel 600 on impulse, 900 on hyperspace (live OGame, confidence: sim).
         $recycler->properties->speed_upgrade = [
-            new GameObjectSpeedUpgrade('impulse_drive', 17, 4000),
-            new GameObjectSpeedUpgrade('hyperspace_drive', 15, 6000),
+            new GameObjectSpeedUpgrade('impulse_drive', 17, 4000, 600),
+            new GameObjectSpeedUpgrade('hyperspace_drive', 15, 6000, 900),
         ];
         $recycler->assets = new GameObjectAssets();
         $recycler->assets->imgSmall = 'recycler_small.jpg';
@@ -227,10 +229,9 @@ class CivilShipObjects
             new GameObjectRapidfire('crawler', 5),
         ];
         $pathfinder->properties = new GameObjectProperties($pathfinder, 23000, 100, 200, 12000, 10000, 300);
-        // Switch to Impulse at 3, then Hyperspace at 3
+        // Always flies on the hyperspace drive (live OGame, confidence: sim).
         $pathfinder->properties->speed_upgrade = [
-            new GameObjectSpeedUpgrade('impulse_drive', 3),
-            new GameObjectSpeedUpgrade('hyperspace_drive', 3),
+            new GameObjectSpeedUpgrade('hyperspace_drive', 0),
         ];
 
         $pathfinder->assets = new GameObjectAssets();
