@@ -212,6 +212,12 @@ class FleetMissionService
             $consumption += (int)max(floor($holdingCosts / 10), 1);
         }
 
+        // A flight with ships always costs at least 1 deuterium (live OGame shows 1 for a probe hop
+        // within a system; confidence: unverified rounding, same minimum OGameX applied before).
+        if ($ships->getAmount() > 0 && $consumption < 1) {
+            $consumption = 1;
+        }
+
         return $consumption;
     }
 

@@ -120,4 +120,12 @@ class GeneralFuelTest extends UnitTestCase
         // 1 Light Fighter uses 1.55 and 4 Small Cargos 4.66: rounded per type 2 + 5 = 7 (round of the sum is 6).
         $this->assertEquals(7, $this->consumption(['light_fighter' => 1, 'small_cargo' => 4]));
     }
+
+    public function testShortProbeFlightCostsAtLeastOneDeuterium(): void
+    {
+        $this->setClass(null);
+
+        // One probe over 1,020 units rounds to 0 per ship type; the flight still costs 1.
+        $this->assertEquals(1, $this->consumption(['espionage_probe' => 1]));
+    }
 }
