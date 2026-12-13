@@ -4,6 +4,7 @@ namespace Tests\Feature\FleetDispatch;
 
 use Exception;
 use Illuminate\Support\Facades\Date;
+use OGame\Enums\CharacterClass;
 use OGame\Factories\PlanetServiceFactory;
 use OGame\Factories\PlayerServiceFactory;
 use OGame\GameMessages\ExpeditionGainDarkMatter;
@@ -601,6 +602,78 @@ class FleetDispatchExpeditionTest extends FleetDispatchTestCase
         $this->processExpedition();
 
         $this->assertResourceFind(500000, $this->getFoundResources($missionId));
+    }
+
+    /**
+     * Every class gets the economy speed on finds (since OGame 13.1.0): a General at economy
+     * speed 4 with 1000 large cargos at the 25,000 point cap finds 10 × 25,000 × 4 = 1,000,000
+     * metal on a normal find with f = 10.
+     */
+    public function testExpeditionGainResourcesEconomySpeedForEveryClass(): void
+    {
+        $this->basicSetup();
+        $this->settingsEnableExpeditionOutcomes([ExpeditionOutcomeType::GainResources]);
+        $user = $this->planetPlayer()->getUser();
+        $user->character_class = CharacterClass::GENERAL->value;
+        $user->save();
+
+        $units = new UnitCollection();
+        $units->addUnit(ObjectService::getUnitObjectByMachineName('large_cargo'), 1000);
+        $missionId = $this->sendExpeditionAndGetMissionId($units);
+
+        resolve(SettingsService::class)->set('economy_speed', 4);
+        $this->bindForcedExpeditionFindVariant('normal', 10, 100000000);
+
+        $this->processExpedition();
+
+        $this->assertResourceFind(1000000, $this->getFoundResources($missionId));
+    }
+
+    /**
+     * The Discoverer gets (1 + explorer bonus) × economy speed: 10 × 25,000 × 1.5 × 4 = 1,500,000
+     * metal by default, and 10 × 25,000 × 2 × 4 = 2,000,000 with the bonus set to 1.0.
+     */
+    public function testExpeditionGainResourcesDiscovererFactor(): void
+    {
+        $this->basicSetup();
+        $this->settingsEnableExpeditionOutcomes([ExpeditionOutcomeType::GainResources]);
+        $user = $this->planetPlayer()->getUser();
+        $user->character_class = CharacterClass::DISCOVERER->value;
+        $user->save();
+
+        $units = new UnitCollection();
+        $units->addUnit(ObjectService::getUnitObjectByMachineName('large_cargo'), 500);
+        $firstMissionId = $this->sendExpeditionAndGetMissionId($units);
+
+        resolve(SettingsService::class)->set('economy_speed', 4);
+        $this->bindForcedExpeditionFindVariant('normal', 10, 100000000);
+        $this->processExpedition();
+
+        $this->assertResourceFind(1500000, $this->getFoundResources($firstMissionId));
+
+        // Second expedition with the Discoverer bonus raised to 100%.
+        $this->travel(10)->hours();
+        $this->get('/overview');
+        $settings = resolve(SettingsService::class);
+        $settings->set('economy_speed', 1);
+        $this->sendMissionToPosition16($units, new Resources(1, 1, 0, 0), true);
+        $fleetMissionService = resolve(FleetMissionService::class, ['player' => $this->planetService->getPlayer()]);
+        $secondMission = $fleetMissionService->getActiveFleetMissionsForCurrentPlayer()->where('mission_type', 15)->where('parent_id', null)->first();
+        if ($secondMission === null) {
+            $this->fail('No second expedition mission found.');
+        }
+
+        $settings = resolve(SettingsService::class);
+        $settings->set('economy_speed', 4);
+        $settings->set('explorer_bonus_increased_expedition_outcome', '1.0');
+        $this->bindForcedExpeditionFindVariant('normal', 10, 100000000);
+        try {
+            $this->processExpedition();
+        } finally {
+            resolve(SettingsService::class)->set('explorer_bonus_increased_expedition_outcome', '0.5');
+        }
+
+        $this->assertResourceFind(2000000, $this->getFoundResources($secondMission->id));
     }
 
     /**

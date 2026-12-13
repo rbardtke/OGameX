@@ -492,8 +492,10 @@ class CharacterClassService
     }
 
     /**
-     * Get expedition resource multiplier (Discoverer only).
-     * Returns multiplier to apply to expedition gains.
+     * Get the class factor on expedition resource and ship finds.
+     *
+     * Every class gets the economy speed (since OGame 13.1.0; before, only the Discoverer did).
+     * The Discoverer additionally gets × (1 + explorerBonusIncreasedExpeditionOutcome), 1.5 by default.
      *
      * @param User $user
      * @param float $universeEconomicSpeed
@@ -502,10 +504,10 @@ class CharacterClassService
     public function getExpeditionResourceMultiplier(User $user, float $universeEconomicSpeed): float
     {
         if ($this->isDiscoverer($user)) {
-            return 1.5 * $universeEconomicSpeed;
+            return (1 + $this->settingsService->explorerBonusIncreasedExpeditionOutcome()) * $universeEconomicSpeed;
         }
 
-        return 1.0;
+        return $universeEconomicSpeed;
     }
 
     /**

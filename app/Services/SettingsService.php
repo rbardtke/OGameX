@@ -554,6 +554,17 @@ class SettingsService
     }
 
     /**
+     * Returns the Discoverer's bonus on expedition finds as a fraction (serverData
+     * explorerBonusIncreasedExpeditionOutcome, live default 0.5: finds × 1.5).
+     *
+     * @return float
+     */
+    public function explorerBonusIncreasedExpeditionOutcome(): float
+    {
+        return (float)$this->get('explorer_bonus_increased_expedition_outcome', '0.5');
+    }
+
+    /**
      * Returns the expedition resource rewards multiplier.
      *
      * @return float
