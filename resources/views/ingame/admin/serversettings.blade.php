@@ -539,6 +539,30 @@
                                     </square-checkbox>
                                 </div>
                             </div>
+                            <div class="fieldwrapper">
+                                <label class="styled textBeefy">{{ __('t_ingame.admin.galaxy_wrap_around') }}</label>
+                                <div class="thefield">
+                                    <square-checkbox class="square-checkbox">
+                                        <input type="checkbox" id="square-checkDonutGalaxy" name="donut_galaxy" value="1" {{ $donut_galaxy ? 'checked' : '' }}>
+                                        <label for="square-checkDonutGalaxy"></label>
+                                    </square-checkbox>
+                                </div>
+                            </div>
+                            <div class="fieldwrapper">
+                                <label class="styled textBeefy">{{ __('t_ingame.admin.system_wrap_around') }}</label>
+                                <div class="thefield">
+                                    <square-checkbox class="square-checkbox">
+                                        <input type="checkbox" id="square-checkDonutSystem" name="donut_system" value="1" {{ $donut_system ? 'checked' : '' }}>
+                                        <label for="square-checkDonutSystem"></label>
+                                    </square-checkbox>
+                                </div>
+                            </div>
+                            <div class="fieldwrapper">
+                                <label class="styled textBeefy">{{ __('t_ingame.admin.system_count') }}</label>
+                                <div class="thefield">
+                                    <input type="text" pattern="[0-9]*" class="textInput w50 textCenter textBeefy" value="{{ $number_of_systems }}" size="4" maxlength="4" name="number_of_systems">
+                                </div>
+                            </div>
                             <div class="fieldwrapper" style="margin-bottom: 50px;">
                                 <label class="styled textBeefy">{{ __('t_ingame.admin.galaxy_count') }}</label>
                                 <div class="thefield">

@@ -4,6 +4,7 @@ namespace OGame\Services;
 
 use Illuminate\Support\Facades\Date;
 use OGame\Factories\GameMissionFactory;
+use OGame\GameConstants\UniverseConstants;
 use OGame\Models\Setting;
 
 /**
@@ -366,6 +367,38 @@ class SettingsService
     public function numberOfGalaxies(): int
     {
         return (int)$this->get('number_of_galaxies', 9);
+    }
+
+    /**
+     * Returns the number of systems per galaxy (serverData systems, default 499).
+     *
+     * @return int
+     */
+    public function numberOfSystems(): int
+    {
+        return max(1, (int)$this->get('number_of_systems', UniverseConstants::MAX_SYSTEM_COUNT));
+    }
+
+    /**
+     * Returns whether galaxies wrap around: the last galaxy is next to the first one
+     * (serverData donutGalaxy, default on).
+     *
+     * @return bool
+     */
+    public function galaxyWrapAround(): bool
+    {
+        return (bool)$this->get('donut_galaxy', 1);
+    }
+
+    /**
+     * Returns whether systems wrap around: the last system is next to the first one
+     * (serverData donutSystem, default on).
+     *
+     * @return bool
+     */
+    public function systemWrapAround(): bool
+    {
+        return (bool)$this->get('donut_system', 1);
     }
 
     /**

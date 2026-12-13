@@ -45,6 +45,26 @@ class CoordinateDistanceCalculatorTest extends TestCase
     }
 
     /**
+     * Without system wrap-around the system distance is the plain difference; with another
+     * number of systems the wrap uses that count.
+     */
+    public function testGetSystemDistanceFollowsUniverseSettings(): void
+    {
+        try {
+            $this->settingsService->set('donut_system', 0);
+            $this->assertEquals(485, $this->calculator->getSystemDistance(490, 5));
+
+            $this->settingsService->set('donut_system', 1);
+            $this->settingsService->set('number_of_systems', 400);
+            $this->assertEquals(15, $this->calculator->getSystemDistance(390, 5));
+            $this->assertEquals(100, $this->calculator->getSystemDistance(100, 200));
+        } finally {
+            $this->settingsService->set('donut_system', 1);
+            $this->settingsService->set('number_of_systems', 499);
+        }
+    }
+
+    /**
      * Test that empty systems calculation returns 0 when setting is disabled.
      */
     public function testEmptySystemsDisabled(): void

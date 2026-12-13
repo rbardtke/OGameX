@@ -8,7 +8,6 @@ use Illuminate\Support\Facades\Date;
 use OGame\Enums\FleetSpeedType;
 use OGame\Factories\GameMissionFactory;
 use OGame\Factories\PlanetServiceFactory;
-use OGame\GameConstants\UniverseConstants;
 use OGame\GameMessages\AcsDefendArrivalHost;
 use OGame\GameMessages\AcsDefendArrivalSender;
 use OGame\GameMissions\Abstracts\GameMission;
@@ -127,7 +126,7 @@ class FleetMissionService
         if ($diffGalaxy != 0) {
             $diff2 = abs($diffGalaxy -  $this->settingsService->numberOfGalaxies());
 
-            if ($diff2 < $diffGalaxy) {
+            if ($this->settingsService->galaxyWrapAround() && $diff2 < $diffGalaxy) {
                 return $diff2 * 20000;
             } else {
                 return $diffGalaxy * 20000;
@@ -136,10 +135,10 @@ class FleetMissionService
 
         // If the system are different
         if ($diffSystem != 0) {
-            $diff2 = abs($diffSystem - UniverseConstants::MAX_SYSTEM_COUNT);
+            $diff2 = abs($diffSystem - $this->settingsService->numberOfSystems());
             $deltaSystem = 0;
 
-            if ($diff2 < $diffSystem) {
+            if ($this->settingsService->systemWrapAround() && $diff2 < $diffSystem) {
                 $deltaSystem = $diff2;
             } else {
                 $deltaSystem = $diffSystem;

@@ -78,6 +78,9 @@ class GalaxyController extends OGameController
             'used_slots' => $player->getFleetSlotsInUse(),
             'max_slots' => $player->getFleetSlotsMax(),
             'max_galaxies' => $settingsService->numberOfGalaxies(),
+            'max_systems' => $settingsService->numberOfSystems(),
+            'galaxy_wrap_around' => $settingsService->galaxyWrapAround(),
+            'system_wrap_around' => $settingsService->systemWrapAround(),
             'is_in_vacation_mode' => $player->isInVacationMode(),
             'planet_relocation_cost' => (int)$settingsService->get('planet_relocation_cost', 240000),
         ]);

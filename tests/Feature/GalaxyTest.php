@@ -7,6 +7,7 @@ use OGame\Models\Enums\PlanetType;
 use OGame\Models\FleetMission;
 use OGame\Models\Resources;
 use OGame\Services\DebrisFieldService;
+use OGame\Services\SettingsService;
 use Tests\AccountTestCase;
 
 /**
@@ -14,6 +15,44 @@ use Tests\AccountTestCase;
  */
 class GalaxyTest extends AccountTestCase
 {
+    /**
+     * The galaxy and fleet pages use the universe's system count and wrap-around settings.
+     */
+    public function testGalaxyAndFleetPagesUseWrapAroundSettings(): void
+    {
+        $settings = resolve(SettingsService::class);
+        $original = [
+            'number_of_systems' => $settings->get('number_of_systems', 499),
+            'donut_galaxy' => $settings->get('donut_galaxy', 1),
+            'donut_system' => $settings->get('donut_system', 1),
+        ];
+
+        try {
+            $response = $this->get('/galaxy');
+            $response->assertStatus(200);
+            $response->assertSee('var maxSystems = 499;', false);
+            $response->assertSee('var systemWrapAround = true;', false);
+
+            $settings->set('number_of_systems', 400);
+            $settings->set('donut_galaxy', 0);
+            $settings->set('donut_system', 0);
+
+            $response = $this->get('/galaxy');
+            $response->assertSee('var maxSystems = 400;', false);
+            $response->assertSee('var galaxyWrapAround = false;', false);
+            $response->assertSee('var systemWrapAround = false;', false);
+
+            $response = $this->get('/fleet');
+            $response->assertSee('var DONUT_GALAXY = 0;', false);
+            $response->assertSee('var DONUT_SYSTEM = 0;', false);
+            $response->assertSee('var MAX_SYSTEM = 400;', false);
+        } finally {
+            foreach ($original as $key => $value) {
+                $settings->set($key, $value);
+            }
+        }
+    }
+
     /**
      * Verify that debris fields are shown on the galaxy page.
      */

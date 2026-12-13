@@ -49,6 +49,9 @@ class ServerSettingsController extends OGameController
             'ignore_empty_systems_on' => $settingsService->ignoreEmptySystemsOn(),
             'ignore_inactive_systems_on' => $settingsService->ignoreInactiveSystemsOn(),
             'number_of_galaxies' => $settingsService->numberOfGalaxies(),
+            'number_of_systems' => $settingsService->numberOfSystems(),
+            'donut_galaxy' => $settingsService->galaxyWrapAround(),
+            'donut_system' => $settingsService->systemWrapAround(),
             'battle_engine' => $settingsService->battleEngine(),
             'dark_matter_regen_enabled' => (bool)$settingsService->get('dark_matter_regen_enabled', 0),
             'dark_matter_regen_amount' => (int)$settingsService->get('dark_matter_regen_amount', 150000),
@@ -124,6 +127,9 @@ class ServerSettingsController extends OGameController
         $settingsService->set('ignore_empty_systems_on', request('ignore_empty_systems_on', 0));
         $settingsService->set('ignore_inactive_systems_on', request('ignore_inactive_systems_on', 0));
         $settingsService->set('number_of_galaxies', request('number_of_galaxies'));
+        $settingsService->set('number_of_systems', max(1, (int)request('number_of_systems', 499)));
+        $settingsService->set('donut_galaxy', request('donut_galaxy', 0));
+        $settingsService->set('donut_system', request('donut_system', 0));
 
         $settingsService->set('battle_engine', request('battle_engine'));
 
