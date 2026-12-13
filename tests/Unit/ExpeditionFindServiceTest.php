@@ -5,6 +5,7 @@ namespace Tests\Unit;
 use OGame\GameObjects\Models\Units\UnitCollection;
 use OGame\Services\ExpeditionFindService;
 use OGame\Services\ObjectService;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\UnitTestCase;
 
 class ExpeditionFindServiceTest extends UnitTestCase
@@ -122,6 +123,72 @@ class ExpeditionFindServiceTest extends UnitTestCase
         // Factors multiply before the single floor: Discoverer at speed 8 with a Pathfinder.
         $this->assertEquals(60_000_000, ExpeditionFindService::resourceFindMetalValue(100, 60_000, 25_000, 1.5 * 8 * 2));
         $this->assertEquals(3_666, ExpeditionFindService::resourceFindMetalValue(11, 1_000, 200, 1.6666));
+    }
+
+    /**
+     * Ship find: f × min(points, cap) / 2 × factor, floored once.
+     */
+    public function testShipFindValue(): void
+    {
+        $this->assertEquals(125_000, ExpeditionFindService::shipFindValue(10, 60_000, 25_000, 1.0));
+        $this->assertEquals(2_500_000, ExpeditionFindService::shipFindValue(200, 60_000, 25_000, 1.0));
+        $this->assertEquals(1_200, ExpeditionFindService::shipFindValue(10, 240, 25_000, 1.0));
+        // Discoverer at speed 2 with a Pathfinder: × 1.5 × 2 × 2.
+        $this->assertEquals(750_000, ExpeditionFindService::shipFindValue(10, 60_000, 25_000, 6.0));
+    }
+
+    /**
+     * Ships are priced in metal + crystal for ship finds.
+     */
+    public function testShipFindPrice(): void
+    {
+        $this->assertEquals(4_000, ExpeditionFindService::shipFindPrice(ObjectService::getUnitObjectByMachineName('small_cargo')));
+        $this->assertEquals(1_000, ExpeditionFindService::shipFindPrice(ObjectService::getUnitObjectByMachineName('espionage_probe')));
+        // Battleship 45,000 metal + 15,000 crystal (+ 0 deuterium).
+        $this->assertEquals(60_000, ExpeditionFindService::shipFindPrice(ObjectService::getUnitObjectByMachineName('battle_ship')));
+        // Cruiser 20,000 metal + 7,000 crystal; its 2,000 deuterium is not counted.
+        $this->assertEquals(27_000, ExpeditionFindService::shipFindPrice(ObjectService::getUnitObjectByMachineName('cruiser')));
+    }
+
+    /**
+     * @return array<string, array{0: array<string, int>, 1: array<int, string>}>
+     */
+    public static function ladderProvider(): array
+    {
+        $ladder = ExpeditionFindService::SHIP_FIND_LADDER;
+
+        return [
+            'small cargo only' => [['small_cargo' => 10], ['espionage_probe', 'small_cargo', 'light_fighter']],
+            'light fighter' => [['light_fighter' => 1], ['espionage_probe', 'small_cargo', 'light_fighter', 'large_cargo']],
+            'large cargo and probe' => [['large_cargo' => 5, 'espionage_probe' => 1], array_slice($ladder, 0, 5)],
+            'cruiser unlocks pathfinder' => [['cruiser' => 1], array_slice($ladder, 0, 7)],
+            'heavy fighter does not reach pathfinder' => [['heavy_fighter' => 1], array_slice($ladder, 0, 6)],
+            'pathfinder' => [['pathfinder' => 1], array_slice($ladder, 0, 8)],
+            'bomber' => [['bomber' => 1], array_slice($ladder, 0, 11)],
+            'destroyer unlocks reaper' => [['destroyer' => 1], $ladder],
+            'reaper' => [['reaper' => 1], $ladder],
+            'deathstar is the top step' => [['deathstar' => 1], $ladder],
+            'deathstar with small cargo' => [['deathstar' => 1, 'small_cargo' => 100], $ladder],
+            'recycler only falls back' => [['recycler' => 3], ['espionage_probe', 'small_cargo', 'light_fighter', 'large_cargo']],
+            'recycler and small cargo' => [['recycler' => 3, 'small_cargo' => 1], ['espionage_probe', 'small_cargo', 'light_fighter']],
+        ];
+    }
+
+    /**
+     * The findable ships end one step after the fleet's highest step on the ship list.
+     *
+     * @param array<string, int> $fleet
+     * @param array<int, string> $expected
+     */
+    #[DataProvider('ladderProvider')]
+    public function testFindableShips(array $fleet, array $expected): void
+    {
+        $units = new UnitCollection();
+        foreach ($fleet as $machineName => $amount) {
+            $units->addUnit(ObjectService::getUnitObjectByMachineName($machineName), $amount);
+        }
+
+        $this->assertEquals($expected, ExpeditionFindService::findableShips($units));
     }
 
     /**

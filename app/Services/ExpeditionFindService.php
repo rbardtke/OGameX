@@ -78,6 +78,41 @@ class ExpeditionFindService
     public const SHIP_FIND_RATIO = 1 / 2;
 
     /**
+     * Order of the ships an expedition can bring back, weakest first. A fleet can find every ship
+     * up to the step after its own highest step. Recyclers, colony ships and Deathstars are not on
+     * the list and are never found. Confidence: community data.
+     *
+     * @var array<int, string>
+     */
+    public const SHIP_FIND_LADDER = [
+        'espionage_probe',
+        'small_cargo',
+        'light_fighter',
+        'large_cargo',
+        'heavy_fighter',
+        'cruiser',
+        'pathfinder',
+        'battle_ship',
+        'battlecruiser',
+        'bomber',
+        'destroyer',
+        'reaper',
+    ];
+
+    /**
+     * A Deathstar in the fleet is treated as the highest step, so every ship on the list can be
+     * found. Confidence: community data.
+     */
+    public const SHIP_FIND_LADDER_TOP_SHIP = 'deathstar';
+
+    /**
+     * Step assumed for a fleet with no ship on the list (only recyclers or colony ships). No live
+     * rule is known for such fleets; this keeps what OGameX did before (probe, Small Cargo, Light
+     * Fighter and Large Cargo can be found). Confidence: unverified.
+     */
+    public const SHIP_FIND_LADDER_FALLBACK_STEP = 'light_fighter';
+
+    /**
      * Get the expedition points of one ship: structural integrity × 5 / 1000.
      *
      * @param UnitObject $unit
@@ -151,6 +186,50 @@ class ExpeditionFindService
     public static function shipFindValue(int $f, float $fleetPoints, int $pointsCap, float $factor): int
     {
         return (int)floor($f * min($fleetPoints, $pointsCap) * self::SHIP_FIND_RATIO * $factor);
+    }
+
+    /**
+     * Get the machine names of the ships a fleet can find, lowest step first.
+     *
+     * @param UnitCollection $fleet
+     * @return array<int, string>
+     */
+    public static function findableShips(UnitCollection $fleet): array
+    {
+        $ladder = self::SHIP_FIND_LADDER;
+        $topStep = -1;
+        foreach ($fleet->units as $entry) {
+            if ($entry->amount <= 0) {
+                continue;
+            }
+
+            if ($entry->unitObject->machine_name === self::SHIP_FIND_LADDER_TOP_SHIP) {
+                $step = count($ladder) - 1;
+            } else {
+                $step = array_search($entry->unitObject->machine_name, $ladder, true);
+                if ($step === false) {
+                    continue;
+                }
+            }
+            $topStep = max($topStep, $step);
+        }
+
+        if ($topStep < 0) {
+            $topStep = (int)array_search(self::SHIP_FIND_LADDER_FALLBACK_STEP, $ladder, true);
+        }
+
+        return array_slice($ladder, 0, min($topStep + 2, count($ladder)));
+    }
+
+    /**
+     * Get the price of a ship as counted by ship finds: metal + crystal, deuterium left out.
+     *
+     * @param UnitObject $ship
+     * @return int
+     */
+    public static function shipFindPrice(UnitObject $ship): int
+    {
+        return (int)($ship->price->resources->metal->get() + $ship->price->resources->crystal->get());
     }
 
     /**
