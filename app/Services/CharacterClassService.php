@@ -19,6 +19,27 @@ use OGame\Models\User;
 class CharacterClassService
 {
     /**
+     * Usable crawlers per mine level (metal + crystal + deuterium mine levels). Confidence: wiki.
+     */
+    public const CRAWLERS_PER_MINE_LEVEL = 8;
+
+    /**
+     * Collector: crawler bonus +50%. Confidence: wiki.
+     */
+    public const COLLECTOR_CRAWLER_BONUS = 0.5;
+
+    /**
+     * Collector with Geologist: 10% more usable crawlers. Confidence: wiki; the class enhancement scaling of it is
+     * unverified.
+     */
+    public const COLLECTOR_GEOLOGIST_CRAWLER_BONUS = 0.1;
+
+    /**
+     * Discoverer: extra expedition slots. Confidence: wiki.
+     */
+    public const DISCOVERER_EXPEDITION_SLOTS = 2;
+
+    /**
      * CharacterClassService constructor.
      *
      * @param DarkMatterService $darkMatterService
@@ -224,13 +245,17 @@ class CharacterClassService
      * Get mine production bonus (Collector only).
      * Returns multiplier (e.g., 1.25 for +25%).
      *
+     * Class enhancement: every class bonus is multiplied by (1 + enhancement), the player's slot-18 lifeform
+     * research total (LifeformService::getClassEnhancement()); 0 without lifeforms.
+     *
      * @param User $user
+     * @param float $enhancement
      * @return float
      */
-    public function getMineProductionBonus(User $user): float
+    public function getMineProductionBonus(User $user, float $enhancement = 0.0): float
     {
         if ($this->isCollector($user)) {
-            return 1 + $this->settingsService->minerBonusResourceProduction();
+            return 1 + $this->settingsService->minerBonusResourceProduction() * (1 + $enhancement);
         }
 
         return 1.0;
@@ -241,12 +266,13 @@ class CharacterClassService
      * Returns multiplier (e.g., 1.10 for +10%).
      *
      * @param User $user
+     * @param float $enhancement Class enhancement (see getMineProductionBonus()).
      * @return float
      */
-    public function getEnergyProductionBonus(User $user): float
+    public function getEnergyProductionBonus(User $user, float $enhancement = 0.0): float
     {
         if ($this->isCollector($user)) {
-            return 1 + $this->settingsService->minerBonusEnergy();
+            return 1 + $this->settingsService->minerBonusEnergy() * (1 + $enhancement);
         }
 
         return 1.0;
@@ -289,15 +315,34 @@ class CharacterClassService
      * Returns multiplier (e.g., 1.5 for +50%).
      *
      * @param User $user
+     * @param float $enhancement Class enhancement (see getMineProductionBonus()).
      * @return float
      */
-    public function getCrawlerBonusMultiplier(User $user): float
+    public function getCrawlerBonusMultiplier(User $user, float $enhancement = 0.0): float
     {
         if ($this->isCollector($user)) {
-            return 1.5; // +50%
+            return 1 + self::COLLECTOR_CRAWLER_BONUS * (1 + $enhancement);
         }
 
         return 1.0;
+    }
+
+    /**
+     * Usable crawlers per mine level: 8, for a Collector with Geologist 8 * (1 + 10% * (1 + enhancement)).
+     * Confidence: wiki (8 per level checked on a live account); the Collector part unverified.
+     *
+     * @param User $user
+     * @param bool $has_geologist
+     * @param float $enhancement Class enhancement (see getMineProductionBonus()).
+     * @return float
+     */
+    public function getCrawlersPerMineLevel(User $user, bool $has_geologist, float $enhancement = 0.0): float
+    {
+        if ($this->isCollector($user) && $has_geologist) {
+            return self::CRAWLERS_PER_MINE_LEVEL * (1 + self::COLLECTOR_GEOLOGIST_CRAWLER_BONUS * (1 + $enhancement));
+        }
+
+        return self::CRAWLERS_PER_MINE_LEVEL;
     }
 
     /**
@@ -478,12 +523,13 @@ class CharacterClassService
      * Returns multiplier (e.g., 0.75 for -25%).
      *
      * @param User $user
+     * @param float $enhancement Class enhancement (see getMineProductionBonus()). Confidence: serverData base.
      * @return float
      */
-    public function getResearchTimeMultiplier(User $user): float
+    public function getResearchTimeMultiplier(User $user, float $enhancement = 0.0): float
     {
         if ($this->isDiscoverer($user)) {
-            return 1 - $this->settingsService->explorerBonusIncreasedResearchSpeed();
+            return 1 - $this->settingsService->explorerBonusIncreasedResearchSpeed() * (1 + $enhancement);
         }
 
         return 1.0;
@@ -495,14 +541,19 @@ class CharacterClassService
      * Every class gets the economy speed (since OGame 13.1.0; before, only the Discoverer did).
      * The Discoverer additionally gets × (1 + explorerBonusIncreasedExpeditionOutcome), 1.5 by default.
      *
+     * With the class enhancement the whole Discoverer factor is multiplied by (1 + enhancement): the live
+     * bonuses page shows the Discoverer's expedition bonus as base * (1 + enhancement) (1,200% -> 1,629.66% at
+     * +35.8%). Confidence: derived from the live bonuses page; that finds scale with it is 3rd-party.
+     *
      * @param User $user
      * @param float $universeEconomicSpeed
+     * @param float $enhancement Class enhancement (see getMineProductionBonus()).
      * @return float
      */
-    public function getExpeditionResourceMultiplier(User $user, float $universeEconomicSpeed): float
+    public function getExpeditionResourceMultiplier(User $user, float $universeEconomicSpeed, float $enhancement = 0.0): float
     {
         if ($this->isDiscoverer($user)) {
-            return (1 + $this->settingsService->explorerBonusIncreasedExpeditionOutcome()) * $universeEconomicSpeed;
+            return (1 + $this->settingsService->explorerBonusIncreasedExpeditionOutcome()) * $universeEconomicSpeed * (1 + $enhancement);
         }
 
         return $universeEconomicSpeed;
@@ -528,12 +579,13 @@ class CharacterClassService
      * Get additional expeditions (Discoverer only).
      *
      * @param User $user
+     * @param float $enhancement Class enhancement (see getExpeditionSlotsBonus()).
      * @return int
      */
-    public function getAdditionalExpeditions(User $user): int
+    public function getAdditionalExpeditions(User $user, float $enhancement = 0.0): int
     {
         if ($this->isDiscoverer($user)) {
-            return 2;
+            return $this->getExpeditionSlotsBonus($user, $enhancement);
         }
 
         return 0;
@@ -575,13 +627,18 @@ class CharacterClassService
      * Get expedition slots bonus (Discoverer only).
      * Returns the number of additional expedition slots.
      *
+     * With the class enhancement: trunc(2 * (1 + enhancement)), e.g. 3 from +50%. Confidence: live bonuses page
+     * ("More Expeditions: base 2, increased 2" at +35.8%).
+     *
      * @param User $user
+     * @param float $enhancement Class enhancement (see getMineProductionBonus()).
      * @return int
      */
-    public function getExpeditionSlotsBonus(User $user): int
+    public function getExpeditionSlotsBonus(User $user, float $enhancement = 0.0): int
     {
         if ($this->isDiscoverer($user)) {
-            return 2; // +2 expedition slots
+            // A tiny tolerance so that an exact whole number (e.g. +50%) is not truncated to one below.
+            return (int)floor(self::DISCOVERER_EXPEDITION_SLOTS * (1 + $enhancement) + 1e-9);
         }
 
         return 0;

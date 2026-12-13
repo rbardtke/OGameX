@@ -871,6 +871,41 @@ class LifeformService
     }
 
     /**
+     * Class enhancement of a player (slot-18 lifeform research): the empire-wide total of the enhancement research
+     * of the player's own class, 0.2% per level, XP and tech boost scaled. Every bonus of that class is multiplied
+     * by (1 + this). Rock'tal Collector Enhancement, Mechan General Enhancement: 3rd-party; Kaelesh Discoverer
+     * Enhancement: live. 0 without a class or without lifeforms.
+     *
+     * Wired for the economy and research parts (Collector mine, energy and crawler bonuses, crawler limit;
+     * Discoverer research time, expedition factor and slots). The General's fleet parts (combat ship and recycler
+     * speed, Recycler/Pathfinder cargo, deuterium consumption cut, extra combat research levels) and the Collector's
+     * transporter speed and cargo should use getClassBonusFactor().
+     *
+     * @param PlayerService $player
+     * @return float
+     */
+    public function getClassEnhancement(PlayerService $player): float
+    {
+        $class = $player->getUser()->character_class;
+        if ($class === null) {
+            return 0.0;
+        }
+
+        return $this->sumResearchEffect($player, LifeformEffectType::ClassEnhancement, (int)$class);
+    }
+
+    /**
+     * Factor on every bonus of the player's own class: 1 + class enhancement (see getClassEnhancement()).
+     *
+     * @param PlayerService $player
+     * @return float
+     */
+    public function getClassBonusFactor(PlayerService $player): float
+    {
+        return 1 + $this->getClassEnhancement($player);
+    }
+
+    /**
      * Change the active species of a planet. Sandbox rules: instant and free, no cooldown. Levels of every species
      * and each species' research slot set are kept (switching back restores them); running lifeform building and
      * research queue items of the planet are cancelled with a full refund. Population is not modelled.

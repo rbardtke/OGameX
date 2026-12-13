@@ -187,10 +187,7 @@ class ResourcesController extends AbstractBuildingsController
 
         // Get crawler information
         $crawler_count = $this->planet->getObjectAmount('crawler');
-        $metalMineLevel = $this->planet->getObjectLevel('metal_mine');
-        $crystalMineLevel = $this->planet->getObjectLevel('crystal_mine');
-        $deuteriumMineLevel = $this->planet->getObjectLevel('deuterium_synthesizer');
-        $max_crawlers = ($metalMineLevel + $crystalMineLevel + $deuteriumMineLevel) * 8;
+        $max_crawlers = $metalMine->production->getMaxUsableCrawlers();
         $crawler_percentage = $this->planet->getBuildingPercent('crawler');
 
         // Get max crawler overload percentage (Collector: 150%, Others: 100%)

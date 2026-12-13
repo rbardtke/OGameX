@@ -184,7 +184,7 @@ class GameObjectProduction
         }
 
         if ($this->characterClassService) {
-            $energyBonus = $this->characterClassService->getEnergyProductionBonus($this->playerService->getUser());
+            $energyBonus = $this->characterClassService->getEnergyProductionBonus($this->playerService->getUser(), $this->getClassEnhancement());
             if ($energyBonus > 1.0) {
                 // Collector energy bonus. Confidence: unverified (the live energy rounding is only checked without it).
                 $shares['character_class'] = $energyBonus - 1.0;
@@ -366,7 +366,7 @@ class GameObjectProduction
             return;
         }
 
-        $mineBonus = $this->characterClassService->getMineProductionBonus($this->playerService->getUser());
+        $mineBonus = $this->characterClassService->getMineProductionBonus($this->playerService->getUser(), $this->getClassEnhancement());
         if ($mineBonus > 1.0) {
             $share = $mineBonus - 1.0;
             $this->setResourceBonus($productionIndex, $productionIndex->character_class, $share, $share, $share);
@@ -418,7 +418,7 @@ class GameObjectProduction
         // Apply character class multiplier (Collector: +50% crawler effectiveness)
         if ($this->characterClassService) {
             $user = $this->playerService->getUser();
-            $crawlerMultiplier = $this->characterClassService->getCrawlerBonusMultiplier($user);
+            $crawlerMultiplier = $this->characterClassService->getCrawlerBonusMultiplier($user, $this->getClassEnhancement());
             $crawlerBaseBonus *= $crawlerMultiplier;
         }
 
@@ -473,17 +473,34 @@ class GameObjectProduction
 
     /**
      * Calculate maximum usable crawlers based on mine levels.
-     * Formula: max crawlers = (metal mine level + crystal mine level + deuterium mine level) * 8
+     * Formula: max crawlers = floor((metal mine level + crystal mine level + deuterium mine level) * per level),
+     * 8 per level, for a Collector with Geologist 8 * (1 + 10% * (1 + class enhancement)) (unverified).
      *
      * @return int
      */
-    private function getMaxUsableCrawlers(): int
+    public function getMaxUsableCrawlers(): int
     {
         $metalMineLevel = $this->planetService->getObjectLevel('metal_mine');
         $crystalMineLevel = $this->planetService->getObjectLevel('crystal_mine');
         $deuteriumMineLevel = $this->planetService->getObjectLevel('deuterium_synthesizer');
 
-        return ($metalMineLevel + $crystalMineLevel + $deuteriumMineLevel) * 8;
+        $perLevel = CharacterClassService::CRAWLERS_PER_MINE_LEVEL;
+        if ($this->characterClassService) {
+            $perLevel = $this->characterClassService->getCrawlersPerMineLevel($this->playerService->getUser(), $this->playerService->hasGeologist(), $this->getClassEnhancement());
+        }
+
+        // A tiny tolerance so that an exact whole number is not floored to one below.
+        return (int)floor(($metalMineLevel + $crystalMineLevel + $deuteriumMineLevel) * $perLevel + 1e-9);
+    }
+
+    /**
+     * Class enhancement of the player (lifeform slot-18 research), 0 without lifeforms.
+     *
+     * @return float
+     */
+    private function getClassEnhancement(): float
+    {
+        return $this->getLifeformService()->getClassEnhancement($this->playerService);
     }
 
     /**

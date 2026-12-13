@@ -1152,7 +1152,8 @@ class PlanetService
     {
         // Character class research time multiplier (Discoverer: -25%).
         $characterClassService = app(CharacterClassService::class);
-        $cut = 1 - $characterClassService->getResearchTimeMultiplier($this->player->getUser());
+        $enhancement = resolve(LifeformService::class)->getClassEnhancement($this->player);
+        $cut = 1 - $characterClassService->getResearchTimeMultiplier($this->player->getUser(), $enhancement);
 
         // Technocrat: -25% research time. Value: player wiki; adding it to the class cut: unverified.
         if ($this->player->hasTechnocrat()) {

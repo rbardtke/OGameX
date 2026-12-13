@@ -702,7 +702,7 @@ class PlayerService
         // Add Discoverer class bonus (+2 expedition slots)
         $characterClassService = app(CharacterClassService::class);
         $user = $this->getUser();
-        $expedition_slots_bonus = $characterClassService->getExpeditionSlotsBonus($user);
+        $expedition_slots_bonus = $characterClassService->getExpeditionSlotsBonus($user, resolve(LifeformService::class)->getClassEnhancement($this));
 
         // Admiral: +1 expedition slot (wiki).
         $admiral_slots = $this->hasAdmiral() ? self::ADMIRAL_EXPEDITION_SLOTS : 0;
