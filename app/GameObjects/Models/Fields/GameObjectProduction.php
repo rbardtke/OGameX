@@ -15,6 +15,12 @@ use OGame\Services\{
 class GameObjectProduction
 {
     /**
+     * Maximum total crawler production bonus (50%), applied after the class multiplier and the
+     * overload setting. Confidence: wiki.
+     */
+    public const CRAWLER_BONUS_CAP = 0.5;
+
+    /**
      * Metal production formula in \Closure format.
      * The function is given two arguments and expects a float return value,
      *      which represents the Metal production amount.
@@ -360,6 +366,7 @@ class GameObjectProduction
      * - Mine levels (determines max usable crawlers)
      * - Each crawler provides 0.02% bonus per resource type
      * - Collector class gets +50% crawler bonus
+     * - The total bonus is capped at 50%
      *
      * Note: Energy consumption is calculated separately in getCrawlerEnergyConsumption()
      * to avoid counting it multiple times when this is called for each mine.
@@ -398,6 +405,9 @@ class GameObjectProduction
             $crawlerMultiplier = $this->characterClassService->getCrawlerBonusMultiplier($user);
             $crawlerBaseBonus *= $crawlerMultiplier;
         }
+
+        // The total crawler bonus is capped at 50%.
+        $crawlerBaseBonus = min(self::CRAWLER_BONUS_CAP, $crawlerBaseBonus);
 
         // Apply crawler bonus to mine production
         if ($productionIndex->mine->metal->get() > 0) {

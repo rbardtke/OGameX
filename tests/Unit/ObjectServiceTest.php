@@ -211,4 +211,40 @@ class ObjectServiceTest extends UnitTestCase
         $requirements = ObjectService::getRecursiveRequirements('nonexistent_object');
         $this->assertEmpty($requirements);
     }
+
+    /**
+     * Space Dock costs 200 metal / 50 deuterium with factor 5 per level (wiki).
+     */
+    public function testSpaceDockPrice(): void
+    {
+        $level1 = ObjectService::getObjectRawPrice('space_dock', 1);
+        $this->assertEquals(200, $level1->metal->get());
+        $this->assertEquals(0, $level1->crystal->get());
+        $this->assertEquals(50, $level1->deuterium->get());
+        $this->assertEquals(50, $level1->energy->get());
+
+        // Level 5: 200 * 5^4 = 125,000 metal, 50 * 5^4 = 31,250 deuterium.
+        $level5 = ObjectService::getObjectRawPrice('space_dock', 5);
+        $this->assertEquals(125000, $level5->metal->get());
+        $this->assertEquals(0, $level5->crystal->get());
+        $this->assertEquals(31250, $level5->deuterium->get());
+        // Energy cost keeps its own (unverified) factor 2: 50 * 2^4 = 800.
+        $this->assertEquals(800, $level5->energy->get());
+    }
+
+    /**
+     * Sensor Phalanx costs 20,000 metal / 40,000 crystal / 20,000 deuterium with factor 2 (wiki).
+     */
+    public function testSensorPhalanxPrice(): void
+    {
+        $level1 = ObjectService::getObjectRawPrice('sensor_phalanx', 1);
+        $this->assertEquals(20000, $level1->metal->get());
+        $this->assertEquals(40000, $level1->crystal->get());
+        $this->assertEquals(20000, $level1->deuterium->get());
+
+        $level3 = ObjectService::getObjectRawPrice('sensor_phalanx', 3);
+        $this->assertEquals(80000, $level3->metal->get());
+        $this->assertEquals(160000, $level3->crystal->get());
+        $this->assertEquals(80000, $level3->deuterium->get());
+    }
 }

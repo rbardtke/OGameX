@@ -240,4 +240,52 @@ class CrawlerProductionTest extends UnitTestCase
             'Total production increase should equal crawler bonus'
         );
     }
+
+    /**
+     * The total crawler bonus is capped at 50% (wiki), including the Collector multiplier and overload.
+     *
+     * @throws BindingResolutionException
+     */
+    public function testCrawlerBonusCappedAtFiftyPercent(): void
+    {
+        $this->settingsService->set('economy_speed', 8);
+
+        // Mines 47/47/47: max usable crawlers = 141 * 8 = 1128.
+        // Collector at 150%: 1128 * 0.02% * 1.5 * 1.5 = 50.76% -> capped at 50%.
+        $this->createAndSetPlanetModel([
+            'planet' => 5, // no position bonus
+            'metal_mine' => 47,
+            'crystal_mine' => 47,
+            'deuterium_synthesizer' => 47,
+            'crawler' => 1128,
+            'crawler_percent' => 15,
+        ]);
+
+        $user = $this->playerService->getUser();
+        $user->character_class = CharacterClass::COLLECTOR->value;
+
+        $metalMine = $this->getConfiguredMetalMine();
+        $productionIndex = $metalMine->production->calculate(47);
+
+        $mine = $productionIndex->mine->metal->get();
+        $this->assertEquals(0, $productionIndex->planet_slot->metal->get());
+        $this->assertEquals(floor($mine * 0.5), $productionIndex->crawler->metal->get());
+        // Metal mine 47 at economy speed 8: 30 * 47 * 1.1^47 * 8 = 994,867.63 -> 50% = 497,433.
+        $this->assertEquals(497433, $productionIndex->crawler->metal->get());
+
+        // Mines 47/47/47 with 1000 crawlers: 1000 * 0.02% * 1.5 * 1.5 = 45%, below the cap.
+        $this->createAndSetPlanetModel([
+            'planet' => 5,
+            'metal_mine' => 47,
+            'crystal_mine' => 47,
+            'deuterium_synthesizer' => 47,
+            'crawler' => 1000,
+            'crawler_percent' => 15,
+        ]);
+        $productionIndex = $metalMine->production->calculate(47);
+
+        $this->assertEquals(floor($mine * 0.45), $productionIndex->crawler->metal->get());
+        // 994,867.63 * 45% = 447,690.
+        $this->assertEquals(447690, $productionIndex->crawler->metal->get());
+    }
 }

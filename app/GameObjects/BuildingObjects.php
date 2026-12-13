@@ -13,6 +13,13 @@ use OGame\Models\Enums\PlanetType;
 class BuildingObjects
 {
     /**
+     * Constant of the deuterium synthesizer temperature term `(C - 0.004 * Tavg)` with Tavg the
+     * average planet temperature. Live OGame uses 1.36 with the average (equivalently 1.44 with the
+     * maximum temperature, as planets span 40 degrees). Confidence: live, wiki.
+     */
+    public const DEUTERIUM_TEMPERATURE_BASE = 1.36;
+
+    /**
      * Returns all building objects.
      *
      * @return array<BuildingObject>
@@ -83,7 +90,7 @@ class BuildingObjects
 
         $deuteriumSynthesizer->production = new GameObjectProduction();
         $deuteriumSynthesizer->production->deuterium_formula = fn (GameObjectProduction $gameObjectProduction, int $level) =>
-            10 * $level * 1.1 ** $level * (1.44 - 0.004 * $gameObjectProduction->planetService->getPlanetTempAvg());
+            10 * $level * 1.1 ** $level * (self::DEUTERIUM_TEMPERATURE_BASE - 0.004 * $gameObjectProduction->planetService->getPlanetTempAvg());
         $deuteriumSynthesizer->production->energy_formula = fn (GameObjectProduction $gameObjectProduction, int $level) =>
             -20 * $level * 1.1 ** $level;
 

@@ -137,9 +137,9 @@ class HighscoreCalculationTest extends UnitTestCase
     }
 
     /**
-     * Property Test: Geometric formula accuracy
+     * Property Test: cumulative cost equals the sum of each level's own price
      */
-    public function testGeometricFormulaAccuracy(): void
+    public function testCumulativeCostEqualsSumOfLevelPrices(): void
     {
         $testCases = [
             ['metal_mine', 10],
@@ -158,19 +158,19 @@ class HighscoreCalculationTest extends UnitTestCase
             ['nanite_factory', 4],
             ['terraformer', 3],
             ['space_dock', 2],
+            ['astrophysics', 4],
+            ['astrophysics', 15],
+            ['energy_technology', 12],
+            ['graviton_technology', 3],
         ];
 
         foreach ($testCases as [$machine_name, $level]) {
             $optimized = \OGame\Services\ObjectService::getObjectCumulativeCost($machine_name, $level);
             $iterative = $this->calculateIterativeCost($machine_name, $level);
 
-            $diff = abs($optimized->sum() - $iterative->sum());
-
-            $this->assertLessThan(
-                1000,
-                $diff,
-                "Difference for {$machine_name} level {$level} is {$diff}, expected < 1000"
-            );
+            $this->assertEquals($iterative->metal->get(), $optimized->metal->get(), "Metal for {$machine_name} level {$level}");
+            $this->assertEquals($iterative->crystal->get(), $optimized->crystal->get(), "Crystal for {$machine_name} level {$level}");
+            $this->assertEquals($iterative->deuterium->get(), $optimized->deuterium->get(), "Deuterium for {$machine_name} level {$level}");
         }
     }
 
@@ -199,13 +199,8 @@ class HighscoreCalculationTest extends UnitTestCase
 
             $optimized_score = (int)floor($optimized->sum() / 1000);
             $iterative_score = (int)floor($iterative->sum() / 1000);
-            $score_diff = abs($optimized_score - $iterative_score);
 
-            $this->assertLessThanOrEqual(
-                1,
-                $score_diff,
-                "Score difference for {$machine_name} level {$level} is {$score_diff}, expected <= 1"
-            );
+            $this->assertEquals($iterative_score, $optimized_score, "Score for {$machine_name} level {$level}");
         }
     }
 
@@ -293,11 +288,59 @@ class HighscoreCalculationTest extends UnitTestCase
      */
     public function testSpecificValueMetalMineLevel10(): void
     {
-        $optimized = \OGame\Services\ObjectService::getObjectCumulativeCost('metal_mine', 10);
-        $iterative = $this->calculateIterativeCost('metal_mine', 10);
+        // Sum of floor(60 * 1.5^(L-1)) and floor(15 * 1.5^(L-1)) for L = 1..10.
+        // (The closed-form geometric sum would give 6,799 / 1,699.)
+        $result = \OGame\Services\ObjectService::getObjectCumulativeCost('metal_mine', 10);
 
-        $diff = abs($optimized->sum() - $iterative->sum());
-        $this->assertLessThan(1000, $diff);
+        $this->assertEquals(6796, $result->metal->get());
+        $this->assertEquals(1694, $result->crystal->get());
+        $this->assertEquals(0, $result->deuterium->get());
+    }
+
+    /**
+     * Unit Test: Specific known value - Crystal Mine level 20
+     */
+    public function testSpecificValueCrystalMineLevel20(): void
+    {
+        // Sum of floor(48 * 1.6^(L-1)) and floor(24 * 1.6^(L-1)) for L = 1..20.
+        $result = \OGame\Services\ObjectService::getObjectCumulativeCost('crystal_mine', 20);
+
+        $this->assertEquals(967050, $result->metal->get());
+        $this->assertEquals(483521, $result->crystal->get());
+        $this->assertEquals(0, $result->deuterium->get());
+    }
+
+    /**
+     * Unit Test: Astrophysics levels are each rounded to the nearest 100 before summing.
+     */
+    public function testSpecificValueAstrophysics(): void
+    {
+        // Level prices: 4,000 / 7,000 / 12,300 / 21,400 metal (8,000 / 14,000 / 24,500 / 42,900 crystal).
+        $result = \OGame\Services\ObjectService::getObjectCumulativeCost('astrophysics', 4);
+        $this->assertEquals(44700, $result->metal->get());
+        $this->assertEquals(89400, $result->crystal->get());
+        $this->assertEquals(44700, $result->deuterium->get());
+
+        // The closed-form geometric sum would give 1,431,410 / 2,862,820 / 1,431,410.
+        $result = \OGame\Services\ObjectService::getObjectCumulativeCost('astrophysics', 10);
+        $this->assertEquals(1431500, $result->metal->get());
+        $this->assertEquals(2862800, $result->crystal->get());
+        $this->assertEquals(1431500, $result->deuterium->get());
+    }
+
+    /**
+     * Unit Test: the cached prefix sums give the same result regardless of lookup order.
+     */
+    public function testCumulativeCostLookupOrder(): void
+    {
+        $high = \OGame\Services\ObjectService::getObjectCumulativeCost('deuterium_synthesizer', 30);
+        $low = \OGame\Services\ObjectService::getObjectCumulativeCost('deuterium_synthesizer', 10);
+        $highAgain = \OGame\Services\ObjectService::getObjectCumulativeCost('deuterium_synthesizer', 30);
+
+        $this->assertEquals(25495, $low->metal->get());
+        $this->assertEquals(8496, $low->crystal->get());
+        $this->assertEquals($high->sum(), $highAgain->sum());
+        $this->assertEquals($this->calculateIterativeCost('deuterium_synthesizer', 30)->sum(), $high->sum());
     }
 
     /**
@@ -305,11 +348,12 @@ class HighscoreCalculationTest extends UnitTestCase
      */
     public function testSpecificValueResearchLabLevel5(): void
     {
-        $optimized = \OGame\Services\ObjectService::getObjectCumulativeCost('research_lab', 5);
-        $iterative = $this->calculateIterativeCost('research_lab', 5);
+        // 200 / 400 / 200 with factor 2: 200 * (1 + 2 + 4 + 8 + 16) = 6,200 metal.
+        $result = \OGame\Services\ObjectService::getObjectCumulativeCost('research_lab', 5);
 
-        $diff = abs($optimized->sum() - $iterative->sum());
-        $this->assertLessThan(1000, $diff);
+        $this->assertEquals(6200, $result->metal->get());
+        $this->assertEquals(12400, $result->crystal->get());
+        $this->assertEquals(6200, $result->deuterium->get());
     }
 
     /**
@@ -320,11 +364,9 @@ class HighscoreCalculationTest extends UnitTestCase
         $optimized = \OGame\Services\ObjectService::getObjectCumulativeCost('metal_mine', 50);
         $iterative = $this->calculateIterativeCost('metal_mine', 50);
 
-        $diff = abs($optimized->sum() - $iterative->sum());
-        $this->assertLessThan(1000, $diff, "Difference for level 50 is {$diff}, expected < 1000");
-
-        $score_diff = abs(floor($optimized->sum() / 1000) - floor($iterative->sum() / 1000));
-        $this->assertLessThanOrEqual(1, $score_diff);
+        $this->assertEquals($iterative->metal->get(), $optimized->metal->get());
+        $this->assertEquals($iterative->crystal->get(), $optimized->crystal->get());
+        $this->assertEquals(floor($iterative->sum() / 1000), floor($optimized->sum() / 1000));
     }
 
     /**
