@@ -85,7 +85,8 @@ class CapacityPropertyService extends ObjectPropertyService
         if ($object->id === 202 || $object->id === 203) {
             $multiplier = $characterClassService->getTransporterCargoBonus($user);
             if ($multiplier > 1.0) {
-                return (int)(($multiplier - 1.0) * 100);
+                // Round: e.g. (1.2 - 1.0) * 100 is 19.999... in floating point.
+                return (int)round(($multiplier - 1.0) * 100);
             }
         }
 
@@ -93,7 +94,8 @@ class CapacityPropertyService extends ObjectPropertyService
         if ($object->id === 209 || $object->id === 219) {
             $multiplier = $characterClassService->getRecyclerPathfinderCargoBonus($user);
             if ($multiplier > 1.0) {
-                return (int)(($multiplier - 1.0) * 100);
+                // Round: e.g. (1.2 - 1.0) * 100 is 19.999... in floating point.
+                return (int)round(($multiplier - 1.0) * 100);
             }
         }
 
