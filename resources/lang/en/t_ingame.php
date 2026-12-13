@@ -1602,6 +1602,8 @@ return [
         'galaxy_count'                 => 'Number of galaxies:',
         'galaxy_ignore_empty'          => 'Empty systems are ignored:',
         'galaxy_ignore_inactive'       => 'Inactive systems are ignored:',
+        // TODO: verify against original OGame text
+        'general_fuel_consumption_reduction' => 'General fuel consumption reduction (0 to 0.9):',
         'hamill_probability'           => 'Hamill Manoeuvre Probability (1 in X chance):',
         'highscore_admin_visible'      => 'Show admins in highscore:',
         'highscore_admin_visible_desc' => 'When enabled, admin users appear in highscores with orange-highlighted names. When disabled (default), admins are excluded from rankings entirely.',

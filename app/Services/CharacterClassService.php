@@ -370,19 +370,27 @@ class CharacterClassService
     }
 
     /**
-     * Get deuterium consumption reduction (General only).
-     * Returns multiplier (e.g., 0.5 for -50%).
+     * Largest fuel consumption cut in percent (live OGame: class and lifeform cuts together stop at 90%;
+     * confidence: sim, from calculator readings not checked on the dispatch page).
+     */
+    public const int MAX_FUEL_CONSUMPTION_REDUCTION_PERCENT = 90;
+
+    /**
+     * Get the fuel consumption cut in whole percent (General only), from the universe setting.
+     * It is applied per ship, see FuelPropertyService.
      *
      * @param User $user
-     * @return float
+     * @return int Percentage (e.g. 50 for -50%)
      */
-    public function getDeuteriumConsumptionMultiplier(User $user): float
+    public function getFuelConsumptionReductionPercent(User $user): int
     {
-        if ($this->isGeneral($user)) {
-            return 0.5; // -50% consumption
+        if (!$this->isGeneral($user)) {
+            return 0;
         }
 
-        return 1.0;
+        $percent = (int)round($this->settingsService->generalFuelConsumptionReduction() * 100);
+
+        return max(0, min($percent, self::MAX_FUEL_CONSUMPTION_REDUCTION_PERCENT));
     }
 
     /**

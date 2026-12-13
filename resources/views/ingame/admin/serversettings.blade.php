@@ -306,6 +306,12 @@
                                     </span>
                                 </div>
                             </div>
+                            <div class="fieldwrapper">
+                                <label class="styled textBeefy">{{ __('t_ingame.admin.general_fuel_consumption_reduction') }}</label>
+                                <div class="thefield">
+                                    <input type="text" pattern="^0(\.[0-9]+)?$" placeholder="0.5" class="textInput w100 textCenter textBeefy" size="6" name="general_fuel_consumption_reduction" value="{{ $general_fuel_consumption_reduction }}">
+                                </div>
+                            </div>
                         </div>
 
                         <p class="box_highlight textCenter no_buddies">{{ __('t_ingame.admin.section_expedition') }}</p>

@@ -199,26 +199,18 @@ class FleetMissionService
                 $shipSpeedValue = 35000 / $speedValue * sqrt($distance * 10 / $ship_speed);
                 $holdingCosts += $shipFuel * $shipAmount * $holdingHours;
 
-                $consumption += max(
-                    $shipFuel * $shipAmount * $distance / 35000 *
-                    (pow(($shipSpeedValue / 10 + 1), 2)),
-                    1
+                // Rounded per ship type, then summed (live OGame, confidence: sim).
+                $consumption += (int)round(
+                    max($shipFuel * $shipAmount, 1) * $distance / 35000 *
+                    (pow(($shipSpeedValue / 10 + 1), 2))
                 );
             }
         }
 
-        // Calculate the consumption based on the speed percent
-        $consumption = round($consumption);
-
         // Holding costs
         if ($holdingHours > 0) {
-            $consumption += max(floor($holdingCosts / 10), 1);
+            $consumption += (int)max(floor($holdingCosts / 10), 1);
         }
-
-        // Apply General class deuterium consumption reduction (-50%)
-        $characterClassService = app(CharacterClassService::class);
-        $consumptionMultiplier = $characterClassService->getDeuteriumConsumptionMultiplier($player->getUser());
-        $consumption = (int)($consumption * $consumptionMultiplier);
 
         return $consumption;
     }

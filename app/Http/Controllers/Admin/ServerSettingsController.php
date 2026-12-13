@@ -72,6 +72,7 @@ class ServerSettingsController extends OGameController
             'expedition_weight_merchant' => $settingsService->expeditionWeightMerchant(),
             'expedition_weight_items' => $settingsService->expeditionWeightItems(),
             'hamill_probability' => $settingsService->hamillManoeuvreChance(),
+            'general_fuel_consumption_reduction' => $settingsService->generalFuelConsumptionReduction(),
             'highscore_admin_visible' => $settingsService->highscoreAdminVisible(),
         ]);
     }
@@ -141,6 +142,7 @@ class ServerSettingsController extends OGameController
         $settingsService->set('expedition_weight_items', request('expedition_weight_items', 0));
 
         $settingsService->set('hamill_manoeuvre_chance', max(1, (int)request('hamill_probability', 1000)));
+        $settingsService->set('general_fuel_consumption_reduction', (string)max(0.0, min(0.9, (float)request('general_fuel_consumption_reduction', 0.5))));
 
         $settingsService->set('highscore_admin_visible', request('highscore_admin_visible', 0));
 

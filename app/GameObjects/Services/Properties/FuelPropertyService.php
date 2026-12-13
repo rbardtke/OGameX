@@ -5,6 +5,7 @@ namespace OGame\GameObjects\Services\Properties;
 use OGame\GameObjects\Models\Fields\GameObjectPropertyDetails;
 use OGame\GameObjects\Models\Fields\GameObjectSpeedUpgrade;
 use OGame\GameObjects\Services\Properties\Abstracts\ObjectPropertyService;
+use OGame\Services\CharacterClassService;
 use OGame\Services\PlayerService;
 
 /**
@@ -17,12 +18,18 @@ class FuelPropertyService extends ObjectPropertyService
     protected string $propertyName = 'fuel';
 
     /**
+     * Units whose fuel usage the class fuel cut does not change: Espionage Probe, Deathstar.
+     */
+    private const array FUEL_CUT_EXEMPT_UNIT_IDS = [210, 214];
+
+    /**
      * Calculate the fuel usage per unit. The base fuel follows the active drive: a speed upgrade that
      * switches the ship to another drive can also change its fuel usage (e.g. Small Cargo on impulse).
      */
     public function calculateProperty(PlayerService $player): GameObjectPropertyDetails
     {
         $effectiveBase = $this->determineEffectiveBase($player);
+        $totalValue = $effectiveBase;
 
         $breakdown = [
             'rawValue' => $effectiveBase,
@@ -36,7 +43,22 @@ class FuelPropertyService extends ObjectPropertyService
             'totalValue' => $effectiveBase,
         ];
 
-        return new GameObjectPropertyDetails($effectiveBase, 0, $effectiveBase, $breakdown);
+        // General fuel cut per ship: floor(fuel · (100 − cut) / 100), at least 1. Espionage Probe and
+        // Deathstar are exempt (live OGame, confidence: sim).
+        if ($effectiveBase > 0 && !in_array($this->parent_object->id, self::FUEL_CUT_EXEMPT_UNIT_IDS, true)) {
+            $cut = app(CharacterClassService::class)->getFuelConsumptionReductionPercent($player->getUser());
+            if ($cut > 0) {
+                $totalValue = max(1, intdiv($effectiveBase * (100 - $cut), 100));
+                $breakdown['bonuses'][] = [
+                    'type' => 'Character class bonus',
+                    'value' => $totalValue - $effectiveBase,
+                    'percentage' => -$cut,
+                ];
+                $breakdown['totalValue'] = $totalValue;
+            }
+        }
+
+        return new GameObjectPropertyDetails($effectiveBase, $totalValue - $effectiveBase, $totalValue, $breakdown);
     }
 
     /**
