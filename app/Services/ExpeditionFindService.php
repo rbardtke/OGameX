@@ -171,7 +171,7 @@ class ExpeditionFindService
      */
     public static function resourceFindMetalValue(int $f, float $fleetPoints, int $pointsCap, float $factor): int
     {
-        return (int)floor($f * min($fleetPoints, $pointsCap) * $factor);
+        return self::floorFind($f * min($fleetPoints, $pointsCap) * $factor);
     }
 
     /**
@@ -185,7 +185,19 @@ class ExpeditionFindService
      */
     public static function shipFindValue(int $f, float $fleetPoints, int $pointsCap, float $factor): int
     {
-        return (int)floor($f * min($fleetPoints, $pointsCap) * self::SHIP_FIND_RATIO * $factor);
+        return self::floorFind($f * min($fleetPoints, $pointsCap) * self::SHIP_FIND_RATIO * $factor);
+    }
+
+    /**
+     * Floor a find value, with a tiny tolerance so that a product that is a whole number in exact arithmetic (e.g.
+     * 250,000 * 1.15) is not floored to one below by floating point.
+     *
+     * @param float $value
+     * @return int
+     */
+    public static function floorFind(float $value): int
+    {
+        return (int)floor($value + 1e-6);
     }
 
     /**

@@ -12,6 +12,7 @@ use OGame\GameConstants\OrionConstants;
 use OGame\GameMessages\AcsDefendArrivalHost;
 use OGame\GameMessages\AcsDefendArrivalSender;
 use OGame\GameMissions\Abstracts\GameMission;
+use OGame\GameMissions\ExpeditionMission;
 use OGame\GameObjects\Models\Units\UnitCollection;
 use OGame\Models\Enums\PlanetType;
 use OGame\Models\FleetMission;
@@ -60,7 +61,10 @@ class FleetMissionService
             throw new Exception('Planet has no owner.');
         }
 
-        $slowest_speed = $units->getSlowestUnitSpeed($player);
+        // Expeditions fly faster with Telekinetic Drive (lifeform research), there and back. Consumption is
+        // calculated without it (no mission is passed), as the fleet page does.
+        $mission_bonus = $mission instanceof ExpeditionMission ? resolve(LifeformService::class)->getExpeditionSpeedBonus($player) : 0.0;
+        $slowest_speed = $units->getSlowestUnitSpeed($player, $mission_bonus);
         $distance = $this->calculateFleetMissionDistance($fromPlanet, $to);
 
         // Determine which fleet speed to use based on mission type.

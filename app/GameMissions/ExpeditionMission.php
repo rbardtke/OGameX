@@ -26,6 +26,7 @@ use OGame\GameMissions\BattleEngine\Models\DefenderFleet;
 use OGame\GameMissions\BattleEngine\RustBattleEngine;
 use OGame\GameMissions\Models\ExpeditionOutcomeType;
 use OGame\GameMissions\Models\MissionPossibleStatus;
+use OGame\GameObjects\Models\Enums\LifeformEffectType;
 use OGame\GameObjects\Models\Units\UnitCollection;
 use OGame\Models\BattleReport;
 use OGame\Models\Enums\PlanetType;
@@ -512,7 +513,7 @@ class ExpeditionMission extends GameMission
         $player = $this->playerServiceFactory->make($mission->user_id, true);
 
         // Roll the find size; it picks the Dark Matter package and the message tier.
-        // Class, Pathfinder and fleet size do not change Dark Matter finds.
+        // Class, Pathfinder and fleet size do not change Dark Matter finds; lifeform research does (x (1 + D)).
         $variant = $this->selectExpeditionFindSize()['variant'];
 
         // Calculate Dark Matter reward for the package of the rolled size.
@@ -522,7 +523,7 @@ class ExpeditionMission extends GameMission
         // Apply dark matter rewards multiplier from settings.
         $settingsService = app(SettingsService::class);
         $darkMatterMultiplier = $settingsService->expeditionRewardMultiplierDarkMatter();
-        $darkMatterAmount = (int)($darkMatterAmount * $darkMatterMultiplier);
+        $darkMatterAmount = ExpeditionFindService::floorFind($darkMatterAmount * $darkMatterMultiplier * $this->lifeformFindFactor($player, LifeformEffectType::ExpeditionDarkMatter));
 
         // Credit Dark Matter to player
         $user = User::find($mission->user_id);
@@ -905,6 +906,21 @@ class ExpeditionMission extends GameMission
     }
 
     /**
+     * Factor of the lifeform research on one part of the expedition finds: 1 + the empire-wide sum (Enhanced Sensor
+     * Technology and Sixth Sense on resources, Telekinetic Tractor Beam on ships, Gravitation Sensors on dark
+     * matter; each XP and tech boost scaled). Per level live; that the parts multiply the find is 3rd-party (resources,
+     * ships) or assumed (dark matter).
+     *
+     * @param PlayerService $player
+     * @param LifeformEffectType $type
+     * @return float
+     */
+    private function lifeformFindFactor(PlayerService $player, LifeformEffectType $type): float
+    {
+        return 1 + resolve(LifeformService::class)->sumResearchEffect($player, $type);
+    }
+
+    /**
      * Roll the size of a resource or ship find and its whole-number factor f.
      *
      * @return array{variant: string, f: int}
@@ -946,6 +962,9 @@ class ExpeditionMission extends GameMission
         $economySpeed = $this->settings->economySpeed();
         $factor = $characterClassService->getExpeditionResourceMultiplier($player->getUser(), $economySpeed, resolve(LifeformService::class)->getClassEnhancement($player));
 
+        // Lifeform research: resource finds x (1 + R).
+        $factor *= $this->lifeformFindFactor($player, LifeformEffectType::ExpeditionResources);
+
         // If the fleet contains a Pathfinder, double the find.
         if ($fleetUnits->getAmountByMachineName('pathfinder') > 0) {
             $factor *= ExpeditionFindService::PATHFINDER_FIND_MULTIPLIER;
@@ -974,6 +993,9 @@ class ExpeditionMission extends GameMission
         $player = $this->playerServiceFactory->make($mission->user_id, true);
         $characterClassService = app(CharacterClassService::class);
         $factor = $characterClassService->getExpeditionResourceMultiplier($player->getUser(), $this->settings->economySpeed(), resolve(LifeformService::class)->getClassEnhancement($player));
+
+        // Lifeform research: ship finds x (1 + S).
+        $factor *= $this->lifeformFindFactor($player, LifeformEffectType::ExpeditionShips);
 
         // If the fleet contains a Pathfinder, double the find.
         if ($fleetUnits->getAmountByMachineName('pathfinder') > 0) {

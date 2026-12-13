@@ -32,8 +32,13 @@ class SpeedPropertyService extends ObjectPropertyService
      *
      * Research, class and lifeform bonuses are percentages of the (drive) base speed; their sum is rounded once
      * (live OGame).
+     *
+     * @param PlayerService $player
+     * @param float $mission_bonus Speed bonus of the mission flown, as a fraction of the base speed (Telekinetic
+     *  Drive on expeditions, see LifeformService::getExpeditionSpeedBonus()).
+     * @return GameObjectPropertyDetails
      */
-    public function calculateProperty(PlayerService $player): GameObjectPropertyDetails
+    public function calculateProperty(PlayerService $player, float $mission_bonus = 0.0): GameObjectPropertyDetails
     {
         $effectiveBase = $this->determineEffectiveBase($player);
         $bonusPercentage = $this->getBonusPercentage($player);
@@ -72,6 +77,10 @@ class SpeedPropertyService extends ObjectPropertyService
             $lifeformBonusValue = $effectiveBase * $lifeformBonus;
             $totalValue += $lifeformBonusValue;
             $breakdown['bonuses'][] = $this->lifeformBreakdownEntry($lifeformBonusValue, $lifeformBonus);
+        }
+
+        if ($mission_bonus > 0) {
+            $totalValue += $effectiveBase * $mission_bonus;
         }
 
         $totalValue = (int)round($totalValue);

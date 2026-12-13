@@ -33589,6 +33589,11 @@ FleetDispatcher.prototype.getConsumption = function () {
 FleetDispatcher.prototype.getDuration = function () {
   let distance = this.getDistance();
   let maxSpeed = this.getMaxSpeed();
+  // Expeditions fly faster with Telekinetic Drive (lifeform research): the ships' expedition speeds
+  // (same as FleetMissionService::calculateFleetMissionDuration; consumption keeps the normal speeds).
+  if (this.mission === this.fleetHelper.MISSION_EXPEDITION) {
+    maxSpeed = this.fleetHelper.getMaxSpeed(this.getShipIds(), 'expeditionSpeed');
+  }
   return this.fleetHelper.calcDuration(distance, maxSpeed, this.speedPercent, this.mission);
 };
 
@@ -34507,12 +34512,14 @@ FleetHelper.prototype.calcFuelCapacity = function (shipId, number) {
   return shipData.baseFuelCapacity * number;
 };
 
-FleetHelper.prototype.getMaxSpeed = function (shipIds) {
+FleetHelper.prototype.getMaxSpeed = function (shipIds, speedField) {
   let that = this;
   let speeds = [];
   shipIds.forEach(function (shipId) {
     let shipData = that.getShipData(shipId);
-    if (shipData && shipData.speed) speeds.push(shipData.speed);
+    if (!shipData) return;
+    let speed = speedField && shipData[speedField] ? shipData[speedField] : shipData.speed;
+    if (speed) speeds.push(speed);
   });
   let maxSpeed = speeds.reduce(function (a, b) {
     return Math.min(a, b);

@@ -14,6 +14,7 @@ use OGame\GameConstants\UniverseConstants;
 use OGame\GameMessages\FleetUnionInvite as FleetUnionInviteMessage;
 use OGame\GameMissions\BattleEngine\Services\TacticalRetreatService;
 use OGame\GameObjects\Models\Units\UnitCollection;
+use OGame\GameObjects\Services\Properties\SpeedPropertyService;
 use OGame\Models\Enums\PlanetType;
 use OGame\Models\FleetMission;
 use OGame\Models\FleetTemplate;
@@ -26,6 +27,7 @@ use OGame\Services\CharacterClassService;
 use OGame\Services\CoordinateDistanceCalculator;
 use OGame\Services\FleetMissionService;
 use OGame\Services\FleetUnionService;
+use OGame\Services\LifeformService;
 use OGame\Services\MessageService;
 use OGame\Services\ObjectService;
 use OGame\Services\PlanetService;
@@ -308,8 +310,10 @@ class FleetController extends OGameController
         $currentPlanet = $currentPlayer->planets->current();
 
         // Return ships data for this planet taking into account the current planet's properties and research levels.
+        $expeditionSpeedBonus = resolve(LifeformService::class)->getExpeditionSpeedBonus($currentPlayer);
         $shipsData = [];
         foreach (ObjectService::getShipObjects() as $shipObject) {
+            $speedProperty = $shipObject->properties->speed->calculationService;
             $shipsData[$shipObject->id] = [
                 'id' => $shipObject->id,
                 'name' => $shipObject->title,
@@ -317,7 +321,11 @@ class FleetController extends OGameController
                 'baseCargoCapacity' => $shipObject->properties->capacity->calculate($currentPlayer)->totalValue,
                 // Per-unit fuel, including the General's fuel cut, so JS and PHP use the same values.
                 'fuelConsumption' => $shipObject->properties->fuel->calculate($currentPlayer)->totalValue,
-                'speed' => $shipObject->properties->speed->calculate($currentPlayer)->totalValue
+                'speed' => $shipObject->properties->speed->calculate($currentPlayer)->totalValue,
+                // Speed on expeditions (Telekinetic Drive), used for the expedition flight duration.
+                'expeditionSpeed' => $speedProperty instanceof SpeedPropertyService
+                    ? $speedProperty->calculateProperty($currentPlayer, $expeditionSpeedBonus)->totalValue
+                    : $shipObject->properties->speed->calculate($currentPlayer)->totalValue,
             ];
         }
 

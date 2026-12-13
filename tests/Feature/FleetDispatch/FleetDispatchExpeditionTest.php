@@ -5,6 +5,7 @@ namespace Tests\Feature\FleetDispatch;
 use Exception;
 use Illuminate\Support\Facades\Date;
 use OGame\Enums\CharacterClass;
+use OGame\Enums\LifeformSpecies;
 use OGame\Factories\PlanetServiceFactory;
 use OGame\Factories\PlayerServiceFactory;
 use OGame\GameMessages\ExpeditionGainDarkMatter;
@@ -15,16 +16,20 @@ use OGame\GameMissions\Models\ExpeditionOutcomeType;
 use OGame\GameObjects\Models\Units\UnitCollection;
 use OGame\Models\BattleReport;
 use OGame\Models\Enums\PlanetType;
+use OGame\Models\FleetMission;
 use OGame\Models\Highscore;
 use OGame\Models\Message;
 use OGame\Models\Planet\Coordinate;
 use OGame\Models\Resources;
 use OGame\Models\User;
+use OGame\Services\DarkMatterService;
+use OGame\Services\DarkMatterTransactionService;
 use OGame\Services\FleetMissionService;
 use OGame\Services\MessageService;
 use OGame\Services\ObjectService;
 use OGame\Services\PlayerService;
 use OGame\Services\SettingsService;
+use ReflectionMethod;
 use Tests\FleetDispatchTestCase;
 
 /**
@@ -683,6 +688,157 @@ class FleetDispatchExpeditionTest extends FleetDispatchTestCase
         }
 
         $this->assertResourceFind(2000000, $this->getFoundResources($secondMission->id));
+    }
+
+    /**
+     * Lifeform research raises resource finds (per level live; the multiplicative structure 3rd-party): Enhanced
+     * Sensor Technology 50 and Sixth Sense 25 (Kaelesh, XP 0) are +10% + 5%. A General with 1000 large cargos at the
+     * 25,000 point cap finds 10 × 25,000 × 1.15 = 287,500 metal on a normal find with f = 10.
+     */
+    public function testExpeditionGainResourcesLifeformBonus(): void
+    {
+        $this->basicSetup();
+        $this->settingsEnableExpeditionOutcomes([ExpeditionOutcomeType::GainResources]);
+        $user = $this->planetPlayer()->getUser();
+        $user->character_class = CharacterClass::GENERAL->value;
+        $user->save();
+        $this->planetService->setLifeformSpecies(LifeformSpecies::Kaelesh);
+        $this->planetService->setLifeformLevel(14205, 50);
+        $this->planetService->setLifeformLevel(14211, 25);
+
+        $units = new UnitCollection();
+        $units->addUnit(ObjectService::getUnitObjectByMachineName('large_cargo'), 1000);
+        $missionId = $this->sendExpeditionAndGetMissionId($units);
+
+        resolve(SettingsService::class)->set('lifeforms_enabled', 1);
+        $this->bindForcedExpeditionFindVariant('normal', 10, 100000000);
+        try {
+            $this->processExpedition();
+        } finally {
+            resolve(SettingsService::class)->set('lifeforms_enabled', 0);
+        }
+
+        $this->assertResourceFind(287500, $this->getFoundResources($missionId));
+    }
+
+    /**
+     * Telekinetic Tractor Beam 50 (Kaelesh, XP 0): ship finds +10% (3rd-party structure). 1000 large cargos at the
+     * cap, f = 10: ships worth 10 × 25,000 / 2 × 1.1 = 137,500.
+     */
+    public function testExpeditionShipFindValueLifeformBonus(): void
+    {
+        $this->basicSetup();
+        $user = $this->planetPlayer()->getUser();
+        $user->character_class = CharacterClass::GENERAL->value;
+        $user->save();
+        $this->planetService->setLifeformSpecies(LifeformSpecies::Kaelesh);
+        $this->planetService->setLifeformLevel(14204, 50);
+
+        $units = new UnitCollection();
+        $units->addUnit(ObjectService::getUnitObjectByMachineName('large_cargo'), 1000);
+        $missionId = $this->sendExpeditionAndGetMissionId($units);
+
+        resolve(SettingsService::class)->set('lifeforms_enabled', 1);
+        $this->bindForcedExpeditionFindVariant('normal', 10, 100000000);
+        try {
+            $mission = app(ExpeditionMission::class);
+            $value = (new ReflectionMethod(ExpeditionMission::class, 'determineShipFindValue'))
+                ->invoke($mission, FleetMission::findOrFail($missionId), 10);
+        } finally {
+            resolve(SettingsService::class)->set('lifeforms_enabled', 0);
+        }
+
+        $this->assertSame(137500, $value);
+    }
+
+    /**
+     * Gravitation Sensors 100 (Kaelesh, XP 0): dark matter finds +10% (assumed structure). A 350 Dark Matter package
+     * becomes 385.
+     */
+    public function testExpeditionGainDarkMatterLifeformBonus(): void
+    {
+        $this->basicSetup();
+        $this->settingsEnableExpeditionOutcomes([ExpeditionOutcomeType::GainDarkMatter]);
+        $this->planetService->setLifeformSpecies(LifeformSpecies::Kaelesh);
+        $this->planetService->setLifeformLevel(14215, 100);
+
+        $initialUser = User::find($this->planetPlayer()->getId());
+        if ($initialUser === null) {
+            $this->fail('User not found.');
+        }
+        $initialDarkMatter = $initialUser->dark_matter;
+
+        $this->sendTestExpedition(true);
+
+        resolve(SettingsService::class)->set('lifeforms_enabled', 1);
+        $this->bindForcedExpeditionFindVariant('normal', 10);
+        $this->app->bind(DarkMatterService::class, function ($app) {
+            return new class ($app->make(DarkMatterTransactionService::class), $app->make(SettingsService::class)) extends DarkMatterService {
+                public function calculateExpeditionReward(string $findSize): int
+                {
+                    return 350;
+                }
+            };
+        });
+        try {
+            $this->processExpedition();
+        } finally {
+            resolve(SettingsService::class)->set('lifeforms_enabled', 0);
+        }
+
+        $user = User::find($this->planetPlayer()->getId());
+        if ($user === null) {
+            $this->fail('User not found.');
+        }
+        $this->assertSame(385, $user->dark_matter - $initialDarkMatter);
+    }
+
+    /**
+     * Telekinetic Drive 100 (Kaelesh, XP 0): expedition fleets fly with +10% of each ship's base speed (live per
+     * level). 100 large cargos: speed + 750, and the flight time follows from that speed; the fleet page gets the
+     * same expedition speed from the check-target call.
+     */
+    public function testExpeditionFlightSpeedTelekineticDrive(): void
+    {
+        $this->basicSetup();
+        $this->planetService->setLifeformSpecies(LifeformSpecies::Kaelesh);
+        $this->planetService->setLifeformLevel(14210, 100);
+
+        resolve(SettingsService::class)->set('lifeforms_enabled', 1);
+        try {
+            $units = new UnitCollection();
+            $units->addUnit(ObjectService::getUnitObjectByMachineName('large_cargo'), 100);
+            $missionId = $this->sendExpeditionAndGetMissionId($units);
+            $mission = FleetMission::findOrFail($missionId);
+
+            $player = $this->planetPlayer();
+            $speed = ObjectService::getUnitObjectByMachineName('large_cargo')->properties->speed->calculate($player);
+            $expeditionSpeed = $speed->totalValue + intdiv($speed->rawValue, 10);
+            // No drive research: 7,500 and 7,500 + 750.
+            $this->assertSame(7500, $speed->totalValue);
+            $this->assertSame(8250, $expeditionSpeed);
+            $coordinates = $this->planetService->getPlanetCoordinates();
+            $target = new Coordinate($coordinates->galaxy, $coordinates->system, 16);
+            $distance = resolve(FleetMissionService::class, ['player' => $player])->calculateFleetMissionDistance($this->planetService, $target);
+            $expected = (int)max(round(35000 / 10 * sqrt($distance * 10 / $expeditionSpeed) + 10), 1);
+            $withoutBonus = (int)max(round(35000 / 10 * sqrt($distance * 10 / $speed->totalValue) + 10), 1);
+
+            $this->assertSame($expected, $mission->time_arrival - $mission->time_departure);
+            $this->assertLessThan($withoutBonus, $expected);
+
+            $response = $this->post('/ajax/fleet/dispatch/check-target', [
+                '_token' => csrf_token(),
+                'galaxy' => $target->galaxy,
+                'system' => $target->system,
+                'position' => 16,
+                'type' => PlanetType::Planet->value,
+            ]);
+            $response->assertStatus(200);
+            $this->assertSame($expeditionSpeed, $response->json('shipsData.203.expeditionSpeed'));
+            $this->assertSame($speed->totalValue, $response->json('shipsData.203.speed'));
+        } finally {
+            resolve(SettingsService::class)->set('lifeforms_enabled', 0);
+        }
     }
 
     /**

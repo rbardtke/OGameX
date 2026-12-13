@@ -895,6 +895,19 @@ class LifeformService
     }
 
     /**
+     * Expedition flight speed bonus of a player (Telekinetic Drive, 0.1% per level, XP and tech boost scaled): a
+     * fraction of each ship's base speed, added to its speed on expeditions (both ways). Live per level; applied
+     * like the other speed bonuses (fits expedition fleet speeds in sensor reports, sim). 0 without lifeforms.
+     *
+     * @param PlayerService $player
+     * @return float
+     */
+    public function getExpeditionSpeedBonus(PlayerService $player): float
+    {
+        return $this->sumResearchEffect($player, LifeformEffectType::ExpeditionFlightSpeed);
+    }
+
+    /**
      * Factor on every bonus of the player's own class: 1 + class enhancement (see getClassEnhancement()).
      *
      * @param PlayerService $player

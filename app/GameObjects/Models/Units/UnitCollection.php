@@ -5,6 +5,7 @@ namespace OGame\GameObjects\Models\Units;
 use Exception;
 use InvalidArgumentException;
 use OGame\GameObjects\Models\UnitObject;
+use OGame\GameObjects\Services\Properties\SpeedPropertyService;
 use OGame\Models\Resources;
 use OGame\Services\PlayerService;
 
@@ -114,13 +115,17 @@ class UnitCollection
      * Get the slowest unit in the collection.
      *
      * @param PlayerService $player
+     * @param float $mission_bonus Speed bonus of the mission flown, as a fraction of each ship's base speed.
      * @return int
      */
-    public function getSlowestUnitSpeed(PlayerService $player): int
+    public function getSlowestUnitSpeed(PlayerService $player, float $mission_bonus = 0.0): int
     {
         $slowest = 0;
         foreach ($this->units as $entry) {
-            $speed = $entry->unitObject->properties->speed->calculate($player)->totalValue;
+            $speedProperty = $entry->unitObject->properties->speed;
+            $speed = $mission_bonus > 0 && $speedProperty->calculationService instanceof SpeedPropertyService
+                ? $speedProperty->calculationService->calculateProperty($player, $mission_bonus)->totalValue
+                : $speedProperty->calculate($player)->totalValue;
             if ($slowest === 0 || $speed < $slowest) {
                 $slowest = $speed;
             }
