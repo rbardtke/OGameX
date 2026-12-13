@@ -80,4 +80,134 @@ return [
     'collect_nothing'          => 'There are not that many rewards to collect.',
     // TODO: verify against original OGame text
     'collect_expired'          => 'The rewards of this mission have disappeared.',
+    // Live label.
+    'investigate' => 'Investigate',
+    // Live label.
+    'remove' => 'Remove',
+    // Live label.
+    'send_fleet' => 'Send fleet',
+    // Live label.
+    'next_wave' => 'Next Wave',
+    // Live label.
+    'collect_rewards' => 'Collect Rewards',
+    // TODO: verify against original OGame text
+    'tab_overview' => 'Overview',
+    // TODO: verify against original OGame text
+    'tab_scanner' => 'Scanner',
+    // TODO: verify against original OGame text
+    'tab_missions' => 'Missions',
+    // TODO: verify against original OGame text
+    'highest_level' => 'Highest scannable level',
+    // Live label.
+    'anomaly_missions' => 'Anomaly missions',
+    // TODO: verify against original OGame text
+    'scan_results' => 'Scan results',
+    // TODO: verify against original OGame text
+    'scan' => 'Scan',
+    // TODO: verify against original OGame text
+    'range' => 'Range',
+    // TODO: verify against original OGame text
+    'range_systems' => ':systems systems',
+    // TODO: verify against original OGame text
+    'scan_cost' => 'Scan cost',
+    // TODO: verify against original OGame text
+    'scan_done' => 'Scan complete: :count anomalies found.',
+    // TODO: verify against original OGame text
+    'offers' => 'Anomalies found',
+    // TODO: verify against original OGame text
+    'no_offers' => 'No anomalies found yet. Start a scan.',
+    // TODO: verify against original OGame text
+    'offer' => 'Mission',
+    // TODO: verify against original OGame text
+    'stars' => 'Difficulty',
+    // TODO: verify against original OGame text
+    'waves' => 'Waves',
+    // TODO: verify against original OGame text
+    'wave' => 'Wave',
+    // TODO: verify against original OGame text
+    'duration' => 'Duration',
+    // TODO: verify against original OGame text
+    'coordinates' => 'Coordinates',
+    // TODO: verify against original OGame text
+    'distance' => 'Distance',
+    // TODO: verify against original OGame text
+    'claim_cost' => 'Reward costs',
+    // TODO: verify against original OGame text
+    'per_wave' => 'per wave',
+    // TODO: verify against original OGame text
+    'possible_rewards' => 'Possible rewards',
+    // TODO: verify against original OGame text
+    'pve' => 'PvE',
+    // TODO: verify against original OGame text
+    'delivery' => 'Delivery',
+    // TODO: verify against original OGame text
+    'metal' => 'Metal',
+    // TODO: verify against original OGame text
+    'crystal' => 'Crystal',
+    // TODO: verify against original OGame text
+    'deuterium' => 'Deuterium',
+    // TODO: verify against original OGame text
+    'buy_slots' => 'Slots',
+    // TODO: verify against original OGame text
+    'slot_mission_slot' => 'One more anomaly mission at a time',
+    // TODO: verify against original OGame text
+    'slot_scan_result' => 'One more scan result',
+    // TODO: verify against original OGame text
+    'slot_bought' => 'Slot bought.',
+    // TODO: verify against original OGame text
+    'investigate_done' => 'The anomaly has been located.',
+    // TODO: verify against original OGame text
+    'no_missions' => 'No anomaly missions running.',
+    // TODO: verify against original OGame text
+    'last_wave_running' => 'The last wave is arriving.',
+    // Live label.
+    'rewards_disappear_in' => 'They will disappear in: :time',
+    // TODO: verify against original OGame text
+    'arrival' => 'Arrival',
+    // TODO: verify against original OGame text
+    'convoy' => 'Convoy',
+    // TODO: verify against original OGame text
+    'large_cargos' => 'Large Cargos',
+    // TODO: verify against original OGame text
+    'capacity' => 'Cargo capacity',
+    // TODO: verify against original OGame text
+    'wave_status' => 'Status',
+    // TODO: verify against original OGame text
+    'wave_rewards' => 'Rewards',
+    // TODO: verify against original OGame text
+    'wave_pending' => 'Incoming',
+    // TODO: verify against original OGame text
+    'wave_collected' => 'Collected',
+    // TODO: verify against original OGame text
+    'wave_earned' => 'Received',
+    // TODO: verify against original OGame text
+    'wave_forfeited' => 'Convoy fled (warships present)',
+    // TODO: verify against original OGame text
+    'wave_missed' => 'No fleet',
+    // TODO: verify against original OGame text
+    'collect_waves' => 'Waves to collect',
+    // Live label.
+    'delivered_to' => 'Delivered to',
+    // TODO: verify against original OGame text
+    'collect_done' => 'Rewards collected. They arrive in :time.',
+    // TODO: verify against original OGame text
+    'holding_time' => 'Holding time',
+    // TODO: verify against original OGame text
+    'speed' => 'Speed',
+    // TODO: verify against original OGame text
+    'cargo_only_note' => 'Only cargo ships: any warship makes the convoy flee.',
+    // TODO: verify against original OGame text
+    'send_fleet_done' => 'Your fleet has been sent.',
+    // TODO: verify against original OGame text
+    'send_fleet_no_ships' => 'No ships selected.',
+    // TODO: verify against original OGame text
+    'send_fleet_invalid' => 'Invalid holding time or speed.',
+    // TODO: verify against original OGame text
+    'remove_confirm' => 'Remove this anomaly mission? Its open waves and uncollected rewards are lost.',
+    // TODO: verify against original OGame text
+    'remove_done' => 'The anomaly mission has been removed.',
+    // TODO: verify against original OGame text (how the galaxy row shows an anomaly has not been captured)
+    'galaxy_anomaly' => 'Anomaly',
+    // TODO: verify against original OGame text
+    'no_ships_here' => 'There are no ships on this planet to send.',
 ];

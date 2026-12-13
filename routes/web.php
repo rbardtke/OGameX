@@ -24,6 +24,7 @@ use OGame\Http\Controllers\MerchantController;
 use OGame\Http\Controllers\MessagesController;
 use OGame\Http\Controllers\NotesController;
 use OGame\Http\Controllers\OptionsController;
+use OGame\Http\Controllers\OrionAnomalyController;
 use OGame\Http\Controllers\OrionController;
 use OGame\Http\Controllers\OverviewController;
 use OGame\Http\Controllers\PaymentController;
@@ -100,6 +101,12 @@ Route::middleware(['auth', 'banned', 'globalgame', 'locale', 'firstlogin'])->gro
     Route::post('/orion/conversion', [OrionController::class, 'updateConversion'])->name('orion.conversion');
     Route::post('/orion/buy-lithium', [OrionController::class, 'buyLithium'])->name('orion.buylithium');
     Route::post('/orion/control-centre/build', [OrionController::class, 'buildControlCentre'])->name('orion.controlcentre.build');
+    Route::post('/orion/scan', [OrionAnomalyController::class, 'scan'])->name('orion.scan');
+    Route::post('/orion/investigate', [OrionAnomalyController::class, 'investigate'])->name('orion.investigate');
+    Route::post('/orion/buy-slot', [OrionAnomalyController::class, 'buySlot'])->name('orion.buyslot');
+    Route::post('/orion/anomaly/send-fleet', [OrionAnomalyController::class, 'sendFleet'])->name('orion.anomaly.sendfleet');
+    Route::post('/orion/anomaly/collect', [OrionAnomalyController::class, 'collect'])->name('orion.anomaly.collect');
+    Route::post('/orion/anomaly/remove', [OrionAnomalyController::class, 'remove'])->name('orion.anomaly.remove');
 
     // Research
     Route::get('/research', [ResearchController::class, 'index'])->name('research.index');
