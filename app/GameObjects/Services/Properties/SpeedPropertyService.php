@@ -168,22 +168,23 @@ class SpeedPropertyService extends ObjectPropertyService
     }
 
     /**
-     * Get character class speed bonus percentage.
+     * Get character class speed bonus percentage, times (1 + class enhancement).
      *
      * @param PlayerService $player
-     * @return int Percentage bonus (0-100)
+     * @return float Percentage bonus (e.g. 100 for +100%)
      */
-    private function getCharacterClassSpeedBonus(PlayerService $player): int
+    private function getCharacterClassSpeedBonus(PlayerService $player): float
     {
         $characterClassService = app(CharacterClassService::class);
         $user = $player->getUser();
         $object = $this->parent_object;
+        $enhancement = $this->getClassEnhancement($player);
 
         // Collector: +100% transporter speed (Small Cargo: 202, Large Cargo: 203)
         if ($object->id === 202 || $object->id === 203) {
-            $multiplier = $characterClassService->getTransporterSpeedBonus($user);
+            $multiplier = $characterClassService->getTransporterSpeedBonus($user, $enhancement);
             if ($multiplier > 1.0) {
-                return (int)round(($multiplier - 1.0) * 100);
+                return round(($multiplier - 1.0) * 100, 6);
             }
         }
 
@@ -193,21 +194,21 @@ class SpeedPropertyService extends ObjectPropertyService
             // The Deathstar does not get the bonus either (live OGame, confidence: sim).
             $nonCombatShips = [202, 203, 208, 209, 210, 212, 214, 217]; // Small/Large Cargo, Colony Ship, Recycler, Espionage Probe, Solar Satellite, Deathstar, Crawler
             if (!in_array($object->id, $nonCombatShips)) {
-                $multiplier = $characterClassService->getCombatShipSpeedBonus($user);
+                $multiplier = $characterClassService->getCombatShipSpeedBonus($user, $enhancement);
                 if ($multiplier > 1.0) {
-                    return (int)round(($multiplier - 1.0) * 100);
+                    return round(($multiplier - 1.0) * 100, 6);
                 }
             }
         }
 
         // General: +100% recycler speed (Recycler: 209)
         if ($object->id === 209) {
-            $multiplier = $characterClassService->getRecyclerSpeedBonus($user);
+            $multiplier = $characterClassService->getRecyclerSpeedBonus($user, $enhancement);
             if ($multiplier > 1.0) {
-                return (int)round(($multiplier - 1.0) * 100);
+                return round(($multiplier - 1.0) * 100, 6);
             }
         }
 
-        return 0;
+        return 0.0;
     }
 }

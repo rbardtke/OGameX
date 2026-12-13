@@ -51,8 +51,7 @@ class CapacityPropertyService extends ObjectPropertyService
         // Apply character class cargo bonuses (based on base value only, not including research bonuses)
         $classBonus = $this->getCharacterClassCargoBonus($player);
         if ($classBonus > 0) {
-            // Use integer arithmetic to avoid floating point precision issues
-            $classBonusValue = intdiv($this->base_value * $classBonus, 100);
+            $classBonusValue = (int)floor($this->base_value * $classBonus / 100 + self::FLOOR_TOLERANCE);
             $totalValue += $classBonusValue;
 
             $breakdown['bonuses'][] = [
@@ -63,13 +62,15 @@ class CapacityPropertyService extends ObjectPropertyService
             $breakdown['totalValue'] = $totalValue;
         }
 
-        // Lifeform cargo bonus: a fraction of the base value added next to the research and class bonuses, then
-        // floored once (live OGame).
+        // Lifeform cargo bonus: a fraction of the base value. With a lifeform bonus or a fractional class bonus
+        // (class enhancement) all extras are added up and floored once (live OGame).
         $lifeformBonus = $this->getLifeformBonus($player);
-        if ($lifeformBonus > 0) {
+        if ($lifeformBonus > 0 || $classBonus !== floor($classBonus)) {
             $withoutLifeform = $totalValue;
             $totalValue = $this->floorSum($this->base_value * ($bonusPercentage + $classBonus) / 100 + $this->base_value * $lifeformBonus);
-            $breakdown['bonuses'][] = $this->lifeformBreakdownEntry($totalValue - $withoutLifeform, $lifeformBonus);
+            if ($lifeformBonus > 0) {
+                $breakdown['bonuses'][] = $this->lifeformBreakdownEntry($totalValue - $withoutLifeform, $lifeformBonus);
+            }
             $breakdown['totalValue'] = $totalValue;
         }
 
@@ -86,35 +87,36 @@ class CapacityPropertyService extends ObjectPropertyService
     }
 
     /**
-     * Get character class cargo bonus percentage.
+     * Get character class cargo bonus percentage, times (1 + class enhancement).
      *
      * @param PlayerService $player
-     * @return int Percentage bonus (0-100)
+     * @return float Percentage bonus (e.g. 25 for +25%)
      */
-    private function getCharacterClassCargoBonus(PlayerService $player): int
+    private function getCharacterClassCargoBonus(PlayerService $player): float
     {
         $characterClassService = app(CharacterClassService::class);
         $user = $player->getUser();
         $object = $this->parent_object;
+        $enhancement = $this->getClassEnhancement($player);
 
         // Collector: +25% cargo for transporters (Small Cargo: 202, Large Cargo: 203)
         if ($object->id === 202 || $object->id === 203) {
-            $multiplier = $characterClassService->getTransporterCargoBonus($user);
+            $multiplier = $characterClassService->getTransporterCargoBonus($user, $enhancement);
             if ($multiplier > 1.0) {
-                // Round: e.g. (1.2 - 1.0) * 100 is 19.999... in floating point.
-                return (int)round(($multiplier - 1.0) * 100);
+                // Round to 6 decimals: e.g. (1.2 - 1.0) * 100 is 19.999... in floating point.
+                return round(($multiplier - 1.0) * 100, 6);
             }
         }
 
         // General: +20% cargo for Recycler (209) and Pathfinder (219)
         if ($object->id === 209 || $object->id === 219) {
-            $multiplier = $characterClassService->getRecyclerPathfinderCargoBonus($user);
+            $multiplier = $characterClassService->getRecyclerPathfinderCargoBonus($user, $enhancement);
             if ($multiplier > 1.0) {
-                // Round: e.g. (1.2 - 1.0) * 100 is 19.999... in floating point.
-                return (int)round(($multiplier - 1.0) * 100);
+                // Round to 6 decimals: e.g. (1.2 - 1.0) * 100 is 19.999... in floating point.
+                return round(($multiplier - 1.0) * 100, 6);
             }
         }
 
-        return 0;
+        return 0.0;
     }
 }

@@ -40,6 +40,12 @@ class CharacterClassService
     public const DISCOVERER_EXPEDITION_SLOTS = 2;
 
     /**
+     * General: extra weapon, shield and armour levels in combat. Confidence: sim. With the class enhancement
+     * floor(2 * (1 + enhancement)) levels are assumed (the probable game rule; unverified).
+     */
+    public const GENERAL_COMBAT_RESEARCH_LEVELS = 2;
+
+    /**
      * CharacterClassService constructor.
      *
      * @param DarkMatterService $darkMatterService
@@ -283,12 +289,13 @@ class CharacterClassService
      * Returns multiplier (e.g., 2.0 for +100%).
      *
      * @param User $user
+     * @param float $enhancement Class enhancement (see getMineProductionBonus()).
      * @return float
      */
-    public function getTransporterSpeedBonus(User $user): float
+    public function getTransporterSpeedBonus(User $user, float $enhancement = 0.0): float
     {
         if ($this->isCollector($user)) {
-            return 1 + $this->settingsService->minerBonusFasterTradingShips();
+            return 1 + $this->settingsService->minerBonusFasterTradingShips() * (1 + $enhancement);
         }
 
         return 1.0;
@@ -299,12 +306,13 @@ class CharacterClassService
      * Returns multiplier (e.g., 1.25 for +25%).
      *
      * @param User $user
+     * @param float $enhancement Class enhancement (see getMineProductionBonus()).
      * @return float
      */
-    public function getTransporterCargoBonus(User $user): float
+    public function getTransporterCargoBonus(User $user, float $enhancement = 0.0): float
     {
         if ($this->isCollector($user)) {
-            return 1 + $this->settingsService->minerBonusIncreasedCargoCapacityForTradingShips();
+            return 1 + $this->settingsService->minerBonusIncreasedCargoCapacityForTradingShips() * (1 + $enhancement);
         }
 
         return 1.0;
@@ -387,12 +395,13 @@ class CharacterClassService
      * Returns multiplier (e.g., 2.0 for +100%).
      *
      * @param User $user
+     * @param float $enhancement Class enhancement (see getMineProductionBonus()).
      * @return float
      */
-    public function getCombatShipSpeedBonus(User $user): float
+    public function getCombatShipSpeedBonus(User $user, float $enhancement = 0.0): float
     {
         if ($this->isGeneral($user)) {
-            return 1 + $this->settingsService->warriorBonusFasterCombatShips();
+            return 1 + $this->settingsService->warriorBonusFasterCombatShips() * (1 + $enhancement);
         }
 
         return 1.0;
@@ -403,12 +412,13 @@ class CharacterClassService
      * Returns multiplier (e.g., 2.0 for +100%).
      *
      * @param User $user
+     * @param float $enhancement Class enhancement (see getMineProductionBonus()).
      * @return float
      */
-    public function getRecyclerSpeedBonus(User $user): float
+    public function getRecyclerSpeedBonus(User $user, float $enhancement = 0.0): float
     {
         if ($this->isGeneral($user)) {
-            return 1 + $this->settingsService->warriorBonusFasterRecyclers();
+            return 1 + $this->settingsService->warriorBonusFasterRecyclers() * (1 + $enhancement);
         }
 
         return 1.0;
@@ -421,21 +431,22 @@ class CharacterClassService
     public const int MAX_FUEL_CONSUMPTION_REDUCTION_PERCENT = 90;
 
     /**
-     * Get the fuel consumption cut in whole percent (General only), from the universe setting.
-     * It is applied per ship, see FuelPropertyService.
+     * Get the fuel consumption cut in percent (General only): the universe setting in whole percent, times
+     * (1 + class enhancement). It is applied per ship, see FuelPropertyService.
      *
      * @param User $user
-     * @return int Percentage (e.g. 50 for -50%)
+     * @param float $enhancement Class enhancement (see getMineProductionBonus()).
+     * @return float Percentage (e.g. 50 for -50%)
      */
-    public function getFuelConsumptionReductionPercent(User $user): int
+    public function getFuelConsumptionReductionPercent(User $user, float $enhancement = 0.0): float
     {
         if (!$this->isGeneral($user)) {
-            return 0;
+            return 0.0;
         }
 
-        $percent = (int)round($this->settingsService->generalFuelConsumptionReduction() * 100);
+        $percent = round($this->settingsService->generalFuelConsumptionReduction() * 100) * (1 + $enhancement);
 
-        return max(0, min($percent, self::MAX_FUEL_CONSUMPTION_REDUCTION_PERCENT));
+        return max(0.0, min($percent, (float)self::MAX_FUEL_CONSUMPTION_REDUCTION_PERCENT));
     }
 
     /**
@@ -443,27 +454,30 @@ class CharacterClassService
      * Returns multiplier (e.g., 1.20 for +20%).
      *
      * @param User $user
+     * @param float $enhancement Class enhancement (see getMineProductionBonus()).
      * @return float
      */
-    public function getRecyclerPathfinderCargoBonus(User $user): float
+    public function getRecyclerPathfinderCargoBonus(User $user, float $enhancement = 0.0): float
     {
         if ($this->isGeneral($user)) {
-            return 1 + $this->settingsService->warriorBonusRecyclerCargoCapacity();
+            return 1 + $this->settingsService->warriorBonusRecyclerCargoCapacity() * (1 + $enhancement);
         }
 
         return 1.0;
     }
 
     /**
-     * Get additional combat research levels (General only).
+     * Get additional combat research levels (General only): floor(2 * (1 + enhancement)), e.g. 3 from +50%.
      *
      * @param User $user
+     * @param float $enhancement Class enhancement (see getMineProductionBonus()).
      * @return int
      */
-    public function getAdditionalCombatResearchLevels(User $user): int
+    public function getAdditionalCombatResearchLevels(User $user, float $enhancement = 0.0): int
     {
         if ($this->isGeneral($user)) {
-            return 2;
+            // A tiny tolerance so that an exact whole number (e.g. +50%) is not floored to one below.
+            return (int)floor(self::GENERAL_COMBAT_RESEARCH_LEVELS * (1 + $enhancement) + 1e-9);
         }
 
         return 0;

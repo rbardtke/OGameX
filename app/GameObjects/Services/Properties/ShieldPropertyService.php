@@ -26,9 +26,10 @@ class ShieldPropertyService extends ObjectPropertyService
      */
     protected function getBonusPercentage(PlayerService $player): int
     {
-        // General: +2 levels in combat (live OGame, confidence: sim; OGameX's battle report shows them too).
+        // General: +2 levels in combat (live OGame, confidence: sim; OGameX's battle report shows them too), with the
+        // class enhancement floor(2 * (1 + enhancement)) (assumed).
         $shielding_technology_level = $player->getResearchLevel('shielding_technology')
-            + app(CharacterClassService::class)->getAdditionalCombatResearchLevels($player->getUser());
+            + app(CharacterClassService::class)->getAdditionalCombatResearchLevels($player->getUser(), $this->getClassEnhancement($player));
         // Every level technology gives 10% bonus.
         return $shielding_technology_level * 10;
     }

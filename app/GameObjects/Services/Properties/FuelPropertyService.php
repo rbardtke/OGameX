@@ -50,13 +50,13 @@ class FuelPropertyService extends ObjectPropertyService
         // (live OGame, confidence: sim). The cut is the General's class cut plus the lifeform fuel research, together
         // at most 90%.
         if ($effectiveBase > 0 && !in_array($this->parent_object->id, self::FUEL_CUT_EXEMPT_UNIT_IDS, true)) {
-            $classCut = app(CharacterClassService::class)->getFuelConsumptionReductionPercent($player->getUser());
+            $classCut = app(CharacterClassService::class)->getFuelConsumptionReductionPercent($player->getUser(), $this->getClassEnhancement($player));
             if ($classCut > 0) {
-                $totalValue = max(1, intdiv($effectiveBase * (100 - $classCut), 100));
+                $totalValue = $this->cutFuel($effectiveBase, $classCut);
                 $breakdown['bonuses'][] = [
                     'type' => 'Character class bonus',
                     'value' => $totalValue - $effectiveBase,
-                    'percentage' => -$classCut,
+                    'percentage' => -round($classCut, 2),
                 ];
                 $breakdown['totalValue'] = $totalValue;
             }
@@ -64,8 +64,7 @@ class FuelPropertyService extends ObjectPropertyService
             $lifeformCut = $this->getLifeformFuelCutPercent($player);
             if ($lifeformCut > 0) {
                 $withoutLifeform = $totalValue;
-                $cut = min($classCut + $lifeformCut, CharacterClassService::MAX_FUEL_CONSUMPTION_REDUCTION_PERCENT);
-                $totalValue = max(1, (int)floor($effectiveBase * (100 - $cut) / 100 + self::FLOOR_TOLERANCE));
+                $totalValue = $this->cutFuel($effectiveBase, $classCut + $lifeformCut);
                 $breakdown['bonuses'][] = [
                     'type' => __('t_ingame.techtree.tooltip_lifeform_bonus'),
                     'value' => $totalValue - $withoutLifeform,
@@ -76,6 +75,20 @@ class FuelPropertyService extends ObjectPropertyService
         }
 
         return new GameObjectPropertyDetails($effectiveBase, $totalValue - $effectiveBase, $totalValue, $breakdown);
+    }
+
+    /**
+     * Fuel per ship after a cut in percent: floor(fuel * (100 - min(cut, 90)) / 100), at least 1.
+     *
+     * @param int $fuel
+     * @param float $cutPercent
+     * @return int
+     */
+    private function cutFuel(int $fuel, float $cutPercent): int
+    {
+        $cut = min($cutPercent, CharacterClassService::MAX_FUEL_CONSUMPTION_REDUCTION_PERCENT);
+
+        return max(1, (int)floor($fuel * (100 - $cut) / 100 + self::FLOOR_TOLERANCE));
     }
 
     /**

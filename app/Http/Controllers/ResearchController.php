@@ -9,6 +9,7 @@ use Illuminate\View\View;
 use OGame\Http\Traits\ObjectAjaxTrait;
 use OGame\Services\CharacterClassService;
 use OGame\Services\HalvingService;
+use OGame\Services\LifeformService;
 use OGame\Services\ObjectService;
 use OGame\Services\PlanetService;
 use OGame\Services\PlayerService;
@@ -62,7 +63,7 @@ class ResearchController extends OGameController
 
         // Get character class bonus for combat research
         $characterClassService = app(CharacterClassService::class);
-        $combatResearchBonus = $characterClassService->getAdditionalCombatResearchLevels($player->getUser());
+        $combatResearchBonus = $characterClassService->getAdditionalCombatResearchLevels($player->getUser(), resolve(LifeformService::class)->getClassEnhancement($player));
 
         $count = 0;
 

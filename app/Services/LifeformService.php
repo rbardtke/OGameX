@@ -877,9 +877,9 @@ class LifeformService
      * Enhancement: live. 0 without a class or without lifeforms.
      *
      * Wired for the economy and research parts (Collector mine, energy and crawler bonuses, crawler limit;
-     * Discoverer research time, expedition factor and slots). The General's fleet parts (combat ship and recycler
-     * speed, Recycler/Pathfinder cargo, deuterium consumption cut, extra combat research levels) and the Collector's
-     * transporter speed and cargo should use getClassBonusFactor().
+     * Discoverer research time, expedition factor and slots) and the fleet parts (Collector transporter speed and
+     * cargo; General combat ship and recycler speed, Recycler/Pathfinder cargo, fuel cut and extra combat levels,
+     * see the property services).
      *
      * @param PlayerService $player
      * @return float

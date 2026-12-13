@@ -16,6 +16,7 @@ use OGame\Models\FleetMission;
 use OGame\Models\Planet\Coordinate;
 use OGame\Services\CharacterClassService;
 use OGame\Services\CoordinateDistanceCalculator;
+use OGame\Services\LifeformService;
 use OGame\Services\MessageService;
 use OGame\Services\ObjectService;
 use OGame\Services\PlanetService;
@@ -320,11 +321,13 @@ class MissileMission extends GameMission
         }
 
         // Get technology levels, including the General's +2 combat levels (live OGame, confidence: sim).
+        // With the class enhancement: floor(2 * (1 + enhancement)) levels (assumed).
         $characterClassService = app(CharacterClassService::class);
+        $lifeformService = resolve(LifeformService::class);
         $weaponTech = $attackerPlayer->getResearchLevel('weapon_technology')
-            + $characterClassService->getAdditionalCombatResearchLevels($attackerPlayer->getUser());
+            + $characterClassService->getAdditionalCombatResearchLevels($attackerPlayer->getUser(), $lifeformService->getClassEnhancement($attackerPlayer));
         $armorTech = $defenderPlayer->getResearchLevel('armor_technology')
-            + $characterClassService->getAdditionalCombatResearchLevels($defenderPlayer->getUser());
+            + $characterClassService->getAdditionalCombatResearchLevels($defenderPlayer->getUser(), $lifeformService->getClassEnhancement($defenderPlayer));
 
         // Calculate total missile damage with weapon technology bonus
         // Formula: Number of IPMs × 12,000 × (1 + 0.1 × Weapon Tech)

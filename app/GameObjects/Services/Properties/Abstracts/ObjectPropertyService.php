@@ -105,6 +105,18 @@ abstract class ObjectPropertyService
     }
 
     /**
+     * Class enhancement of the player (lifeform slot-18 research): every bonus of the player's own class is
+     * multiplied by (1 + this). 0 without lifeforms.
+     *
+     * @param PlayerService $player
+     * @return float
+     */
+    protected function getClassEnhancement(PlayerService $player): float
+    {
+        return resolve(LifeformService::class)->getClassEnhancement($player);
+    }
+
+    /**
      * Base value plus the given extras, floored once.
      *
      * @param float $extras
