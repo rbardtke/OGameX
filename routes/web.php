@@ -74,6 +74,7 @@ Route::middleware(['auth', 'banned', 'globalgame', 'locale', 'firstlogin'])->gro
     // Resources
     Route::get('/resources', [ResourcesController::class, 'index'])->name('resources.index');
     Route::get('/resources/settings', [ResourcesController::class, 'settings'])->name('resources.settings');
+    Route::get('/resources/lifeform-bonuses', [ResourcesController::class, 'lifeformBonuses'])->name('resources.lifeformbonuses');
     Route::post('/resources/settings', [ResourcesController::class, 'settingsUpdate'])->name('resources.settingsUpdate');
     Route::get('/ajax/resources', [ResourcesController::class, 'ajax'])->name('resources.ajax');
     Route::get('/resources/add-buildrequest', [ResourcesController::class, 'addBuildRequest'])->name('resources.addbuildrequest');

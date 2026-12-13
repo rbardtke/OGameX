@@ -59,6 +59,22 @@ class AppUtil extends Facade
      * @return string
      */
     /**
+     * A fraction as a percentage the way live OGame's lifeform bonus page shows it: the float value times 100,
+     * truncated to two decimals, trailing zeros dropped (0.092 -> "9.19%", 0.095 -> "9.5%", 0 -> "0%").
+     *
+     * @param float $fraction
+     * @return string
+     */
+    public static function formatPercentTruncated(float $fraction): string
+    {
+        $percent = $fraction * 100;
+        $truncated = ($percent < 0 ? ceil($percent * 100) : floor($percent * 100)) / 100;
+        $formatted = rtrim(rtrim(number_format($truncated, 2, '.', ','), '0'), '.');
+
+        return ($formatted === '-0' ? '0' : $formatted) . '%';
+    }
+
+    /**
      * Number as the live resource settings page shows it: whole millions truncated ("223Mn"), smaller numbers with
      * thousands separators ("592,613"), negative numbers with a minus sign.
      *

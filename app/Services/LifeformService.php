@@ -657,6 +657,27 @@ class LifeformService
             return $cached;
         }
 
+        $weights = [];
+        foreach ($this->getResearchContributions($player) as $research) {
+            foreach ($research as $researchId => $row) {
+                $weights[$researchId] = ($weights[$researchId] ?? 0.0) + $row['weight'];
+            }
+        }
+
+        $player->cacheLifeformResearchWeights($weights);
+
+        return $weights;
+    }
+
+    /**
+     * Each planet's active lifeform research: planet id => research id => slot, level and weight (level * (1 + XP
+     * factor of the planet's species + tech boost of that planet for the research)). Not cached.
+     *
+     * @param PlayerService $player
+     * @return array<int, array<int, array{slot: int, level: int, weight: float}>>
+     */
+    public function getResearchContributions(PlayerService $player): array
+    {
         $species = Planet::where('user_id', $player->getId())
             ->where('planet_type', PlanetType::Planet->value)
             ->pluck('lifeform_species', 'id')
@@ -674,7 +695,7 @@ class LifeformService
             }
         }
 
-        $weights = [];
+        $contributions = [];
         foreach ($species as $planetId => $speciesValue) {
             $planetSpecies = LifeformSpecies::tryFrom((int)$speciesValue) ?? LifeformSpecies::None;
             if ($planetSpecies === LifeformSpecies::None) {
@@ -691,13 +712,60 @@ class LifeformService
                 }
 
                 $boost = $this->techBoostFromLevels($planetSpecies, $planetLevels, $researchId);
-                $weights[$researchId] = ($weights[$researchId] ?? 0.0) + $level * (1 + $xp + $boost);
+                $contributions[$planetId][$researchId] = ['slot' => $slot, 'level' => $level, 'weight' => $level * (1 + $xp + $boost)];
             }
         }
 
-        $player->cacheLifeformResearchWeights($weights);
+        return $contributions;
+    }
 
-        return $weights;
+    /**
+     * One lifeform research effect for the Lifeform Player Bonuses page: the account total and, per planet, each
+     * research that adds to it (slot, level, name, value) with the planet total. Same values as sumResearchEffect().
+     *
+     * @param PlayerService $player
+     * @param LifeformEffectType $type
+     * @param int|null $target
+     * @return array{total: float, planets: array<int, array{name: string, coordinates: string, total: float, rows: array<int, array{slot: int, level: int, title: string, value: float}>}>}
+     */
+    public function getResearchEffectBreakdown(PlayerService $player, LifeformEffectType $type, int|null $target = null): array
+    {
+        $result = ['total' => 0.0, 'planets' => []];
+        if (!$this->isEnabled()) {
+            return $result;
+        }
+
+        $contributions = $this->getResearchContributions($player);
+        $planets = Planet::whereIn('id', array_keys($contributions))->get(['id', 'name', 'galaxy', 'system', 'planet'])->keyBy('id');
+        foreach ($contributions as $planetId => $research) {
+            $rows = [];
+            $planetTotal = 0.0;
+            foreach ($research as $researchId => $row) {
+                $object = ObjectService::getLifeformResearchObjectById($researchId);
+                foreach ($object->getEffects($type) as $effect) {
+                    if (!$effect->appliesTo($target) || $effect->perLevel === null) {
+                        continue;
+                    }
+                    $value = $effect->perLevel * $row['weight'];
+                    $rows[] = ['slot' => $row['slot'], 'level' => $row['level'], 'title' => $object->title, 'value' => $value];
+                    $planetTotal += $value;
+                }
+            }
+            if ($rows === []) {
+                continue;
+            }
+
+            $planet = $planets->get($planetId);
+            $result['planets'][] = [
+                'name' => (string)($planet->name ?? ''),
+                'coordinates' => $planet !== null ? $planet->galaxy . ':' . $planet->system . ':' . $planet->planet : '',
+                'total' => $planetTotal,
+                'rows' => $rows,
+            ];
+            $result['total'] += $planetTotal;
+        }
+
+        return $result;
     }
 
     /**
@@ -898,9 +966,9 @@ class LifeformService
 
     /**
      * Class enhancement of a player (slot-18 lifeform research): the empire-wide total of the enhancement research
-     * of the player's own class, 0.2% per level, XP and tech boost scaled. Every bonus of that class is multiplied
-     * by (1 + this). Rock'tal Collector Enhancement, Mechan General Enhancement: 3rd-party; Kaelesh Discoverer
-     * Enhancement: live. 0 without a class or without lifeforms.
+     * of the player's own class, XP and tech boost scaled: Rock'tal Collector Enhancement 0.2% per level (3rd-party),
+     * Mechan General Enhancement 0.4% (live), Kaelesh Discoverer Enhancement 0.2% (live). Every bonus of that class
+     * is multiplied by (1 + this). 0 without a class or without lifeforms.
      *
      * Wired for the economy and research parts (Collector mine, energy and crawler bonuses, crawler limit;
      * Discoverer research time, expedition factor and slots) and the fleet parts (Collector transporter speed and
