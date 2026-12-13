@@ -367,12 +367,13 @@ class ReaperDebrisCollectionTest extends FleetDispatchTestCase
 
         $attacker->removeUnits($attacker->getShipUnits(), true);
         $attacker->save();
-        $attacker->addUnit('reaper', 10);
+        // 30 Reapers so the 50 light fighters are always destroyed (Reapers have no rapidfire against them).
+        $attacker->addUnit('reaper', 30);
         $attacker->save();
         $this->planetAddResources(new Resources(0, 0, 50000, 0));
 
         $units = new UnitCollection();
-        $units->addUnit(ObjectService::getShipObjectByMachineName('reaper'), 10);
+        $units->addUnit(ObjectService::getShipObjectByMachineName('reaper'), 30);
         $foreignPlanet = $this->sendMissionToOtherPlayerPlanet($units, new Resources(0, 0, 0, 0));
 
         $foreignPlayer = $foreignPlanet->getPlayer();
