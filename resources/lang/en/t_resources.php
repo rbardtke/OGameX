@@ -123,6 +123,14 @@ Wreckage only appears if more than 150,000 units have been destroyed including o
 Since the Space Dock floats in orbit, it does not require a planet field.',
     ],
 
+    'interstellar_anomaly_scanner' => [
+        'title'            => 'Interstellar Anomaly Scanner',
+        // TODO: verify against original OGame text
+        'description'      => 'Converts a resource of this planet into Lithium and scans space for anomalies.',
+        // TODO: verify against original OGame text
+        'description_long' => 'The Interstellar Anomaly Scanner converts one resource of this planet (metal, crystal or deuterium) into Lithium. The higher its level, the more Lithium it converts per hour. Lithium is shared by all planets of the account.',
+    ],
+
     'lunar_base' => [
         'title'            => 'Lunar Base',
         'description'      => 'Since the moon has no atmosphere, a lunar base is required to generate habitable space.',

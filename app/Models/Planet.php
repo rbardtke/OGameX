@@ -58,6 +58,7 @@ use Illuminate\Support\Carbon;
  * @property int $alliance_depot
  * @property int $missile_silo
  * @property int $space_dock
+ * @property int $interstellar_anomaly_scanner
  * @property int $light_fighter
  * @property int $heavy_fighter
  * @property int $cruiser

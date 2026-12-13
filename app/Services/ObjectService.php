@@ -3,6 +3,7 @@
 namespace OGame\Services;
 
 use Exception;
+use OGame\GameConstants\OrionConstants;
 use OGame\GameObjects\BuildingObjects;
 use OGame\GameObjects\CivilShipObjects;
 use OGame\GameObjects\DefenseObjects;
@@ -341,6 +342,10 @@ class ObjectService
     public static function objectRequirementsMet(string $machine_name, PlanetService $planet): bool
     {
         $object = self::getObjectByMachineName($machine_name);
+        if (!self::objectOrionConditionsMet($object, $planet)) {
+            return false;
+        }
+
         return count(self::filterCompletedRequirements($object->requirements, $planet)) === 0;
     }
 
@@ -403,6 +408,10 @@ class ObjectService
             return false;
         }
 
+        if (!self::objectOrionConditionsMet($object, $planet)) {
+            return false;
+        }
+
         return count(self::filterCompletedRequirements($object->requirements, $planet)) === 0;
     }
 
@@ -418,6 +427,10 @@ class ObjectService
     {
         $object = self::getObjectByMachineName($machine_name);
 
+        if (!self::objectOrionConditionsMet($object, $planet)) {
+            return false;
+        }
+
         // Check object's previous levels against queued objects
         if (!self::hasPreviousLevelsInQueue($target_level, $object, $planet)) {
             return false;
@@ -432,6 +445,34 @@ class ObjectService
 
         // Check object's requirements against queued objects
         return count(self::filterQueuedRequirements($missingRequirements, $planet)) === 0;
+    }
+
+    /**
+     * Check if an object is part of Orion (the Interstellar Anomaly Scanner).
+     *
+     * @param string $machine_name
+     * @return bool
+     */
+    public static function isOrionObject(string $machine_name): bool
+    {
+        return $machine_name === OrionConstants::IAS_MACHINE_NAME;
+    }
+
+    /**
+     * Check the Orion conditions of an object. Orion objects can only be built when Orion is enabled
+     * in this universe. Objects that are not part of Orion always pass.
+     *
+     * @param GameObject $object
+     * @param PlanetService $planet
+     * @return bool
+     */
+    public static function objectOrionConditionsMet(GameObject $object, PlanetService $planet): bool
+    {
+        if (!self::isOrionObject($object->machine_name)) {
+            return true;
+        }
+
+        return app(SettingsService::class)->orionEnabled();
     }
 
     /**

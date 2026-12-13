@@ -2,6 +2,7 @@
 
 namespace OGame\GameObjects;
 
+use OGame\GameConstants\OrionConstants;
 use OGame\GameObjects\Models\Fields\GameObjectAssets;
 use OGame\GameObjects\Models\Fields\GameObjectPrice;
 use OGame\GameObjects\Models\Fields\GameObjectRequirement;
@@ -161,6 +162,30 @@ class StationObjects
         $spaceDock->assets->imgSmall = 'space_dock_small.jpg';
 
         $buildingObjectsNew[] = $spaceDock;
+
+        // --- Interstellar Anomaly Scanner (Orion) ---
+        // Only available when Orion is enabled in the universe (see ObjectService::objectOrionConditionsMet).
+        $interstellarAnomalyScanner = new StationObject();
+        $interstellarAnomalyScanner->id = 45;
+        $interstellarAnomalyScanner->title = __('t_resources.interstellar_anomaly_scanner.title');
+        $interstellarAnomalyScanner->machine_name = OrionConstants::IAS_MACHINE_NAME;
+        $interstellarAnomalyScanner->class_name = 'interstellarAnomalyScanner';
+        $interstellarAnomalyScanner->description = __('t_resources.interstellar_anomaly_scanner.description');
+        $interstellarAnomalyScanner->description_long = __('t_resources.interstellar_anomaly_scanner.description_long');
+        // Requirements: players (board posts), not read from the game.
+        $interstellarAnomalyScanner->requirements = [
+            new GameObjectRequirement('astrophysics', 5),
+            new GameObjectRequirement('shipyard', 5),
+            new GameObjectRequirement('combustion_drive', 1),
+        ];
+        // Cost floor((90, 45, 15) × 1.5^(level − 1)): live, exact at levels 11 and 28.
+        $interstellarAnomalyScanner->price = new GameObjectPrice(90, 45, 15, 0, 1.5);
+        $interstellarAnomalyScanner->valid_planet_types = [PlanetType::Planet];
+        $interstellarAnomalyScanner->assets = new GameObjectAssets();
+        $interstellarAnomalyScanner->assets->imgMicro = 'interstellar_anomaly_scanner_micro.jpg';
+        $interstellarAnomalyScanner->assets->imgSmall = 'interstellar_anomaly_scanner_small.jpg';
+
+        $buildingObjectsNew[] = $interstellarAnomalyScanner;
 
         // --- Lunar Base ---
         $lunarBase = new StationObject();
