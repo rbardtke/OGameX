@@ -31,4 +31,14 @@ enum GameObjectType: string
      * Represents a research/technology object.
      */
     case Research = 'research';
+
+    /**
+     * Represents a lifeform building (per planet, own queue, no planet fields).
+     */
+    case LifeformBuilding = 'lifeform_building';
+
+    /**
+     * Represents a lifeform research (per planet research slot, own queue per planet).
+     */
+    case LifeformResearch = 'lifeform_research';
 }

@@ -3,6 +3,8 @@
 namespace OGame\Services;
 
 use OGame\Enums\LifeformSpecies;
+use OGame\GameObjects\Models\LifeformBuildingObject;
+use OGame\Models\Resources;
 
 /**
  * Lifeform rules and queries: universe flag, species per planet, lifeform building and research levels.
@@ -63,5 +65,66 @@ class LifeformService
         }
 
         return $planet->getLifeformLevel($object_id);
+    }
+
+    /**
+     * Price of one level of a lifeform building or research, as the player pays it.
+     *
+     * Hook point for lifeform cost discounts (Megalith, Mineral Research Centre, research buildings): apply them
+     * here, never in GameObjectPrice, so that points keep counting the full price.
+     *
+     * @param PlanetService $planet
+     * @param int $object_id
+     * @param int $level
+     * @return Resources
+     */
+    public function getPrice(PlanetService $planet, int $object_id, int $level): Resources
+    {
+        $object = ObjectService::getLifeformObjectById($object_id);
+
+        return $object->price->forLevel($level);
+    }
+
+    /**
+     * Build time in seconds of one level of a lifeform building on a planet.
+     *
+     * Live: `L * base * factor^L / ((1 + robotics) * 2^nanite) / economy speed`, at least 1 second, rounded down
+     * (public ogame-go tables and formula; matched to the second on a live timer, confidence live).
+     * Hook point for lifeform time reductions (Megalith on Rock'tal buildings).
+     *
+     * @param PlanetService $planet
+     * @param int $object_id
+     * @param int $level The level being built.
+     * @return int
+     */
+    public function getBuildingConstructionTime(PlanetService $planet, int $object_id, int $level): int
+    {
+        $object = ObjectService::getLifeformBuildingObjectById($object_id);
+
+        $robotics = $planet->getObjectLevel('robot_factory');
+        $nanite = $planet->getObjectLevel('nano_factory');
+
+        $seconds = $object->getBaseSeconds($level) / ((1 + $robotics) * 2 ** $nanite);
+        $seconds /= max(1, $this->settingsService->economySpeed());
+
+        return (int)floor(max(1, $seconds));
+    }
+
+    /**
+     * Energy used by a lifeform building at its current level on the planet, or 0 when its species is not
+     * active there. Null when the live value is not known. Not yet added to the planet's consumption (energy hook).
+     *
+     * @param PlanetService $planet
+     * @param LifeformBuildingObject $object
+     * @return int|null
+     */
+    public function getBuildingEnergyConsumption(PlanetService $planet, LifeformBuildingObject $object): int|null
+    {
+        $level = $this->getBuildingLevel($planet, $object->id);
+        if ($level === 0) {
+            return 0;
+        }
+
+        return $object->getEnergyConsumption($level);
     }
 }
