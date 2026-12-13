@@ -969,6 +969,19 @@ class PlanetService
     }
 
     /**
+     * Total research time cut (0..1) from the character class.
+     *
+     * @return float
+     */
+    public function getResearchTimeCut(): float
+    {
+        // Character class research time multiplier (Discoverer: -25%).
+        $characterClassService = app(CharacterClassService::class);
+
+        return 1 - $characterClassService->getResearchTimeMultiplier($this->player->getUser());
+    }
+
+    /**
      * Gets the time of researching a technology.
      *
      * @param string $machine_name
@@ -996,14 +1009,9 @@ class PlanetService
                 (1000 * (1 + $research_lab_level) * $universe_speed)
             );
 
-        $time_seconds = (int)($time_hours * 3600);
-
-        // Apply character class research time multiplier (Discoverer: -25%)
-        $characterClassService = app(CharacterClassService::class);
-        $timeMultiplier = $characterClassService->getResearchTimeMultiplier($this->player->getUser());
-        if ($timeMultiplier != 1.0) {
-            $time_seconds = (int)($time_seconds * $timeMultiplier);
-        }
+        // Research time cuts add up and are applied to the unrounded time, which is floored once at the end.
+        // Confidence: unverified (only lifeform research was matched to the second; normal research fits).
+        $time_seconds = (int)floor($time_hours * 3600 * (1 - $this->getResearchTimeCut()));
 
         // Minimum time is always 1 second for all objects/units.
         if ($time_seconds < 1) {
