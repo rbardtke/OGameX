@@ -27,10 +27,12 @@
                         <tr>
                             <td colspan="7" id="factor">
                                 <div class="secondcol">
-                                    <div style="width:376px; margin: 0px auto;">
+                                    <div style="width:560px; margin: 0px auto;">
                                         <span class="factorkey">{{ __('t_ingame.resource_settings.production_factor') }}: {{ $production_factor }}%</span>
                                         <span class="factorbutton">
                                         <input class="btn_blue" type="submit" value="{{ __('t_ingame.resource_settings.recalculate') }}">
+                                        <input class="btn_blue" type="button" value="0%" onclick="setAllResourceSettings(this.form, 0);">
+                                        <input class="btn_blue" type="button" value="100%" onclick="setAllResourceSettings(this.form, 10);">
                                     </span>
                                         <br class="clearfloat">
                                     </div>
@@ -88,10 +90,10 @@
                                     {{ $row['production']->deuterium->getFormattedLong() }}
                                 </span>
                                 </td>
-                                <td class="{{ ($row['production']->energy->get() * -1) > 0 ? 'undermark' : (($row['production']->energy->get() * -1) < 0 ? 'overmark' : 'normalmark') }}">
+                                <td class="{{ $row['production']->energy->get() < 0 ? 'overmark' : 'normalmark' }}">
                                 <span class="tooltipCustom "
-                                      title="{{ \OGame\Facades\AppUtil::formatNumberLong($row['actual_energy_use'] * -1) }}/{{ \OGame\Facades\AppUtil::formatNumberLong($row['production']->energy->get() * -1) }}">
-                                    {{ \OGame\Facades\AppUtil::formatNumberLong($row['actual_energy_use'] * -1) }}/{{ \OGame\Facades\AppUtil::formatNumberLong($row['production']->energy->get() * -1) }}
+                                      title="{{ \OGame\Facades\AppUtil::formatNumber($row['actual_energy_use'] * -1) }}/{{ \OGame\Facades\AppUtil::formatNumber($row['production']->energy->get() * -1) }}">
+                                    {{ \OGame\Facades\AppUtil::formatNumberLong($row['production']->energy->get() * -1) }}
                                 </span>
                                 </td>
                                 <td>
@@ -462,6 +464,24 @@
                             <td>
                             </td>
                         </tr>
+                        <tr class="">
+                            <td class="label">
+                                {{ __('t_ingame.alliance.class_traders') }}
+                            </td>
+                            <td>
+                                {{-- Alliance classes are not implemented: shown inactive with no bonus. --}}
+                                <div class="tooltipCustom sprite allianceclass small trader grayscale" title="{{ __('t_ingame.alliance.class_traders') }}"></div>
+                            </td>
+                            @foreach (['metal', 'crystal', 'deuterium', 'energy'] as $resource)
+                            <td class="normalmark">
+                                <span class="tooltipCustom disabled" title="0">
+                                    0
+                                </span>
+                            </td>
+                            @endforeach
+                            <td>
+                            </td>
+                        </tr>
                         @if ($show_lifeform_tech_bonus)
                         <tr class="alt">
                             <td colspan="2" class="label">
@@ -582,6 +602,13 @@
     </div>
 
     <script type="text/javascript">
+        function setAllResourceSettings(form, value) {
+            $(form).find('select').each(function () {
+                // Crawlers go up to 150% for a Collector; 100% means 100% for every row.
+                $(this).val(String(value));
+            });
+            form.submit();
+        }
         function initResourceSettings() {
             $('.mainRS tr:gt(0)').hover(function () {
                 $(this).addClass('hover');

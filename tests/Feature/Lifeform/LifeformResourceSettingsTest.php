@@ -111,6 +111,14 @@ class LifeformResourceSettingsTest extends IsolatedAccountTestCase
         $net = (int)$total->total->energy->get();
         $response->assertSee(number_format($net) . '/188,696', false);
 
+        // Live row order.
+        $response->assertSeeInOrder([
+            'Basic Income', 'Metal Mine', 'Crystal Mine', 'Deuterium Synthesizer', 'Solar Plant', 'Fusion Reactor',
+            'Rune Technologium', 'Rune Forge', 'Oriktorium', 'Magma Forge', 'Disruption Chamber', 'Megalith',
+            'Crystal Refinery', 'Deuterium Synthesiser', 'Mineral Research Centre', 'Advanced Recycling Plant',
+            'Solar Satellite', 'Crawler', 'Plasma Technology', 'Items', 'Engineer', 'Geologist', 'Commanding Staff',
+            'Discoverer', 'Traders (Alliance)', 'Lifeform Tech Bonus', 'Storage capacity', 'Total per hour',
+        ], false);
         $response->assertSee('Crawler (Number: 992/992)', false);
         $response->assertSee('Solar Satellite', false);
         $response->assertSee('3,078', false);
