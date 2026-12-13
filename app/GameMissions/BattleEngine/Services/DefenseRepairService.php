@@ -31,6 +31,21 @@ class DefenseRepairService
     }
 
     /**
+     * Repair rate when the defender has an Engineer: the Engineer halves defence losses, so the share that is
+     * lost (100 - rate) is halved and rounded to the nearest percent (70% repaired becomes 85%).
+     * Confidence: sim (the Engineer halving defence losses is wiki).
+     *
+     * @param int $repairRate The base repair rate percentage (0-100).
+     * @return int
+     */
+    public static function repairRateWithEngineer(int $repairRate): int
+    {
+        $repairRate = max(0, min(100, $repairRate));
+
+        return 100 - (int)round((100 - $repairRate) / 2);
+    }
+
+    /**
      * Set seed for deterministic testing.
      *
      * @param int|null $seed

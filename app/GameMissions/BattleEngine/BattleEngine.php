@@ -248,7 +248,12 @@ abstract class BattleEngine
 
         // Calculate repaired defenses (only defense units, not ships).
         // According to game rules, approximately 70% of destroyed defenses are repaired after battle.
-        $defenseRepairService = new DefenseRepairService($this->settings->defenseRepairRate());
+        // The defender's Engineer halves defence losses (70% -> 85% repaired).
+        $repairRate = $this->settings->defenseRepairRate();
+        if ($this->defenderPlanet->getPlayer()?->hasEngineer()) {
+            $repairRate = DefenseRepairService::repairRateWithEngineer($repairRate);
+        }
+        $defenseRepairService = new DefenseRepairService($repairRate);
         $result->repairedDefenses = $defenseRepairService->calculateRepairedDefenses($result->defenderUnitsLost);
 
         // Determine winner of battle.
