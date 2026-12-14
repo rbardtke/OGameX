@@ -372,4 +372,6 @@ return [
     'briefing_defend' => 'Hostile fleets are converging on the anomaly. Defend the position against every wave and claim part of their ships.',
     // TODO: verify against original OGame text
     'briefing_chaos_mission' => 'The anomaly is in chaos: fleets and defence platforms drift through it. Hold the position against every wave and claim part of their ships.',
+    // Live mission name (id 14).
+    'mission_anomaly_encounter' => 'Anomaly Encounter',
 ];

@@ -349,6 +349,39 @@ class AnomalyCombatTest extends IsolatedAccountTestCase
     }
 
     /**
+     * The mission card's journey strip uses the Fleet movement layout: the fleet arrow on its way (placed by
+     * flight progress), the next wave's arrow, ticking countdowns that reload the tab when they run out, and
+     * the clock times; the header says Combat.
+     */
+    public function testJourneyStripTicksLikeFleetMovement(): void
+    {
+        $anomaly = $this->createCombatAnomaly(['light_fighter' => 10]);
+        // Sent at START, physically there at START + 1,000.
+        $mission = $this->hold($anomaly, ['battle_ship' => 5]);
+        $this->travelTo(Carbon::createFromTimestamp(self::START + 400));
+
+        $prefix = 'orion_' . $anomaly->id;
+        $this->get('/orion?tab=missions')->assertStatus(200)
+            ->assertSee('class="starStreak"', false)
+            ->assertSee('Combat')
+            ->assertSee('Anomaly Encounter')
+            // Fleet: 600 s to go of a 1,000 s flight; wave 1: 1,400 s to go since Investigate at START.
+            ->assertSee('id="' . $prefix . '_fleet" data-seconds="600" data-reload="1"', false)
+            ->assertSee('id="' . $prefix . '_fleetArrow" data-seconds="600" data-duration="1000" data-return="0"', false)
+            ->assertSee('id="' . $prefix . '_wave" data-seconds="1400" data-reload="1"', false)
+            ->assertSee('id="' . $prefix . '_waveArrow" data-seconds="1400" data-duration="1800" data-return="1"', false)
+            ->assertSee('id="' . $prefix . '_remove" data-seconds="' . ($anomaly->last_wave_at - self::START - 400) . '"', false)
+            ->assertSee(Carbon::createFromTimestamp(self::START + 1000)->format('H:i:s') . ' Clock')
+            ->assertSee('new movementImageCountdown(', false);
+
+        // Holding: the arrow sits at the anomaly and the countdown runs to the end of the hold.
+        $this->travelTo(Carbon::createFromTimestamp(self::START + 1200));
+        $this->get('/orion?tab=missions')->assertStatus(200)
+            ->assertSee('<span class="fleet_icon_forward_end"></span>', false)
+            ->assertSee('id="' . $prefix . '_fleet" data-seconds="' . ($mission->time_arrival - self::START - 1200) . '"', false);
+    }
+
+    /**
      * A Fighter Patrol offer of two waves, the first 1,800 seconds after Investigate.
      *
      * @param array<string, int> $units The NPC fleet of every wave.

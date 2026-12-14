@@ -276,6 +276,9 @@ class OrionController extends OGameController
                 $fleets[] = [
                     'id' => $fleet->id,
                     'arrival' => $fleet->time_arrival,
+                    'departure' => $fleet->time_departure,
+                    // Outbound fleets hold after arriving: time_arrival includes the holding time.
+                    'physical_arrival' => $fleet->parent_id === null ? $fleet->time_arrival - (int)$fleet->time_holding : $fleet->time_arrival,
                     'returning' => $fleet->parent_id !== null,
                     'mission_type' => $fleet->mission_type,
                     'origin' => $origin,

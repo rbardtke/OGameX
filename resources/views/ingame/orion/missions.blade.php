@@ -15,15 +15,29 @@
     #orioncomponent .orionMission .missionHead { display: flex; align-items: center; justify-content: center; gap: 8px; position: relative; padding: 2px 0 6px; }
     #orioncomponent .orionMission .missionHead .name { color: #6f9fc8; font-size: 15px; font-weight: bold; }
     #orioncomponent .orionMission .missionHead .toggle { position: absolute; right: 4px; top: 4px; cursor: pointer; }
-    #orioncomponent .orionStrip { display: flex; align-items: flex-end; justify-content: space-between; padding: 0 16px; }
-    #orioncomponent .orionNode { width: 90px; text-align: center; font-size: 11px; color: #fff; }
-    #orioncomponent .orionNode .timer { color: #9c0; font-size: 11px; font-weight: bold; height: 14px; }
-    #orioncomponent .orionNode .icon { width: 40px; height: 40px; margin: 3px auto; border-radius: 50%; background-size: cover; background-position: center; border: 2px solid #1c242c; }
-    #orioncomponent .orionNode .icon.anomaly { background: radial-gradient(circle, #ffcf6b 0%, #e06d00 45%, #3a1a00 75%); }
-    #orioncomponent .orionNode .icon.unknown { background: #12171c; border-color: #848484; color: #d8d8d8; font: bold 26px/36px Verdana, sans-serif; }
-    #orioncomponent .orionNode .coords { color: #6f9fc8; font-size: 10px; }
-    #orioncomponent .orionTrack { flex: 1; height: 26px; margin: 0 4px 34px; background: repeating-linear-gradient(90deg, #13273a 0 10px, #1c3a55 10px 12px); border: 1px solid #1c3a55; color: #d8d8d8; font-size: 14px; line-height: 24px; padding: 0 6px; }
-    #orioncomponent .orionTrack.wave { text-align: right; }
+    /* Journey strip in the Fleet movement layout: starfield track (live image), planet/anomaly/wave at the
+       stops, fleet arrows placed by flight progress, countdown + clock + mission at the sides. */
+    #orioncomponent .orionJourney { position: relative; height: 92px; font: normal 10px Verdana, Arial, Helvetica, sans-serif; color: #7c8e9a; }
+    #orioncomponent .orionJourney .side { position: absolute; top: 4px; width: 112px; line-height: 15px; white-space: nowrap; overflow: hidden; }
+    #orioncomponent .orionJourney .side.left { left: 0; }
+    #orioncomponent .orionJourney .side.right { right: 0; text-align: right; }
+    #orioncomponent .orionJourney .side .timer { color: #fff; font-size: 11px; }
+    #orioncomponent .orionJourney .side .mission { font-weight: bold; }
+    #orioncomponent .orionJourney .friendly { color: #9c0; }
+    #orioncomponent .orionJourney .hostile { color: #d43635; }
+    #orioncomponent .orionJourney .starStreak { position: absolute; left: 116px; top: 4px; width: 408px; height: 42px; border: 1px solid #000;
+        background: url("/img/icons/6006050db8c19f1d3734c7f1ee4c89.gif") 0 0 no-repeat; }
+    #orioncomponent .orionJourney .starStreak .stop { position: absolute; top: 5px; width: 30px; height: 30px; }
+    #orioncomponent .orionJourney .starStreak .stop.origin { left: 12px; }
+    #orioncomponent .orionJourney .starStreak .stop.anomaly { left: 189px; border-radius: 50%; background: radial-gradient(circle, #ffcf6b 0%, #e06d00 45%, #3a1a00 75%); }
+    #orioncomponent .orionJourney .starStreak .stop.wave { left: 366px; }
+    #orioncomponent .orionJourney .starStreak .route { position: absolute; top: 12px; height: 16px; width: 145px; }
+    #orioncomponent .orionJourney .starStreak .route.fleet { left: 42px; }
+    #orioncomponent .orionJourney .starStreak .route.wave { left: 219px; }
+    #orioncomponent .orionJourney .starStreak .route .fleet_icon_forward_end { margin-left: 129px; }
+    #orioncomponent .orionJourney .label { position: absolute; top: 50px; width: 120px; margin-left: -60px; text-align: center; line-height: 13px; color: #fff; font-size: 10px; }
+    #orioncomponent .orionJourney .label .coords { color: #6f9fc8; }
+    #orioncomponent .orionJourney .label .timer { color: #9c0; font-weight: bold; }
     #orioncomponent .orionStripButtons { display: flex; justify-content: center; gap: 140px; margin: 6px 0 4px; padding-left: 230px; }
     #orioncomponent .orionPanelTitle { background: url("/img/icons/a4e7913209228ebaf2297429aeb87b.png"); color: #6f9fc8; font: bold 12px/24px Verdana, Arial, sans-serif; text-align: center; margin: 8px 0 4px; }
     #orioncomponent .orionCells { display: flex; gap: 2px; }
@@ -68,35 +82,93 @@
             @else
                 <span class="orionBadge pve">{{ __('t_orion.pve') }}</span>
             @endif
-            <span class="orionBadge delivery">{{ __('t_orion.delivery') }}</span>
+            @if ($mission['combat'])
+                <span class="orionBadge pvp">{{ __('t_orion.combat') }}</span>
+            @else
+                <span class="orionBadge delivery">{{ __('t_orion.delivery') }}</span>
+            @endif
             <span class="stars" style="color: #e5a300;">{{ str_repeat('★', $anomaly->stars) }}</span>
             <arrow-icon class="toggle js_orion_mission_toggle"></arrow-icon>
         </div>
 
-        {{-- Journey strip: own planet, anomaly (countdown to its removal at the last wave, as live), next wave.
-             Uncollected rewards last one hour after that ("They will disappear in"). --}}
-        <div class="orionStrip">
-            <div class="orionNode">
-                <div class="timer">{{ $mission['fleet_arrival'] !== null ? $countdown($mission['fleet_arrival'] - $now) : '' }}</div>
-                @if ($origin !== null)
-                    <div class="icon" style="background-image: url('{{ $planetImage($origin) }}');"></div>
-                    <div>{{ $origin->getPlanetName() }}</div>
-                    <div class="coords">{{ $origin->getPlanetCoordinates()->asString() }}</div>
-                @else
-                    <div class="icon"></div>
+        {{-- Journey strip in the Fleet movement layout: own planet or moon → anomaly (the fleet arrow placed by its
+             flight progress), anomaly ← next wave (the wave arrow placed by how close the wave is). The fleet's
+             countdown and clock are on the left, the next wave's on the right, the anomaly's removal (its last
+             wave, as live) under it. Every countdown ticks; when one runs out the card is reloaded. --}}
+        @php
+            $journeyFleet = null;
+            foreach ($mission['fleets'] as $fleet) {
+                // The fleet on its way out first, then the one holding, then one coming home.
+                $rank = !$fleet['returning'] ? ($fleet['physical_arrival'] > $now ? 0 : 1) : 2;
+                if ($journeyFleet === null || $rank < $journeyFleet['rank']) {
+                    $journeyFleet = $fleet + ['rank' => $rank];
+                }
+            }
+            $fleetTarget = null;
+            if ($journeyFleet !== null) {
+                $fleetTarget = $journeyFleet['rank'] === 1 ? $journeyFleet['arrival'] : $journeyFleet['physical_arrival'];
+            }
+            $previousWaveAt = $anomaly->started_at;
+            if ($next !== null) {
+                foreach ($mission['waves'] as $wave) {
+                    if ($wave->wave === $next->wave - 1) {
+                        $previousWaveAt = $wave->arrives_at;
+                    }
+                }
+            }
+            $timerId = 'orion_' . $anomaly->id;
+        @endphp
+        <div class="orionJourney">
+            <div class="side left">
+                @if ($journeyFleet !== null)
+                    <div class="timer js_orion_countdown" id="{{ $timerId }}_fleet" data-seconds="{{ max(0, $fleetTarget - $now) }}" data-reload="1">{{ $countdown($fleetTarget - $now) }}</div>
+                    <div>{{ $clock($fleetTarget) }} {{ __('t_ingame.fleet.clock') }}</div>
+                    <div class="mission friendly">{{ __('t_orion.mission_anomaly_encounter') }}{{ $journeyFleet['returning'] ? ' (R)' : '' }}</div>
                 @endif
             </div>
-            <div class="orionTrack">@if ($mission['fleet_arrival'] !== null)&#9654;@endif</div>
-            <div class="orionNode">
-                <div class="timer">{{ $countdown($anomaly->last_wave_at - $now) }}</div>
-                <div class="icon anomaly"></div>
+            <div class="starStreak">
+                @if ($origin !== null)
+                    <img class="stop origin" src="{{ $origin->isMoon() ? asset('img/moons/big/' . $origin->getPlanetImageType() . '.gif') : $planetImage($origin) }}" width="30" height="30" alt="">
+                @endif
+                <div class="route fleet">
+                    @if ($journeyFleet !== null)
+                        @if ($journeyFleet['returning'])
+                            <span class="fleet_icon_reverse" id="{{ $timerId }}_fleetArrow" data-seconds="{{ max(0, $journeyFleet['arrival'] - $now) }}" data-duration="{{ max(1, $journeyFleet['arrival'] - $journeyFleet['departure']) }}" data-return="1"></span>
+                        @elseif ($journeyFleet['rank'] === 1)
+                            <span class="fleet_icon_forward_end"></span>
+                        @else
+                            <span class="fleet_icon_forward" id="{{ $timerId }}_fleetArrow" data-seconds="{{ max(0, $journeyFleet['physical_arrival'] - $now) }}" data-duration="{{ max(1, $journeyFleet['physical_arrival'] - $journeyFleet['departure']) }}" data-return="0"></span>
+                        @endif
+                    @endif
+                </div>
+                <a class="stop anomaly" href="{{ $galaxyLink }}" title="{{ $anomaly->getTypeName() }} [{{ $coords }}]"></a>
+                <div class="route wave">
+                    @if ($next !== null)
+                        <span class="fleet_icon_reverse" id="{{ $timerId }}_waveArrow" data-seconds="{{ max(0, $next->arrives_at - $now) }}" data-duration="{{ max(1, $next->arrives_at - $previousWaveAt) }}" data-return="1"></span>
+                    @endif
+                </div>
+                <img class="stop wave" src="/img/icons/449345bf70822be196b2bff6fc4763.gif" width="30" height="30" alt="">
+            </div>
+            <div class="side right">
+                @if ($next !== null)
+                    <div class="timer js_orion_countdown" id="{{ $timerId }}_wave" data-seconds="{{ max(0, $next->arrives_at - $now) }}" data-reload="1">{{ $countdown($next->arrives_at - $now) }}</div>
+                    <div>{{ $clock($next->arrives_at) }} {{ __('t_ingame.fleet.clock') }}</div>
+                    <div class="mission hostile">{{ __('t_orion.wave_name', ['wave' => $next->wave]) }}</div>
+                @endif
+            </div>
+
+            <div class="label" style="left: {{ 116 + 27 }}px;">
+                @if ($origin !== null)
+                    <div>{{ $origin->getPlanetName() }}</div>
+                    <div class="coords">{{ $origin->getPlanetCoordinates()->asString() }}</div>
+                @endif
+            </div>
+            <div class="label" style="left: {{ 116 + 204 }}px;">
+                <div class="timer js_orion_countdown" id="{{ $timerId }}_remove" data-seconds="{{ max(0, $anomaly->last_wave_at - $now) }}" data-reload="1">{{ $countdown($anomaly->last_wave_at - $now) }}</div>
                 <div>{{ $anomaly->getTypeName() }}</div>
                 <div class="coords"><a href="{{ $galaxyLink }}">{{ $coords }}</a></div>
             </div>
-            <div class="orionTrack wave">@if ($next !== null)&#9664;@endif</div>
-            <div class="orionNode">
-                <div class="timer">{{ $next !== null ? $countdown($next->arrives_at - $now) : '' }}</div>
-                <div class="icon unknown">?</div>
+            <div class="label" style="left: {{ 116 + 381 }}px;">
                 @if ($next !== null)
                     <div>{{ __('t_orion.wave_name', ['wave' => $next->wave]) }}</div>
                     <div class="coords">{{ __('t_orion.wave_of', ['wave' => $next->wave, 'waves' => $anomaly->waves]) }}</div>
@@ -120,8 +192,8 @@
             {{-- Missions --}}
             <div class="orionPanelTitle">{{ __('t_orion.missions_title') }}</div>
             <div class="orionCells">
-                <div><div class="label">{{ __('t_orion.next_wave') }}</div><div class="value">{{ $next !== null ? $countdown($next->arrives_at - $now) : '-' }}</div></div>
-                <div><div class="label">{{ __('t_orion.remove') }}</div><div class="value">{{ $countdown($anomaly->last_wave_at - $now) }}</div></div>
+                <div><div class="label">{{ __('t_orion.next_wave') }}</div><div class="value js_orion_countdown" id="{{ $timerId }}_cellWave" data-seconds="{{ $next !== null ? max(0, $next->arrives_at - $now) : 0 }}">{{ $next !== null ? $countdown($next->arrives_at - $now) : '-' }}</div></div>
+                <div><div class="label">{{ __('t_orion.remove') }}</div><div class="value js_orion_countdown" id="{{ $timerId }}_cellRemove" data-seconds="{{ max(0, $anomaly->last_wave_at - $now) }}">{{ $countdown($anomaly->last_wave_at - $now) }}</div></div>
                 <div><div class="label">{{ __('t_orion.reward_costs') }}</div><div class="value">{{ \OGame\Facades\AppUtil::formatNumberLong($anomaly->claim_cost) }}</div></div>
                 <div><div class="label">{{ __('t_orion.spawned') }}</div><div class="value">{{ \Illuminate\Support\Facades\Date::createFromTimestamp($anomaly->started_at)->format('d.m.Y H:i:s') }}</div></div>
             </div>
@@ -207,7 +279,7 @@
             <table class="orionTable">
                 @foreach ($mission['fleets'] as $fleet)
                     <tr data-fleet-id="{{ $fleet['id'] }}">
-                        <td class="undermark">{{ $countdown($fleet['arrival'] - $now) }}</td>
+                        <td class="undermark js_orion_countdown" id="{{ $timerId }}_f{{ $fleet['id'] }}" data-seconds="{{ max(0, $fleet['arrival'] - $now) }}">{{ $countdown($fleet['arrival'] - $now) }}</td>
                         <td>{{ $clock($fleet['arrival']) }}</td>
                         <td><img class="missionIcon" src="{{ $missionIcon($fleet['mission_type']) }}" alt=""></td>
                         <td>{{ $fleet['origin']?->getPlanetName() ?? '-' }}</td>
@@ -223,7 +295,7 @@
                 @endforeach
                 @if ($next !== null)
                     <tr>
-                        <td class="undermark">{{ $countdown($next->arrives_at - $now) }}</td>
+                        <td class="undermark js_orion_countdown" id="{{ $timerId }}_fw" data-seconds="{{ max(0, $next->arrives_at - $now) }}">{{ $countdown($next->arrives_at - $now) }}</td>
                         <td>{{ $clock($next->arrives_at) }}</td>
                         <td><img class="missionIcon" src="{{ $missionIcon(3) }}" alt=""></td>
                         <td style="color: #e5a300;">{{ __('t_orion.wave_name', ['wave' => $next->wave]) }}</td>
@@ -244,7 +316,7 @@
                         @foreach ($openWaves as $wave)
                             <tr data-enemy-wave="{{ $wave->wave }}">
                                 <td style="color: #e5a300; white-space: nowrap;">{{ __('t_orion.wave_name', ['wave' => $wave->wave]) }}</td>
-                                <td class="undermark" style="white-space: nowrap;">{{ $countdown($wave->arrives_at - $now) }}</td>
+                                <td class="undermark js_orion_countdown" id="{{ $timerId }}_ew{{ $wave->wave }}" style="white-space: nowrap;" data-seconds="{{ max(0, $wave->arrives_at - $now) }}">{{ $countdown($wave->arrives_at - $now) }}</td>
                                 <td style="text-align: left;">
                                     @foreach ($wave->npc_fleet['units'] as $machineName => $amount)
                                         {{ \OGame\Services\ObjectService::getUnitObjectByMachineName($machineName)->title }}: {{ $fmt($amount) }}@if (!$loop->last), @endif
@@ -324,12 +396,51 @@
 
 <script type="text/javascript">
     $(function () {
+        // Open cards stay open across the reloads below.
+        var openKey = 'orion_open_missions';
+        var open = [];
+        try { open = JSON.parse(sessionStorage.getItem(openKey) || '[]'); } catch (e) { open = []; }
+        $('#orioncomponent .orionMission').each(function () {
+            if (open.indexOf(String($(this).data('anomaly-id'))) !== -1) {
+                $(this).addClass('expanded');
+            }
+        });
+        function rememberOpen() {
+            var ids = $('#orioncomponent .orionMission.expanded').map(function () { return String($(this).data('anomaly-id')); }).get();
+            try { sessionStorage.setItem(openKey, JSON.stringify(ids)); } catch (e) {}
+        }
+
         // A card opens with its arrow, with the rewards button and with Reinforce Mission.
         $('#orioncomponent .js_orion_mission_toggle').on('click', function () {
             $(this).closest('.orionMission').toggleClass('expanded');
+            rememberOpen();
         });
         $('#orioncomponent .js_orion_mission_expand').on('click', function () {
             $(this).closest('.orionMission').addClass('expanded');
+            rememberOpen();
+        });
+
+        // Countdowns tick like on the Fleet movement page; when a fleet or wave arrives or the anomaly is
+        // removed, the tab is reloaded (as the Fleet movement page does), so the card moves on.
+        var reloading = false;
+        function reloadMissions() {
+            if (reloading) { return; }
+            reloading = true;
+            // A moment later, so the server's clock has passed the arrival too.
+            setTimeout(function () { window.location.href = @json(route('orion.index', ['tab' => 'missions'])); }, 1500);
+        }
+        $('#orioncomponent .js_orion_countdown').each(function () {
+            var seconds = parseInt($(this).data('seconds'), 10);
+            if (seconds > 0) {
+                new simpleCountdown(this, seconds, $(this).data('reload') ? reloadMissions : null);
+            }
+        });
+        // The fleet and wave arrows move along the track by flight progress (145 px route, 16 px arrow).
+        $('#orioncomponent .orionJourney [data-duration]').each(function () {
+            var seconds = parseInt($(this).data('seconds'), 10);
+            if (seconds > 0) {
+                new movementImageCountdown(this, seconds, parseInt($(this).data('duration'), 10), parseInt($(this).data('return'), 10), 0, 129);
+            }
         });
         $('#orioncomponent .js_orion_recall').on('click', function () {
             $.post(@json(route('fleet.dispatch.recallfleet')), {fleet_mission_id: $(this).data('fleet-id'), _token: @json(csrf_token())})
