@@ -19,8 +19,8 @@ use Random\Randomizer;
  * formulas with the three tech levels and no class.
  *
  * Sizing (players' figures combined): a wave pays 12.5% (× the Recovery Centre bonus) of every ship type it has,
- * and reward ships count at 0.75 × their shipyard cost against the offer's reward value. So each wave is worth
- * (ship value ÷ waves) ÷ (0.125 × 0.75) at shipyard cost in metal standard units.
+ * and the ships a ships-only offer pays are worth 0.75 × its reward value at shipyard cost (live). So each wave
+ * is worth (ship value ÷ waves) × 0.75 ÷ 0.125 at shipyard cost in metal standard units.
  *
  * Invented, not live: the level at which each unit type appears (all live fights were at level 300 or more;
  * a level-10 pirate wave was 9 Small Cargos and 21 Light Fighters), how often Chaos Mission waves bring
@@ -144,7 +144,7 @@ class AnomalyWaveFleetGenerator
         }
 
         // Shipyard value of the ships of one wave, so that its paid share is worth its part of the ship value.
-        $waveShips = $shipValue / $waves / (OrionConstants::SHIP_REWARD_SHARE * OrionConstants::SHIP_REWARD_VALUE_FACTOR);
+        $waveShips = $shipValue / $waves * OrionConstants::SHIP_REWARD_VALUE_FACTOR / OrionConstants::SHIP_REWARD_SHARE;
 
         // The same tech levels for every wave of the anomaly (live).
         $weapon = $this->npcTech($ownerTechs['weapon']);

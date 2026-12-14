@@ -59,8 +59,8 @@ Done, with tests using the live numbers:
   Chaos Mission's 32 or 25 is a universe setting because sources differ), delivery types Delivery, Valuable
   Delivery, Lost Deliveries and the Mysterious Cloud Nebula, all others combat, at the measured offer mix. A combat
   offer pays resources only, ships only or both (players), rolled per offer (equal odds and a half-and-half mix are
-  invented); each wave is sized at scan time so its 12.5% × Recovery Centre share of ships, counted at 0.75 ×
-  shipyard cost, is its part of the whole value (class bonus included): a ships-only offer pays that share, a
+  invented); each wave is sized at scan time so its 12.5% × Recovery Centre share of ships is worth 0.75 × its
+  part of the whole value (class bonus included) at shipyard cost (live): a ships-only offer pays that share, a
   mixed one half of it, a resources-only one none. Wave fleets follow 382 live anomaly fights: the waves of one
   anomaly are worth the same and share their tech levels, but each draws its own fleet from recurring templates
   (Fighter Patrol fighters only, Pirate Hideout with defences, every other type one general pool; Deathstars round

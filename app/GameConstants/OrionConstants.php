@@ -200,8 +200,10 @@ final class OrionConstants
     public const float MIXED_SHIP_SHARE = 0.5;
 
     /**
-     * Reward ships count against the reward value at this share of their shipyard cost in metal standard units
-     * (metal 1, crystal 1.5, deuterium 3). Players (a community guide and players' notes agree).
+     * The ships a ships-only offer pays are worth this share of its reward value (class bonus included) at
+     * shipyard cost in metal standard units (metal 1, crystal 1.5, deuterium 3), times the Recovery Centre
+     * factor. Live: 119 ships-only collections of one Discoverer account paid 0.75 to 0.78 of the value
+     * × Recovery Centre on PvE and PvP alike.
      */
     public const float SHIP_REWARD_VALUE_FACTOR = 0.75;
 
@@ -405,7 +407,7 @@ final class OrionConstants
      * type the wave had (players' fit to one account's logged waves: 16.35% at about 154 levels, e.g.
      * 34,009 Light Fighters paid 5,560; 4 Deathstars paid 1). The same share on PvE and PvP (live), so the
      * PvP doubling and the class bonus make the waves larger instead: a wave is sized at scan time so that
-     * this share of it, at 0.75 × its shipyard cost, is its equal part of the offer's whole value (see
+     * this share of it is worth 0.75 × its equal part of the offer's whole value at shipyard cost (see
      * AnomalyWaveFleetGenerator). That is what a ships-only offer pays (the live waves were ships-only); a mixed
      * offer pays this share × its ship share, a resources-only offer none. Defences pay nothing (live).
      */

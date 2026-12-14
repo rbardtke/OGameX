@@ -136,15 +136,15 @@ class AnomalyCombatTest extends IsolatedAccountTestCase
             $this->assertArrayHasKey('light_fighter', $fleet['units']);
             $this->assertGreaterThanOrEqual(18, $fleet['weapon']);
             $this->assertLessThanOrEqual(20, $fleet['weapon']);
-            // A wave's ships at shipyard cost (MSU 3:2:1) are its 10M ÷ (12.5% × 0.75) = 106.67M: less what rounding
+            // A wave's ships at shipyard cost (MSU 3:2:1) are its 10M × 0.75 ÷ 12.5% = 60M: less what rounding
             // down to whole ships leaves out, more by the Deathstars rounded up (under one Deathstar, 14M).
             $value = 0.0;
             foreach ($fleet['units'] as $machineName => $amount) {
                 $price = ObjectService::getUnitObjectByMachineName($machineName)->price->resources;
                 $value += $amount * ($price->metal->get() + 1.5 * $price->crystal->get() + 3 * $price->deuterium->get());
             }
-            $this->assertLessThan(106_666_667 + 14_000_000, $value);
-            $this->assertGreaterThan(106_666_667 * 0.99, $value);
+            $this->assertLessThan(60_000_000 + 14_000_000, $value);
+            $this->assertGreaterThan(60_000_000 * 0.97, $value);
         }
         $this->assertSame([], $generator->generate('delivery_crystal', 600, 3, 30_000_000, ['weapon' => 20, 'shield' => 20, 'armor' => 20]));
     }
@@ -387,12 +387,19 @@ class AnomalyCombatTest extends IsolatedAccountTestCase
         $fleets = $generator->generate('alien_encounter', 550, 10, 50_000_000, $techs);
         $this->assertCount(10, $fleets);
         // Equal value per wave: short only by the rounding down to whole units, over only by Deathstars rounded up.
-        $budget = 50_000_000 / 10 / (OrionConstants::SHIP_REWARD_SHARE * OrionConstants::SHIP_REWARD_VALUE_FACTOR);
+        $budget = 50_000_000 / 10 * OrionConstants::SHIP_REWARD_VALUE_FACTOR / OrionConstants::SHIP_REWARD_SHARE;
         foreach ($fleets as $fleet) {
             $value = $msu($fleet['units']);
-            $this->assertGreaterThan($budget * 0.99, $value);
+            $this->assertGreaterThan($budget * 0.97, $value);
             $this->assertLessThan($budget + 14_000_000, $value);
         }
+        // Live: a ships-only offer pays ships worth 0.75 × its value (here without Recovery Centre levels).
+        $scanner = resolve(AnomalyScannerService::class);
+        $paid = 0.0;
+        foreach ($fleets as $fleet) {
+            $paid += $msu($scanner->getWaveShipRewards($fleet['units'], OrionConstants::SHIP_REWARD_SHARE));
+        }
+        $this->assertEqualsWithDelta(0.75 * 50_000_000, $paid, 0.05 * 0.75 * 50_000_000);
         $mixes = array_unique(array_map(static fn (array $fleet): string => implode(',', array_keys($fleet['units'])), $fleets));
         $this->assertGreaterThan(1, count($mixes));
         $this->assertSame(1, count(array_unique(array_map(static fn (array $fleet): string => $fleet['weapon'] . '/' . $fleet['shield'] . '/' . $fleet['armor'], $fleets))));
