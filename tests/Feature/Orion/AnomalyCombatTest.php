@@ -181,10 +181,15 @@ class AnomalyCombatTest extends IsolatedAccountTestCase
         User::where('id', $this->currentUserId)->update(['lithium' => 10_000_000]);
         $transport = resolve(AnomalyRewardService::class)->collect($this->player(), $anomaly->id, 1);
         $this->assertSame(['light_fighter' => 1], $transport->anomaly_reward_ships);
+        // A ships-only reward is still a transport the player sees.
+        $this->get('/ajax/fleet/eventlist/fetch')->assertStatus(200)->assertSee('Anomaly Reward Delivery');
         $before = (int)Planet::where('id', $this->planetService->getPlanetId())->value('light_fighter');
         $this->travelTo(Carbon::createFromTimestamp($transport->time_arrival + 1));
         resolve(FleetMissionService::class, ['player' => $this->player()])->updateMission($transport);
         $this->assertSame($before + 1, (int)Planet::where('id', $this->planetService->getPlanetId())->value('light_fighter'));
+        $arrived = Message::where('user_id', $this->currentUserId)->where('key', 'anomaly_reward_arrived')->firstOrFail();
+        $this->assertSame("\nLight Fighter: 1", $arrived->params['ships'] ?? null);
+        $this->get('/ajax/messages/' . $arrived->id)->assertStatus(200)->assertSee('Light Fighter: 1');
 
         // The combat report renders, with the NPC as "Deep space".
         $message = Message::where('user_id', $this->currentUserId)->where('key', 'battle_report')->firstOrFail();
@@ -217,6 +222,70 @@ class AnomalyCombatTest extends IsolatedAccountTestCase
 
         $debris = DebrisField::where('galaxy', $anomaly->galaxy)->where('system', $anomaly->system)->where('planet', $anomaly->position)->firstOrFail();
         $this->assertGreaterThan(0, $debris->metal + $debris->crystal);
+
+        // The galaxy shows the debris field at the planet-less position.
+        $this->get('/');
+        $response = $this->post('ajax/galaxy', ['_token' => csrf_token(), 'galaxy' => $anomaly->galaxy, 'system' => $anomaly->system]);
+        $response->assertStatus(200);
+        /** @var array<int, array{position: int, planets: array<int, array{planetType: int}>}> $rows */
+        $rows = $response->json('system.galaxyContent');
+        $row = array_values(array_filter($rows, static fn (array $row): bool => $row['position'] === $anomaly->position))[0] ?? null;
+        $this->assertNotNull($row);
+        $this->assertSame(2, $row['planets'][0]['planetType'] ?? null);
+    }
+
+    /**
+     * @return array<string, array{string, string}>
+     */
+    public static function generatedWaveProvider(): array
+    {
+        $cases = [];
+        foreach (['resource_metal', 'alien_encounter', 'fighter_patrol', 'defend', 'chaos_mission'] as $type) {
+            foreach (['php', 'rust'] as $engine) {
+                $cases[$type . ' ' . $engine] = [$type, $engine];
+            }
+        }
+
+        return $cases;
+    }
+
+    /**
+     * Waves as the generator makes them, for every fleet kind (Chaos Mission brings defences on the attacking
+     * side), fight two holding fleets on both engines; both waves settle in one call and their reports render.
+     */
+    #[DataProvider('generatedWaveProvider')]
+    public function testGeneratedWavesFightAndReportOnBothEngines(string $type, string $engine): void
+    {
+        resolve(SettingsService::class)->set('battle_engine', $engine);
+        $fleets = resolve(AnomalyWaveFleetGenerator::class)->generate($type, 550, false, 300_000, 2, ['weapon' => 15, 'shield' => 15, 'armor' => 15]);
+        $offer = $this->createCombatOffer([]);
+        $offer->type = $type;
+        $offer->wave_fleets = $fleets;
+        $offer->save();
+        $anomaly = resolve(AnomalyService::class)->investigate($this->player(), $offer->id);
+        $this->hold($anomaly, ['battle_ship' => 30, 'cruiser' => 40]);
+        $this->hold($anomaly, ['light_fighter' => 200]);
+
+        $this->travelTo(Carbon::createFromTimestamp($anomaly->last_wave_at + 1));
+        resolve(AnomalyWaveService::class)->processDueWaves($anomaly->id);
+
+        $waves = AnomalyWave::where('anomaly_id', $anomaly->id)->orderBy('wave')->get();
+        $this->assertCount(2, $waves);
+        foreach ($waves as $wave) {
+            $this->assertTrue($wave->processed);
+            if ($wave->battle_report_id === null) {
+                // Both holding fleets were lost to the first wave: nobody fights the second.
+                $this->assertSame(2, $wave->wave);
+                continue;
+            }
+            if ($wave->paid) {
+                $this->assertNotEmpty($wave->reward_ships);
+            }
+        }
+        foreach (Message::where('user_id', $this->currentUserId)->where('key', 'battle_report')->get() as $message) {
+            $this->get('/ajax/messages/' . $message->id)->assertStatus(200)->assertSee('Deep space');
+        }
+        $this->assertGreaterThanOrEqual(1, Message::where('user_id', $this->currentUserId)->where('key', 'battle_report')->count());
     }
 
     /**

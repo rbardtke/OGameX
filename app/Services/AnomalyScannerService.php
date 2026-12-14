@@ -125,7 +125,8 @@ class AnomalyScannerService
     }
 
     /**
-     * Class factor on anomaly rewards (resources and ships) for a player now: the General gets +50% on
+     * Class factor on anomaly resource rewards for a player now (not on ships: see
+     * OrionConstants::SHIP_REWARD_SHARE): the General gets +50% on
      * PvE and +100% on PvP, each times (1 + lifeform class enhancement); other classes 1.
      *
      * @param PlayerService $player

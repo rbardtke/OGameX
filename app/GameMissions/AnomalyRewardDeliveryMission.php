@@ -4,6 +4,7 @@ namespace OGame\GameMissions;
 
 use OGame\Enums\FleetMissionStatus;
 use OGame\Enums\FleetSpeedType;
+use OGame\Facades\AppUtil;
 use OGame\GameConstants\OrionConstants;
 use OGame\GameMessages\AnomalyRewardArrived;
 use OGame\GameMissions\Abstracts\GameMission;
@@ -86,10 +87,24 @@ class AnomalyRewardDeliveryMission extends GameMission
             'metal' => (string)(int)$mission->metal,
             'crystal' => (string)(int)$mission->crystal,
             'deuterium' => (string)(int)$mission->deuterium,
+            'ships' => $this->formatRewardShips($ships),
         ]);
 
         $mission->processed = 1;
         $mission->save();
+    }
+
+    /**
+     * One "Ship: amount" line per reward ship type, after the resource lines; empty without ships.
+     */
+    private function formatRewardShips(UnitCollection $ships): string
+    {
+        $lines = '';
+        foreach ($ships->units as $entry) {
+            $lines .= "\n" . $entry->unitObject->title . ': ' . AppUtil::formatNumber($entry->amount);
+        }
+
+        return $lines;
     }
 
     /**

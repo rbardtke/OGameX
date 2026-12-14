@@ -111,7 +111,7 @@ Metal: :metal Crystal: :crystal Deuterium: :deuterium',
 Reward Received
 Metal: :metal
 Crystal: :crystal
-Deuterium: :deuterium',
+Deuterium: :deuterium:ships',
     ],
 
     'acs_defend_arrival_sender' => [

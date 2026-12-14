@@ -658,11 +658,18 @@ class GalaxyController extends OGameController
             ]
         ];
 
+        // A debris field without a planet (left by a battle at an anomaly, or by a planet that is gone).
+        $planets = [];
+        $debrisField = app(DebrisFieldService::class);
+        if ($debrisField->loadForCoordinates(new Coordinate($galaxy, $system, $position)) && $debrisField->getResources()->any()) {
+            $planets[] = $this->createDebrisFieldArray($debrisField);
+        }
+
         return [
             'actions' => [],
             'availableMissions' => $missions_available,
             'galaxy' => $galaxy,
-            'planets' => [],
+            'planets' => $planets,
             'player' => [
                 'playerId' => 99999,
                 'playerName' => __('t_ingame.fleet.deep_space')
