@@ -68,6 +68,7 @@ use Throwable;
                             {--min-deuterium=1000000 : Least deuterium a body needs to be picked as the base of a scan}
                             {--fuel=0 : Deuterium to put on the body with the largest fleet before the run, so it can fly}
                             {--min-value=0 : Least expected value (MSU per Lithium of claims) an offer needs to be started}
+                            {--factor-above=0 : Start only offers whose type factor is above this}
                             {--dry-run : Play it and report, then roll everything back}')]
 class OrionRun extends Command
 {
@@ -378,9 +379,13 @@ class OrionRun extends Command
     {
         $scanner = resolve(AnomalyScannerService::class);
         $player = $this->player();
+        $factorAbove = (float)$this->option('factor-above');
         $candidates = [];
         foreach (AnomalyOffer::where('user_id', $this->userId)->get() as $offer) {
             if ($pvpOnly && !$offer->pvp) {
+                continue;
+            }
+            if ($scanner->getTypeFactor($offer->type) <= $factorAbove) {
                 continue;
             }
             $shown = $scanner->getShownRewards($player, new Resources($offer->reward_metal, $offer->reward_crystal, $offer->reward_deuterium, 0), (bool)$offer->pvp);
