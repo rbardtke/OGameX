@@ -109,7 +109,8 @@ class AnomalyScannerService
             * $this->getTypeFactor($type);
 
         if ($pvp) {
-            // PvP doubles the value (live).
+            // PvP doubles the value: live for a few delivery offers, and the median listed rewards per Lithium of
+            // one account's 472 scanned offers are 1.9 to 2.2 times the PvE ones for most types.
             $value *= 2;
         }
 

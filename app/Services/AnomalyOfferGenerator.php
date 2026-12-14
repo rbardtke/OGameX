@@ -29,10 +29,10 @@ class AnomalyOfferGenerator
     ];
 
     /**
-     * Chance in percent that an offer is PvP. Invented, not live: live scans bring PvE and PvP offers (two of
-     * three were PvP on one live scan), the ratio is not published.
+     * Chance in percent that an offer is PvP. Measured from one account's scans (en-283): 221 of 472 offers were
+     * PvP (46.8%), about even for every type. Not published by Gameforge.
      */
-    public const int PVP_CHANCE_PERCENT = 50;
+    public const int PVP_CHANCE_PERCENT = 47;
 
     /**
      * Stars 1 to 5 (live range), drawn uniformly (invented, not live).

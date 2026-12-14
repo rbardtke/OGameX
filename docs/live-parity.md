@@ -53,7 +53,10 @@ Done, with tests using the live numbers:
   converted by the IAS, starvation, T2/T3, research deactivated below its slot's population; master data as the
   public LF Food Planner publishes it, food storage live for Rock'tal only). Not done: L20–L21 (unlocking,
   exploration, other building effects), T2/T3 training speed (not known).
-- §9: slice A (IAS, Lithium, conversion, Control Centre, DM purchase) and slice B (PvE delivery missions). Not done: combat waves, PvP, co-op, Lithium Discovery, mission-14 button on the fleet dispatch page.
+- §9: slice A (IAS, Lithium, conversion, Control Centre, DM purchase) and slice B (delivery missions, PvE and PvP:
+  47% of offers PvP, measured from one account's 472 scans; PvP rewards ×2; the General's +50%/+100% applied as the
+  player's class is). Not done: combat waves, attacks on PvP holders, takeover, reward interception, co-op,
+  Lithium Discovery, mission-14 button on the fleet dispatch page.
 - §10: alliance classes. Selection on the alliance page (first free, then 500,000 Dark Matter, 5-minute cooldown:
   wiki), Traders (+5% production and energy on the Geologist base, reproduces a live resource settings page; +10%
   transporter speed; +10% storage), Warriors (+1 combat levels, +1 espionage level, +10% speed to members),
@@ -475,7 +478,9 @@ A per-universe feature since 13.1.0 (universes opened from 6 Nov 2026). OGameX h
 - **Scan cost** `hourly Lithium ÷ 2 × chosen level ÷ highest level`; **claim cost**
   `hourly Lithium ÷ 4 × level ÷ highest × stars × waves`, fixed at scan, paid per wave (live).
 - **Reward value** for delivery types: `claim cost × 0.3 × (waves + 50)/50 × type factor × (2 on PvP)`, an equal
-  share per wave (live for a few offers).
+  share per wave (live for a few offers). The PvP ×2 also fits the median listed rewards per Lithium of one
+  account's 472 scanned offers (×1.9–2.2 for most types, Delivery ×2.08).
+- **PvP share of offers:** 221 of 472 scanned offers on one account were PvP (46.8%), about even for every type.
 - **Control Centre (4001–4007):** costs ×1.5 per level, 1 s build, no fields, unlocked by mission levels 50…350;
   High-Pressure Deuterium Tanks +0.2%/level (live, one observation); Catalytic Convertor −0.05%/level on the
   conversion fee (live, food only).
