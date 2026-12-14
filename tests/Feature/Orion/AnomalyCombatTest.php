@@ -2,7 +2,7 @@
 
 namespace Tests\Feature\Orion;
 
-use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Date;
 use OGame\Factories\PlanetServiceFactory;
 use OGame\GameConstants\OrionConstants;
 use OGame\Models\Anomaly;
@@ -43,12 +43,12 @@ class AnomalyCombatTest extends IsolatedAccountTestCase
         $settings = resolve(SettingsService::class);
         $settings->set('orion_enabled', 1);
         $settings->set('economy_speed', 1);
-        Carbon::setTestNow(Carbon::createFromTimestamp(self::START));
+        $this->travelTo(Date::createFromTimestamp(self::START));
     }
 
     protected function tearDown(): void
     {
-        Carbon::setTestNow();
+        $this->travelTo(null);
         parent::tearDown();
     }
 
@@ -209,7 +209,7 @@ class AnomalyCombatTest extends IsolatedAccountTestCase
         $anomaly = $this->createCombatAnomaly(['light_fighter' => 10]);
         $mission = $this->hold($anomaly, ['battle_ship' => 200]);
 
-        $this->travelTo(Carbon::createFromTimestamp(self::START + 1900));
+        $this->travelTo(Date::createFromTimestamp(self::START + 1900));
         resolve(AnomalyWaveService::class)->processDueWaves($anomaly->id);
 
         $wave = AnomalyWave::where('anomaly_id', $anomaly->id)->where('wave', 1)->firstOrFail();
@@ -240,7 +240,7 @@ class AnomalyCombatTest extends IsolatedAccountTestCase
             ->assertSee('Deep space')
             ->assertSee('Light Fighter:&lt;/td&gt;', false);
         $before = (int)Planet::where('id', $this->planetService->getPlanetId())->value('light_fighter');
-        $this->travelTo(Carbon::createFromTimestamp($transport->time_arrival + 1));
+        $this->travelTo(Date::createFromTimestamp($transport->time_arrival + 1));
         resolve(FleetMissionService::class, ['player' => $this->player()])->updateMission($transport);
         $this->assertSame($before + 1, (int)Planet::where('id', $this->planetService->getPlanetId())->value('light_fighter'));
         $arrived = Message::where('user_id', $this->currentUserId)->where('key', 'anomaly_reward_arrived')->firstOrFail();
@@ -267,7 +267,7 @@ class AnomalyCombatTest extends IsolatedAccountTestCase
 
         // The fleet flies from the planet: the rewards go there.
         $this->hold($anomaly, ['battle_ship' => 50]);
-        $this->travelTo(Carbon::createFromTimestamp(self::START + 1900));
+        $this->travelTo(Date::createFromTimestamp(self::START + 1900));
         resolve(AnomalyWaveService::class)->processDueWaves($anomaly->id);
         User::where('id', $this->currentUserId)->update(['lithium' => 10_000_000]);
 
@@ -287,7 +287,7 @@ class AnomalyCombatTest extends IsolatedAccountTestCase
         $anomaly = $this->createCombatAnomaly(['battle_ship' => 500], 20);
         $mission = $this->hold($anomaly, ['small_cargo' => 1]);
 
-        $this->travelTo(Carbon::createFromTimestamp(self::START + 1900));
+        $this->travelTo(Date::createFromTimestamp(self::START + 1900));
         resolve(AnomalyWaveService::class)->processDueWaves($anomaly->id);
 
         $wave = AnomalyWave::where('anomaly_id', $anomaly->id)->where('wave', 1)->firstOrFail();
@@ -312,6 +312,57 @@ class AnomalyCombatTest extends IsolatedAccountTestCase
         $row = array_values(array_filter($rows, static fn (array $row): bool => $row['position'] === $anomaly->position))[0] ?? null;
         $this->assertNotNull($row);
         $this->assertSame(2, $row['planets'][0]['planetType'] ?? null);
+    }
+
+    /**
+     * The holders' surviving Reapers harvest the combat debris field limit (25%) of the wave's debris into their
+     * fleet's cargo; the rest stays in the field; the report shows the whole debris and the harvest.
+     */
+    #[DataProvider('engineProvider')]
+    public function testReapersHarvestTheWavesDebris(string $engine): void
+    {
+        $settings = resolve(SettingsService::class);
+        $settings->set('battle_engine', $engine);
+        $settings->set('debris_field_from_ships', '60');
+        $settings->set('debris_field_deuterium_on', '1');
+        $anomaly = $this->createCombatAnomaly(['light_fighter' => 2000]);
+        // Light Fighters cannot hurt the Reapers; the Small Cargos fall and leave debris.
+        $mission = $this->hold($anomaly, ['reaper' => 200, 'small_cargo' => 50]);
+
+        $this->travelTo(Date::createFromTimestamp(self::START + 1900));
+        resolve(AnomalyWaveService::class)->processDueWaves($anomaly->id);
+
+        $wave = AnomalyWave::where('anomaly_id', $anomaly->id)->where('wave', 1)->firstOrFail();
+        $report = BattleReport::findOrFail($wave->battle_report_id);
+        $mission->refresh();
+        $this->assertSame(200, (int)$mission->reaper);
+        $lostCargos = 50 - (int)$mission->small_cargo;
+        $this->assertGreaterThan(0, $lostCargos);
+
+        // 60% of each lost Small Cargo (2,000 metal, 2,000 crystal), no deuterium in its price.
+        $debrisMetal = (int)floor(2000 * $lostCargos * 0.6);
+        $this->assertSame($debrisMetal, (int)($report->debris['metal'] ?? -1));
+        // The Reapers' cargo holds far more than 25%, so they take exactly 25% of the field.
+        $harvest = (int)floor($debrisMetal * 0.25);
+        $this->assertSame($harvest, (int)$mission->metal);
+        $this->assertSame($harvest, (int)$mission->crystal);
+        $this->assertSame($harvest, (int)($report->debris['defender_collected_metal'] ?? -1));
+
+        $field = DebrisField::where('galaxy', $anomaly->galaxy)->where('system', $anomaly->system)->where('planet', $anomaly->position)->firstOrFail();
+        $this->assertSame($debrisMetal - $harvest, (int)$field->metal);
+
+        // The harvest comes home with the fleet.
+        $metalBefore = (int)Planet::where('id', $this->planetService->getPlanetId())->value('metal');
+        $this->travelTo(Date::createFromTimestamp($anomaly->last_wave_at + 1));
+        resolve(AnomalyWaveService::class)->processDueWaves($anomaly->id);
+        $fleetMissionService = resolve(FleetMissionService::class, ['player' => $this->player()]);
+        $fleetMissionService->updateMission($mission->refresh());
+        $return = FleetMission::where('parent_id', $mission->id)->firstOrFail();
+        $carried = (int)$return->metal;
+        $this->assertGreaterThanOrEqual($harvest, $carried);
+        $this->travelTo(Date::createFromTimestamp($return->time_arrival + 1));
+        $fleetMissionService->updateMission($return);
+        $this->assertSame($metalBefore + $carried, (int)Planet::where('id', $this->planetService->getPlanetId())->value('metal'));
     }
 
     /**
@@ -346,7 +397,7 @@ class AnomalyCombatTest extends IsolatedAccountTestCase
         $this->hold($anomaly, ['battle_ship' => 30, 'cruiser' => 40]);
         $this->hold($anomaly, ['light_fighter' => 200]);
 
-        $this->travelTo(Carbon::createFromTimestamp($anomaly->last_wave_at + 1));
+        $this->travelTo(Date::createFromTimestamp($anomaly->last_wave_at + 1));
         resolve(AnomalyWaveService::class)->processDueWaves($anomaly->id);
 
         $waves = AnomalyWave::where('anomaly_id', $anomaly->id)->orderBy('wave')->get();
@@ -376,7 +427,7 @@ class AnomalyCombatTest extends IsolatedAccountTestCase
         $anomaly = $this->createCombatAnomaly(['light_fighter' => 10]);
         $mission = $this->hold($anomaly, ['battle_ship' => 5], self::START + 2000);
 
-        $this->travelTo(Carbon::createFromTimestamp(self::START + 2100));
+        $this->travelTo(Date::createFromTimestamp(self::START + 2100));
         $fleetMissionService = resolve(FleetMissionService::class, ['player' => $this->player()]);
         $fleetMissionService->updateMission($mission);
         $mission->refresh();
@@ -438,7 +489,7 @@ class AnomalyCombatTest extends IsolatedAccountTestCase
         $anomaly = $this->createCombatAnomaly(['light_fighter' => 10]);
         // Sent at START, physically there at START + 1,000.
         $mission = $this->hold($anomaly, ['battle_ship' => 5]);
-        $this->travelTo(Carbon::createFromTimestamp(self::START + 400));
+        $this->travelTo(Date::createFromTimestamp(self::START + 400));
 
         $prefix = 'orion_' . $anomaly->id;
         $this->get('/orion?tab=missions')->assertStatus(200)
@@ -451,11 +502,11 @@ class AnomalyCombatTest extends IsolatedAccountTestCase
             ->assertSee('id="' . $prefix . '_wave" data-seconds="1400" data-reload="1"', false)
             ->assertSee('id="' . $prefix . '_waveArrow" data-seconds="1400" data-duration="1800" data-return="1"', false)
             ->assertSee('id="' . $prefix . '_remove" data-seconds="' . ($anomaly->last_wave_at - self::START - 400) . '"', false)
-            ->assertSee(Carbon::createFromTimestamp(self::START + 1000)->format('H:i:s') . ' Clock')
+            ->assertSee(Date::createFromTimestamp(self::START + 1000)->format('H:i:s') . ' Clock')
             ->assertSee('new movementImageCountdown(', false);
 
         // Holding: the arrow sits at the anomaly and the countdown runs to the end of the hold.
-        $this->travelTo(Carbon::createFromTimestamp(self::START + 1200));
+        $this->travelTo(Date::createFromTimestamp(self::START + 1200));
         $this->get('/orion?tab=missions')->assertStatus(200)
             ->assertSee('<span class="fleet_icon_forward_end"></span>', false)
             ->assertSee('id="' . $prefix . '_fleet" data-seconds="' . ($mission->time_arrival - self::START - 1200) . '"', false);

@@ -6,12 +6,14 @@ use Illuminate\Support\Collection;
 use OGame\Factories\PlayerServiceFactory;
 use OGame\GameConstants\OrionConstants;
 use OGame\GameMessages\FleetLostContact;
+use OGame\GameMissions\AttackMission;
 use OGame\GameMissions\BattleEngine\BattleEngine;
 use OGame\GameMissions\BattleEngine\Models\AttackerFleet;
 use OGame\GameMissions\BattleEngine\Models\BattleResult;
 use OGame\GameMissions\BattleEngine\Models\DefenderFleet;
 use OGame\GameMissions\BattleEngine\PhpBattleEngine;
 use OGame\GameMissions\BattleEngine\RustBattleEngine;
+use OGame\GameMissions\BattleEngine\Services\LootService;
 use OGame\GameObjects\Models\Enums\GameObjectType;
 use OGame\GameObjects\Models\Units\UnitCollection;
 use OGame\Models\Anomaly;
@@ -26,7 +28,9 @@ use OGame\Models\Resources;
  * Fights a combat wave of an anomaly (live): the wave's NPC fleet attacks the fleets holding the anomaly.
  * The NPC is the attacker ("Deep space"), the holders are the defenders, at the anomaly's coordinates.
  * The NPC's losses leave no debris and no honour (live); the holders' losses are permanent and leave a
- * debris field at the anomaly's position as in any battle (live). A normal combat report is written.
+ * debris field at the anomaly's position as in any battle (live). The holders' surviving Reapers harvest
+ * their share of that debris into their fleet's cargo, as a defender's Reapers do in a player battle
+ * (assumed the same at anomalies). A normal combat report is written.
  */
 class AnomalyBattleService
 {
@@ -61,9 +65,15 @@ class AnomalyBattleService
 
         $this->applyHolderLosses($anomaly, $result);
         $debris = $this->getHolderDebris($result);
-        $this->addDebris($anomaly, $debris);
+        $harvested = $this->harvestWithReapers($result, $debris);
+        $this->addDebris($anomaly, new Resources(
+            $debris->metal->get() - $harvested->metal->get(),
+            $debris->crystal->get() - $harvested->crystal->get(),
+            $debris->deuterium->get() - $harvested->deuterium->get(),
+            0
+        ));
 
-        $wave->battle_report_id = $this->createBattleReport($anomaly, $holder, $result, $debris);
+        $wave->battle_report_id = $this->createBattleReport($anomaly, $holder, $result, $debris, $harvested);
 
         $messageService = resolve(MessageService::class, ['player' => $holder]);
         $messageService->sendBattleReportMessageToPlayer($holder, $wave->battle_report_id);
@@ -213,6 +223,74 @@ class AnomalyBattleService
         return new Resources($metal, $crystal, $deuterium, 0);
     }
 
+    /**
+     * The holders' surviving Reapers harvest up to the combat debris field limit of the wave's debris
+     * (as a defender's Reapers in a player battle), limited by their cargo space and the space left in
+     * their fleet. The harvest goes into each fleet's cargo and comes home with it.
+     *
+     * @return Resources The whole harvest of all holding fleets.
+     */
+    private function harvestWithReapers(BattleResult $result, Resources $debris): Resources
+    {
+        $none = new Resources(0, 0, 0, 0);
+        if ($debris->sum() <= 0) {
+            return $none;
+        }
+
+        $reaper = ObjectService::getShipObjectByMachineName('reaper');
+        $fleets = [];
+        $capacity = 0;
+        foreach ($result->defenderFleetResults as $fleetResult) {
+            $reapers = $fleetResult->unitsResult->getAmountByMachineName('reaper');
+            if ($reapers <= 0) {
+                continue;
+            }
+            $mission = FleetMission::find($fleetResult->fleetMissionId);
+            if ($mission === null || $mission->processed) {
+                continue;
+            }
+            $owner = $this->playerServiceFactory->make($fleetResult->ownerId, true);
+            $reaperSpace = (int)($reaper->properties->capacity->calculate($owner)->totalValue * $reapers);
+            $freeSpace = (int)max(0, $fleetResult->unitsResult->getTotalCargoCapacity($owner) - $mission->metal - $mission->crystal - $mission->deuterium);
+            $space = min($reaperSpace, $freeSpace);
+            if ($space > 0) {
+                $fleets[] = [$mission, $space];
+                $capacity += $space;
+            }
+        }
+        if ($fleets === []) {
+            return $none;
+        }
+
+        $limit = app(CharacterClassService::class)->getReaperDebrisCollectionPercentage(
+            $this->playerServiceFactory->make($result->defenderFleetResults[0]->ownerId, true)->getUser()
+        );
+        $harvest = AttackMission::reaperHarvest($debris, $limit, $capacity);
+
+        // Each fleet takes what fits from what is left, in turn.
+        $left = clone $harvest;
+        foreach ($fleets as [$mission, $space]) {
+            $share = LootService::distributeLoot($left, $space);
+            $mission->metal += (int)$share->metal->get();
+            $mission->crystal += (int)$share->crystal->get();
+            $mission->deuterium += (int)$share->deuterium->get();
+            $mission->save();
+            $left = new Resources(
+                $left->metal->get() - $share->metal->get(),
+                $left->crystal->get() - $share->crystal->get(),
+                $left->deuterium->get() - $share->deuterium->get(),
+                0
+            );
+        }
+
+        return new Resources(
+            $harvest->metal->get() - $left->metal->get(),
+            $harvest->crystal->get() - $left->crystal->get(),
+            $harvest->deuterium->get() - $left->deuterium->get(),
+            0
+        );
+    }
+
     private function addDebris(Anomaly $anomaly, Resources $debris): void
     {
         if ($debris->sum() <= 0) {
@@ -228,7 +306,7 @@ class AnomalyBattleService
     /**
      * A normal combat report: the NPC attacker from "Deep space" at the anomaly, the holders defending.
      */
-    private function createBattleReport(Anomaly $anomaly, PlayerService $holder, BattleResult $result, Resources $debris): int
+    private function createBattleReport(Anomaly $anomaly, PlayerService $holder, BattleResult $result, Resources $debris, Resources $harvested): int
     {
         $coordinate = $anomaly->getCoordinate();
 
@@ -275,6 +353,15 @@ class AnomalyBattleService
             'metal' => $debris->metal->get(),
             'crystal' => $debris->crystal->get(),
             'deuterium' => $debris->deuterium->get(),
+            'collected_metal' => $harvested->metal->get(),
+            'collected_crystal' => $harvested->crystal->get(),
+            'collected_deuterium' => $harvested->deuterium->get(),
+            'attacker_collected_metal' => 0,
+            'attacker_collected_crystal' => 0,
+            'attacker_collected_deuterium' => 0,
+            'defender_collected_metal' => $harvested->metal->get(),
+            'defender_collected_crystal' => $harvested->crystal->get(),
+            'defender_collected_deuterium' => $harvested->deuterium->get(),
         ];
         $report->repaired_defenses = [];
 

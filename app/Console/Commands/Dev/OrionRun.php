@@ -18,9 +18,11 @@ use OGame\Http\Controllers\OrionAnomalyController;
 use OGame\Models\Anomaly;
 use OGame\Models\AnomalyOffer;
 use OGame\Models\AnomalyWave;
+use OGame\Models\DebrisField;
 use OGame\Models\Enums\PlanetType;
 use OGame\Models\FleetMission;
 use OGame\Models\Planet;
+use OGame\Models\Planet\Coordinate;
 use OGame\Models\Resources;
 use OGame\Models\User;
 use OGame\Services\AnomalyBattleService;
@@ -35,6 +37,7 @@ use OGame\Services\LithiumService;
 use OGame\Services\ObjectService;
 use OGame\Services\PlanetService;
 use OGame\Services\PlayerService;
+use OGame\Services\SettingsService;
 use Throwable;
 
 /**
@@ -129,10 +132,27 @@ class OrionRun extends Command
     private int $fuel = 0;
 
     /**
-     * Deuterium the returning fleets brought home (they leave with none, and fuel is not given back, so this
-     * stays 0; counted so the stock check catches it if it ever changes).
+     * Deuterium the returning fleets brought home besides debris (they leave with none, and fuel is not given
+     * back, so this stays 0; counted so the stock check catches it if it ever changes).
      */
     private int $fuelBack = 0;
+
+    /** Debris the holding fleets' Reapers harvested during the waves, brought home. */
+    private Resources $reaperHarvest;
+
+    /** Debris the recyclers collected at the anomalies, brought home. */
+    private Resources $recycled;
+
+    /** Fuel of the recycler flights (part of $fuel). */
+    private int $recyclerFuel = 0;
+
+    private int $recyclerFlights = 0;
+
+    /** @var array<string, float> Debris (MSU) already in a field when the run's anomaly there was started. */
+    private array $debrisBefore = [];
+
+    /** @var array<int, true> Recycle missions of the run (outbound). */
+    private array $recycleMissions = [];
 
     /** @var array<string> */
     private array $skips = [];
@@ -146,6 +166,8 @@ class OrionRun extends Command
         }
         $this->userId = $user->id;
         $this->rewardResources = new Resources(0, 0, 0, 0);
+        $this->reaperHarvest = new Resources(0, 0, 0, 0);
+        $this->recycled = new Resources(0, 0, 0, 0);
         $dryRun = (bool)$this->option('dry-run');
         $range = (int)$this->option('range');
         if (!in_array($range, OrionConstants::SCAN_RANGES, true)) {
@@ -240,6 +262,7 @@ class OrionRun extends Command
             $this->processDueMissions();
             $this->claimPaidWaves();
             $this->removeFinished();
+            $this->sendRecyclers();
 
             if (!$this->stopStarting && ($maxMissions === 0 || count($this->runAnomalies) < $maxMissions)) {
                 $this->startMissions($range, $maxMissions);
@@ -605,7 +628,8 @@ class OrionRun extends Command
 
     /**
      * The smallest share of a fleet makeup that wins every wave, with a safety margin, and its expected losses
-     * (MSU, the mean of two battles); null when even the whole makeup loses.
+     * (MSU, the mean of two battles, less the debris they leave, which the run collects); null when even the
+     * whole makeup loses.
      *
      * @param array<string, int> $mix Ships by machine name.
      * @param array<int, array{units: array<string, int>, weapon: int, shield: int, armor: int}> $fleets The offer's wave fleets.
@@ -634,7 +658,8 @@ class OrionRun extends Command
                 }
                 $survivors = clone $result->defenderUnitsResult;
             }
-            $lost = self::unitsMsu($units) - self::unitsMsu($survivors);
+            // The debris of the losses comes back (Reapers at the anomaly, recyclers afterwards).
+            $lost = self::unitsMsu($units) - self::unitsMsu($survivors) - self::debrisMsu($units, $survivors);
 
             return true;
         };
@@ -689,6 +714,10 @@ class OrionRun extends Command
         );
         $this->runMissions[$mission->id] = true;
         $this->fuel += (int)$mission->deuterium_consumption;
+        $key = $anomaly->getCoordinate()->asString();
+        if (!isset($this->debrisBefore[$key])) {
+            $this->debrisBefore[$key] = self::msu($this->debrisAt($anomaly->getCoordinate()));
+        }
         foreach ($choice['units']->units as $entry) {
             $this->sentShips[$entry->unitObject->machine_name] = ($this->sentShips[$entry->unitObject->machine_name] ?? 0) + $entry->amount;
         }
@@ -748,8 +777,16 @@ class OrionRun extends Command
                         $this->rewardShips[$machineName] = ($this->rewardShips[$machineName] ?? 0) + (int)$amount;
                     }
                 } elseif ($mission->parent_id !== null) {
-                    // The run's fleets leave with no cargo, so a return brings back deuterium only if fuel were given back.
-                    $this->fuelBack += (int)$mission->deuterium;
+                    // The run's fleets leave with no cargo: a return brings back only debris (Reapers at the
+                    // anomaly, or recyclers), or deuterium if fuel were ever given back.
+                    $cargo = new Resources((float)$mission->metal, (float)$mission->crystal, (float)$mission->deuterium, 0);
+                    if (isset($this->recycleMissions[$mission->parent_id])) {
+                        $this->recycled->add($cargo);
+                    } elseif ($mission->mission_type === OrionConstants::MISSION_ANOMALY_ENCOUNTER) {
+                        $this->reaperHarvest->add($cargo);
+                    } else {
+                        $this->fuelBack += (int)$mission->deuterium;
+                    }
                     foreach ($fleetMissionService->getFleetUnits($mission)->units as $entry) {
                         $this->returnedShips[$entry->unitObject->machine_name] = ($this->returnedShips[$entry->unitObject->machine_name] ?? 0) + $entry->amount;
                     }
@@ -804,6 +841,105 @@ class OrionRun extends Command
                 resolve(AnomalyService::class)->remove($this->player(), $id);
             }
         }
+    }
+
+    /**
+     * Send recyclers to the debris at each anomaly of the run whose waves are all fought, from the body with the
+     * most recyclers, as many as the field needs; again while debris is left and none are on the way. A field
+     * whose debris is worth less than the flight's fuel is left.
+     */
+    private function sendRecyclers(): void
+    {
+        $player = $this->player();
+        $fleetMissionService = resolve(FleetMissionService::class, ['player' => $player]);
+        $recycler = ObjectService::getShipObjectByMachineName('recycler');
+        $capacity = (int)$recycler->properties->capacity->calculate($player)->totalValue;
+        $done = [];
+
+        foreach (array_keys($this->runAnomalies) as $id) {
+            $anomaly = Anomaly::find($id);
+            if ($anomaly === null || AnomalyWave::where('anomaly_id', $id)->where('processed', false)->exists()) {
+                continue;
+            }
+            $coordinate = $anomaly->getCoordinate();
+            $key = $coordinate->asString();
+            if (isset($done[$key])) {
+                continue;
+            }
+            $done[$key] = true;
+            $debris = $this->debrisAt($coordinate);
+            if ($debris->sum() <= 0 || $capacity <= 0) {
+                continue;
+            }
+            $onTheWay = FleetMission::whereIn('id', array_keys($this->recycleMissions) ?: [0])->where('processed', 0)
+                ->where('galaxy_to', $coordinate->galaxy)->where('system_to', $coordinate->system)->where('position_to', $coordinate->position)->exists();
+            if ($onTheWay) {
+                continue;
+            }
+
+            $home = null;
+            foreach ($player->planets->all() as $planet) {
+                if ($planet->getObjectAmount('recycler') > 0 && ($home === null || $planet->getObjectAmount('recycler') > $home->getObjectAmount('recycler'))) {
+                    $home = $planet;
+                }
+            }
+            if ($home === null) {
+                $this->skips[] = 'Debris left: no recyclers at home.';
+                continue;
+            }
+            $count = min($home->getObjectAmount('recycler'), (int)ceil($debris->sum() / $capacity));
+            $units = new UnitCollection();
+            $units->addUnit($recycler, $count);
+            $fuel = (int)$fleetMissionService->calculateConsumption($home, $units, $coordinate, 0, self::SPEED);
+            $collectable = min((float)$debris->sum(), (float)$count * $capacity) / max(1, $debris->sum()) * self::msu($debris);
+            if ($collectable <= $fuel * 3 || $fuel > $home->getResources()->deuterium->get()) {
+                $this->skips[] = 'Debris left: not worth the recyclers\' fuel, or not enough deuterium.';
+                continue;
+            }
+
+            $sent = $fleetMissionService->createNewFromPlanet($home, $coordinate, PlanetType::DebrisField, 8, $units, new Resources(0, 0, 0, 0), self::SPEED);
+            $this->runMissions[$sent->id] = true;
+            $this->recycleMissions[$sent->id] = true;
+            $this->fuel += (int)$sent->deuterium_consumption;
+            $this->recyclerFuel += (int)$sent->deuterium_consumption;
+            $this->recyclerFlights++;
+            $this->sentShips['recycler'] = ($this->sentShips['recycler'] ?? 0) + $count;
+            $this->forgetCaches();
+        }
+    }
+
+    /**
+     * The debris field at a position (nothing when there is none).
+     */
+    private function debrisAt(Coordinate $coordinate): Resources
+    {
+        $field = DebrisField::where('galaxy', $coordinate->galaxy)->where('system', $coordinate->system)->where('planet', $coordinate->position)->first();
+        if ($field === null) {
+            return new Resources(0, 0, 0, 0);
+        }
+
+        return new Resources((float)$field->metal, (float)$field->crystal, (float)$field->deuterium, 0);
+    }
+
+    /**
+     * Debris (MSU) the universe's settings make of the lost part of a fleet.
+     */
+    private static function debrisMsu(UnitCollection $sent, UnitCollection $survivors): float
+    {
+        $settings = resolve(SettingsService::class);
+        $percentage = $settings->debrisFieldFromShips() / 100;
+        $deuteriumOn = $settings->debrisFieldDeuteriumOn();
+        $value = 0.0;
+        foreach ($sent->units as $entry) {
+            $lost = $entry->amount - $survivors->getAmountByMachineName($entry->unitObject->machine_name);
+            if ($lost <= 0) {
+                continue;
+            }
+            $price = $entry->unitObject->price->resources;
+            $value += $lost * $percentage * ($price->metal->get() + 1.5 * $price->crystal->get() + ($deuteriumOn ? 3 * $price->deuterium->get() : 0));
+        }
+
+        return $value;
     }
 
     /**
@@ -961,9 +1097,9 @@ class OrionRun extends Command
             }
         }
         $expected = [
-            'metal' => $before['resources']['metal'] + $this->rewardResources->metal->get(),
-            'crystal' => $before['resources']['crystal'] + $this->rewardResources->crystal->get(),
-            'deuterium' => $before['resources']['deuterium'] + $this->rewardResources->deuterium->get() - $this->fuel + $this->fuelBack,
+            'metal' => $before['resources']['metal'] + $this->rewardResources->metal->get() + $this->reaperHarvest->metal->get() + $this->recycled->metal->get(),
+            'crystal' => $before['resources']['crystal'] + $this->rewardResources->crystal->get() + $this->reaperHarvest->crystal->get() + $this->recycled->crystal->get(),
+            'deuterium' => $before['resources']['deuterium'] + $this->rewardResources->deuterium->get() + $this->reaperHarvest->deuterium->get() + $this->recycled->deuterium->get() - $this->fuel + $this->fuelBack,
         ];
         foreach ($expected as $resource => $amount) {
             if (abs($after['resources'][$resource] - $amount) > 1) {
@@ -1097,6 +1233,26 @@ class OrionRun extends Command
             number_format($total - $lostValue - ($this->fuel - $this->fuelBack) * 3),
             $spent > 0 ? ($total - $lostValue - ($this->fuel - $this->fuelBack) * 3) / $spent : 0
         ));
+
+        $debrisValue = self::msu($this->reaperHarvest) + self::msu($this->recycled);
+        $preexisting = array_sum($this->debrisBefore);
+        $this->line(sprintf(
+            'Debris brought home: Reapers at the anomalies %s MSU (metal %s, crystal %s, deuterium %s); recyclers %s MSU (metal %s, crystal %s, deuterium %s) in %d flights, fuel %s deuterium (%s MSU, in the fuel above).%s',
+            number_format(self::msu($this->reaperHarvest)),
+            number_format($this->reaperHarvest->metal->get()),
+            number_format($this->reaperHarvest->crystal->get()),
+            number_format($this->reaperHarvest->deuterium->get()),
+            number_format(self::msu($this->recycled)),
+            number_format($this->recycled->metal->get()),
+            number_format($this->recycled->crystal->get()),
+            number_format($this->recycled->deuterium->get()),
+            $this->recyclerFlights,
+            number_format($this->recyclerFuel),
+            number_format($this->recyclerFuel * 3),
+            $preexisting > 0 ? sprintf(' Up to %s MSU of it was in the fields before the run (taken off below).', number_format($preexisting)) : ''
+        ));
+        $net = $total - $lostValue - ($this->fuel - $this->fuelBack) * 3 + $debrisValue - $preexisting;
+        $this->line(sprintf('Net with the debris: %s MSU, %.2f MSU per Lithium.', number_format($net), $spent > 0 ? $net / $spent : 0));
 
         $hours = $elapsed / 3600;
         $lithiumPerHour = 0.0;
