@@ -83,6 +83,12 @@
                     &lt;td colspan=&quot;2&quot;&gt;@lang('Deuterium'):&lt;/td&gt;
                     &lt;td class=&quot;value&quot;&gt;{{ $fleet_event_row->resources->deuterium->getFormattedLong() }}&lt;/td&gt;
                 &lt;/tr&gt;
+                @foreach ($fleet_event_row->reward_ships?->units ?? [] as $reward_ship)
+                &lt;tr&gt;
+                    &lt;td colspan=&quot;2&quot;&gt;{{ $reward_ship->unitObject->title }}:&lt;/td&gt;
+                    &lt;td class=&quot;value&quot;&gt;{{ \OGame\Facades\AppUtil::formatNumber($reward_ship->amount) }}&lt;/td&gt;
+                &lt;/tr&gt;
+                @endforeach
             &lt;/table&gt;
     &lt;/div&gt;
 ">
@@ -208,6 +214,12 @@
                     &lt;td colspan=&quot;2&quot;&gt;@lang('Deuterium'):&lt;/td&gt;
                     &lt;td class=&quot;value&quot;&gt;{{ $fleet_event_row->resources->deuterium->getFormattedLong() }}&lt;/td&gt;
                 &lt;/tr&gt;
+                @foreach ($fleet_event_row->reward_ships?->units ?? [] as $reward_ship)
+                &lt;tr&gt;
+                    &lt;td colspan=&quot;2&quot;&gt;{{ $reward_ship->unitObject->title }}:&lt;/td&gt;
+                    &lt;td class=&quot;value&quot;&gt;{{ \OGame\Facades\AppUtil::formatNumber($reward_ship->amount) }}&lt;/td&gt;
+                &lt;/tr&gt;
+                @endforeach
             &lt;/table&gt;
     &lt;/div&gt;
 ">

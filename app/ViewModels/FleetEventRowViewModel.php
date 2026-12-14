@@ -4,8 +4,10 @@ namespace OGame\ViewModels;
 
 use OGame\GameObjects\Models\Units\UnitCollection;
 use OGame\Models\Enums\PlanetType;
+use OGame\Models\FleetMission;
 use OGame\Models\Planet\Coordinate;
 use OGame\Models\Resources;
+use OGame\Services\ObjectService;
 
 class FleetEventRowViewModel
 {
@@ -51,6 +53,10 @@ class FleetEventRowViewModel
     public string $destination_planet_biome_type = 'normaltemp';
     public int $fleet_unit_count;
     public UnitCollection $fleet_units;
+    /**
+     * Ships carried as cargo (the reward ships of an Anomaly Reward Delivery), listed under the shipment.
+     */
+    public UnitCollection|null $reward_ships = null;
     public Resources $resources;
 
     /**
@@ -128,4 +134,24 @@ class FleetEventRowViewModel
      * @var string The username of the destination planet owner (for chat button).
      */
     public string $destination_player_name = '';
+
+    /**
+     * The reward ships an Anomaly Reward Delivery carries as cargo, or null.
+     */
+    public static function rewardShipsOf(FleetMission $mission): UnitCollection|null
+    {
+        $ships = $mission->anomaly_reward_ships ?? [];
+        if ($ships === []) {
+            return null;
+        }
+
+        $units = new UnitCollection();
+        foreach ($ships as $machineName => $amount) {
+            if ($amount > 0) {
+                $units->addUnit(ObjectService::getUnitObjectByMachineName($machineName), (int)$amount);
+            }
+        }
+
+        return $units;
+    }
 }

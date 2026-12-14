@@ -6,6 +6,7 @@ use Exception;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use OGame\Factories\PlanetServiceFactory;
 use OGame\GameConstants\OrionConstants;
 use OGame\Models\Anomaly;
 use OGame\Models\AnomalyWave;
@@ -24,8 +25,8 @@ use Throwable;
  * - The rewards fly home as mission 20 "Anomaly Reward Delivery" from deep space [g:s:16] of the
  *   receiving body's system, in Large Cargos (ceil(resources / 25,000)), in about 20 minutes, and are
  *   credited on arrival with "Anomaly reward arrived" (one message per collection).
- * Which body receives them is not known (live observations show both a planet and its moon); here it
- * is the planet or moon the anomaly was scanned from (assumed).
+ * They go to the planet or moon the anomaly was investigated from (live), whichever body the claim is
+ * made from. Reward ships ride along as cargo and join that body on arrival.
  *
  * Concurrency: a collection locks the anomaly row, then the user row (the Lithium debit), and only
  * collects waves that are still uncollected, so a wave is collected and paid for once.
@@ -81,8 +82,15 @@ class AnomalyRewardService
      */
     public function getReceivingPlanet(PlayerService $player, Anomaly $anomaly): PlanetService
     {
-        if ($anomaly->planet_id !== null && $player->planets->planetExistsAndOwnedByPlayer($anomaly->planet_id)) {
-            return $player->planets->getById($anomaly->planet_id);
+        if ($anomaly->planet_id !== null) {
+            if ($player->planets->planetExistsAndOwnedByPlayer($anomaly->planet_id)) {
+                return $player->planets->getById($anomaly->planet_id);
+            }
+            // A body the loaded player does not list yet (e.g. a moon made since): load it directly.
+            $body = resolve(PlanetServiceFactory::class)->make($anomaly->planet_id, true);
+            if ($body !== null && $body->getPlayer()?->getId() === $player->getId()) {
+                return $body;
+            }
         }
 
         $first = $player->planets->first();
@@ -177,7 +185,8 @@ class AnomalyRewardService
         $mission->position_to = $coordinate->position;
         $mission->time_departure = $now;
         $mission->time_arrival = $now + OrionConstants::REWARD_DELIVERY_SECONDS;
-        $mission->large_cargo = $this->getTransportLargeCargos($resources);
+        // A transport of reward ships only still comes as one Large Cargo (assumed: live always shows the carrier).
+        $mission->large_cargo = max($ships === [] ? 0 : 1, $this->getTransportLargeCargos($resources));
         $mission->metal = (int)$resources->metal->get();
         $mission->crystal = (int)$resources->crystal->get();
         $mission->deuterium = (int)$resources->deuterium->get();

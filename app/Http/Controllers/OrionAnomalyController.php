@@ -74,7 +74,7 @@ class OrionAnomalyController extends OGameController
         }
 
         try {
-            $this->anomalyService->investigate($player, (int)$request->input('offer_id'));
+            $this->anomalyService->investigate($player, (int)$request->input('offer_id'), $player->planets->current());
         } catch (Throwable $e) {
             return $this->back('scanner')->with('error', $e->getMessage());
         }

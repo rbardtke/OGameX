@@ -3,6 +3,7 @@
 namespace Tests\Feature\Orion;
 
 use Illuminate\Support\Carbon;
+use OGame\Factories\PlanetServiceFactory;
 use OGame\GameConstants\OrionConstants;
 use OGame\Models\Anomaly;
 use OGame\Models\AnomalyOffer;
@@ -181,8 +182,13 @@ class AnomalyCombatTest extends IsolatedAccountTestCase
         User::where('id', $this->currentUserId)->update(['lithium' => 10_000_000]);
         $transport = resolve(AnomalyRewardService::class)->collect($this->player(), $anomaly->id, 1);
         $this->assertSame(['light_fighter' => 1], $transport->anomaly_reward_ships);
-        // A ships-only reward is still a transport the player sees.
-        $this->get('/ajax/fleet/eventlist/fetch')->assertStatus(200)->assertSee('Anomaly Reward Delivery');
+        // A ships-only reward is still a transport the player sees: one Large Cargo, friendly, from deep space,
+        // the ships listed under its shipment.
+        $this->assertSame(1, (int)$transport->large_cargo);
+        $this->get('/ajax/fleet/eventlist/fetch')->assertStatus(200)
+            ->assertSee('Anomaly Reward Delivery')
+            ->assertSee('Deep space')
+            ->assertSee('Light Fighter:&lt;/td&gt;', false);
         $before = (int)Planet::where('id', $this->planetService->getPlanetId())->value('light_fighter');
         $this->travelTo(Carbon::createFromTimestamp($transport->time_arrival + 1));
         resolve(FleetMissionService::class, ['player' => $this->player()])->updateMission($transport);
@@ -194,6 +200,26 @@ class AnomalyCombatTest extends IsolatedAccountTestCase
         // The combat report renders, with the NPC as "Deep space".
         $message = Message::where('user_id', $this->currentUserId)->where('key', 'battle_report')->firstOrFail();
         $this->get('/ajax/messages/' . $message->id)->assertStatus(200)->assertSee('Deep space');
+    }
+
+    /**
+     * Rewards go to the body the anomaly was investigated from (live), not the one the claim is made from.
+     */
+    public function testRewardsGoToTheInvestigatingBody(): void
+    {
+        $moon = resolve(PlanetServiceFactory::class)->createMoonForPlanet($this->planetService, 2000000, 20);
+        $offer = $this->createCombatOffer(['light_fighter' => 10]);
+        $anomaly = resolve(AnomalyService::class)->investigate($this->player(), $offer->id, $moon);
+        $this->assertSame($moon->getPlanetId(), $anomaly->planet_id);
+
+        $this->hold($anomaly, ['battle_ship' => 50]);
+        $this->travelTo(Carbon::createFromTimestamp(self::START + 1900));
+        resolve(AnomalyWaveService::class)->processDueWaves($anomaly->id);
+        User::where('id', $this->currentUserId)->update(['lithium' => 10_000_000]);
+
+        $transport = resolve(AnomalyRewardService::class)->collect($this->player(), $anomaly->id, 1);
+        $this->assertSame($moon->getPlanetId(), $transport->planet_id_to);
+        $this->assertSame(3, $transport->type_to);
     }
 
     /**

@@ -113,6 +113,12 @@ if ($fleet_event->is_return_trip) {
                                 <td>{{ __('t_ingame.fleet.deuterium') }}:</td>
                                 <td class="value">{{ $fleet_event->resources->deuterium->getFormattedLong() }}</td>
                             </tr>
+                            @foreach ($fleet_event->reward_ships?->units ?? [] as $reward_ship)
+                                <tr>
+                                    <td>{{ $reward_ship->unitObject->title }}:</td>
+                                    <td class="value">{{ number_format($reward_ship->amount) }}</td>
+                                </tr>
+                            @endforeach
                         </table>
                     </div>
                 </div>

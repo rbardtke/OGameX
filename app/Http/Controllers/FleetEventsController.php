@@ -263,6 +263,7 @@ class FleetEventsController extends OGameController
 
             $eventRowViewModel->fleet_unit_count = $fleetMissionService->getFleetUnitCount($row);
             $eventRowViewModel->fleet_units = $fleetMissionService->getFleetUnits($row);
+            $eventRowViewModel->reward_ships = FleetEventRowViewModel::rewardShipsOf($row);
             $eventRowViewModel->resources = $fleetMissionService->getResources($row);
 
             $eventRowViewModel->time_departure = $row->time_departure;

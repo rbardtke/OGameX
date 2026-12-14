@@ -104,14 +104,15 @@ class AnomalyService
     }
 
     /**
-     * "Investigate" an offer: the anomaly appears at the offer's position and its waves are scheduled.
+     * "Investigate" an offer: the anomaly appears at the offer's position and its waves are scheduled. The body
+     * it is investigated from receives its rewards (live); without one, the body the offer was scanned from.
      *
      * The user row is locked while the free mission slots are counted, so concurrent requests cannot
      * exceed the slots or investigate the same offer twice.
      *
      * @throws Throwable When Orion is off, the offer is unknown, no slot is free or the position is taken.
      */
-    public function investigate(PlayerService $player, int $offerId): Anomaly
+    public function investigate(PlayerService $player, int $offerId, PlanetService|null $from = null): Anomaly
     {
         if (!$this->settingsService->orionEnabled()) {
             throw new Exception('Orion is not enabled in this universe.');
@@ -119,8 +120,9 @@ class AnomalyService
 
         $userId = $player->getId();
 
+        $fromId = $from !== null && $from->getPlayer()?->getId() === $userId ? $from->getPlanetId() : null;
         /** @var Anomaly $anomaly */
-        $anomaly = DB::transaction(function () use ($userId, $offerId) {
+        $anomaly = DB::transaction(function () use ($userId, $offerId, $fromId) {
             $user = User::where('id', $userId)->lockForUpdate()->first();
             if ($user === null) {
                 throw new Exception('User not found.');
@@ -150,7 +152,7 @@ class AnomalyService
 
             $anomaly = Anomaly::create([
                 'user_id' => $userId,
-                'planet_id' => $offer->planet_id,
+                'planet_id' => $fromId ?? $offer->planet_id,
                 'galaxy' => $offer->galaxy,
                 'system' => $offer->system,
                 'position' => $offer->position,
