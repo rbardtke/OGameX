@@ -13,6 +13,7 @@ use OGame\Models\Anomaly;
 use OGame\Models\Enums\PlanetType;
 use OGame\Models\FleetMission;
 use OGame\Models\Planet\Coordinate;
+use OGame\Services\ObjectService;
 use OGame\Services\PlanetService;
 use RuntimeException;
 
@@ -58,10 +59,20 @@ class AnomalyRewardDeliveryMission extends GameMission
             throw new RuntimeException('Anomaly Reward Delivery target planet has no owner.');
         }
 
-        // Only the resources arrive; the Large Cargos are the NPC transport.
+        // The resources and the reward ships arrive; the Large Cargos are the NPC transport. That reward
+        // ships come home with the transport is assumed.
         $resources = $this->fleetMissionService->getResources($mission);
         if ($resources->any()) {
             $destination->addResources($resources);
+        }
+        $ships = new UnitCollection();
+        foreach ($mission->anomaly_reward_ships ?? [] as $machineName => $amount) {
+            if ($amount > 0) {
+                $ships->addUnit(ObjectService::getUnitObjectByMachineName($machineName), (int)$amount);
+            }
+        }
+        if ($ships->getAmount() > 0) {
+            $destination->addUnits($ships);
         }
 
         $anomaly = $mission->anomaly_id !== null ? Anomaly::find($mission->anomaly_id) : null;

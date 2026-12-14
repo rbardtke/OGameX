@@ -158,14 +158,22 @@ class AnomalyScannerTest extends IsolatedAccountTestCase
 
             $this->assertCount($offer->waves, $offer->wave_offsets);
             $offsets = array_values($offer->wave_offsets);
-            // First wave 28 to 50 minutes in, then 19.8 to 29.6 minutes apart (measured averages).
-            $this->assertGreaterThanOrEqual(AnomalyOfferGenerator::FIRST_WAVE_MIN_SECONDS, $offsets[0]);
-            $this->assertLessThanOrEqual(AnomalyOfferGenerator::FIRST_WAVE_MAX_SECONDS, $offsets[0]);
+            $combat = OrionConstants::OFFER_TYPES[$offer->type]['combat'];
+            // Deliveries: first wave 28 to 50 minutes in, then 19.8 to 29.6 minutes apart; combat offers: 20 to
+            // 37 minutes, then 12.2 to 18.2 minutes apart (measured averages).
+            $firstMin = $combat ? AnomalyOfferGenerator::COMBAT_FIRST_WAVE_MIN_SECONDS : AnomalyOfferGenerator::FIRST_WAVE_MIN_SECONDS;
+            $firstMax = $combat ? AnomalyOfferGenerator::COMBAT_FIRST_WAVE_MAX_SECONDS : AnomalyOfferGenerator::FIRST_WAVE_MAX_SECONDS;
+            $gapMin = $combat ? AnomalyOfferGenerator::COMBAT_WAVE_GAP_MIN_SECONDS : AnomalyOfferGenerator::WAVE_GAP_MIN_SECONDS;
+            $gapMax = $combat ? AnomalyOfferGenerator::COMBAT_WAVE_GAP_MAX_SECONDS : AnomalyOfferGenerator::WAVE_GAP_MAX_SECONDS;
+            $this->assertGreaterThanOrEqual($firstMin, $offsets[0]);
+            $this->assertLessThanOrEqual($firstMax, $offsets[0]);
             for ($i = 1; $i < count($offsets); $i++) {
                 $gap = $offsets[$i] - $offsets[$i - 1];
-                $this->assertGreaterThanOrEqual(AnomalyOfferGenerator::WAVE_GAP_MIN_SECONDS, $gap);
-                $this->assertLessThanOrEqual(AnomalyOfferGenerator::WAVE_GAP_MAX_SECONDS, $gap);
+                $this->assertGreaterThanOrEqual($gapMin, $gap);
+                $this->assertLessThanOrEqual($gapMax, $gap);
             }
+            // Combat offers carry every wave's NPC fleet; deliveries none.
+            $this->assertSame($combat ? $offer->waves : 0, count($offer->wave_fleets ?? []));
         }
     }
 

@@ -123,6 +123,18 @@ class ControlCentreService
     }
 
     /**
+     * Multiplier for ship rewards: 1 + 0.2% × summed Intergalactic Recovery Centre levels (4001, live per
+     * planet row; that it scales the share of a combat wave's ships is the players' fit).
+     *
+     * @param int $userId
+     * @return float
+     */
+    public function getShipRewardFactor(int $userId): float
+    {
+        return 1 + OrionConstants::CONTROL_CENTRE_DEFAULT_BONUS_PER_LEVEL * $this->getSummedLevel($userId, 'intergalactic_recovery_centre');
+    }
+
+    /**
      * Multiplier on the resources a scanner needs per Lithium: 1 − 0.05% × summed Catalytic Convertor
      * levels (4007), never below 0. Live for food conversion; assumed for metal, crystal and deuterium.
      *

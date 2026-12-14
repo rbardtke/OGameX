@@ -2,6 +2,8 @@
 
 namespace OGame\Services;
 
+use OGame\GameConstants\OrionConstants;
+
 /**
  * NPCPlayerService - A minimal PlayerService for NPC players used in expedition battles.
  *
@@ -50,7 +52,11 @@ class NPCPlayerService extends PlayerService
     public function getId(): int
     {
         // Use negative IDs to distinguish NPCs from real players
-        return $this->npcType === 'pirate' ? -1 : -2;
+        return match ($this->npcType) {
+            'pirate' => -1,
+            'anomaly' => OrionConstants::WAVE_NPC_PLAYER_ID,
+            default => -2,
+        };
     }
 
     /**
@@ -61,7 +67,11 @@ class NPCPlayerService extends PlayerService
      */
     public function getUsername(bool $formatted = true): string
     {
-        return $this->npcType === 'pirate' ? 'Pirates' : 'Aliens';
+        return match ($this->npcType) {
+            'pirate' => 'Pirates',
+            'anomaly' => 'Deep space',
+            default => 'Aliens',
+        };
     }
 
     /**

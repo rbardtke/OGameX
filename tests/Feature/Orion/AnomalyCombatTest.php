@@ -1,0 +1,319 @@
+<?php
+
+namespace Tests\Feature\Orion;
+
+use Illuminate\Support\Carbon;
+use OGame\GameConstants\OrionConstants;
+use OGame\Models\Anomaly;
+use OGame\Models\AnomalyOffer;
+use OGame\Models\AnomalyWave;
+use OGame\Models\BattleReport;
+use OGame\Models\DebrisField;
+use OGame\Models\FleetMission;
+use OGame\Models\Message;
+use OGame\Models\Planet;
+use OGame\Models\User;
+use OGame\Services\AnomalyOfferGenerator;
+use OGame\Services\AnomalyRewardService;
+use OGame\Services\AnomalyScannerService;
+use OGame\Services\AnomalyService;
+use OGame\Services\AnomalyWaveFleetGenerator;
+use OGame\Services\AnomalyWaveService;
+use OGame\Services\FleetMissionService;
+use OGame\Services\ObjectService;
+use OGame\Services\PlayerService;
+use OGame\Services\SettingsService;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Random\Engine\Xoshiro256StarStar;
+use Random\Randomizer;
+use Tests\IsolatedAccountTestCase;
+
+/**
+ * Combat anomalies: NPC waves fight the holding fleets and pay a share of their ships.
+ */
+class AnomalyCombatTest extends IsolatedAccountTestCase
+{
+    private const int START = 1_800_000_000;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $settings = resolve(SettingsService::class);
+        $settings->set('orion_enabled', 1);
+        $settings->set('economy_speed', 1);
+        Carbon::setTestNow(Carbon::createFromTimestamp(self::START));
+    }
+
+    protected function tearDown(): void
+    {
+        Carbon::setTestNow();
+        parent::tearDown();
+    }
+
+    /**
+     * Live Fighter Patrol PvP waves (1:23:2) paid 16.35% of every ship type, rounded down, at least one:
+     * 34,009 Light Fighters → 5,560; 11,188 + 2,814 Cruisers → 1,829 + 460; 8,793 + 5,737 Heavy Fighters
+     * + 4 Deathstars → 1,437 + 937 + 1. 12.5% × (1 + 0.2% × 154 Recovery Centre levels) = 16.35%.
+     * Defences pay nothing.
+     */
+    public function testShipShareMatchesLiveFighterPatrolWaves(): void
+    {
+        Planet::where('id', $this->planetService->getPlanetId())->update(['intergalactic_recovery_centre' => 154]);
+        $scanner = resolve(AnomalyScannerService::class);
+        $share = $scanner->getShipRewardShare($this->currentUserId);
+        $this->assertEqualsWithDelta(0.1635, $share, 1e-9);
+
+        $this->assertSame(['light_fighter' => 5560], $scanner->getWaveShipRewards(['light_fighter' => 34009], $share));
+        $this->assertSame(
+            ['light_fighter' => 1829, 'cruiser' => 460],
+            $scanner->getWaveShipRewards(['light_fighter' => 11188, 'cruiser' => 2814], $share)
+        );
+        $this->assertSame(
+            ['light_fighter' => 1437, 'heavy_fighter' => 937, 'deathstar' => 1],
+            $scanner->getWaveShipRewards(['light_fighter' => 8793, 'heavy_fighter' => 5737, 'deathstar' => 4], $share)
+        );
+        $this->assertSame(['cruiser' => 16], $scanner->getWaveShipRewards(['cruiser' => 100, 'plasma_turret' => 50], $share));
+    }
+
+    /**
+     * The scanner lists "Random Ships a – b": b is what a full collection brings, a the fewest one wave pays.
+     */
+    public function testRandomShipsRangeOfACombatOffer(): void
+    {
+        $scanner = resolve(AnomalyScannerService::class);
+        $range = $scanner->getShownShipRange($this->currentUserId, [
+            1 => ['units' => ['light_fighter' => 100], 'weapon' => 0, 'shield' => 0, 'armor' => 0],
+            2 => ['units' => ['light_fighter' => 40, 'rocket_launcher' => 30], 'weapon' => 0, 'shield' => 0, 'armor' => 0],
+        ]);
+        // 12.5%: 12 and 5 Light Fighters; the Rocket Launchers pay nothing.
+        $this->assertSame(['min' => 5, 'max' => 17], $range);
+        $this->assertNull($scanner->getShownShipRange($this->currentUserId, []));
+    }
+
+    /**
+     * Type and PvP are drawn together from the measured mix; about 47% of the offers are PvP, and every type
+     * the generator draws is known.
+     */
+    public function testOfferMixFollowsTheMeasuredTable(): void
+    {
+        $pve = 0;
+        $pvp = 0;
+        foreach (AnomalyOfferGenerator::TYPE_WEIGHTS as $type => $weights) {
+            $this->assertArrayHasKey($type, OrionConstants::OFFER_TYPES);
+            $pve += $weights[0];
+            $pvp += $weights[1];
+        }
+        $this->assertEqualsWithDelta(0.47, $pvp / ($pve + $pvp), 0.015);
+
+        $generator = new AnomalyOfferGenerator(new Randomizer(new Xoshiro256StarStar(7)));
+        $combat = 0;
+        for ($i = 0; $i < 2000; $i++) {
+            [$type] = $generator->pickTypeAndPvp();
+            $combat += OrionConstants::OFFER_TYPES[$type]['combat'] ? 1 : 0;
+        }
+        // Combat types are 873 / 1,230 of the weight (71%; live: 39 of the account's 54 claimed missions).
+        $this->assertEqualsWithDelta(0.71, $combat / 2000, 0.04);
+    }
+
+    /**
+     * A combat scan fixes every wave's NPC fleet on the offer, with the owner's techs at most 2 below.
+     */
+    public function testCombatOfferWavesAreFixedAtScanTime(): void
+    {
+        $generator = resolve(AnomalyWaveFleetGenerator::class);
+        $fleets = $generator->generate('fighter_patrol', 600, true, 5_000_000, 3, ['weapon' => 20, 'shield' => 20, 'armor' => 20]);
+
+        $this->assertCount(3, $fleets);
+        $value = 0;
+        foreach ($fleets as $fleet) {
+            $this->assertArrayHasKey('light_fighter', $fleet['units']);
+            $this->assertGreaterThanOrEqual(18, $fleet['weapon']);
+            $this->assertLessThanOrEqual(20, $fleet['weapon']);
+            foreach ($fleet['units'] as $machineName => $amount) {
+                $value += $amount * ObjectService::getUnitObjectByMachineName($machineName)->price->resources->sum();
+            }
+        }
+        // 5M Lithium × 34 × 2 (PvP), less what rounding to whole ships leaves out (up to a Deathstar a wave).
+        $this->assertLessThanOrEqual(340_000_000, $value);
+        $this->assertGreaterThan(340_000_000 - 3 * 10_000_000, $value);
+        $this->assertSame([], $generator->generate('delivery_crystal', 600, true, 5_000_000, 3, ['weapon' => 20, 'shield' => 20, 'armor' => 20]));
+    }
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function engineProvider(): array
+    {
+        return ['php' => ['php'], 'rust' => ['rust']];
+    }
+
+    /**
+     * A wave the holders destroy pays its ships; the holders keep their fleet; a combat report from
+     * "Deep space" is written. Collected, the reward ships come home with the transport.
+     */
+    #[DataProvider('engineProvider')]
+    public function testDestroyedWavePaysItsShips(string $engine): void
+    {
+        resolve(SettingsService::class)->set('battle_engine', $engine);
+        $anomaly = $this->createCombatAnomaly(['light_fighter' => 10]);
+        $mission = $this->hold($anomaly, ['battle_ship' => 200]);
+
+        $this->travelTo(Carbon::createFromTimestamp(self::START + 1900));
+        resolve(AnomalyWaveService::class)->processDueWaves($anomaly->id);
+
+        $wave = AnomalyWave::where('anomaly_id', $anomaly->id)->where('wave', 1)->firstOrFail();
+        $this->assertTrue($wave->processed);
+        $this->assertTrue($wave->paid);
+        // 12.5% of 10 Light Fighters, at least one.
+        $this->assertSame(['light_fighter' => 1], $wave->reward_ships);
+        $mission->refresh();
+        $this->assertSame(200, (int)$mission->battle_ship);
+
+        $report = BattleReport::findOrFail($wave->battle_report_id);
+        $this->assertSame(OrionConstants::WAVE_NPC_PLAYER_ID, $report->attacker['player_id'] ?? null);
+        $this->assertSame($this->currentUserId, $report->defender['player_id'] ?? null);
+        $this->assertSame(4, $report->planet_type);
+        $this->assertSame(1, Message::where('user_id', $this->currentUserId)->where('key', 'battle_report')->count());
+        // NPC losses leave no debris.
+        $this->assertSame(0, DebrisField::where('galaxy', $anomaly->galaxy)->where('system', $anomaly->system)->where('planet', $anomaly->position)->count());
+
+        // Collect: the ship comes home with the transport.
+        User::where('id', $this->currentUserId)->update(['lithium' => 10_000_000]);
+        $transport = resolve(AnomalyRewardService::class)->collect($this->player(), $anomaly->id, 1);
+        $this->assertSame(['light_fighter' => 1], $transport->anomaly_reward_ships);
+        $before = (int)Planet::where('id', $this->planetService->getPlanetId())->value('light_fighter');
+        $this->travelTo(Carbon::createFromTimestamp($transport->time_arrival + 1));
+        resolve(FleetMissionService::class, ['player' => $this->player()])->updateMission($transport);
+        $this->assertSame($before + 1, (int)Planet::where('id', $this->planetService->getPlanetId())->value('light_fighter'));
+
+        // The combat report renders, with the NPC as "Deep space".
+        $message = Message::where('user_id', $this->currentUserId)->where('key', 'battle_report')->firstOrFail();
+        $this->get('/ajax/messages/' . $message->id)->assertStatus(200)->assertSee('Deep space');
+    }
+
+    /**
+     * A wave that wipes out the holders pays nothing; the lost fleet does not return and leaves debris at
+     * the anomaly's position.
+     */
+    #[DataProvider('engineProvider')]
+    public function testHoldersLostToAWave(string $engine): void
+    {
+        resolve(SettingsService::class)->set('battle_engine', $engine);
+        $anomaly = $this->createCombatAnomaly(['battle_ship' => 500], 20);
+        $mission = $this->hold($anomaly, ['small_cargo' => 1]);
+
+        $this->travelTo(Carbon::createFromTimestamp(self::START + 1900));
+        resolve(AnomalyWaveService::class)->processDueWaves($anomaly->id);
+
+        $wave = AnomalyWave::where('anomaly_id', $anomaly->id)->where('wave', 1)->firstOrFail();
+        $this->assertTrue($wave->processed);
+        $this->assertFalse($wave->paid);
+        $this->assertNull($wave->reward_ships);
+
+        $mission->refresh();
+        $this->assertSame(0, (int)$mission->small_cargo);
+        $this->assertSame(1, $mission->processed);
+        $this->assertSame(1, Message::where('user_id', $this->currentUserId)->where('key', 'fleet_lost_contact')->count());
+
+        $debris = DebrisField::where('galaxy', $anomaly->galaxy)->where('system', $anomaly->system)->where('planet', $anomaly->position)->firstOrFail();
+        $this->assertGreaterThan(0, $debris->metal + $debris->crystal);
+    }
+
+    /**
+     * A holding fleet whose time is over returns only after the waves it held are settled.
+     */
+    public function testHoldingFleetReturnsAfterItsWavesAreSettled(): void
+    {
+        $anomaly = $this->createCombatAnomaly(['light_fighter' => 10]);
+        $mission = $this->hold($anomaly, ['battle_ship' => 5], self::START + 2000);
+
+        $this->travelTo(Carbon::createFromTimestamp(self::START + 2100));
+        $fleetMissionService = resolve(FleetMissionService::class, ['player' => $this->player()]);
+        $fleetMissionService->updateMission($mission);
+        $mission->refresh();
+        $this->assertSame(0, $mission->processed);
+
+        resolve(AnomalyWaveService::class)->processDueWaves($anomaly->id);
+        $fleetMissionService->updateMission($mission);
+        $mission->refresh();
+        $this->assertSame(1, $mission->processed);
+        $this->assertSame(1, FleetMission::where('parent_id', $mission->id)->count());
+    }
+
+    /**
+     * A Fighter Patrol anomaly (ships only) whose first wave arrives 1,800 seconds after Investigate.
+     *
+     * @param array<string, int> $units The NPC fleet of every wave.
+     */
+    private function createCombatAnomaly(array $units, int $tech = 0): Anomaly
+    {
+        $coordinate = $this->planetService->getPlanetCoordinates();
+        $system = $coordinate->system >= 490 ? $coordinate->system - 3 : $coordinate->system + 3;
+        Planet::where('galaxy', $coordinate->galaxy)->where('system', $system)->where('planet', 8)->delete();
+
+        $fleet = ['units' => $units, 'weapon' => $tech, 'shield' => $tech, 'armor' => $tech];
+        $offer = AnomalyOffer::create([
+            'user_id' => $this->currentUserId,
+            'planet_id' => $this->planetService->getPlanetId(),
+            'galaxy' => $coordinate->galaxy,
+            'system' => $system,
+            'position' => 8,
+            'level' => 100,
+            'highest_level' => 100,
+            'type' => 'fighter_patrol',
+            'pvp' => false,
+            'stars' => 3,
+            'waves' => 2,
+            'wave_offsets' => [1 => 1800, 2 => 2700],
+            'wave_fleets' => [1 => $fleet, 2 => $fleet],
+            'claim_cost' => 1_000_000,
+            'reward_metal' => 0,
+            'reward_crystal' => 0,
+            'reward_deuterium' => 0,
+        ]);
+
+        return resolve(AnomalyService::class)->investigate($this->player(), $offer->id);
+    }
+
+    /**
+     * A fleet holding the anomaly from START + 1,000 until $until (by default its last wave).
+     *
+     * @param array<string, int> $ships
+     */
+    private function hold(Anomaly $anomaly, array $ships, int|null $until = null): FleetMission
+    {
+        $until ??= $anomaly->last_wave_at;
+        $coordinate = $this->planetService->getPlanetCoordinates();
+        $mission = new FleetMission();
+        $mission->user_id = $this->currentUserId;
+        $mission->planet_id_from = $this->planetService->getPlanetId();
+        $mission->galaxy_from = $coordinate->galaxy;
+        $mission->system_from = $coordinate->system;
+        $mission->position_from = $coordinate->position;
+        $mission->type_from = 1;
+        $mission->type_to = 4;
+        $mission->galaxy_to = $anomaly->galaxy;
+        $mission->system_to = $anomaly->system;
+        $mission->position_to = $anomaly->position;
+        $mission->mission_type = OrionConstants::MISSION_ANOMALY_ENCOUNTER;
+        $mission->anomaly_id = $anomaly->id;
+        $mission->time_departure = self::START;
+        $mission->time_holding = $until - (self::START + 1000);
+        $mission->time_arrival = $until;
+        foreach ($ships as $machineName => $amount) {
+            $mission->{$machineName} = $amount;
+        }
+        $mission->save();
+
+        return $mission;
+    }
+
+    private function player(): PlayerService
+    {
+        $player = $this->planetService->getPlayer();
+        $this->assertInstanceOf(PlayerService::class, $player);
+        $player->getUser()->refresh();
+
+        return $player;
+    }
+}

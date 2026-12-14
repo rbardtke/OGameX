@@ -7,6 +7,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use OGame\GameConstants\OrionConstants;
+use OGame\GameObjects\Models\Enums\GameObjectType;
 use OGame\Models\Anomaly;
 use OGame\Models\AnomalyOffer;
 use OGame\Models\Planet;
@@ -52,7 +53,8 @@ class AnomalyScannerService
         private LithiumConversionService $conversionService,
         private SettingsService $settingsService,
         private CharacterClassService $characterClassService,
-        private AnomalyOfferGenerator $generator
+        private AnomalyOfferGenerator $generator,
+        private AnomalyWaveFleetGenerator $fleetGenerator
     ) {
     }
 
@@ -106,7 +108,7 @@ class AnomalyScannerService
     {
         $value = $claimCost * OrionConstants::REWARD_VALUE_FACTOR
             * ($waves + OrionConstants::REWARD_WAVES_OFFSET) / OrionConstants::REWARD_WAVES_OFFSET
-            * $this->getTypeFactor($type);
+            * ($this->getTypeFactor($type) ?? 0);
 
         if ($pvp) {
             // PvP doubles the value: live for a few delivery offers, and the median listed rewards per Lithium of
@@ -167,6 +169,61 @@ class AnomalyScannerService
     }
 
     /**
+     * Share of every ship type of a combat wave the player gets: 12.5% × the Intergalactic Recovery
+     * Centre factor (players' fit, see OrionConstants::SHIP_REWARD_SHARE).
+     */
+    public function getShipRewardShare(int $userId): float
+    {
+        return OrionConstants::SHIP_REWARD_SHARE * resolve(ControlCentreService::class)->getShipRewardFactor($userId);
+    }
+
+    /**
+     * Ships a combat wave pays: the share of every ship type it had, rounded down, at least 1 of each;
+     * defences pay nothing (live: 34,009 Light Fighters at 16.35% paid 5,560; 4 Deathstars paid 1).
+     *
+     * @param array<string, int> $npcUnits The wave's units by machine name.
+     * @return array<string, int>
+     */
+    public function getWaveShipRewards(array $npcUnits, float $share): array
+    {
+        $ships = [];
+        foreach ($npcUnits as $machineName => $amount) {
+            if ($amount <= 0 || ObjectService::getUnitObjectByMachineName($machineName)->type !== GameObjectType::Ship) {
+                continue;
+            }
+            $ships[$machineName] = max(1, (int)floor($amount * $share + self::FLOAT_EPSILON));
+        }
+
+        return $ships;
+    }
+
+    /**
+     * The "Random Ships a – b" of a combat offer or anomaly for the player looking: b is what a full
+     * collection brings (live: every logged case matched it), a is the fewest ships one wave pays
+     * (invented). Null when the waves bring no ships.
+     *
+     * @param array<int, array{units: array<string, int>}> $waveFleets
+     * @return array{min: int, max: int}|null
+     */
+    public function getShownShipRange(int $userId, array $waveFleets): array|null
+    {
+        if ($waveFleets === []) {
+            return null;
+        }
+
+        $share = $this->getShipRewardShare($userId);
+        $min = null;
+        $max = 0;
+        foreach ($waveFleets as $fleet) {
+            $count = array_sum($this->getWaveShipRewards($fleet['units'], $share));
+            $max += $count;
+            $min = $min === null ? $count : min($min, $count);
+        }
+
+        return $max > 0 ? ['min' => (int)$min, 'max' => $max] : null;
+    }
+
+    /**
      * The possible rewards of an offer: the reward value split into metal, crystal and deuterium by
      * the type's shares, each rounded down. Live for Delivery: Metal and Delivery: Crystal; one offer
      * for Valuable Delivery.
@@ -185,9 +242,9 @@ class AnomalyScannerService
     }
 
     /**
-     * Type factor of the reward formula.
+     * Type factor of the reward formula; null for a type that lists no resources (only "Random Ships").
      */
-    public function getTypeFactor(string $type): int
+    public function getTypeFactor(string $type): int|null
     {
         if (!isset(OrionConstants::OFFER_TYPES[$type])) {
             throw new Exception('Unknown anomaly offer type: ' . $type);
@@ -261,7 +318,7 @@ class AnomalyScannerService
         $scanCost = $this->getScanCost($lithiumPerHour, $chosenLevel, $highestLevel);
         // Offers keep the base rewards; the class bonus is applied when they are shown and paid (see
         // getClassRewardFactor()), so a class change shows at once, as on live.
-        $rows = $this->generateOfferRows($user->id, $from, $chosenLevel, $highestLevel, $range, $lithiumPerHour, false, $this->getScanResultsCount($user));
+        $rows = $this->generateOfferRows($player, $from, $chosenLevel, $highestLevel, $range, $lithiumPerHour, false, $this->getScanResultsCount($user));
 
         DB::transaction(function () use ($user, $scanCost, $rows) {
             // The debit locks the user row, which also serialises concurrent scans of this user.
@@ -376,9 +433,15 @@ class AnomalyScannerService
      *
      * @return array<int, array<string, mixed>>
      */
-    private function generateOfferRows(int $userId, PlanetService $from, int $chosenLevel, int $highestLevel, int $range, int $lithiumPerHour, bool $general, int $count): array
+    private function generateOfferRows(PlayerService $player, PlanetService $from, int $chosenLevel, int $highestLevel, int $range, int $lithiumPerHour, bool $general, int $count): array
     {
+        $userId = $player->getId();
         $origin = $from->getPlanetCoordinates();
+        $ownerTechs = [
+            'weapon' => $player->getResearchLevel('weapon_technology'),
+            'shield' => $player->getResearchLevel('shielding_technology'),
+            'armor' => $player->getResearchLevel('armor_technology'),
+        ];
         $taken = [];
         $rows = [];
 
@@ -390,12 +453,11 @@ class AnomalyScannerService
             $taken[] = $coordinate->asString();
 
             $level = $this->generator->pickLevel($chosenLevel);
-            $type = $this->generator->pickType();
+            [$type, $pvp] = $this->generator->pickTypeAndPvp();
+            $combat = OrionConstants::OFFER_TYPES[$type]['combat'];
             $stars = $this->generator->pickStars();
             $waves = $this->generator->pickWaves();
             $claimCost = $this->getClaimCost($lithiumPerHour, $level, $highestLevel, $stars, $waves);
-            // PvP doubles the reward value (live).
-            $pvp = $this->generator->pickPvp();
             $rewards = $this->getPossibleRewards($claimCost, $waves, $type, $pvp, $general);
 
             $rows[] = [
@@ -410,7 +472,8 @@ class AnomalyScannerService
                 'pvp' => $pvp,
                 'stars' => $stars,
                 'waves' => $waves,
-                'wave_offsets' => $this->generator->pickWaveOffsets($waves),
+                'wave_offsets' => $this->generator->pickWaveOffsets($waves, $combat),
+                'wave_fleets' => $combat ? $this->fleetGenerator->generate($type, $level, $pvp, $claimCost, $waves, $ownerTechs) : null,
                 'claim_cost' => $claimCost,
                 'reward_metal' => (int)$rewards->metal->get(),
                 'reward_crystal' => (int)$rewards->crystal->get(),

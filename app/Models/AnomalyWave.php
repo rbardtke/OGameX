@@ -23,6 +23,9 @@ use Illuminate\Support\Carbon;
  * @property int $metal
  * @property int $crystal
  * @property int $deuterium
+ * @property array{units: array<string, int>, weapon: int, shield: int, armor: int}|null $npc_fleet
+ * @property array<string, int>|null $reward_ships
+ * @property int|null $battle_report_id
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read Anomaly $anomaly
@@ -35,6 +38,8 @@ class AnomalyWave extends Model
         'paid' => 'boolean',
         'forfeited' => 'boolean',
         'collected' => 'boolean',
+        'npc_fleet' => 'array',
+        'reward_ships' => 'array',
     ];
 
     /**

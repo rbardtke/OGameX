@@ -236,7 +236,9 @@ class AnomalyWaveService
         $fleets = $this->getHoldingFleets($anomaly, $wave->arrives_at);
 
         $wave->processed = true;
-        if ($fleets->isNotEmpty()) {
+        if ($anomaly->isCombat()) {
+            $this->settleCombatWave($anomaly, $wave, $fleets);
+        } elseif ($fleets->isNotEmpty()) {
             $player = $this->playerServiceFactory->make($anomaly->user_id, true);
             $capacity = 0;
             $warship = false;
@@ -254,24 +256,62 @@ class AnomalyWaveService
                 // Any warship makes the convoy flee: the wave's rewards are lost (live).
                 $wave->forfeited = true;
             } elseif ($capacity >= $wave->convoy_capacity) {
-                $share = $this->getWaveShare($anomaly->getPossibleRewards(), $anomaly->waves, $wave->wave);
-                // The owner's class bonus (General) at pay time, then the Control Centre bonuses.
-                $classFactor = resolve(AnomalyScannerService::class)->getClassRewardFactor($player, (bool)$anomaly->pvp);
-                $share = new Resources(
-                    $share->metal->get() * $classFactor,
-                    $share->crystal->get() * $classFactor,
-                    $share->deuterium->get() * $classFactor,
-                    0
-                );
-                $payout = $this->getWavePayout($share, $anomaly->user_id);
-                $wave->paid = true;
-                $wave->metal = (int)$payout->metal->get();
-                $wave->crystal = (int)$payout->crystal->get();
-                $wave->deuterium = (int)$payout->deuterium->get();
+                $this->payResources($anomaly, $wave, $player);
             }
         }
 
         $wave->save();
+    }
+
+    /**
+     * A combat wave fights the fleets holding the anomaly. When they destroy it all, the wave pays its
+     * resource share and its ships (live: every logged fight ended with the whole wave destroyed; that a
+     * wave not destroyed pays nothing is assumed). With no fleet holding, the wave passes and pays nothing
+     * (assumed).
+     *
+     * @param Collection<int, FleetMission> $fleets
+     */
+    private function settleCombatWave(Anomaly $anomaly, AnomalyWave $wave, Collection $fleets): void
+    {
+        // A fleet lost to an earlier wave holds no ships any more.
+        $fleets = $fleets->filter(fn (FleetMission $fleet): bool => $this->getUnits($fleet)->getAmount() > 0)->values();
+        $npcFleet = $wave->npc_fleet;
+        if ($fleets->isEmpty() || $npcFleet === null) {
+            return;
+        }
+
+        $won = resolve(AnomalyBattleService::class)->fightWave($anomaly, $wave, $fleets);
+        if (!$won) {
+            return;
+        }
+
+        $player = $this->playerServiceFactory->make($anomaly->user_id, true);
+        $this->payResources($anomaly, $wave, $player);
+
+        $scanner = resolve(AnomalyScannerService::class);
+        $wave->reward_ships = $scanner->getWaveShipRewards($npcFleet['units'], $scanner->getShipRewardShare($anomaly->user_id));
+        $wave->paid = true;
+    }
+
+    /**
+     * Pay a wave's resource share: the owner's class bonus (General) at pay time, then the Control Centre
+     * bonuses, so the payout is the listed reward's share.
+     */
+    private function payResources(Anomaly $anomaly, AnomalyWave $wave, PlayerService $player): void
+    {
+        $share = $this->getWaveShare($anomaly->getPossibleRewards(), $anomaly->waves, $wave->wave);
+        $classFactor = resolve(AnomalyScannerService::class)->getClassRewardFactor($player, (bool)$anomaly->pvp);
+        $share = new Resources(
+            $share->metal->get() * $classFactor,
+            $share->crystal->get() * $classFactor,
+            $share->deuterium->get() * $classFactor,
+            0
+        );
+        $payout = $this->getWavePayout($share, $anomaly->user_id);
+        $wave->paid = true;
+        $wave->metal = (int)$payout->metal->get();
+        $wave->crystal = (int)$payout->crystal->get();
+        $wave->deuterium = (int)$payout->deuterium->get();
     }
 
     /**

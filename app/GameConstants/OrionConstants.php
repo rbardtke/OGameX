@@ -193,32 +193,148 @@ final class OrionConstants
     public const float GENERAL_PVP_REWARD_FACTOR = 2.0;
 
     /**
-     * Offer types of this implementation (delivery only), with the in-game English name, the type
-     * factor of the reward formula and the share of the reward value (metal standard units) paid as
-     * metal, crystal and deuterium.
-     * - Delivery: Metal and Delivery: Crystal: factor 13 (live); all metal or all crystal (live).
+     * Offer types, with the in-game English name, the type factor of the reward formula (null: the type
+     * lists no resources, only "Random Ships"), the share of the reward value (metal standard units) paid
+     * as metal, crystal and deuterium, and for combat types the NPC fleet the waves bring (see
+     * AnomalyWaveFleetGenerator).
+     * - Delivery: Metal / Crystal / Deuterium: factor 13 (live); all of one resource (live).
      * - Valuable Delivery: factor 11 (live); 37.5% / 33.25% / 29.25% of the value as metal / crystal /
      *   deuterium (live, one offer, within a few units).
+     * - Resource: Metal / Crystal / Deuterium: combat, factor 13 (players), all of one resource (assumed
+     *   from the name).
+     * - Small / Medium Alien Encounter and Alien Encounter: combat, factors 12 / 13 / 18 (players).
+     * - Pirate Hideout: combat, factor 20 (players call it the Pirate Den).
+     * - Medium Pirate Encounter, Fighter Patrol, Defend, Chaos Mission: combat, no resources, only
+     *   "Random Ships" (live for Defend, Fighter Patrol and Chaos Mission; "some Pirate Encounters" too,
+     *   assumed for every Medium Pirate Encounter).
+     * The resource split of the alien encounters and the Pirate Hideout is not known: they use the
+     * Valuable Delivery split (assumed).
      *
-     * @var array<string, array{name: string, factor: int, shares: array<string, float>}>
+     * @var array<string, array{name: string, factor: int|null, shares: array<string, float>, combat: bool, fleet: string|null}>
      */
     public const array OFFER_TYPES = [
         'delivery_metal' => [
             'name' => 'Delivery: Metal',
             'factor' => 13,
             'shares' => ['metal' => 1.0, 'crystal' => 0.0, 'deuterium' => 0.0],
+            'combat' => false,
+            'fleet' => null,
         ],
         'delivery_crystal' => [
             'name' => 'Delivery: Crystal',
             'factor' => 13,
             'shares' => ['metal' => 0.0, 'crystal' => 1.0, 'deuterium' => 0.0],
+            'combat' => false,
+            'fleet' => null,
+        ],
+        'delivery_deuterium' => [
+            'name' => 'Delivery: Deuterium',
+            'factor' => 13,
+            'shares' => ['metal' => 0.0, 'crystal' => 0.0, 'deuterium' => 1.0],
+            'combat' => false,
+            'fleet' => null,
         ],
         'valuable_delivery' => [
             'name' => 'Valuable Delivery',
             'factor' => 11,
             'shares' => ['metal' => 0.375, 'crystal' => 0.3325, 'deuterium' => 0.2925],
+            'combat' => false,
+            'fleet' => null,
+        ],
+        'resource_metal' => [
+            'name' => 'Resource: Metal',
+            'factor' => 13,
+            'shares' => ['metal' => 1.0, 'crystal' => 0.0, 'deuterium' => 0.0],
+            'combat' => true,
+            'fleet' => 'pirate',
+        ],
+        'resource_crystal' => [
+            'name' => 'Resource: Crystal',
+            'factor' => 13,
+            'shares' => ['metal' => 0.0, 'crystal' => 1.0, 'deuterium' => 0.0],
+            'combat' => true,
+            'fleet' => 'pirate',
+        ],
+        'resource_deuterium' => [
+            'name' => 'Resource: Deuterium',
+            'factor' => 13,
+            'shares' => ['metal' => 0.0, 'crystal' => 0.0, 'deuterium' => 1.0],
+            'combat' => true,
+            'fleet' => 'pirate',
+        ],
+        'small_alien_encounter' => [
+            'name' => 'Small Alien Encounter',
+            'factor' => 12,
+            'shares' => ['metal' => 0.375, 'crystal' => 0.3325, 'deuterium' => 0.2925],
+            'combat' => true,
+            'fleet' => 'alien',
+        ],
+        'medium_alien_encounter' => [
+            'name' => 'Medium Alien Encounter',
+            'factor' => 13,
+            'shares' => ['metal' => 0.375, 'crystal' => 0.3325, 'deuterium' => 0.2925],
+            'combat' => true,
+            'fleet' => 'alien',
+        ],
+        'alien_encounter' => [
+            'name' => 'Alien Encounter',
+            'factor' => 18,
+            'shares' => ['metal' => 0.375, 'crystal' => 0.3325, 'deuterium' => 0.2925],
+            'combat' => true,
+            'fleet' => 'alien',
+        ],
+        'pirate_hideout' => [
+            'name' => 'Pirate Hideout',
+            'factor' => 20,
+            'shares' => ['metal' => 0.375, 'crystal' => 0.3325, 'deuterium' => 0.2925],
+            'combat' => true,
+            'fleet' => 'pirate',
+        ],
+        'medium_pirate_encounter' => [
+            'name' => 'Medium Pirate Encounter',
+            'factor' => null,
+            'shares' => ['metal' => 0.0, 'crystal' => 0.0, 'deuterium' => 0.0],
+            'combat' => true,
+            'fleet' => 'pirate',
+        ],
+        'fighter_patrol' => [
+            'name' => 'Fighter Patrol',
+            'factor' => null,
+            'shares' => ['metal' => 0.0, 'crystal' => 0.0, 'deuterium' => 0.0],
+            'combat' => true,
+            'fleet' => 'fighter_patrol',
+        ],
+        'defend' => [
+            'name' => 'Defend',
+            'factor' => null,
+            'shares' => ['metal' => 0.0, 'crystal' => 0.0, 'deuterium' => 0.0],
+            'combat' => true,
+            'fleet' => 'defend',
+        ],
+        'chaos_mission' => [
+            'name' => 'Chaos Mission',
+            'factor' => null,
+            'shares' => ['metal' => 0.0, 'crystal' => 0.0, 'deuterium' => 0.0],
+            'combat' => true,
+            'fleet' => 'chaos',
         ],
     ];
+
+    /**
+     * Share of every ship type of a combat wave that the wave pays, before the Intergalactic Recovery
+     * Centre: 12.5%, times (1 + 0.2% × summed Recovery Centre levels), rounded down, at least 1 of each
+     * type the wave had (players' fit to one account's logged waves: 16.35% at about 154 levels, e.g.
+     * 34,009 Light Fighters paid 5,560; 4 Deathstars paid 1). The same share on PvE and PvP (live).
+     * Defences pay nothing (live). The account was a General; how much less other classes get is not
+     * known, so every class gets this share (assumed).
+     */
+    public const float SHIP_REWARD_SHARE = 0.125;
+
+    /**
+     * NPC player id of the anomaly waves in OGameX battle reports. Live reports show the attacker as
+     * "Deep space" with player id 99999; OGameX gives NPCs negative ids (-1 pirates, -2 aliens).
+     */
+    public const int WAVE_NPC_PLAYER_ID = -3;
 
     /**
      * Uncollected rewards disappear one hour after the last wave. Live.

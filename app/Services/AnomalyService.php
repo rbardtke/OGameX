@@ -171,17 +171,24 @@ class AnomalyService
             ]);
 
             $possible = $anomaly->getPossibleRewards();
+            $fleets = $offer->wave_fleets ?? [];
             $wave = 0;
             foreach ($offsets as $offset) {
                 $wave++;
-                $share = $this->waveService->getWaveShare($possible, $anomaly->waves, $wave);
-                $largeCargos = $this->generator->getConvoyLargeCargos((int)$share->sum());
+                // Combat waves are the NPC fleets fixed at scan time; delivery waves are convoys.
+                $npcFleet = $anomaly->isCombat() ? ($fleets[$wave] ?? null) : null;
+                $largeCargos = 0;
+                if (!$anomaly->isCombat()) {
+                    $share = $this->waveService->getWaveShare($possible, $anomaly->waves, $wave);
+                    $largeCargos = $this->generator->getConvoyLargeCargos((int)$share->sum());
+                }
                 AnomalyWave::create([
                     'anomaly_id' => $anomaly->id,
                     'wave' => $wave,
                     'arrives_at' => $now + (int)$offset,
                     'convoy_large_cargo' => $largeCargos,
                     'convoy_capacity' => $largeCargos * AnomalyOfferGenerator::CONVOY_SHIP_CAPACITY,
+                    'npc_fleet' => $npcFleet,
                 ]);
             }
 

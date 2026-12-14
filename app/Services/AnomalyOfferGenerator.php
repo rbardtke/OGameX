@@ -19,21 +19,34 @@ use Random\Randomizer;
 class AnomalyOfferGenerator
 {
     /**
-     * Weight of each offer type. Invented, not live: the three delivery types are equally likely.
+     * Weight of each offer type on PvE and on PvP, drawn together: one account's 472 scanned offers on
+     * en-283 (PvE / PvP): Delivery 49 / 49, Medium Alien Encounter 31 / 29, Small Alien Encounter 28 / 30,
+     * Resource 30 / 26, Alien Encounter 24 / 15, Medium Pirate Encounter 18 / 15, Fighter Patrol 11 / 5,
+     * Valuable Delivery 11 / 10, Defend 4 / 6, Chaos Mission 5 / 6, Pirate Hideout 3 / 5. The weights are
+     * those counts × 3, so Delivery and Resource can be split evenly over their three resources (the split
+     * is assumed). Live types whose mechanics are not known are left out, and the others take their share:
+     * Rescue 20 / 13, Lifeform Rescue 9 / 6, Mysterious Cloud Nebula 5 / 2, Lost Wreckage 2 / 3 and Special
+     * Merchant 1 / 1.
      *
-     * @var array<string, int>
+     * @var array<string, array{0: int, 1: int}> Type => [PvE weight, PvP weight].
      */
     public const array TYPE_WEIGHTS = [
-        'delivery_metal' => 1,
-        'delivery_crystal' => 1,
-        'valuable_delivery' => 1,
+        'delivery_metal' => [49, 49],
+        'delivery_crystal' => [49, 49],
+        'delivery_deuterium' => [49, 49],
+        'valuable_delivery' => [33, 30],
+        'resource_metal' => [30, 26],
+        'resource_crystal' => [30, 26],
+        'resource_deuterium' => [30, 26],
+        'small_alien_encounter' => [84, 90],
+        'medium_alien_encounter' => [93, 87],
+        'alien_encounter' => [72, 45],
+        'medium_pirate_encounter' => [54, 45],
+        'pirate_hideout' => [9, 15],
+        'fighter_patrol' => [33, 15],
+        'defend' => [12, 18],
+        'chaos_mission' => [15, 18],
     ];
-
-    /**
-     * Chance in percent that an offer is PvP. Measured from one account's scans (en-283): 221 of 472 offers were
-     * PvP (46.8%), about even for every type. Not published by Gameforge.
-     */
-    public const int PVP_CHANCE_PERCENT = 47;
 
     /**
      * Stars 1 to 5 (live range), drawn uniformly (invented, not live).
@@ -82,6 +95,35 @@ class AnomalyOfferGenerator
     public const int WAVE_GAP_MAX_SECONDS = 1778;
 
     /**
+     * Time from "Investigate" until the first wave of a combat offer: 20 to 37 minutes, median 28 (measured from
+     * one account's scanned combat offers on en-283). Drawn from a triangular distribution with its peak at
+     * COMBAT_FIRST_WAVE_PEAK_SECONDS, which gives that median; the distribution is an OGameX choice.
+     */
+    public const int COMBAT_FIRST_WAVE_MIN_SECONDS = 20 * 60;
+
+    /**
+     * See COMBAT_FIRST_WAVE_MIN_SECONDS.
+     */
+    public const int COMBAT_FIRST_WAVE_MAX_SECONDS = 37 * 60;
+
+    /**
+     * See COMBAT_FIRST_WAVE_MIN_SECONDS (27.5 minutes).
+     */
+    public const int COMBAT_FIRST_WAVE_PEAK_SECONDS = 1650;
+
+    /**
+     * Time between two combat waves: on average 15.2 minutes (measured over one account's combat offers),
+     * drawn uniformly within ±20% of it (an OGameX choice; one live Defend mission had gaps of 10 to 21
+     * minutes).
+     */
+    public const int COMBAT_WAVE_GAP_MIN_SECONDS = 730;
+
+    /**
+     * See COMBAT_WAVE_GAP_MIN_SECONDS (730 to 1,094 seconds, mean 912 = 15.2 minutes).
+     */
+    public const int COMBAT_WAVE_GAP_MAX_SECONDS = 1094;
+
+    /**
      * Lowest planet position an anomaly may take. Live: anomalies sit at normal positions (seen at 4
      * and 11); that every position 1 to 15 is possible is invented.
      */
@@ -128,28 +170,29 @@ class AnomalyOfferGenerator
     }
 
     /**
-     * Offer type, by TYPE_WEIGHTS.
+     * Offer type and whether it is PvP, drawn together by TYPE_WEIGHTS (so 221 / 472 = 47% of the offers
+     * are PvP, about as measured for the live types left out too).
+     *
+     * @return array{0: string, 1: bool} [type, PvP].
      */
-    public function pickType(): string
+    public function pickTypeAndPvp(): array
     {
-        $total = array_sum(self::TYPE_WEIGHTS);
+        $total = 0;
+        foreach (self::TYPE_WEIGHTS as $weights) {
+            $total += $weights[0] + $weights[1];
+        }
+
         $roll = $this->random->getInt(1, $total);
-        foreach (self::TYPE_WEIGHTS as $type => $weight) {
-            $roll -= $weight;
-            if ($roll <= 0) {
-                return $type;
+        foreach (self::TYPE_WEIGHTS as $type => $weights) {
+            foreach ([0, 1] as $pvp) {
+                $roll -= $weights[$pvp];
+                if ($roll <= 0) {
+                    return [$type, $pvp === 1];
+                }
             }
         }
 
-        return array_key_first(self::TYPE_WEIGHTS);
-    }
-
-    /**
-     * Whether an offer is PvP, by PVP_CHANCE_PERCENT.
-     */
-    public function pickPvp(): bool
-    {
-        return $this->random->getInt(1, 100) <= self::PVP_CHANCE_PERCENT;
+        return [(string)array_key_first(self::TYPE_WEIGHTS), false];
     }
 
     public function pickStars(): int
@@ -163,26 +206,50 @@ class AnomalyOfferGenerator
     }
 
     /**
-     * Seconds after "Investigate" at which each wave arrives: the first after FIRST_WAVE_MIN/MAX_SECONDS
-     * (triangular, peak at the minimum), the next ones WAVE_GAP_MIN/MAX_SECONDS apart (uniform). The last offset
-     * is the offer's duration; it follows the measured 35.4 + 24.7 × (waves − 1) minutes on average.
+     * Seconds after "Investigate" at which each wave arrives. Deliveries: the first after
+     * FIRST_WAVE_MIN/MAX_SECONDS (triangular, peak at the minimum), the next ones WAVE_GAP_MIN/MAX_SECONDS
+     * apart (uniform), so the last offset follows the measured 35.4 + 24.7 × (waves − 1) minutes on average.
+     * Combat offers: the first after COMBAT_FIRST_WAVE_MIN/MAX_SECONDS (triangular, peak at
+     * COMBAT_FIRST_WAVE_PEAK_SECONDS), the next ones COMBAT_WAVE_GAP_MIN/MAX_SECONDS apart.
      *
      * @return array<int, int> Keyed by wave number, from 1.
      */
-    public function pickWaveOffsets(int $waves): array
+    public function pickWaveOffsets(int $waves, bool $combat = false): array
     {
         $offsets = [];
-        // Triangular with mode = minimum: max − (max − min) × √(1 − u).
         $u = $this->random->getFloat(0, 1);
-        $time = (int)round(self::FIRST_WAVE_MAX_SECONDS - (self::FIRST_WAVE_MAX_SECONDS - self::FIRST_WAVE_MIN_SECONDS) * sqrt(1 - $u));
+        if ($combat) {
+            $time = $this->triangular($u, self::COMBAT_FIRST_WAVE_MIN_SECONDS, self::COMBAT_FIRST_WAVE_PEAK_SECONDS, self::COMBAT_FIRST_WAVE_MAX_SECONDS);
+            [$gapMin, $gapMax] = [self::COMBAT_WAVE_GAP_MIN_SECONDS, self::COMBAT_WAVE_GAP_MAX_SECONDS];
+        } else {
+            $time = $this->triangular($u, self::FIRST_WAVE_MIN_SECONDS, self::FIRST_WAVE_MIN_SECONDS, self::FIRST_WAVE_MAX_SECONDS);
+            [$gapMin, $gapMax] = [self::WAVE_GAP_MIN_SECONDS, self::WAVE_GAP_MAX_SECONDS];
+        }
         for ($wave = 1; $wave <= $waves; $wave++) {
             if ($wave > 1) {
-                $time += $this->random->getInt(self::WAVE_GAP_MIN_SECONDS, self::WAVE_GAP_MAX_SECONDS);
+                $time += $this->random->getInt($gapMin, $gapMax);
             }
             $offsets[$wave] = $time;
         }
 
         return $offsets;
+    }
+
+    /**
+     * Seconds drawn from a triangular distribution (minimum, peak, maximum) for a uniform $u in [0, 1].
+     */
+    private function triangular(float $u, int $min, int $peak, int $max): int
+    {
+        $span = $max - $min;
+        if ($span <= 0) {
+            return $min;
+        }
+        $split = ($peak - $min) / $span;
+        if ($u < $split) {
+            return (int)round($min + sqrt($u * $span * ($peak - $min)));
+        }
+
+        return (int)round($max - sqrt((1 - $u) * $span * ($max - $peak)));
     }
 
     /**

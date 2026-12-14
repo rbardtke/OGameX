@@ -131,8 +131,12 @@ class AnomalyRewardService
 
             $chosen = $collectable->take($waves);
             $resources = new Resources(0, 0, 0, 0);
+            $ships = [];
             foreach ($chosen as $wave) {
                 $resources->add($wave->getRewards());
+                foreach ($wave->reward_ships ?? [] as $machineName => $amount) {
+                    $ships[$machineName] = ($ships[$machineName] ?? 0) + (int)$amount;
+                }
             }
 
             // Locks the user row; throws when the Lithium is short, which rolls everything back.
@@ -140,7 +144,7 @@ class AnomalyRewardService
 
             AnomalyWave::whereIn('id', $chosen->pluck('id'))->update(['collected' => true]);
 
-            return $this->createTransport($player, $anomaly, $resources, $now);
+            return $this->createTransport($player, $anomaly, $resources, $ships, $now);
         });
 
         return $transport;
@@ -149,7 +153,10 @@ class AnomalyRewardService
     /**
      * Create the Anomaly Reward Delivery that brings the rewards to the receiving body.
      */
-    private function createTransport(PlayerService $player, Anomaly $anomaly, Resources $resources, int $now): FleetMission
+    /**
+     * @param array<string, int> $ships Reward ships, carried apart from the transport's Large Cargos.
+     */
+    private function createTransport(PlayerService $player, Anomaly $anomaly, Resources $resources, array $ships, int $now): FleetMission
     {
         $destination = $this->getReceivingPlanet($player, $anomaly);
         $coordinate = $destination->getPlanetCoordinates();
@@ -174,6 +181,7 @@ class AnomalyRewardService
         $mission->metal = (int)$resources->metal->get();
         $mission->crystal = (int)$resources->crystal->get();
         $mission->deuterium = (int)$resources->deuterium->get();
+        $mission->anomaly_reward_ships = $ships === [] ? null : $ships;
         $mission->save();
 
         return $mission;

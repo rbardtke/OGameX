@@ -20,6 +20,7 @@ use Illuminate\Support\Carbon;
  * @property int|null $union_id
  * @property int|null $union_slot
  * @property int|null $anomaly_id
+ * @property array<string, int>|null $anomaly_reward_ships
  * @property int $time_departure
  * @property int $time_arrival
  * @property float $metal
@@ -113,6 +114,7 @@ class FleetMission extends Model
      */
     protected $casts = [
         'wreck_field_data' => 'array',
+        'anomaly_reward_ships' => 'array',
         'retreat_after_defender_retreat' => 'boolean',
     ];
 

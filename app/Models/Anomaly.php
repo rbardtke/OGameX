@@ -66,6 +66,14 @@ class Anomaly extends Model
         return OrionConstants::OFFER_TYPES[$this->type]['name'] ?? $this->type;
     }
 
+    /**
+     * Whether the waves are NPC fleets that fight the holding fleets (combat types), not convoys.
+     */
+    public function isCombat(): bool
+    {
+        return OrionConstants::OFFER_TYPES[$this->type]['combat'] ?? false;
+    }
+
     public function getCoordinate(): Coordinate
     {
         return new Coordinate($this->galaxy, $this->system, $this->position);

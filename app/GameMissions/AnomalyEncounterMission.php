@@ -9,6 +9,7 @@ use OGame\GameMissions\Abstracts\GameMission;
 use OGame\GameMissions\Models\MissionPossibleStatus;
 use OGame\GameObjects\Models\Units\UnitCollection;
 use OGame\Models\Anomaly;
+use OGame\Models\AnomalyWave;
 use OGame\Models\Enums\PlanetType;
 use OGame\Models\FleetMission;
 use OGame\Models\Planet\Coordinate;
@@ -28,7 +29,8 @@ use RuntimeException;
  *   the last wave (players). The wave schedule is fixed when the anomaly appears, so the hold is
  *   capped when the fleet is sent.
  * - The fleet can be recalled at any time (live); the waves it held so far are settled first.
- * - The waves themselves are settled by AnomalyWaveService.
+ * - The waves themselves are settled by AnomalyWaveService. On combat types any ship may hold; each
+ *   wave fights the holding fleets (AnomalyBattleService) and their losses are permanent.
  */
 class AnomalyEncounterMission extends GameMission
 {
@@ -87,6 +89,16 @@ class AnomalyEncounterMission extends GameMission
      */
     protected function processArrival(FleetMission $mission): void
     {
+        // The waves this fleet held decide what comes back (a combat wave destroys ships), so they are
+        // settled first. They are settled outside this lock (on the owner's requests before the fleets,
+        // and by the scheduler); until then the fleet waits, which avoids locking the anomaly here.
+        if ($mission->anomaly_id !== null && AnomalyWave::where('anomaly_id', $mission->anomaly_id)
+            ->where('processed', false)
+            ->where('arrives_at', '<=', $mission->time_arrival)
+            ->exists()) {
+            return;
+        }
+
         // Called when the holding time is over: the fleet returns with what it took along.
         $this->startReturn($mission, $this->fleetMissionService->getResources($mission), $this->fleetMissionService->getFleetUnits($mission));
 
