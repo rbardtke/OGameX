@@ -332,7 +332,7 @@ final class OrionConstants
             'factor' => 20.0,
             'shares' => ['metal' => 0.375, 'crystal' => 0.3325, 'deuterium' => 0.2925],
             'combat' => true,
-            'fleet' => 'pirate',
+            'fleet' => 'hideout',
         ],
         'fighter_patrol' => [
             'name' => 'Fighter Patrol',

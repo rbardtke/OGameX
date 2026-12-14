@@ -26,6 +26,7 @@ use OGame\Services\ObjectService;
 use OGame\Services\PlayerService;
 use OGame\Services\SettingsService;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Random\Engine\Mt19937;
 use Random\Engine\Xoshiro256StarStar;
 use Random\Randomizer;
 use Tests\IsolatedAccountTestCase;
@@ -135,15 +136,15 @@ class AnomalyCombatTest extends IsolatedAccountTestCase
             $this->assertArrayHasKey('light_fighter', $fleet['units']);
             $this->assertGreaterThanOrEqual(18, $fleet['weapon']);
             $this->assertLessThanOrEqual(20, $fleet['weapon']);
-            // A wave's ships at shipyard cost (MSU 3:2:1) are its 10M ÷ (12.5% × 0.75) = 106.67M, less what rounding
-            // to whole ships leaves out (up to a Deathstar).
+            // A wave's ships at shipyard cost (MSU 3:2:1) are its 10M ÷ (12.5% × 0.75) = 106.67M: less what rounding
+            // down to whole ships leaves out, more by the Deathstars rounded up (under one Deathstar, 14M).
             $value = 0.0;
             foreach ($fleet['units'] as $machineName => $amount) {
                 $price = ObjectService::getUnitObjectByMachineName($machineName)->price->resources;
                 $value += $amount * ($price->metal->get() + 1.5 * $price->crystal->get() + 3 * $price->deuterium->get());
             }
-            $this->assertLessThanOrEqual(106_666_667, $value);
-            $this->assertGreaterThan(106_666_667 - 12_000_000, $value);
+            $this->assertLessThan(106_666_667 + 14_000_000, $value);
+            $this->assertGreaterThan(106_666_667 * 0.99, $value);
         }
         $this->assertSame([], $generator->generate('delivery_crystal', 600, 3, 30_000_000, ['weapon' => 20, 'shield' => 20, 'armor' => 20]));
     }
@@ -366,12 +367,54 @@ class AnomalyCombatTest extends IsolatedAccountTestCase
     }
 
     /**
+     * Live: the waves of one anomaly are worth the same but each draws its own template; Fighter Patrol draws
+     * fighters only; Pirate Hideout waves bring defences; low levels hold only the early units.
+     */
+    public function testWavesDrawLiveTemplates(): void
+    {
+        $generator = new AnomalyWaveFleetGenerator(new Randomizer(new Mt19937(7)));
+        $techs = ['weapon' => 20, 'shield' => 20, 'armor' => 20];
+        $msu = static function (array $units): float {
+            $value = 0.0;
+            foreach ($units as $machineName => $amount) {
+                $price = ObjectService::getUnitObjectByMachineName($machineName)->price->resources;
+                $value += $amount * ($price->metal->get() + 1.5 * $price->crystal->get() + 3 * $price->deuterium->get());
+            }
+
+            return $value;
+        };
+
+        $fleets = $generator->generate('alien_encounter', 550, 10, 50_000_000, $techs);
+        $this->assertCount(10, $fleets);
+        // Equal value per wave: short only by the rounding down to whole units, over only by Deathstars rounded up.
+        $budget = 50_000_000 / 10 / (OrionConstants::SHIP_REWARD_SHARE * OrionConstants::SHIP_REWARD_VALUE_FACTOR);
+        foreach ($fleets as $fleet) {
+            $value = $msu($fleet['units']);
+            $this->assertGreaterThan($budget * 0.99, $value);
+            $this->assertLessThan($budget + 14_000_000, $value);
+        }
+        $mixes = array_unique(array_map(static fn (array $fleet): string => implode(',', array_keys($fleet['units'])), $fleets));
+        $this->assertGreaterThan(1, count($mixes));
+        $this->assertSame(1, count(array_unique(array_map(static fn (array $fleet): string => $fleet['weapon'] . '/' . $fleet['shield'] . '/' . $fleet['armor'], $fleets))));
+
+        foreach ($generator->generate('fighter_patrol', 550, 10, 50_000_000, $techs) as $fleet) {
+            $this->assertSame([], array_diff(array_keys($fleet['units']), ['small_cargo', 'light_fighter', 'heavy_fighter', 'cruiser', 'deathstar']));
+        }
+        foreach ($generator->generate('pirate_hideout', 550, 5, 50_000_000, $techs) as $fleet) {
+            $this->assertArrayHasKey('plasma_turret', $fleet['units']);
+        }
+        foreach ($generator->generate('resource_metal', 10, 10, 1_000_000, $techs) as $fleet) {
+            $this->assertSame([], array_diff(array_keys($fleet['units']), ['small_cargo', 'large_cargo', 'light_fighter', 'rocket_launcher', 'light_laser']));
+        }
+    }
+
+    /**
      * @return array<string, array{string, string}>
      */
     public static function generatedWaveProvider(): array
     {
         $cases = [];
-        foreach (['resource_metal', 'alien_encounter', 'fighter_patrol', 'defend', 'chaos_mission'] as $type) {
+        foreach (['resource_metal', 'alien_encounter', 'fighter_patrol', 'defend', 'chaos_mission', 'pirate_hideout'] as $type) {
             foreach (['php', 'rust'] as $engine) {
                 $cases[$type . ' ' . $engine] = [$type, $engine];
             }

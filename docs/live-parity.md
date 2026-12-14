@@ -61,9 +61,12 @@ Done, with tests using the live numbers:
   offer pays resources only, ships only or both (players), rolled per offer (equal odds and a half-and-half mix are
   invented); each wave is sized at scan time so its 12.5% × Recovery Centre share of ships, counted at 0.75 ×
   shipyard cost, is its part of the whole value (class bonus included): a ships-only offer pays that share, a
-  mixed one half of it, a resources-only one none. Waves attack the holders through the normal battle engine at a
-  planet-less site; losses are permanent with debris at the anomaly; rewards and reward ships fly home to the body
-  the fleet was sent from. Not done: espionage on anomalies (live hides unspied waves), Lifeform Rescue's
+  mixed one half of it, a resources-only one none. Wave fleets follow 382 live anomaly fights: the waves of one
+  anomaly are worth the same and share their tech levels, but each draws its own fleet from recurring templates
+  (Fighter Patrol fighters only, Pirate Hideout with defences, every other type one general pool; Deathstars round
+  up). Waves attack the holders through the normal battle engine at a planet-less site; losses are permanent with
+  debris at the anomaly, of which the holders' Reapers take 25% at once (live); rewards and reward ships fly home
+  to the body the fleet was sent from. Not done: espionage on anomalies (live hides unspied waves), Lifeform Rescue's
   artefacts and lifeform experience and the Special Merchant's premium items (OGameX has neither; they pay
   resources and ships), attacks on PvP holders, takeover, reward interception,
   co-op, Lithium Discovery, mission-14 button on the fleet dispatch page.
@@ -505,7 +508,8 @@ A per-universe feature since 13.1.0 (universes opened from 6 Nov 2026). OGameX h
 
 ### Guesswork (nobody outside Gameforge has published these)
 
-Wave composition and NPC techs by level, offer generation (type mix, stars, waves, placement), the spread of
+Which units appear at low levels (all live fights were at level 300 or more), NPC techs by level, how often
+Chaos Mission waves bring defences, offer generation (type mix, stars, waves, placement), the spread of
 wave timing around the measured averages, how a combat wave's value splits across rewards, the Lithium refund, slot progression, holding rules,
 PvP takeover, co-op split.
 
@@ -525,7 +529,7 @@ PvP takeover, co-op split.
 |---|---|---|---|
 | A. Economy core | universe switch, Lithium stock, IAS, metal/crystal/deuterium conversion, Control Centre buildings and their known effects, DM purchase. On its own it only lets Lithium be produced: there is nothing to spend it on until slice B, and the Control Centre unlock (completed mission levels) has to be stubbed or made settable. | M–L (~1 week) | mostly live |
 | B. PvE delivery missions | scanner, offers, slots, anomaly entity, galaxy display, mission 14, wave scheduler, delivery waves, rewards, mission 20, IAS page | L (2–3 weeks) | live formulas; offer generation and convoy size invented |
-| C. PvE combat waves | wave generator, battles at anomalies, ship rewards (done); espionage on anomalies (open) | L | ship share players' fit; generator invented |
+| C. PvE combat waves | wave generator, battles at anomalies, ship rewards (done); espionage on anomalies (open) | L | ship share players' fit; wave templates from live fights |
 | D. PvP and co-op | attacks on holders, takeover, co-op split | L | mostly players/guide/open |
 
 ---
