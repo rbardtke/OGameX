@@ -10,6 +10,7 @@ use Illuminate\View\View;
 use OGame\Facades\AppUtil;
 use OGame\GameConstants\OrionConstants;
 use OGame\Models\Enums\ResourceType;
+use OGame\Models\FleetMission;
 use OGame\Models\Resources;
 use OGame\Services\AnomalyRewardService;
 use OGame\Services\AnomalyScannerService;
@@ -258,13 +259,55 @@ class OrionController extends OGameController
                 $earned->add($wave->getRewards());
             }
 
+            // The player's fleets for this mission (outbound and returning), soonest first.
+            $fleets = [];
+            $fleetMissionService = resolve(FleetMissionService::class, ['player' => $player]);
+            foreach (FleetMission::where('anomaly_id', $anomaly->id)->where('processed', 0)->where('canceled', 0)->orderBy('time_arrival')->get() as $fleet) {
+                $origin = $fleet->planet_id_from !== null && $player->planets->planetExistsAndOwnedByPlayer($fleet->planet_id_from)
+                    ? $player->planets->getById($fleet->planet_id_from)
+                    : null;
+                $fleets[] = [
+                    'id' => $fleet->id,
+                    'arrival' => $fleet->time_arrival,
+                    'returning' => $fleet->parent_id !== null,
+                    'mission_type' => $fleet->mission_type,
+                    'origin' => $origin,
+                    'ships' => $fleetMissionService->getFleetUnits($fleet)->getAmount(),
+                ];
+            }
+
+            // The strip's left node: where the player's fleet comes from (else where the anomaly was scanned).
+            $originPlanet = null;
+            foreach ($fleets as $fleet) {
+                if ($fleet['origin'] !== null) {
+                    $originPlanet = $fleet['origin'];
+                    break;
+                }
+            }
+            if ($originPlanet === null && $anomaly->planet_id !== null && $player->planets->planetExistsAndOwnedByPlayer($anomaly->planet_id)) {
+                $originPlanet = $player->planets->getById($anomaly->planet_id);
+            }
+            $outbound = array_values(array_filter($fleets, fn (array $fleet) => !$fleet['returning'] && $fleet['arrival'] > $now));
+
+            $collected = new Resources(0, 0, 0, 0);
+            foreach ($waves as $wave) {
+                if ($wave->collected) {
+                    $collected->add($wave->getRewards());
+                }
+            }
+
             $missions[] = [
                 'anomaly' => $anomaly,
                 'waves' => $waves,
                 'next_wave' => $next,
+                'upcoming_waves' => $waves->filter(fn ($wave) => !$wave->processed && $wave->arrives_at > $now && $wave->id !== $next?->id)->values(),
                 'in_space' => $anomaly->isInSpace($now),
                 'collectable_count' => $collectable->count(),
                 'earned' => $earned,
+                'collected' => $collected,
+                'fleets' => $fleets,
+                'origin_planet' => $originPlanet,
+                'fleet_arrival' => $outbound[0]['arrival'] ?? null,
                 'receiving' => $this->rewardService->getReceivingPlanet($player, $anomaly),
                 'holding_hours_default' => max(0, min(OrionAnomalyController::MAX_HOLDING_HOURS, (int)ceil(($anomaly->last_wave_at - $now) / 3600))),
             ];

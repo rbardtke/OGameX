@@ -296,4 +296,38 @@ return [
     'cc_buildings' => 'Control Centre Buildings',
     // Live label (user's screenshot).
     'buildings' => 'Buildings',
+    // Live label (user's screenshot).
+    'reinforce_mission' => 'Reinforce Mission',
+    // Live label (user's screenshot).
+    'no_rewards_available' => 'No rewards available',
+    // TODO: verify against original OGame text
+    'rewards_available' => ':count waves to collect',
+    // Live label (user's screenshot).
+    'mission_rewards' => 'Mission Rewards',
+    // Live label (user's screenshot).
+    'no_rewards' => 'No rewards',
+    // Live label (user's screenshot).
+    'fleets' => 'Fleets',
+    // Live label (user's screenshot).
+    'incoming_wave' => 'Incoming Wave',
+    // Live label (user's screenshot).
+    'upcoming_waves' => 'Upcoming Waves',
+    // Live label (user's screenshot).
+    'arrival_time' => 'Arrival Time',
+    // Live label (user's screenshot).
+    'mission' => 'Mission',
+    // Live label (user's screenshot).
+    'npc' => 'NPC',
+    // Live label (user's screenshot).
+    'ships' => 'Ships',
+    // Live label (user's screenshot).
+    'fleet' => 'Fleet',
+    // Live label (user's screenshot).
+    'spawned' => 'Spawned',
+    // Live label (user's screenshot).
+    'wave_name' => 'Wave :wave',
+    // Live label (user's screenshot).
+    'wave_of' => 'Wave: :wave / :waves',
+    // TODO: verify against original OGame text
+    'recall' => 'Recall',
 ];
