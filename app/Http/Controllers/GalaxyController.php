@@ -17,7 +17,9 @@ use OGame\Models\FleetMission;
 use OGame\Models\Highscore;
 use OGame\Models\Planet;
 use OGame\Models\Planet\Coordinate;
+use OGame\Models\Resources;
 use OGame\Models\User;
+use OGame\Services\AnomalyScannerService;
 use OGame\Services\AnomalyService;
 use OGame\Services\BuddyService;
 use OGame\Services\CharacterClassService;
@@ -815,6 +817,8 @@ class GalaxyController extends OGameController
                 'waves' => $anomaly->waves,
                 'wavesLeft' => $wavesLeft,
                 'owner' => User::where('id', $anomaly->user_id)->value('username') ?? '',
+                // Listed rewards for the owner (Control Centre and class bonus as the owner has them).
+                'rewards' => $own ? $this->formatAnomalyRewards(app(AnomalyScannerService::class)->getShownRewards($player, $anomaly->getPossibleRewards(), (bool)$anomaly->pvp)) : null,
                 'own' => $own,
                 'sendFleetLink' => $own ? route('orion.index', ['tab' => 'missions']) : null,
                 'sendFleetLabel' => __('t_orion.send_fleet'),
@@ -822,6 +826,21 @@ class GalaxyController extends OGameController
         }
 
         return $anomalies;
+    }
+
+    /**
+     * Listed anomaly rewards as text for the galaxy tooltip, e.g. "Crystal ≈43,016,882".
+     */
+    private function formatAnomalyRewards(Resources $rewards): string
+    {
+        $parts = [];
+        foreach (['metal', 'crystal', 'deuterium'] as $resource) {
+            if ($rewards->{$resource}->get() > 0) {
+                $parts[] = __('t_orion.' . $resource) . ' ≈' . AppUtil::formatNumber($rewards->{$resource}->get());
+            }
+        }
+
+        return implode(', ', $parts);
     }
 
     /**

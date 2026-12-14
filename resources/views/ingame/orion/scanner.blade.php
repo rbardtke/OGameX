@@ -108,9 +108,9 @@
                         <tr>
                             <td colspan="7">
                                 <strong style="color: #6f9fc8;">{{ __('t_orion.possible_rewards_title') }}</strong>
-                                @if ($offer->reward_metal > 0) &nbsp; {{ __('t_orion.metal') }} ≈{{ \OGame\Facades\AppUtil::formatNumber(floor($offer->reward_metal * $row['reward_factor'])) }}@endif
-                                @if ($offer->reward_crystal > 0) &nbsp; {{ __('t_orion.crystal') }} ≈{{ \OGame\Facades\AppUtil::formatNumber(floor($offer->reward_crystal * $row['reward_factor'])) }}@endif
-                                @if ($offer->reward_deuterium > 0) &nbsp; {{ __('t_orion.deuterium') }} ≈{{ \OGame\Facades\AppUtil::formatNumber(floor($offer->reward_deuterium * $row['reward_factor'])) }}@endif
+                                @if ($row['rewards']->metal->get() > 0) &nbsp; {{ __('t_orion.metal') }} ≈{{ \OGame\Facades\AppUtil::formatNumber($row['rewards']->metal->get()) }}@endif
+                                @if ($row['rewards']->crystal->get() > 0) &nbsp; {{ __('t_orion.crystal') }} ≈{{ \OGame\Facades\AppUtil::formatNumber($row['rewards']->crystal->get()) }}@endif
+                                @if ($row['rewards']->deuterium->get() > 0) &nbsp; {{ __('t_orion.deuterium') }} ≈{{ \OGame\Facades\AppUtil::formatNumber($row['rewards']->deuterium->get()) }}@endif
                             </td>
                         </tr>
                     </table>

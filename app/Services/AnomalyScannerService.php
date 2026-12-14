@@ -142,6 +142,31 @@ class AnomalyScannerService
     }
 
     /**
+     * Rewards as a player sees them listed (scanner, mission card, galaxy): the base rewards × the Control Centre
+     * bonus of each resource × the class factor. Live lists them that way: a Discoverer's listed crystal per
+     * Lithium is the base × 1.48 at +48% Crystal Finishing, and a General's on PvP is that × (1 + 1.0 ×
+     * (1 + class enhancement)), multiplied, not added. A wave pays the same product (AnomalyWaveService).
+     *
+     * @param PlayerService $player
+     * @param Resources $base Base rewards (PvP ×2 included).
+     * @param bool $pvp
+     * @return Resources
+     */
+    public function getShownRewards(PlayerService $player, Resources $base, bool $pvp): Resources
+    {
+        $class = $this->getClassRewardFactor($player, $pvp);
+        $controlCentre = resolve(ControlCentreService::class);
+        $userId = $player->getId();
+
+        return new Resources(
+            floor($base->metal->get() * $controlCentre->getMetalRewardFactor($userId) * $class + self::FLOAT_EPSILON),
+            floor($base->crystal->get() * $controlCentre->getCrystalRewardFactor($userId) * $class + self::FLOAT_EPSILON),
+            floor($base->deuterium->get() * $controlCentre->getDeuteriumRewardFactor($userId) * $class + self::FLOAT_EPSILON),
+            0
+        );
+    }
+
+    /**
      * The possible rewards of an offer: the reward value split into metal, crystal and deuterium by
      * the type's shares, each rounded down. Live for Delivery: Metal and Delivery: Crystal; one offer
      * for Valuable Delivery.

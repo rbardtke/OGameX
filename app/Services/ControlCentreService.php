@@ -112,7 +112,7 @@ class ControlCentreService
 
     /**
      * Multiplier for deuterium rewards: 1 + 0.2% × summed High-Pressure Deuterium Tanks levels
-     * (4006, live, one observation). Applied when an anomaly wave pays, not when it is offered.
+     * (4006, live, one observation). Included in the listed rewards and applied when an anomaly wave pays.
      *
      * @param int $userId
      * @return float

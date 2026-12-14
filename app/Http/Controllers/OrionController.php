@@ -210,8 +210,8 @@ class OrionController extends OGameController
                 : $current;
             $offers[] = [
                 'offer' => $offer,
-                // The class bonus as the player has it now (General: +50% PvE / +100% PvP).
-                'reward_factor' => $this->scannerService->getClassRewardFactor($player, (bool)$offer->pvp),
+                // Listed rewards as the player has them now: Control Centre and class bonus included.
+                'rewards' => $this->scannerService->getShownRewards($player, new Resources($offer->reward_metal, $offer->reward_crystal, $offer->reward_deuterium, 0), (bool)$offer->pvp),
                 'distance' => $fleetMissionService->calculateFleetMissionDistance($from, $offer->getCoordinate()),
                 'from' => $from->getPlanetName() . ' [' . $from->getPlanetCoordinates()->asString() . ']',
             ];
@@ -302,7 +302,7 @@ class OrionController extends OGameController
 
             $missions[] = [
                 'anomaly' => $anomaly,
-                'reward_factor' => $this->scannerService->getClassRewardFactor($player, (bool)$anomaly->pvp),
+                'rewards' => $this->scannerService->getShownRewards($player, $anomaly->getPossibleRewards(), (bool)$anomaly->pvp),
                 'waves' => $waves,
                 'next_wave' => $next,
                 'upcoming_waves' => $waves->filter(fn ($wave) => !$wave->processed && $wave->arrives_at > $now && $wave->id !== $next?->id)->values(),

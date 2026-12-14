@@ -129,9 +129,9 @@
                 <div>
                     <div class="label">{{ __('t_orion.possible_rewards_title') }}</div>
                     <div class="value">
-                        @if ($anomaly->reward_metal > 0) {{ __('t_orion.metal') }} ≈{{ $fmt(floor($anomaly->reward_metal * $mission['reward_factor'])) }} @endif
-                        @if ($anomaly->reward_crystal > 0) &nbsp; {{ __('t_orion.crystal') }} ≈{{ $fmt(floor($anomaly->reward_crystal * $mission['reward_factor'])) }} @endif
-                        @if ($anomaly->reward_deuterium > 0) &nbsp; {{ __('t_orion.deuterium') }} ≈{{ $fmt(floor($anomaly->reward_deuterium * $mission['reward_factor'])) }} @endif
+                        @if ($mission['rewards']->metal->get() > 0) {{ __('t_orion.metal') }} ≈{{ $fmt($mission['rewards']->metal->get()) }} @endif
+                        @if ($mission['rewards']->crystal->get() > 0) &nbsp; {{ __('t_orion.crystal') }} ≈{{ $fmt($mission['rewards']->crystal->get()) }} @endif
+                        @if ($mission['rewards']->deuterium->get() > 0) &nbsp; {{ __('t_orion.deuterium') }} ≈{{ $fmt($mission['rewards']->deuterium->get()) }} @endif
                     </div>
                 </div>
             </div>
