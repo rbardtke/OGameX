@@ -109,16 +109,35 @@ class AnomalyScannerService
             * $this->getTypeFactor($type);
 
         if ($pvp) {
-            // PvP doubles the value (live); PvP offers are not generated yet.
+            // PvP doubles the value (live).
             $value *= 2;
         }
 
         if ($general) {
-            // The General's bonus on PvE (players). Its PvP bonus is not implemented with PvP.
-            $value *= OrionConstants::GENERAL_PVE_REWARD_FACTOR;
+            // The General's bonus without lifeform enhancement (see getClassRewardFactor()).
+            $value *= $pvp ? OrionConstants::GENERAL_PVP_REWARD_FACTOR : OrionConstants::GENERAL_PVE_REWARD_FACTOR;
         }
 
         return $value;
+    }
+
+    /**
+     * Class factor on anomaly rewards (resources and ships) for a player now: the General gets +50% on
+     * PvE and +100% on PvP, each times (1 + lifeform class enhancement); other classes 1.
+     *
+     * @param PlayerService $player
+     * @param bool $pvp
+     * @return float
+     */
+    public function getClassRewardFactor(PlayerService $player, bool $pvp): float
+    {
+        if (!$this->characterClassService->isGeneral($player->getUser())) {
+            return 1.0;
+        }
+
+        $bonus = ($pvp ? OrionConstants::GENERAL_PVP_REWARD_FACTOR : OrionConstants::GENERAL_PVE_REWARD_FACTOR) - 1;
+
+        return 1 + $bonus * (1 + resolve(LifeformService::class)->getClassEnhancement($player));
     }
 
     /**
@@ -214,9 +233,9 @@ class AnomalyScannerService
 
         $lithiumPerHour = $this->lithiumService->getLithiumPerHourOfAllScanners($user->id);
         $scanCost = $this->getScanCost($lithiumPerHour, $chosenLevel, $highestLevel);
-        $general = $this->characterClassService->isGeneral($user);
-
-        $rows = $this->generateOfferRows($user->id, $from, $chosenLevel, $highestLevel, $range, $lithiumPerHour, $general, $this->getScanResultsCount($user));
+        // Offers keep the base rewards; the class bonus is applied when they are shown and paid (see
+        // getClassRewardFactor()), so a class change shows at once, as on live.
+        $rows = $this->generateOfferRows($user->id, $from, $chosenLevel, $highestLevel, $range, $lithiumPerHour, false, $this->getScanResultsCount($user));
 
         DB::transaction(function () use ($user, $scanCost, $rows) {
             // The debit locks the user row, which also serialises concurrent scans of this user.
@@ -349,7 +368,9 @@ class AnomalyScannerService
             $stars = $this->generator->pickStars();
             $waves = $this->generator->pickWaves();
             $claimCost = $this->getClaimCost($lithiumPerHour, $level, $highestLevel, $stars, $waves);
-            $rewards = $this->getPossibleRewards($claimCost, $waves, $type, false, $general);
+            // PvP doubles the reward value (live).
+            $pvp = $this->generator->pickPvp();
+            $rewards = $this->getPossibleRewards($claimCost, $waves, $type, $pvp, $general);
 
             $rows[] = [
                 'user_id' => $userId,
@@ -360,7 +381,7 @@ class AnomalyScannerService
                 'level' => $level,
                 'highest_level' => $highestLevel,
                 'type' => $type,
-                'pvp' => false,
+                'pvp' => $pvp,
                 'stars' => $stars,
                 'waves' => $waves,
                 'wave_offsets' => $this->generator->pickWaveOffsets($waves),

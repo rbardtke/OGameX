@@ -144,9 +144,10 @@ class AnomalyScannerTest extends IsolatedAccountTestCase
             $seen[] = $offer->getCoordinate()->asString();
 
             $this->assertArrayHasKey($offer->type, OrionConstants::OFFER_TYPES);
-            $this->assertFalse($offer->pvp);
+            $this->assertIsBool($offer->pvp);
             $this->assertSame((int)round(398 * $offer->level * $offer->stars / 40) * $offer->waves, $offer->claim_cost);
-            $rewards = $this->scanner->getPossibleRewards($offer->claim_cost, $offer->waves, $offer->type, false, false);
+            // PvP offers carry the doubled value (live).
+            $rewards = $this->scanner->getPossibleRewards($offer->claim_cost, $offer->waves, $offer->type, $offer->pvp, false);
             $this->assertSame((int)$rewards->metal->get(), $offer->reward_metal);
             $this->assertSame((int)$rewards->crystal->get(), $offer->reward_crystal);
             $this->assertSame((int)$rewards->deuterium->get(), $offer->reward_deuterium);
@@ -248,19 +249,25 @@ class AnomalyScannerTest extends IsolatedAccountTestCase
     }
 
     /**
-     * The General's bonus is in the offers' possible rewards.
+     * Offers keep the base rewards (PvP x2 included); the General's bonus is applied as the player has it now:
+     * +50% on PvE, +100% on PvP, so a class change shows at once.
      */
-    public function testGeneralOffersCarryTheBonus(): void
+    public function testGeneralBonusIsAppliedOnTopOfTheBaseRewards(): void
     {
         $this->enableOrion();
         $this->planetSetObjectLevel(OrionConstants::IAS_MACHINE_NAME, 10);
         User::where('id', $this->currentUserId)->update(['lithium' => 1000, 'character_class' => CharacterClass::GENERAL->value]);
 
         foreach ($this->scanner->scan($this->player(), $this->planetService, 10, 10) as $offer) {
-            $rewards = $this->scanner->getPossibleRewards($offer->claim_cost, $offer->waves, $offer->type, false, true);
+            $rewards = $this->scanner->getPossibleRewards($offer->claim_cost, $offer->waves, $offer->type, (bool)$offer->pvp, false);
             $this->assertSame((int)$rewards->metal->get(), $offer->reward_metal);
             $this->assertSame((int)$rewards->crystal->get(), $offer->reward_crystal);
         }
+
+        $this->assertSame(1.5, $this->scanner->getClassRewardFactor($this->player(), false));
+        $this->assertSame(2.0, $this->scanner->getClassRewardFactor($this->player(), true));
+        User::where('id', $this->currentUserId)->update(['character_class' => CharacterClass::COLLECTOR->value]);
+        $this->assertSame(1.0, $this->scanner->getClassRewardFactor($this->player(), true));
     }
 
     private function enableOrion(): void

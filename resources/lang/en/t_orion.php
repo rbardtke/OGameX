@@ -330,4 +330,10 @@ return [
     'wave_of' => 'Wave: :wave / :waves',
     // TODO: verify against original OGame text
     'recall' => 'Recall',
+    // Live label (galaxy column).
+    'galaxy_am' => 'AM',
+    // TODO: verify against original OGame text
+    'pvp' => 'PvP',
+    // TODO: verify against original OGame text
+    'owner' => 'Owner',
 ];

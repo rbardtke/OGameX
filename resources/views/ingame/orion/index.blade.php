@@ -30,6 +30,7 @@
         #orioncomponent .textRight { text-align: right; }
         #orioncomponent .orionBadge { display: inline-block; padding: 0 5px; border-radius: 3px; font-size: 10px; border: 1px solid; }
         #orioncomponent .orionBadge.pve { color: #2dad40; border-color: #2dad40; }
+        #orioncomponent .orionBadge.pvp { color: #d43635; border-color: #d43635; }
         #orioncomponent .orionBadge.delivery { color: #e5a300; border-color: #e5a300; }
         #orioncomponent .orionCard { background: #0d1014; border: 1px solid #1c242c; margin: 6px 0 10px; padding: 6px; }
         #orioncomponent .orionCard h4 { color: #fff; font-size: 13px; margin: 0 0 6px; }

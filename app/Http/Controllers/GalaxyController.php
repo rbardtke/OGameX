@@ -17,6 +17,7 @@ use OGame\Models\FleetMission;
 use OGame\Models\Highscore;
 use OGame\Models\Planet;
 use OGame\Models\Planet\Coordinate;
+use OGame\Models\User;
 use OGame\Services\AnomalyService;
 use OGame\Services\BuddyService;
 use OGame\Services\CharacterClassService;
@@ -74,6 +75,7 @@ class GalaxyController extends OGameController
         }
 
         return view('ingame.galaxy.index')->with([
+            'orionEnabled' => app(SettingsService::class)->orionEnabled(),
             'current_galaxy' => $galaxy,
             'current_system' => $system,
             'espionage_probe_count' => $planet->getObjectAmount('espionage_probe'),
@@ -802,11 +804,17 @@ class GalaxyController extends OGameController
         $anomalies = [];
         foreach (app(AnomalyService::class)->getInSpaceInSystem($galaxy, $system) as $anomaly) {
             $own = $anomaly->user_id === $player->getId();
+            $wavesLeft = $anomaly->waveRows()->where('processed', false)->count();
             $anomalies[] = [
                 'position' => $anomaly->position,
                 'name' => __('t_orion.galaxy_anomaly'),
                 'level' => $anomaly->level,
                 'title' => $anomaly->getTypeName(),
+                'stars' => $anomaly->stars,
+                'pvp' => (bool)$anomaly->pvp,
+                'waves' => $anomaly->waves,
+                'wavesLeft' => $wavesLeft,
+                'owner' => User::where('id', $anomaly->user_id)->value('username') ?? '',
                 'own' => $own,
                 'sendFleetLink' => $own ? route('orion.index', ['tab' => 'missions']) : null,
                 'sendFleetLabel' => __('t_orion.send_fleet'),

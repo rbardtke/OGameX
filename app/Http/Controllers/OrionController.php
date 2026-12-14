@@ -90,6 +90,8 @@ class OrionController extends OGameController
             'tab' => $tab,
             'lithium' => $this->lithiumService->getBalance($user),
             'lithium_storage' => $this->lithiumService->getStorageCapacity($user->id),
+            // Lithium the scanners make per hour now (converting planets only), for the ticking counter.
+            'lithium_per_hour_now' => $this->getLithiumPerHourNow($player),
             'lithium_per_hour_full' => $this->lithiumService->getLithiumPerHourOfAllScanners($user->id),
             'resource_types' => ResourceType::cases(),
             'max_percent_step' => OrionConstants::CONVERSION_MAX_PERCENT_STEP,
@@ -208,6 +210,8 @@ class OrionController extends OGameController
                 : $current;
             $offers[] = [
                 'offer' => $offer,
+                // The class bonus as the player has it now (General: +50% PvE / +100% PvP).
+                'reward_factor' => $this->scannerService->getClassRewardFactor($player, (bool)$offer->pvp),
                 'distance' => $fleetMissionService->calculateFleetMissionDistance($from, $offer->getCoordinate()),
                 'from' => $from->getPlanetName() . ' [' . $from->getPlanetCoordinates()->asString() . ']',
             ];
@@ -298,6 +302,7 @@ class OrionController extends OGameController
 
             $missions[] = [
                 'anomaly' => $anomaly,
+                'reward_factor' => $this->scannerService->getClassRewardFactor($player, (bool)$anomaly->pvp),
                 'waves' => $waves,
                 'next_wave' => $next,
                 'upcoming_waves' => $waves->filter(fn ($wave) => !$wave->processed && $wave->arrives_at > $now && $wave->id !== $next?->id)->values(),
@@ -327,6 +332,21 @@ class OrionController extends OGameController
             'current_ships' => $ships,
             'max_holding_hours' => OrionAnomalyController::MAX_HOLDING_HOURS,
         ];
+    }
+
+    /**
+     * Lithium made per hour by the planets that convert now.
+     */
+    private function getLithiumPerHourNow(PlayerService $player): float
+    {
+        $total = 0.0;
+        foreach ($player->planets->allPlanets() as $planet) {
+            if ($this->conversionService->isConverting($planet)) {
+                $total += $this->conversionService->getLithiumPerHour($planet);
+            }
+        }
+
+        return $total;
     }
 
     /**

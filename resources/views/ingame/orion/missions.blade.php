@@ -63,7 +63,11 @@
         <div class="missionHead">
             <span class="name">{{ $anomaly->getTypeName() }}</span>
             <span>{{ __('t_orion.level') }} {{ $anomaly->level }} -</span>
-            <span class="orionBadge pve">{{ __('t_orion.pve') }}</span>
+            @if ($anomaly->pvp)
+                <span class="orionBadge pvp">{{ __('t_orion.pvp') }}</span>
+            @else
+                <span class="orionBadge pve">{{ __('t_orion.pve') }}</span>
+            @endif
             <span class="orionBadge delivery">{{ __('t_orion.delivery') }}</span>
             <span class="stars" style="color: #e5a300;">{{ str_repeat('★', $anomaly->stars) }}</span>
             <arrow-icon class="toggle js_orion_mission_toggle"></arrow-icon>
@@ -124,9 +128,9 @@
                 <div>
                     <div class="label">{{ __('t_orion.possible_rewards_title') }}</div>
                     <div class="value">
-                        @if ($anomaly->reward_metal > 0) {{ __('t_orion.metal') }} ≈{{ $fmt($anomaly->reward_metal) }} @endif
-                        @if ($anomaly->reward_crystal > 0) &nbsp; {{ __('t_orion.crystal') }} ≈{{ $fmt($anomaly->reward_crystal) }} @endif
-                        @if ($anomaly->reward_deuterium > 0) &nbsp; {{ __('t_orion.deuterium') }} ≈{{ $fmt($anomaly->reward_deuterium) }} @endif
+                        @if ($anomaly->reward_metal > 0) {{ __('t_orion.metal') }} ≈{{ $fmt(floor($anomaly->reward_metal * $mission['reward_factor'])) }} @endif
+                        @if ($anomaly->reward_crystal > 0) &nbsp; {{ __('t_orion.crystal') }} ≈{{ $fmt(floor($anomaly->reward_crystal * $mission['reward_factor'])) }} @endif
+                        @if ($anomaly->reward_deuterium > 0) &nbsp; {{ __('t_orion.deuterium') }} ≈{{ $fmt(floor($anomaly->reward_deuterium * $mission['reward_factor'])) }} @endif
                     </div>
                 </div>
             </div>

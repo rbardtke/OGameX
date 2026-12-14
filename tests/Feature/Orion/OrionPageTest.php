@@ -43,7 +43,7 @@ class OrionPageTest extends IsolatedAccountTestCase
         // No page title above the tabs, as on live.
         $response->assertSee('Anomaly missions');
         // 168 × 398 = 66,864.
-        $response->assertSee('Lithium: 1,234 / 66,864');
+        $response->assertSeeText('Lithium: 1,234 / 66,864');
         // Tabs as on live; the conversion of each planet is on Lithium Production, the buildings on Control Centre.
         $response->assertSeeInOrder(['Missions', 'Lithium Production', 'Scanner', 'Control Centre']);
         $this->get('/orion?tab=production')->assertStatus(200)

@@ -255,6 +255,14 @@ class AnomalyWaveService
                 $wave->forfeited = true;
             } elseif ($capacity >= $wave->convoy_capacity) {
                 $share = $this->getWaveShare($anomaly->getPossibleRewards(), $anomaly->waves, $wave->wave);
+                // The owner's class bonus (General) at pay time, then the Control Centre bonuses.
+                $classFactor = resolve(AnomalyScannerService::class)->getClassRewardFactor($player, (bool)$anomaly->pvp);
+                $share = new Resources(
+                    $share->metal->get() * $classFactor,
+                    $share->crystal->get() * $classFactor,
+                    $share->deuterium->get() * $classFactor,
+                    0
+                );
                 $payout = $this->getWavePayout($share, $anomaly->user_id);
                 $wave->paid = true;
                 $wave->metal = (int)$payout->metal->get();

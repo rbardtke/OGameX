@@ -344,6 +344,9 @@
                         <div class="galaxyCell cellPlanetName">{{ __('t_ingame.galaxy.name_col') }}</div>
                         <div class="galaxyCell cellMoon">{{ __('t_ingame.galaxy.moon_col') }}</div>
                         <div class="galaxyCell cellDebris">{{ __('t_ingame.galaxy.debris_short') }}</div>
+                        @if ($orionEnabled ?? false)
+                            <div class="galaxyCell cellAnomaly">{{ __('t_orion.galaxy_am') }}</div>
+                        @endif
                         <div class="galaxyCell cellPlayerName">{{ __('t_ingame.galaxy.player_status') }}</div>
                         <div class="galaxyCell cellAlliance">{{ __('t_ingame.galaxy.alliance') }}</div>
                         <div class="galaxyCell cellAction">{{ __('t_ingame.galaxy.action') }}</div>
@@ -354,6 +357,7 @@
                         <div class="galaxyCell cellPlanetName"></div>
                         <div class="galaxyCell cellMoon"></div>
                         <div class="galaxyCell cellDebris"></div>
+                        @if ($orionEnabled ?? false)<div class="galaxyCell cellAnomaly"></div>@endif
                         <div class="galaxyCell cellPlayerName"></div>
                         <div class="galaxyCell cellAlliance"></div>
                         <div class="galaxyCell cellAction"></div>
@@ -364,6 +368,7 @@
                         <div class="galaxyCell cellPlanetName"></div>
                         <div class="galaxyCell cellMoon"></div>
                         <div class="galaxyCell cellDebris"></div>
+                        @if ($orionEnabled ?? false)<div class="galaxyCell cellAnomaly"></div>@endif
                         <div class="galaxyCell cellPlayerName"></div>
                         <div class="galaxyCell cellAlliance"></div>
                         <div class="galaxyCell cellAction"></div>
@@ -374,6 +379,7 @@
                         <div class="galaxyCell cellPlanetName"></div>
                         <div class="galaxyCell cellMoon"></div>
                         <div class="galaxyCell cellDebris"></div>
+                        @if ($orionEnabled ?? false)<div class="galaxyCell cellAnomaly"></div>@endif
                         <div class="galaxyCell cellPlayerName"></div>
                         <div class="galaxyCell cellAlliance"></div>
                         <div class="galaxyCell cellAction"></div>
@@ -384,6 +390,7 @@
                         <div class="galaxyCell cellPlanetName"></div>
                         <div class="galaxyCell cellMoon"></div>
                         <div class="galaxyCell cellDebris"></div>
+                        @if ($orionEnabled ?? false)<div class="galaxyCell cellAnomaly"></div>@endif
                         <div class="galaxyCell cellPlayerName"></div>
                         <div class="galaxyCell cellAlliance"></div>
                         <div class="galaxyCell cellAction"></div>
@@ -394,6 +401,7 @@
                         <div class="galaxyCell cellPlanetName"></div>
                         <div class="galaxyCell cellMoon"></div>
                         <div class="galaxyCell cellDebris"></div>
+                        @if ($orionEnabled ?? false)<div class="galaxyCell cellAnomaly"></div>@endif
                         <div class="galaxyCell cellPlayerName"></div>
                         <div class="galaxyCell cellAlliance"></div>
                         <div class="galaxyCell cellAction"></div>
@@ -404,6 +412,7 @@
                         <div class="galaxyCell cellPlanetName"></div>
                         <div class="galaxyCell cellMoon"></div>
                         <div class="galaxyCell cellDebris"></div>
+                        @if ($orionEnabled ?? false)<div class="galaxyCell cellAnomaly"></div>@endif
                         <div class="galaxyCell cellPlayerName"></div>
                         <div class="galaxyCell cellAlliance"></div>
                         <div class="galaxyCell cellAction"></div>
@@ -414,6 +423,7 @@
                         <div class="galaxyCell cellPlanetName"></div>
                         <div class="galaxyCell cellMoon"></div>
                         <div class="galaxyCell cellDebris"></div>
+                        @if ($orionEnabled ?? false)<div class="galaxyCell cellAnomaly"></div>@endif
                         <div class="galaxyCell cellPlayerName"></div>
                         <div class="galaxyCell cellAlliance"></div>
                         <div class="galaxyCell cellAction"></div>
@@ -424,6 +434,7 @@
                         <div class="galaxyCell cellPlanetName"></div>
                         <div class="galaxyCell cellMoon"></div>
                         <div class="galaxyCell cellDebris"></div>
+                        @if ($orionEnabled ?? false)<div class="galaxyCell cellAnomaly"></div>@endif
                         <div class="galaxyCell cellPlayerName"></div>
                         <div class="galaxyCell cellAlliance"></div>
                         <div class="galaxyCell cellAction"></div>
@@ -434,6 +445,7 @@
                         <div class="galaxyCell cellPlanetName"></div>
                         <div class="galaxyCell cellMoon"></div>
                         <div class="galaxyCell cellDebris"></div>
+                        @if ($orionEnabled ?? false)<div class="galaxyCell cellAnomaly"></div>@endif
                         <div class="galaxyCell cellPlayerName"></div>
                         <div class="galaxyCell cellAlliance"></div>
                         <div class="galaxyCell cellAction"></div>
@@ -444,6 +456,7 @@
                         <div class="galaxyCell cellPlanetName"></div>
                         <div class="galaxyCell cellMoon"></div>
                         <div class="galaxyCell cellDebris"></div>
+                        @if ($orionEnabled ?? false)<div class="galaxyCell cellAnomaly"></div>@endif
                         <div class="galaxyCell cellPlayerName"></div>
                         <div class="galaxyCell cellAlliance"></div>
                         <div class="galaxyCell cellAction"></div>
@@ -454,6 +467,7 @@
                         <div class="galaxyCell cellPlanetName"></div>
                         <div class="galaxyCell cellMoon"></div>
                         <div class="galaxyCell cellDebris"></div>
+                        @if ($orionEnabled ?? false)<div class="galaxyCell cellAnomaly"></div>@endif
                         <div class="galaxyCell cellPlayerName"></div>
                         <div class="galaxyCell cellAlliance"></div>
                         <div class="galaxyCell cellAction"></div>
@@ -464,6 +478,7 @@
                         <div class="galaxyCell cellPlanetName"></div>
                         <div class="galaxyCell cellMoon"></div>
                         <div class="galaxyCell cellDebris"></div>
+                        @if ($orionEnabled ?? false)<div class="galaxyCell cellAnomaly"></div>@endif
                         <div class="galaxyCell cellPlayerName"></div>
                         <div class="galaxyCell cellAlliance"></div>
                         <div class="galaxyCell cellAction"></div>
@@ -474,6 +489,7 @@
                         <div class="galaxyCell cellPlanetName"></div>
                         <div class="galaxyCell cellMoon"></div>
                         <div class="galaxyCell cellDebris"></div>
+                        @if ($orionEnabled ?? false)<div class="galaxyCell cellAnomaly"></div>@endif
                         <div class="galaxyCell cellPlayerName"></div>
                         <div class="galaxyCell cellAlliance"></div>
                         <div class="galaxyCell cellAction"></div>
@@ -484,6 +500,7 @@
                         <div class="galaxyCell cellPlanetName"></div>
                         <div class="galaxyCell cellMoon"></div>
                         <div class="galaxyCell cellDebris"></div>
+                        @if ($orionEnabled ?? false)<div class="galaxyCell cellAnomaly"></div>@endif
                         <div class="galaxyCell cellPlayerName"></div>
                         <div class="galaxyCell cellAlliance"></div>
                         <div class="galaxyCell cellAction"></div>
@@ -494,6 +511,7 @@
                         <div class="galaxyCell cellPlanetName"></div>
                         <div class="galaxyCell cellMoon"></div>
                         <div class="galaxyCell cellDebris"></div>
+                        @if ($orionEnabled ?? false)<div class="galaxyCell cellAnomaly"></div>@endif
                         <div class="galaxyCell cellPlayerName"></div>
                         <div class="galaxyCell cellAlliance"></div>
                         <div class="galaxyCell cellAction"></div>
@@ -969,32 +987,36 @@
     </div>
     @endif
 
-    {{-- Orion: anomalies in space are shown at their position for everyone. --}}
+    {{-- Orion: anomalies in space are shown at their position for everyone, in the AM column after the debris
+         column (live). Hovering shows the anomaly; the owner can open its mission from there. --}}
+    <style>
+        #galaxyContent .cellAnomaly { width: 38px; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+        #galaxyContent .orionAnomalyIcon { width: 22px; height: 22px; border-radius: 50%; background: radial-gradient(circle, #ffcf6b 0%, #e06d00 45%, #3a1a00 75%); cursor: pointer; }
+        #galaxyContent .orionAnomalyLevel { font-size: 9px; line-height: 10px; color: #fff; background: #1a3a10; border: 1px solid #2dad40; border-radius: 3px; padding: 0 2px; margin-top: -4px; }
+        #galaxyContent .orionAnomalyIcon.pvp + .orionAnomalyLevel { background: #3a1010; border-color: #d43635; }
+    </style>
     <script type="text/javascript">
         $(document).ajaxComplete(function (event, xhr, settings) {
             // Only the galaxy system response carries orionAnomalies.
             if (!xhr.responseJSON || !Array.isArray(xhr.responseJSON.orionAnomalies)) {
                 return;
             }
+            $('#galaxyContent .ctContentRow .cellAnomaly').empty();
             xhr.responseJSON.orionAnomalies.forEach(function (anomaly) {
-                var row = $('#galaxyRow' + anomaly.position);
-                var label = $('<span class="orionAnomaly"></span>').text(anomaly.name + ' (' + anomaly.title + ', ' + anomaly.level + ')');
-                var link = anomaly.sendFleetLink ? $('<a></a>').attr('href', anomaly.sendFleetLink).text(anomaly.sendFleetLabel) : null;
-                row.addClass('orion_anomaly');
-                if ($.trim(row.find('.cellPlanet').html()) !== '') {
-                    // A planet took the position meanwhile: keep its row and add the anomaly to it.
-                    row.find('.cellPlanetName').append($('<br>'), label);
-                    if (link) {
-                        row.find('.cellAction').append(link);
-                    }
-                    return;
-                }
-                row.find('.cellPlanetName').empty().append(label);
-                row.find('.cellPlayerName').text(@json(__('t_ingame.fleet.deep_space')));
-                var action = row.find('.cellAction').empty();
-                if (link) {
-                    action.append(link);
-                }
+                var cell = $('#galaxyRow' + anomaly.position + ' .cellAnomaly');
+                var details = '<table class="resourceTooltip">'
+                    + '<tr><th colspan="2">' + $('<span>').text(anomaly.title).html() + ' ' + '★'.repeat(anomaly.stars) + '</th></tr>'
+                    + '<tr><td>' + @json(__('t_orion.level')) + '</td><td>' + anomaly.level + '</td></tr>'
+                    + '<tr><td>' + @json(__('t_orion.type')) + '</td><td>' + (anomaly.pvp ? @json(__('t_orion.pvp')) : @json(__('t_orion.pve'))) + ' · ' + @json(__('t_orion.delivery')) + '</td></tr>'
+                    + '<tr><td>' + @json(__('t_orion.waves')) + '</td><td>' + anomaly.wavesLeft + ' / ' + anomaly.waves + '</td></tr>'
+                    + '<tr><td>' + @json(__('t_orion.owner')) + '</td><td>' + $('<span>').text(anomaly.owner).html() + '</td></tr>'
+                    + (anomaly.sendFleetLink ? '<tr><td colspan="2"><a href="' + anomaly.sendFleetLink + '">' + $('<span>').text(anomaly.sendFleetLabel).html() + '</a></td></tr>' : '')
+                    + '</table>';
+                var icon = $('<a class="orionAnomalyIcon tooltipHTML tooltipClick"></a>')
+                    .toggleClass('pvp', anomaly.pvp)
+                    .attr('title', anomaly.name + '|' + details)
+                    .attr('href', anomaly.sendFleetLink || 'javascript:void(0);');
+                cell.append(icon, $('<span class="orionAnomalyLevel"></span>').text(anomaly.level));
             });
         });
     </script>

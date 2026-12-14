@@ -5,6 +5,7 @@ namespace Tests\Feature\Orion;
 use Exception;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Artisan;
+use OGame\Enums\CharacterClass;
 use OGame\GameConstants\OrionConstants;
 use OGame\Models\Anomaly;
 use OGame\Models\AnomalyOffer;
@@ -175,6 +176,24 @@ class AnomalyLifecycleTest extends IsolatedAccountTestCase
         // Settling again changes nothing and sends no second message.
         $this->waveService->processDueWaves($anomaly->id);
         $this->assertSame(1, Message::where('user_id', $this->currentUserId)->where('key', 'anomaly_dissipating')->count());
+    }
+
+    /**
+     * The General's bonus is applied when a wave pays, as the owner's class is then: +50% on PvE
+     * (2,270,546 crystal a wave becomes 3,405,819), so a class change after the scan counts.
+     */
+    public function testGeneralBonusAppliesAtPayTime(): void
+    {
+        $anomaly = $this->anomalyService->investigate($this->player(), $this->createOffer(4)->id);
+        $this->createHoldingFleet($anomaly, 1_800_000_000 + 1800, $anomaly->last_wave_at, ['large_cargo' => 100]);
+        User::where('id', $this->currentUserId)->update(['character_class' => CharacterClass::GENERAL->value]);
+
+        $this->travelTo(Carbon::createFromTimestamp(1_800_000_000 + 3600));
+        $this->waveService->processDueWaves($anomaly->id);
+
+        $wave1 = AnomalyWave::where('anomaly_id', $anomaly->id)->where('wave', 1)->firstOrFail();
+        $this->assertTrue($wave1->paid);
+        $this->assertSame(3405819, $wave1->crystal);
     }
 
     /**

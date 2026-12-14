@@ -187,6 +187,12 @@ final class OrionConstants
     public const float GENERAL_PVE_REWARD_FACTOR = 1.5;
 
     /**
+     * General class bonus on PvP anomaly rewards (+100%). Players. Both General bonuses scale with the
+     * lifeform class enhancement: 1 + bonus × (1 + enhancement).
+     */
+    public const float GENERAL_PVP_REWARD_FACTOR = 2.0;
+
+    /**
      * Offer types of this implementation (delivery only), with the in-game English name, the type
      * factor of the reward formula and the share of the reward value (metal standard units) paid as
      * metal, crystal and deuterium.

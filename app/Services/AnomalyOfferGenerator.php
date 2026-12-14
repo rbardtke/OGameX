@@ -29,6 +29,12 @@ class AnomalyOfferGenerator
     ];
 
     /**
+     * Chance in percent that an offer is PvP. Invented, not live: live scans bring PvE and PvP offers (two of
+     * three were PvP on one live scan), the ratio is not published.
+     */
+    public const int PVP_CHANCE_PERCENT = 50;
+
+    /**
      * Stars 1 to 5 (live range), drawn uniformly (invented, not live).
      */
     public const int STARS_MIN = 1;
@@ -120,6 +126,14 @@ class AnomalyOfferGenerator
         }
 
         return array_key_first(self::TYPE_WEIGHTS);
+    }
+
+    /**
+     * Whether an offer is PvP, by PVP_CHANCE_PERCENT.
+     */
+    public function pickPvp(): bool
+    {
+        return $this->random->getInt(1, 100) <= self::PVP_CHANCE_PERCENT;
     }
 
     public function pickStars(): int

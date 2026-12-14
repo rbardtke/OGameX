@@ -46,7 +46,7 @@ class OrionAnomalyPageTest extends IsolatedAccountTestCase
 
         $response = $this->get('/orion?tab=scanner');
         $response->assertStatus(200);
-        $response->assertSee('Lithium: 1,000 / 66,864');
+        $response->assertSeeText('Lithium: 1,000 / 66,864');
         // Highest level 10, scan cost 398 ÷ 2 = 199.
         $response->assertSee('Anomaly Level (max. 10)');
         $response->assertSee('<td class="textRight" id="orion_scan_cost">199</td>', false);
@@ -169,6 +169,12 @@ class OrionAnomalyPageTest extends IsolatedAccountTestCase
         $this->assertNotNull($mine['sendFleetLink'] ?? null);
         $this->assertFalse($theirs['own'] ?? null);
         $this->assertNull($theirs['sendFleetLink'] ?? null);
+        // Details for the AM column's tooltip.
+        $this->assertArrayHasKey('pvp', $mine);
+        $this->assertArrayHasKey('stars', $mine);
+        $this->assertArrayHasKey('wavesLeft', $mine);
+        $this->assertArrayHasKey('owner', $mine);
+        $this->get('/galaxy')->assertStatus(200)->assertSee('cellAnomaly', false)->assertSee('>AM<', false);
 
         // After its last wave an anomaly is no longer in space.
         $this->travelTo(Carbon::createFromTimestamp(self::START + 3601));

@@ -85,7 +85,7 @@
             @foreach ($offers as $row)
                 @php($offer = $row['offer'])
                 <div class="orionCard" data-offer-id="{{ $offer->id }}">
-                    <h4>{{ $offer->getTypeName() }} <span class="stars">{{ str_repeat('★', $offer->stars) }}</span> <span class="orionBadge pve">{{ __('t_orion.pve') }}</span></h4>
+                    <h4>{{ $offer->getTypeName() }} <span class="stars">{{ str_repeat('★', $offer->stars) }}</span> @if ($offer->pvp)<span class="orionBadge pvp">{{ __('t_orion.pvp') }}</span>@else<span class="orionBadge pve">{{ __('t_orion.pve') }}</span>@endif</h4>
                     <table class="orionTable">
                         <tr>
                             <th>{{ __('t_orion.level') }}</th>
@@ -108,9 +108,9 @@
                         <tr>
                             <td colspan="7">
                                 <strong style="color: #6f9fc8;">{{ __('t_orion.possible_rewards_title') }}</strong>
-                                @if ($offer->reward_metal > 0) &nbsp; {{ __('t_orion.metal') }} ≈{{ \OGame\Facades\AppUtil::formatNumber($offer->reward_metal) }}@endif
-                                @if ($offer->reward_crystal > 0) &nbsp; {{ __('t_orion.crystal') }} ≈{{ \OGame\Facades\AppUtil::formatNumber($offer->reward_crystal) }}@endif
-                                @if ($offer->reward_deuterium > 0) &nbsp; {{ __('t_orion.deuterium') }} ≈{{ \OGame\Facades\AppUtil::formatNumber($offer->reward_deuterium) }}@endif
+                                @if ($offer->reward_metal > 0) &nbsp; {{ __('t_orion.metal') }} ≈{{ \OGame\Facades\AppUtil::formatNumber(floor($offer->reward_metal * $row['reward_factor'])) }}@endif
+                                @if ($offer->reward_crystal > 0) &nbsp; {{ __('t_orion.crystal') }} ≈{{ \OGame\Facades\AppUtil::formatNumber(floor($offer->reward_crystal * $row['reward_factor'])) }}@endif
+                                @if ($offer->reward_deuterium > 0) &nbsp; {{ __('t_orion.deuterium') }} ≈{{ \OGame\Facades\AppUtil::formatNumber(floor($offer->reward_deuterium * $row['reward_factor'])) }}@endif
                             </td>
                         </tr>
                     </table>
