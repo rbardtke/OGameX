@@ -14,6 +14,8 @@ use OGame\Services\AnomalyOfferGenerator;
 use OGame\Services\AnomalyScannerService;
 use OGame\Services\PlayerService;
 use OGame\Services\SettingsService;
+use Random\Engine\Xoshiro256StarStar;
+use Random\Randomizer;
 use Tests\IsolatedAccountTestCase;
 
 /**
@@ -154,12 +156,13 @@ class AnomalyScannerTest extends IsolatedAccountTestCase
 
             $this->assertCount($offer->waves, $offer->wave_offsets);
             $offsets = array_values($offer->wave_offsets);
-            $this->assertGreaterThanOrEqual(AnomalyOfferGenerator::FIRST_WAVE_DELAY_MIN_SECONDS, $offsets[0]);
-            $this->assertLessThanOrEqual(AnomalyOfferGenerator::FIRST_WAVE_DELAY_MAX_SECONDS, $offsets[0]);
+            // First wave 28 to 50 minutes in, then 19.8 to 29.6 minutes apart (measured averages).
+            $this->assertGreaterThanOrEqual(AnomalyOfferGenerator::FIRST_WAVE_MIN_SECONDS, $offsets[0]);
+            $this->assertLessThanOrEqual(AnomalyOfferGenerator::FIRST_WAVE_MAX_SECONDS, $offsets[0]);
             for ($i = 1; $i < count($offsets); $i++) {
                 $gap = $offsets[$i] - $offsets[$i - 1];
-                $this->assertGreaterThanOrEqual(40 * 60, $gap);
-                $this->assertLessThanOrEqual(45 * 60, $gap);
+                $this->assertGreaterThanOrEqual(AnomalyOfferGenerator::WAVE_GAP_MIN_SECONDS, $gap);
+                $this->assertLessThanOrEqual(AnomalyOfferGenerator::WAVE_GAP_MAX_SECONDS, $gap);
             }
         }
     }
@@ -268,6 +271,26 @@ class AnomalyScannerTest extends IsolatedAccountTestCase
         $this->assertSame(2.0, $this->scanner->getClassRewardFactor($this->player(), true));
         User::where('id', $this->currentUserId)->update(['character_class' => CharacterClass::COLLECTOR->value]);
         $this->assertSame(1.0, $this->scanner->getClassRewardFactor($this->player(), true));
+    }
+
+    /**
+     * Over many draws the durations follow the measured fit for deliveries: about 35.4 minutes for 1 wave and
+     * 35.4 + 24.7 × 9 = 257.7 minutes for 10 waves; the 1-wave median is about 34 minutes.
+     */
+    public function testWaveTimingFollowsTheMeasuredFit(): void
+    {
+        $generator = new AnomalyOfferGenerator(new Randomizer(new Xoshiro256StarStar(42)));
+        $one = [];
+        $ten = [];
+        for ($i = 0; $i < 4000; $i++) {
+            $one[] = $generator->pickWaveOffsets(1)[1] / 60;
+            $ten[] = $generator->pickWaveOffsets(10)[10] / 60;
+        }
+        sort($one);
+
+        $this->assertEqualsWithDelta(35.4, array_sum($one) / count($one), 0.5);
+        $this->assertEqualsWithDelta(34.4, $one[2000], 0.7);
+        $this->assertEqualsWithDelta(257.7, array_sum($ten) / count($ten), 1.5);
     }
 
     private function enableOrion(): void

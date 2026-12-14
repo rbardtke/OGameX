@@ -73,7 +73,8 @@
             <arrow-icon class="toggle js_orion_mission_toggle"></arrow-icon>
         </div>
 
-        {{-- Journey strip: own planet, anomaly, next wave --}}
+        {{-- Journey strip: own planet, anomaly (countdown to its removal at the last wave, as live), next wave.
+             Uncollected rewards last one hour after that ("They will disappear in"). --}}
         <div class="orionStrip">
             <div class="orionNode">
                 <div class="timer">{{ $mission['fleet_arrival'] !== null ? $countdown($mission['fleet_arrival'] - $now) : '' }}</div>
@@ -87,7 +88,7 @@
             </div>
             <div class="orionTrack">@if ($mission['fleet_arrival'] !== null)&#9654;@endif</div>
             <div class="orionNode">
-                <div class="timer">{{ $countdown($anomaly->expires_at - $now) }}</div>
+                <div class="timer">{{ $countdown($anomaly->last_wave_at - $now) }}</div>
                 <div class="icon anomaly"></div>
                 <div>{{ $anomaly->getTypeName() }}</div>
                 <div class="coords"><a href="{{ $galaxyLink }}">{{ $coords }}</a></div>
@@ -120,7 +121,7 @@
             <div class="orionPanelTitle">{{ __('t_orion.missions_title') }}</div>
             <div class="orionCells">
                 <div><div class="label">{{ __('t_orion.next_wave') }}</div><div class="value">{{ $next !== null ? $countdown($next->arrives_at - $now) : '-' }}</div></div>
-                <div><div class="label">{{ __('t_orion.remove') }}</div><div class="value">{{ $countdown($anomaly->expires_at - $now) }}</div></div>
+                <div><div class="label">{{ __('t_orion.remove') }}</div><div class="value">{{ $countdown($anomaly->last_wave_at - $now) }}</div></div>
                 <div><div class="label">{{ __('t_orion.reward_costs') }}</div><div class="value">{{ \OGame\Facades\AppUtil::formatNumberLong($anomaly->claim_cost) }}</div></div>
                 <div><div class="label">{{ __('t_orion.spawned') }}</div><div class="value">{{ \Illuminate\Support\Facades\Date::createFromTimestamp($anomaly->started_at)->format('d.m.Y H:i:s') }}</div></div>
             </div>

@@ -485,13 +485,18 @@ A per-universe feature since 13.1.0 (universes opened from 6 Nov 2026). OGameX h
   High-Pressure Deuterium Tanks +0.2%/level (live, one observation); Catalytic Convertor −0.05%/level on the
   conversion fee (live, food only).
 - **Delivery waves:** cargo-only fleets, any warship forfeits, the fleet must carry at least the convoy's capacity (live).
+- **Wave timing** (measured from one account's 472 scanned offers; the scanner's duration is the time from
+  Investigate to the last wave and depends on the wave count only): deliveries ≈ 35.4 + 24.7 × (waves − 1) min
+  (1 wave 28–50 min, median 34), combat ≈ 33.5 + 15.2 × (waves − 1) min (1 wave 20–37 min, median 28). One live
+  Defend: first wave 33 min in, then 10–21 min gaps. "Remove" counts down to the last wave; uncollected rewards
+  last one more hour. OGameX draws deliveries around these averages (spread invented).
 - **Collecting:** waves in order, rewards lost 1 h after the last wave, carried home as mission 20 in Large Cargos (live).
 - **Combat framing:** the NPC is the attacker, normal stat formulas, its losses leave no debris and give no points (live).
 
 ### Guesswork (nobody outside Gameforge has published these)
 
-Wave composition and NPC techs by level, offer generation (type mix, stars, waves, duration, placement), combat
-wave timing, how a combat wave's value splits across rewards, the Lithium refund, slot progression, holding rules,
+Wave composition and NPC techs by level, offer generation (type mix, stars, waves, placement), the spread of
+wave timing around the measured averages, how a combat wave's value splits across rewards, the Lithium refund, slot progression, holding rules,
 PvP takeover, co-op split.
 
 ### OGameX-specific notes

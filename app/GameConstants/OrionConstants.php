@@ -221,16 +221,6 @@ final class OrionConstants
     ];
 
     /**
-     * Delivery waves arrive every 40 to 45 minutes. Live.
-     */
-    public const int DELIVERY_WAVE_INTERVAL_MIN_SECONDS = 40 * 60;
-
-    /**
-     * See DELIVERY_WAVE_INTERVAL_MIN_SECONDS. Live.
-     */
-    public const int DELIVERY_WAVE_INTERVAL_MAX_SECONDS = 45 * 60;
-
-    /**
      * Uncollected rewards disappear one hour after the last wave. Live.
      */
     public const int REWARD_EXPIRY_SECONDS = 3600;

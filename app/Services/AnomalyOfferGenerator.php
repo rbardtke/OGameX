@@ -11,8 +11,9 @@ use Random\Randomizer;
  * INVENTED, NOT LIVE. Nobody outside Gameforge has published how the game draws the offer type, the
  * stars, the waves, the time until the first wave, the place of an anomaly or the size of a delivery
  * convoy. Every distribution and number in this class is an OGameX choice. Only the ranges marked
- * "live" are known: level within ±20% of the chosen level, 1 to 5 stars, 1 to 10 waves, delivery
- * waves 40 to 45 minutes apart, ranges of 10, 50 or 150 systems, normal planet positions.
+ * "live" are known: level within ±20% of the chosen level, 1 to 5 stars, 1 to 10 waves, ranges of 10,
+ * 50 or 150 systems, normal planet positions. The wave timing follows averages measured from one
+ * account's scanned offers.
  * Keep every invented value here so it is easy to change when better data appears.
  */
 class AnomalyOfferGenerator
@@ -55,15 +56,30 @@ class AnomalyOfferGenerator
     public const int WAVES_MAX = 10;
 
     /**
-     * Time from "Investigate" until the first wave, drawn uniformly between these values, so fleets
-     * have time to get there. Invented, not live.
+     * Time from "Investigate" until the first wave of a delivery: 28 to 50 minutes, median 34 (measured from one
+     * account's 119 scanned delivery offers on en-283, where the scanner's duration of a 1-wave offer is the time
+     * to its only wave). Drawn from a triangular distribution with its peak at the minimum, which gives a median
+     * of 34.4 and a mean of 35.3 minutes (the fit over all delivery offers: 35.4). The distribution is an OGameX
+     * choice. Combat offers measured 20 to 37 minutes (median 28); OGameX has no combat offers yet.
      */
-    public const int FIRST_WAVE_DELAY_MIN_SECONDS = 3600;
+    public const int FIRST_WAVE_MIN_SECONDS = 28 * 60;
 
     /**
-     * See FIRST_WAVE_DELAY_MIN_SECONDS.
+     * See FIRST_WAVE_MIN_SECONDS.
      */
-    public const int FIRST_WAVE_DELAY_MAX_SECONDS = 3 * 3600;
+    public const int FIRST_WAVE_MAX_SECONDS = 50 * 60;
+
+    /**
+     * Time between two delivery waves: on average 24.7 minutes (measured: duration ≈ 35.4 + 24.7 × (waves − 1)
+     * minutes over one account's 119 delivery offers), drawn uniformly within ±20% of it. The spread is an OGameX
+     * choice; one live Defend mission had gaps of 10 to 21 minutes (combat offers: 15.2 minutes on average).
+     */
+    public const int WAVE_GAP_MIN_SECONDS = 1186;
+
+    /**
+     * See WAVE_GAP_MIN_SECONDS (1,186 to 1,778 seconds, mean 1,482 = 24.7 minutes).
+     */
+    public const int WAVE_GAP_MAX_SECONDS = 1778;
 
     /**
      * Lowest planet position an anomaly may take. Live: anomalies sit at normal positions (seen at 4
@@ -147,18 +163,21 @@ class AnomalyOfferGenerator
     }
 
     /**
-     * Seconds after "Investigate" at which each wave arrives: the first after the invented delay,
-     * the next ones 40 to 45 minutes apart (live interval, drawn uniformly).
+     * Seconds after "Investigate" at which each wave arrives: the first after FIRST_WAVE_MIN/MAX_SECONDS
+     * (triangular, peak at the minimum), the next ones WAVE_GAP_MIN/MAX_SECONDS apart (uniform). The last offset
+     * is the offer's duration; it follows the measured 35.4 + 24.7 × (waves − 1) minutes on average.
      *
      * @return array<int, int> Keyed by wave number, from 1.
      */
     public function pickWaveOffsets(int $waves): array
     {
         $offsets = [];
-        $time = $this->random->getInt(self::FIRST_WAVE_DELAY_MIN_SECONDS, self::FIRST_WAVE_DELAY_MAX_SECONDS);
+        // Triangular with mode = minimum: max − (max − min) × √(1 − u).
+        $u = $this->random->getFloat(0, 1);
+        $time = (int)round(self::FIRST_WAVE_MAX_SECONDS - (self::FIRST_WAVE_MAX_SECONDS - self::FIRST_WAVE_MIN_SECONDS) * sqrt(1 - $u));
         for ($wave = 1; $wave <= $waves; $wave++) {
             if ($wave > 1) {
-                $time += $this->random->getInt(OrionConstants::DELIVERY_WAVE_INTERVAL_MIN_SECONDS, OrionConstants::DELIVERY_WAVE_INTERVAL_MAX_SECONDS);
+                $time += $this->random->getInt(self::WAVE_GAP_MIN_SECONDS, self::WAVE_GAP_MAX_SECONDS);
             }
             $offsets[$wave] = $time;
         }
