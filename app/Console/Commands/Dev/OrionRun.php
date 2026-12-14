@@ -72,6 +72,7 @@ use Throwable;
                             {--fuel=0 : Deuterium to put on the body with the largest fleet before the run, so it can fly}
                             {--min-value=0 : Least expected value (MSU per Lithium of claims) an offer needs to be started}
                             {--factor-above=0 : Start only offers whose type factor is above this}
+                            {--compare=0 : Instead of playing, price one fleet, a fleet per wave and reinforcing on this many scanned combat offers (changes nothing)}
                             {--dry-run : Play it and report, then roll everything back}')]
 class OrionRun extends Command
 {
@@ -102,6 +103,14 @@ class OrionRun extends Command
         'capital ships' => ['battle_ship', 'battlecruiser', 'bomber', 'destroyer', 'reaper', 'deathstar'],
         'battlecruiser and reaper' => ['battlecruiser', 'reaper'],
         'battleship and battlecruiser' => ['battle_ship', 'battlecruiser'],
+    ];
+
+    /** @var array<string, string> Short unit names for the compare table. */
+    private const array SHORT = [
+        'small_cargo' => 'SC', 'large_cargo' => 'LC', 'light_fighter' => 'LF', 'heavy_fighter' => 'HF', 'cruiser' => 'Cr',
+        'battle_ship' => 'BS', 'battlecruiser' => 'BC', 'bomber' => 'Bmb', 'destroyer' => 'Dst', 'deathstar' => 'RIP',
+        'reaper' => 'Rpr', 'pathfinder' => 'PF', 'recycler' => 'Rec', 'rocket_launcher' => 'RL', 'light_laser' => 'LL',
+        'heavy_laser' => 'HL', 'gauss_cannon' => 'Gauss', 'ion_cannon' => 'Ion', 'plasma_turret' => 'Plasma',
     ];
 
     private int $userId;
@@ -202,6 +211,15 @@ class OrionRun extends Command
             $this->budgetStart = $before['lithium'];
 
             Date::setTestNow(Date::createFromTimestamp($this->simStart));
+
+            if ((int)$this->option('compare') > 0) {
+                $this->compare((int)$this->option('compare'), $range);
+                Date::setTestNow();
+                DB::rollBack();
+                $this->info('Compare only: rolled back.');
+
+                return self::SUCCESS;
+            }
 
             $this->play($range);
 
@@ -629,13 +647,14 @@ class OrionRun extends Command
     /**
      * The smallest share of a fleet makeup that wins every wave, with a safety margin, and its expected losses
      * (MSU, the mean of two battles, less the debris they leave, which the run collects); null when even the
-     * whole makeup loses.
+     * whole makeup loses. With a base fleet (ships already holding), the makeup is added to it and the losses are
+     * those of both; an empty fleet when the base wins alone.
      *
      * @param array<string, int> $mix Ships by machine name.
      * @param array<int, array{units: array<string, int>, weapon: int, shield: int, armor: int}> $fleets The offer's wave fleets.
      * @return array{0: UnitCollection, 1: float}|null
      */
-    private function smallestWinningFleet(array $mix, array $fleets, PlayerService $player, AnomalyOffer $offer): array|null
+    private function smallestWinningFleet(array $mix, array $fleets, PlayerService $player, AnomalyOffer $offer, UnitCollection|null $base = null): array|null
     {
         $fleetAt = function (float $share) use ($mix): UnitCollection {
             $units = new UnitCollection();
@@ -648,23 +667,23 @@ class OrionRun extends Command
 
             return $units;
         };
-        $wins = function (UnitCollection $units, float &$lost) use ($fleets, $player, $offer): bool {
-            $battle = resolve(AnomalyBattleService::class);
-            $survivors = $units;
-            foreach ($fleets as $npcFleet) {
-                $result = $battle->simulate($player, $offer->getCoordinate(), $npcFleet, $survivors);
-                if ($result->attackerUnitsResult->getAmount() > 0) {
-                    return false;
-                }
-                $survivors = clone $result->defenderUnitsResult;
+        $wins = function (UnitCollection $units, float &$lost) use ($fleets, $player, $offer, $base): bool {
+            $all = $this->union($base, $units);
+            $survivors = $this->fight($all, $fleets, $player, $offer);
+            if ($survivors === null) {
+                return false;
             }
             // The debris of the losses comes back (Reapers at the anomaly, recyclers afterwards).
-            $lost = self::unitsMsu($units) - self::unitsMsu($survivors) - self::debrisMsu($units, $survivors);
+            $lost = self::unitsMsu($all) - self::unitsMsu($survivors) - self::debrisMsu($all, $survivors);
 
             return true;
         };
 
         $lost = 0.0;
+        if ($base !== null && $wins(new UnitCollection(), $lost)) {
+            // The base wins alone: nothing to add.
+            return [new UnitCollection(), $lost];
+        }
         if (!$wins($fleetAt(1.0), $lost)) {
             return null;
         }
@@ -688,6 +707,249 @@ class OrionRun extends Command
         }
 
         return null;
+    }
+
+    /**
+     * The survivors of a fleet that fights the waves in turn, or null when a wave is not destroyed.
+     *
+     * @param array<int, array{units: array<string, int>, weapon: int, shield: int, armor: int}> $fleets
+     */
+    private function fight(UnitCollection $units, array $fleets, PlayerService $player, AnomalyOffer $offer): UnitCollection|null
+    {
+        $battle = resolve(AnomalyBattleService::class);
+        $survivors = $units;
+        foreach ($fleets as $npcFleet) {
+            $result = $battle->simulate($player, $offer->getCoordinate(), $npcFleet, $survivors);
+            if ($result->attackerUnitsResult->getAmount() > 0) {
+                return null;
+            }
+            $survivors = clone $result->defenderUnitsResult;
+        }
+
+        return $survivors;
+    }
+
+    private function union(UnitCollection|null $a, UnitCollection $b): UnitCollection
+    {
+        $units = new UnitCollection();
+        foreach (array_filter([$a, $b]) as $collection) {
+            foreach ($collection->units as $entry) {
+                $units->addUnit($entry->unitObject, $entry->amount);
+            }
+        }
+
+        return $units;
+    }
+
+    /**
+     * Warships at the home body that reach the anomaly within $seconds, less those already taken.
+     *
+     * @param array<string, int> $taken
+     * @return array<string, int>
+     */
+    private function warshipsWithin(AnomalyOffer $offer, PlanetService $home, PlayerService $player, int $seconds, array $taken): array
+    {
+        $fleetMissionService = resolve(FleetMissionService::class, ['player' => $player]);
+        $mission = GameMissionFactory::getMissionById(OrionConstants::MISSION_ANOMALY_ENCOUNTER, []);
+        $available = [];
+        foreach ($home->getShipUnits()->units as $entry) {
+            $machineName = $entry->unitObject->machine_name;
+            $left = $entry->amount - ($taken[$machineName] ?? 0);
+            if ($left <= 0 || in_array($machineName, self::NON_COMBAT_SHIPS, true)) {
+                continue;
+            }
+            $one = new UnitCollection();
+            $one->addUnit($entry->unitObject, 1);
+            if ($fleetMissionService->calculateFleetMissionDuration($home, $offer->getCoordinate(), $one, $mission, self::SPEED) <= $seconds) {
+                $available[$machineName] = $left;
+            }
+        }
+
+        return $available;
+    }
+
+    /**
+     * The cheapest makeup (losses net of debris, plus fuel × 3) that wins the given waves, optionally on top of a
+     * base fleet already holding. Fuel is that of the added fleet, holding $holdingHours.
+     *
+     * @param array<string, int> $available
+     * @param array<int, array{units: array<string, int>, weapon: int, shield: int, armor: int}> $fleets
+     * @return array{units: UnitCollection, lost: float, fuel: int}|null
+     */
+    private function cheapestFleet(array $available, array $fleets, AnomalyOffer $offer, PlanetService $home, PlayerService $player, int $holdingHours, UnitCollection|null $base = null): array|null
+    {
+        if ($available === [] && $base === null) {
+            return null;
+        }
+        $fleetMissionService = resolve(FleetMissionService::class, ['player' => $player]);
+        $best = null;
+        $bestCost = INF;
+        foreach ($available === [] ? [[]] : $this->combatMixes($available) as $mix) {
+            $found = $this->smallestWinningFleet($mix, $fleets, $player, $offer, $base);
+            if ($found === null) {
+                continue;
+            }
+            [$units, $lost] = $found;
+            $fuel = $units->getAmount() > 0 ? (int)$fleetMissionService->calculateConsumption($home, $units, $offer->getCoordinate(), $holdingHours, self::SPEED) : 0;
+            $cost = $lost + $fuel * 3;
+            if ($cost < $bestCost) {
+                $bestCost = $cost;
+                $best = ['units' => $units, 'lost' => $lost, 'fuel' => $fuel];
+            }
+        }
+
+        return $best;
+    }
+
+    /**
+     * Price three ways to fight a combat offer, in MSU (losses net of debris, plus fuel × 3); null where one
+     * cannot win:
+     * - single: one fleet holds through every wave (what the run sends);
+     * - swap: a fresh fleet for each wave, timed to arrive after the wave before, recalled after its wave; ships
+     *   of earlier waves are not used again (they are still flying);
+     * - reinforce: a fleet for the waves before the hardest one (by the swap costs), then a second fleet added
+     *   to its survivors for the rest.
+     *
+     * @return array{single: float|null, swap: float|null, reinforce: float|null, waves: list<string>}
+     */
+    private function priceStrategies(AnomalyOffer $offer, PlanetService $home, PlayerService $player): array
+    {
+        $offsets = $offer->wave_offsets;
+        ksort($offsets);
+        $fleets = $offer->wave_fleets ?? [];
+        ksort($fleets);
+        $last = (int)max([0, ...$offsets]);
+        $fleetMissionService = resolve(FleetMissionService::class, ['player' => $player]);
+        $mission = GameMissionFactory::getMissionById(OrionConstants::MISSION_ANOMALY_ENCOUNTER, []);
+        $hoursFrom = fn (int $from): int => min(OrionAnomalyController::MAX_HOLDING_HOURS, max(1, (int)ceil(($last - $from) / 3600)));
+
+        $waves = [];
+        foreach ($fleets as $fleet) {
+            $waves[] = implode('+', array_map(fn (string $name): string => self::SHORT[$name] ?? $name, array_keys($fleet['units'])));
+        }
+
+        // Single fleet.
+        $lost = 0.0;
+        $single = null;
+        $units = $this->combatFleet($offer, $home, $player, $lost, $offsets);
+        if ($units !== null) {
+            $duration = $fleetMissionService->calculateFleetMissionDuration($home, $offer->getCoordinate(), $units, $mission, self::SPEED);
+            $fuel = (int)$fleetMissionService->calculateConsumption($home, $units, $offer->getCoordinate(), max(0, (int)ceil(($last - $duration) / 3600)), self::SPEED);
+            $single = $lost + $fuel * 3;
+        }
+
+        // A fresh fleet per wave.
+        $swap = 0.0;
+        $taken = [];
+        $perWave = [];
+        foreach ($fleets as $wave => $fleet) {
+            $offset = (int)($offsets[$wave] ?? 0);
+            $found = $this->cheapestFleet($this->warshipsWithin($offer, $home, $player, $offset, $taken), [$wave => $fleet], $offer, $home, $player, 1);
+            if ($found === null) {
+                $swap = null;
+                break;
+            }
+            $perWave[$wave] = $found['lost'] + $found['fuel'] * 3;
+            $swap += $perWave[$wave];
+            foreach ($found['units']->units as $entry) {
+                $taken[$entry->unitObject->machine_name] = ($taken[$entry->unitObject->machine_name] ?? 0) + $entry->amount;
+            }
+        }
+
+        // Reinforce before the hardest wave.
+        $reinforce = null;
+        if ($perWave !== []) {
+            $hardest = (int)array_search(max($perWave), $perWave, true);
+            $before = array_filter($fleets, fn (int $wave): bool => $wave < $hardest, ARRAY_FILTER_USE_KEY);
+            $after = array_filter($fleets, fn (int $wave): bool => $wave >= $hardest, ARRAY_FILTER_USE_KEY);
+            if ($before !== []) {
+                $first = (int)min(array_keys($before));
+                $base = $this->cheapestFleet($this->warshipsWithin($offer, $home, $player, (int)$offsets[$first], []), $before, $offer, $home, $player, $hoursFrom(0));
+                if ($base !== null) {
+                    $survivors = $this->fight($base['units'], $before, $player, $offer);
+                    $taken = [];
+                    foreach ($base['units']->units as $entry) {
+                        $taken[$entry->unitObject->machine_name] = $entry->amount;
+                    }
+                    $added = $survivors === null ? null : $this->cheapestFleet(
+                        $this->warshipsWithin($offer, $home, $player, (int)$offsets[$hardest], $taken),
+                        $after,
+                        $offer,
+                        $home,
+                        $player,
+                        $hoursFrom((int)$offsets[$hardest]),
+                        $survivors
+                    );
+                    if ($added !== null) {
+                        $reinforce = $base['lost'] + $base['fuel'] * 3 + $added['lost'] + $added['fuel'] * 3;
+                    }
+                }
+            }
+        }
+
+        return ['single' => $single, 'swap' => $swap, 'reinforce' => $reinforce, 'waves' => $waves];
+    }
+
+    /**
+     * Scan and price the three ways to fight the combat offers found, until $count are priced; changes nothing.
+     */
+    private function compare(int $count, int $range): void
+    {
+        $scanner = resolve(AnomalyScannerService::class);
+        $highest = $scanner->getHighestLevel($this->userId);
+        $factorAbove = (float)$this->option('factor-above');
+        $rows = [];
+        $wins = ['single' => 0, 'swap' => 0, 'reinforce' => 0];
+        $sums = ['single' => 0.0, 'swap' => 0.0, 'reinforce' => 0.0];
+        $both = 0;
+        for ($scan = 0; $scan < 200 && count($rows) < $count; $scan++) {
+            $base = $this->pickBase();
+            if ($base === null) {
+                break;
+            }
+            $scanner->scan($this->player(), $this->planet($base), $highest, $range);
+            $this->forgetCaches();
+            foreach (AnomalyOffer::where('user_id', $this->userId)->get() as $offer) {
+                if (count($rows) >= $count || !OrionConstants::OFFER_TYPES[$offer->type]['combat'] || $scanner->getTypeFactor($offer->type) <= $factorAbove || $offer->planet_id === null) {
+                    continue;
+                }
+                $price = $this->priceStrategies($offer, $this->planet($offer->planet_id), $this->player());
+                $options = array_filter(['single' => $price['single'], 'swap' => $price['swap'], 'reinforce' => $price['reinforce']], fn ($cost): bool => $cost !== null);
+                $best = $options === [] ? '-' : (string)array_search(min($options), $options, true);
+                if (isset($wins[$best])) {
+                    $wins[$best]++;
+                }
+                if ($price['single'] !== null && $price['swap'] !== null && $price['reinforce'] !== null) {
+                    $both++;
+                    foreach ($sums as $key => $sum) {
+                        $sums[$key] = $sum + (float)$price[$key];
+                    }
+                }
+                $rows[] = [
+                    $offer->getTypeName() . ' L' . $offer->level . ($offer->pvp ? ' PvP' : ' PvE'),
+                    $offer->waves,
+                    implode(' | ', $price['waves']),
+                    $price['single'] === null ? 'loses' : number_format($price['single'] / 1e6, 1) . 'M',
+                    $price['swap'] === null ? 'loses' : number_format($price['swap'] / 1e6, 1) . 'M',
+                    $price['reinforce'] === null ? '-' : number_format($price['reinforce'] / 1e6, 1) . 'M',
+                    $best,
+                ];
+                $this->line(implode('  ', array_map('strval', $rows[count($rows) - 1])));
+            }
+        }
+
+        $this->newLine();
+        $this->table(['Offer', 'Waves', 'Wave fleets', 'One fleet', 'Fleet per wave', 'Reinforce', 'Cheapest'], $rows);
+        $this->line(sprintf('Cheapest: one fleet %d, fleet per wave %d, reinforce %d (of %d offers).', $wins['single'], $wins['swap'], $wins['reinforce'], count($rows)));
+        if ($both > 0) {
+            $this->line(sprintf(
+                'Where all three win (%d offers), total cost: one fleet %sM, fleet per wave %sM, reinforce %sM (MSU: losses net of debris, plus fuel × 3).',
+                $both,
+                number_format($sums['single'] / 1e6, 1),
+                number_format($sums['swap'] / 1e6, 1),
+                number_format($sums['reinforce'] / 1e6, 1)
+            ));
+        }
     }
 
     /**
