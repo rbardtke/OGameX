@@ -241,11 +241,50 @@ class AnomalyCombatTest extends IsolatedAccountTestCase
     }
 
     /**
+     * The scanner card lists the combat type and its Random Ships; the mission card shows every wave to come
+     * with its ships and techs.
+     */
+    public function testCardsShowRandomShipsAndEnemyWaves(): void
+    {
+        $offer = $this->createCombatOffer(['light_fighter' => 10, 'rocket_launcher' => 4], 18);
+
+        $this->get('/orion?tab=scanner')->assertStatus(200)
+            ->assertSee('data-offer-id="' . $offer->id . '"', false)
+            ->assertSee('Fighter Patrol')
+            ->assertSee('Combat')
+            // 12.5% of 10 Light Fighters per wave, two waves.
+            ->assertSee('Random Ships 1 – 2');
+
+        $this->post('/orion/investigate', ['_token' => csrf_token(), 'offer_id' => $offer->id])
+            ->assertRedirect(route('orion.index', ['tab' => 'missions']));
+        $this->planetAddUnit('cruiser', 1);
+
+        $this->get('/orion?tab=missions')->assertStatus(200)
+            ->assertSee('Enemy waves')
+            ->assertSee('data-enemy-wave="2"', false)
+            ->assertSee('Light Fighter: 10')
+            ->assertSee('Rocket Launcher: 4')
+            ->assertSee('Weapons 18 / Shielding 18 / Armour 18')
+            ->assertSee('Random Ships 1 – 2')
+            ->assertSee('Any ships may hold');
+    }
+
+    /**
      * A Fighter Patrol anomaly (ships only) whose first wave arrives 1,800 seconds after Investigate.
      *
      * @param array<string, int> $units The NPC fleet of every wave.
      */
     private function createCombatAnomaly(array $units, int $tech = 0): Anomaly
+    {
+        return resolve(AnomalyService::class)->investigate($this->player(), $this->createCombatOffer($units, $tech)->id);
+    }
+
+    /**
+     * A Fighter Patrol offer of two waves, the first 1,800 seconds after Investigate.
+     *
+     * @param array<string, int> $units The NPC fleet of every wave.
+     */
+    private function createCombatOffer(array $units, int $tech = 0): AnomalyOffer
     {
         $coordinate = $this->planetService->getPlanetCoordinates();
         $system = $coordinate->system >= 490 ? $coordinate->system - 3 : $coordinate->system + 3;
@@ -272,7 +311,7 @@ class AnomalyCombatTest extends IsolatedAccountTestCase
             'reward_deuterium' => 0,
         ]);
 
-        return resolve(AnomalyService::class)->investigate($this->player(), $offer->id);
+        return $offer;
     }
 
     /**

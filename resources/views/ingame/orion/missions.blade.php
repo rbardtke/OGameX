@@ -132,6 +132,7 @@
                         @if ($mission['rewards']->metal->get() > 0) {{ __('t_orion.metal') }} ≈{{ $fmt($mission['rewards']->metal->get()) }} @endif
                         @if ($mission['rewards']->crystal->get() > 0) &nbsp; {{ __('t_orion.crystal') }} ≈{{ $fmt($mission['rewards']->crystal->get()) }} @endif
                         @if ($mission['rewards']->deuterium->get() > 0) &nbsp; {{ __('t_orion.deuterium') }} ≈{{ $fmt($mission['rewards']->deuterium->get()) }} @endif
+                        @if ($mission['ships'] !== null) &nbsp; {{ __('t_orion.random_ships', ['min' => $fmt($mission['ships']['min']), 'max' => $fmt($mission['ships']['max'])]) }} @endif
                     </div>
                 </div>
             </div>
@@ -164,6 +165,8 @@
                                     {{ __('t_orion.wave_collected') }}
                                 @elseif ($wave->paid)
                                     <span class="undermark">{{ __('t_orion.wave_earned') }}</span>
+                                @elseif ($wave->battle_report_id !== null)
+                                    <span class="overmark">{{ __('t_orion.wave_not_destroyed') }}</span>
                                 @elseif ($wave->forfeited)
                                     <span class="overmark">{{ __('t_orion.wave_forfeited') }}</span>
                                 @else
@@ -175,6 +178,9 @@
                                     @if ($wave->metal > 0){{ __('t_orion.metal') }} {{ $fmt($wave->metal) }} @endif
                                     @if ($wave->crystal > 0){{ __('t_orion.crystal') }} {{ $fmt($wave->crystal) }} @endif
                                     @if ($wave->deuterium > 0){{ __('t_orion.deuterium') }} {{ $fmt($wave->deuterium) }}@endif
+                                    @foreach ($wave->reward_ships ?? [] as $machineName => $amount)
+                                        {{ \OGame\Services\ObjectService::getUnitObjectByMachineName($machineName)->title }} {{ $fmt($amount) }}
+                                    @endforeach
                                 @endif
                             </td>
                         </tr>
@@ -222,12 +228,34 @@
                         <td><img class="missionIcon" src="{{ $missionIcon(3) }}" alt=""></td>
                         <td style="color: #e5a300;">{{ __('t_orion.wave_name', ['wave' => $next->wave]) }}</td>
                         <td></td>
-                        <td class="textRight">{{ $fmt($next->convoy_large_cargo) }}</td>
+                        <td class="textRight">{{ $fmt($next->npc_fleet !== null ? array_sum($next->npc_fleet['units']) : $next->convoy_large_cargo) }}</td>
                         <td>&#9664; {{ $anomaly->getTypeName() }} <a href="{{ $galaxyLink }}">[{{ $coords }}]</a></td>
                         <td></td>
                     </tr>
                 @endif
             </table>
+
+            {{-- Combat: every wave still to come, with its ships and its weapons, shielding and armour levels --}}
+            @if ($mission['combat'])
+                @php $openWaves = $mission['waves']->filter(fn ($wave) => !$wave->processed && $wave->npc_fleet !== null); @endphp
+                @if ($openWaves->isNotEmpty())
+                    <div class="orionPanelTitle">{{ __('t_orion.enemy_waves') }}</div>
+                    <table class="orionTable">
+                        @foreach ($openWaves as $wave)
+                            <tr data-enemy-wave="{{ $wave->wave }}">
+                                <td style="color: #e5a300; white-space: nowrap;">{{ __('t_orion.wave_name', ['wave' => $wave->wave]) }}</td>
+                                <td class="undermark" style="white-space: nowrap;">{{ $countdown($wave->arrives_at - $now) }}</td>
+                                <td style="text-align: left;">
+                                    @foreach ($wave->npc_fleet['units'] as $machineName => $amount)
+                                        {{ \OGame\Services\ObjectService::getUnitObjectByMachineName($machineName)->title }}: {{ $fmt($amount) }}@if (!$loop->last), @endif
+                                    @endforeach
+                                </td>
+                                <td class="smallFont">{{ __('t_orion.wave_techs', ['weapon' => $wave->npc_fleet['weapon'], 'shield' => $wave->npc_fleet['shield'], 'armor' => $wave->npc_fleet['armor']]) }}</td>
+                            </tr>
+                        @endforeach
+                    </table>
+                @endif
+            @endif
 
             {{-- Send fleet (Reinforce Mission) --}}
             @if ($mission['in_space'])
@@ -256,7 +284,7 @@
                                 <option value="{{ $speed }}">{{ $speed * 10 }}%</option>
                             @endfor
                         </select>
-                        <span class="smallFont">{{ __('t_orion.cargo_only_note') }}</span>
+                        <span class="smallFont">{{ $mission['combat'] ? __('t_orion.combat_note') : __('t_orion.cargo_only_note') }}</span>
                         <input class="btn_blue" type="submit" value="{{ __('t_orion.send_fleet') }}">
                     @endif
                 </form>

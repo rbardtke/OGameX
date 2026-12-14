@@ -212,6 +212,9 @@ class OrionController extends OGameController
                 'offer' => $offer,
                 // Listed rewards as the player has them now: Control Centre and class bonus included.
                 'rewards' => $this->scannerService->getShownRewards($player, new Resources($offer->reward_metal, $offer->reward_crystal, $offer->reward_deuterium, 0), (bool)$offer->pvp),
+                // Combat offers: "Random Ships a – b" for the player now (Recovery Centre included).
+                'ships' => $this->scannerService->getShownShipRange($user->id, $offer->wave_fleets ?? []),
+                'combat' => OrionConstants::OFFER_TYPES[$offer->type]['combat'] ?? false,
                 'distance' => $fleetMissionService->calculateFleetMissionDistance($from, $offer->getCoordinate()),
                 'from' => $from->getPlanetName() . ' [' . $from->getPlanetCoordinates()->asString() . ']',
             ];
@@ -294,15 +297,21 @@ class OrionController extends OGameController
             $outbound = array_values(array_filter($fleets, fn (array $fleet) => !$fleet['returning'] && $fleet['arrival'] > $now));
 
             $collected = new Resources(0, 0, 0, 0);
+            $waveFleets = [];
             foreach ($waves as $wave) {
                 if ($wave->collected) {
                     $collected->add($wave->getRewards());
+                }
+                if ($wave->npc_fleet !== null) {
+                    $waveFleets[$wave->wave] = $wave->npc_fleet;
                 }
             }
 
             $missions[] = [
                 'anomaly' => $anomaly,
                 'rewards' => $this->scannerService->getShownRewards($player, $anomaly->getPossibleRewards(), (bool)$anomaly->pvp),
+                'ships' => $this->scannerService->getShownShipRange($user->id, $waveFleets),
+                'combat' => $anomaly->isCombat(),
                 'waves' => $waves,
                 'next_wave' => $next,
                 'upcoming_waves' => $waves->filter(fn ($wave) => !$wave->processed && $wave->arrives_at > $now && $wave->id !== $next?->id)->values(),

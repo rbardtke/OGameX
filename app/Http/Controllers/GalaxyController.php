@@ -12,12 +12,12 @@ use OGame\Enums\AllianceClass;
 use OGame\Facades\AppUtil;
 use OGame\Factories\PlanetServiceFactory;
 use OGame\Models\Alliance;
+use OGame\Models\Anomaly;
 use OGame\Models\Enums\PlanetType;
 use OGame\Models\FleetMission;
 use OGame\Models\Highscore;
 use OGame\Models\Planet;
 use OGame\Models\Planet\Coordinate;
-use OGame\Models\Resources;
 use OGame\Models\User;
 use OGame\Services\AnomalyScannerService;
 use OGame\Services\AnomalyService;
@@ -818,7 +818,7 @@ class GalaxyController extends OGameController
                 'wavesLeft' => $wavesLeft,
                 'owner' => User::where('id', $anomaly->user_id)->value('username') ?? '',
                 // Listed rewards for the owner (Control Centre and class bonus as the owner has them).
-                'rewards' => $own ? $this->formatAnomalyRewards(app(AnomalyScannerService::class)->getShownRewards($player, $anomaly->getPossibleRewards(), (bool)$anomaly->pvp)) : null,
+                'rewards' => $own ? $this->formatAnomalyRewards($player, $anomaly) : null,
                 'own' => $own,
                 'sendFleetLink' => $own ? route('orion.index', ['tab' => 'missions']) : null,
                 'sendFleetLabel' => __('t_orion.send_fleet'),
@@ -831,13 +831,27 @@ class GalaxyController extends OGameController
     /**
      * Listed anomaly rewards as text for the galaxy tooltip, e.g. "Crystal ≈43,016,882".
      */
-    private function formatAnomalyRewards(Resources $rewards): string
+    private function formatAnomalyRewards(PlayerService $player, Anomaly $anomaly): string
     {
+        $scanner = app(AnomalyScannerService::class);
+        $rewards = $scanner->getShownRewards($player, $anomaly->getPossibleRewards(), (bool)$anomaly->pvp);
+
         $parts = [];
         foreach (['metal', 'crystal', 'deuterium'] as $resource) {
             if ($rewards->{$resource}->get() > 0) {
                 $parts[] = __('t_orion.' . $resource) . ' ≈' . AppUtil::formatNumber($rewards->{$resource}->get());
             }
+        }
+
+        $waveFleets = [];
+        foreach ($anomaly->waveRows()->get() as $wave) {
+            if ($wave->npc_fleet !== null) {
+                $waveFleets[$wave->wave] = $wave->npc_fleet;
+            }
+        }
+        $ships = $scanner->getShownShipRange($player->getId(), $waveFleets);
+        if ($ships !== null) {
+            $parts[] = __('t_orion.random_ships', ['min' => AppUtil::formatNumber($ships['min']), 'max' => AppUtil::formatNumber($ships['max'])]);
         }
 
         return implode(', ', $parts);

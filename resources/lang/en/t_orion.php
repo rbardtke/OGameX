@@ -336,4 +336,40 @@ return [
     'pvp' => 'PvP',
     // TODO: verify against original OGame text
     'owner' => 'Owner',
+    // TODO: verify against original OGame text
+    'combat' => 'Combat',
+    // TODO: verify against original OGame text
+    'random_ships' => 'Random Ships :min – :max',
+    // TODO: verify against original OGame text
+    'wave_not_destroyed' => 'Wave not destroyed',
+    // TODO: verify against original OGame text
+    'enemy_waves' => 'Enemy waves',
+    // TODO: verify against original OGame text
+    'wave_techs' => 'Weapons :weapon / Shielding :shield / Armour :armor',
+    // TODO: verify against original OGame text
+    'combat_note' => 'Any ships may hold: every wave attacks the fleets holding the anomaly.',
+    // TODO: verify against original OGame text
+    'briefing_delivery_deuterium' => 'A source of Deuterium has been discovered at the anomaly. Dispatch a fleet consisting exclusively of cargo ships to transport the Deuterium and receive rewards every wave. If your fleet includes military vessels, you won\'t receive any rewards!',
+    // TODO: verify against original OGame text
+    'briefing_resource_metal' => 'Hostile fleets guard a Metal deposit at the anomaly. Hold the position against every wave to secure the Metal and the ships left behind.',
+    // TODO: verify against original OGame text
+    'briefing_resource_crystal' => 'Hostile fleets guard a Crystal deposit at the anomaly. Hold the position against every wave to secure the Crystal and the ships left behind.',
+    // TODO: verify against original OGame text
+    'briefing_resource_deuterium' => 'Hostile fleets guard a Deuterium deposit at the anomaly. Hold the position against every wave to secure the Deuterium and the ships left behind.',
+    // TODO: verify against original OGame text
+    'briefing_small_alien_encounter' => 'A small alien force has been sighted at the anomaly. Hold the position against its waves to receive rewards every wave.',
+    // TODO: verify against original OGame text
+    'briefing_medium_alien_encounter' => 'An alien force has been sighted at the anomaly. Hold the position against its waves to receive rewards every wave.',
+    // TODO: verify against original OGame text
+    'briefing_alien_encounter' => 'A large alien force has been sighted at the anomaly. Hold the position against its waves to receive rewards every wave.',
+    // TODO: verify against original OGame text
+    'briefing_medium_pirate_encounter' => 'Pirates are gathering at the anomaly. Hold the position against their waves and claim part of their ships.',
+    // TODO: verify against original OGame text
+    'briefing_pirate_hideout' => 'A pirate hideout has been found at the anomaly. Hold the position against its defenders to seize its riches.',
+    // TODO: verify against original OGame text
+    'briefing_fighter_patrol' => 'Fighter patrols cross the anomaly. Hold the position against every patrol and claim part of their ships.',
+    // TODO: verify against original OGame text
+    'briefing_defend' => 'Hostile fleets are converging on the anomaly. Defend the position against every wave and claim part of their ships.',
+    // TODO: verify against original OGame text
+    'briefing_chaos_mission' => 'The anomaly is in chaos: fleets and defence platforms drift through it. Hold the position against every wave and claim part of their ships.',
 ];

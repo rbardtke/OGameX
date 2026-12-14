@@ -102,7 +102,7 @@
                             <td>{{ \OGame\Facades\AppUtil::formatTimeDuration((int)$offer->getDuration()) }}</td>
                             <td>{{ $offer->waves }}</td>
                             <td class="tooltip" title="{{ $row['from'] }}">{{ \OGame\Facades\AppUtil::formatNumber($row['distance']) }}</td>
-                            <td><span class="orionBadge delivery">{{ __('t_orion.delivery') }}</span></td>
+                            <td>@if ($row['combat'])<span class="orionBadge pvp">{{ __('t_orion.combat') }}</span>@else<span class="orionBadge delivery">{{ __('t_orion.delivery') }}</span>@endif</td>
                             <td class="textRight">{{ \OGame\Facades\AppUtil::formatNumberLong($offer->claim_cost) }}</td>
                         </tr>
                         <tr>
@@ -111,6 +111,7 @@
                                 @if ($row['rewards']->metal->get() > 0) &nbsp; {{ __('t_orion.metal') }} ≈{{ \OGame\Facades\AppUtil::formatNumber($row['rewards']->metal->get()) }}@endif
                                 @if ($row['rewards']->crystal->get() > 0) &nbsp; {{ __('t_orion.crystal') }} ≈{{ \OGame\Facades\AppUtil::formatNumber($row['rewards']->crystal->get()) }}@endif
                                 @if ($row['rewards']->deuterium->get() > 0) &nbsp; {{ __('t_orion.deuterium') }} ≈{{ \OGame\Facades\AppUtil::formatNumber($row['rewards']->deuterium->get()) }}@endif
+                                @if ($row['ships'] !== null) &nbsp; {{ __('t_orion.random_ships', ['min' => \OGame\Facades\AppUtil::formatNumber($row['ships']['min']), 'max' => \OGame\Facades\AppUtil::formatNumber($row['ships']['max'])]) }}@endif
                             </td>
                         </tr>
                     </table>
