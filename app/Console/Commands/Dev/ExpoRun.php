@@ -43,7 +43,9 @@ use Throwable;
                             {--hours=16 : Hours during which expeditions are sent}
                             {--holding=1 : Hours each expedition holds at position 16}
                             {--find=rare : Carry the largest find of this size: normal, rare or exceptional}
-                            {--escort= : Extra ships per expedition, e.g. destroyer:1,bomber:2}')]
+                            {--escort= : Extra ships per expedition, e.g. destroyer:1,bomber:2}
+                            {--extra-slots=0 : Extra expedition slots, as from items (for the simulation only)}
+                            {--find-bonus=0 : Bonus on resource finds, as from items: 0.4 for +40% (for the simulation only)}')]
 #[Description('Simulate expeditions for some hours with the real expedition mission and report the income (always rolled back).')]
 class ExpoRun extends Command
 {
@@ -92,6 +94,14 @@ class ExpoRun extends Command
         $end = $start + $hours * 3600;
         DB::beginTransaction();
         try {
+            // Item effects, through the universe settings, inside the transaction (rolled back with it).
+            $settings = resolve(SettingsService::class);
+            if ((int)$this->option('extra-slots') !== 0) {
+                $settings->set('bonus_expedition_slots', $settings->bonusExpeditionSlots() + (int)$this->option('extra-slots'));
+            }
+            if ((float)$this->option('find-bonus') !== 0.0) {
+                $settings->set('expedition_reward_multiplier_resources', (string)($settings->expeditionRewardMultiplierResources() * (1 + (float)$this->option('find-bonus'))));
+            }
             $darkMatterBefore = (int)User::where('id', $this->userId)->value('dark_matter');
             $maxMessageId = (int)DB::table('messages')->max('id');
             $home = $this->mainFleetBody();
@@ -269,12 +279,13 @@ class ExpoRun extends Command
         $player = $this->player();
         $parts = array_map(fn ($entry): string => number_format($entry->amount) . ' ' . $entry->unitObject->title, $fleet->units);
         $this->line(sprintf(
-            'Class: %s. From %s [%s]. Expedition slots %d, fleet slots %d. Points cap %s (top score %s); fleet %s points, cargo %s (for the largest %s find).',
+            'Class: %s. From %s [%s]. Expedition slots %d, fleet slots %d. Resource finds × %s. Points cap %s (top score %s); fleet %s points, cargo %s (for the largest %s find).',
             app(CharacterClassService::class)->getCharacterClass($player->getUser())?->getName() ?? 'none',
             $home->getPlanetName(),
             $home->getPlanetCoordinates()->asString(),
             $player->getExpeditionSlotsMax(),
             $player->getFleetSlotsMax(),
+            resolve(SettingsService::class)->expeditionRewardMultiplierResources(),
             number_format(ExpeditionFindService::expeditionPointsCap($this->topScore())),
             number_format($this->topScore()),
             number_format(ExpeditionFindService::fleetExpeditionPoints($fleet)),
