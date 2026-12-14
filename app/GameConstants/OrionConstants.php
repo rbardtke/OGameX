@@ -193,130 +193,233 @@ final class OrionConstants
     public const float GENERAL_PVP_REWARD_FACTOR = 2.0;
 
     /**
-     * Offer types, with the in-game English name, the type factor of the reward formula (null: the type
-     * lists no resources, only "Random Ships"), the share of the reward value (metal standard units) paid
-     * as metal, crystal and deuterium, and for combat types the NPC fleet the waves bring (see
-     * AnomalyWaveFleetGenerator).
-     * - Delivery: Metal / Crystal / Deuterium: factor 13 (live); all of one resource (live).
-     * - Valuable Delivery: factor 11 (live); 37.5% / 33.25% / 29.25% of the value as metal / crystal /
-     *   deuterium (live, one offer, within a few units).
-     * - Resource: Metal / Crystal / Deuterium: combat, factor 13 (players), all of one resource (assumed
-     *   from the name).
-     * - Small / Medium Alien Encounter and Alien Encounter: combat, factors 12 / 13 / 18 (players).
-     * - Pirate Hideout: combat, factor 20 (players call it the Pirate Den).
-     * - Medium Pirate Encounter, Fighter Patrol, Defend, Chaos Mission: combat, no resources, only
-     *   "Random Ships" (live for Defend, Fighter Patrol and Chaos Mission; "some Pirate Encounters" too,
-     *   assumed for every Medium Pirate Encounter).
-     * The resource split of the alien encounters and the Pirate Hideout is not known: they use the
-     * Valuable Delivery split (assumed).
+     * Share of a combat offer's reward value paid as ships; the rest is paid as resources. Invented, not live:
+     * no source gives the split. Delivery types pay resources only.
+     */
+    public const float COMBAT_SHIP_BUDGET_SHARE = 0.5;
+
+    /**
+     * Reward ships count against the reward value at this share of their shipyard cost in metal standard units
+     * (metal 1, crystal 1.5, deuterium 3). Players (a community guide and players' notes agree).
+     */
+    public const float SHIP_REWARD_VALUE_FACTOR = 0.75;
+
+    /**
+     * Offer types: in-game English name, type factor of the reward value (players: a community guide's multiplier
+     * table and players' notes agree; the Chaos Mission's differs between them, so it comes from a setting and the
+     * entry here is null), the share of the resource part paid as metal, crystal and deuterium, whether its waves
+     * are NPC fleets to fight, the NPC fleet kind (AnomalyWaveFleetGenerator), and the share of the value paid as
+     * ships.
+     * - Live: Delivery: Metal / Crystal / Deuterium all of one resource; Valuable Delivery 37.5% / 33.25% / 29.25%
+     *   (one offer). Delivery types: the three deliveries, Valuable Delivery, Lost Deliveries and the Mysterious
+     *   Cloud Nebula (players); every other type is combat (players).
+     * - Assumed: Resource: X pays all of one resource (from the name); every other type with resources uses the
+     *   Valuable Delivery split.
+     * - Not built: Lifeform Rescue's artefacts and lifeform experience and the Special Merchant's premium items
+     *   (OGameX has neither); they pay resources and ships like the other combat types.
      *
-     * @var array<string, array{name: string, factor: int|null, shares: array<string, float>, combat: bool, fleet: string|null}>
+     * @var array<string, array{name: string, factor: float|null, shares: array<string, float>, combat: bool, fleet: string|null, ship_share: float}>
      */
     public const array OFFER_TYPES = [
         'delivery_metal' => [
             'name' => 'Delivery: Metal',
-            'factor' => 13,
+            'factor' => 13.0,
             'shares' => ['metal' => 1.0, 'crystal' => 0.0, 'deuterium' => 0.0],
             'combat' => false,
             'fleet' => null,
+            'ship_share' => 0.0,
         ],
         'delivery_crystal' => [
             'name' => 'Delivery: Crystal',
-            'factor' => 13,
+            'factor' => 13.0,
             'shares' => ['metal' => 0.0, 'crystal' => 1.0, 'deuterium' => 0.0],
             'combat' => false,
             'fleet' => null,
+            'ship_share' => 0.0,
         ],
         'delivery_deuterium' => [
             'name' => 'Delivery: Deuterium',
-            'factor' => 13,
+            'factor' => 13.0,
             'shares' => ['metal' => 0.0, 'crystal' => 0.0, 'deuterium' => 1.0],
             'combat' => false,
             'fleet' => null,
+            'ship_share' => 0.0,
         ],
         'valuable_delivery' => [
             'name' => 'Valuable Delivery',
-            'factor' => 11,
+            'factor' => 11.0,
             'shares' => ['metal' => 0.375, 'crystal' => 0.3325, 'deuterium' => 0.2925],
             'combat' => false,
             'fleet' => null,
+            'ship_share' => 0.0,
+        ],
+        'lost_deliveries' => [
+            'name' => 'Lost Deliveries',
+            'factor' => 14.0,
+            'shares' => ['metal' => 0.375, 'crystal' => 0.3325, 'deuterium' => 0.2925],
+            'combat' => false,
+            'fleet' => null,
+            'ship_share' => 0.0,
+        ],
+        'mysterious_cloud_nebula' => [
+            'name' => 'Mysterious Cloud Nebula',
+            'factor' => 13.0,
+            'shares' => ['metal' => 0.375, 'crystal' => 0.3325, 'deuterium' => 0.2925],
+            'combat' => false,
+            'fleet' => null,
+            'ship_share' => 0.0,
         ],
         'resource_metal' => [
             'name' => 'Resource: Metal',
-            'factor' => 13,
+            'factor' => 13.0,
             'shares' => ['metal' => 1.0, 'crystal' => 0.0, 'deuterium' => 0.0],
             'combat' => true,
             'fleet' => 'pirate',
+            'ship_share' => self::COMBAT_SHIP_BUDGET_SHARE,
         ],
         'resource_crystal' => [
             'name' => 'Resource: Crystal',
-            'factor' => 13,
+            'factor' => 13.0,
             'shares' => ['metal' => 0.0, 'crystal' => 1.0, 'deuterium' => 0.0],
             'combat' => true,
             'fleet' => 'pirate',
+            'ship_share' => self::COMBAT_SHIP_BUDGET_SHARE,
         ],
         'resource_deuterium' => [
             'name' => 'Resource: Deuterium',
-            'factor' => 13,
+            'factor' => 13.0,
             'shares' => ['metal' => 0.0, 'crystal' => 0.0, 'deuterium' => 1.0],
             'combat' => true,
             'fleet' => 'pirate',
+            'ship_share' => self::COMBAT_SHIP_BUDGET_SHARE,
         ],
         'small_alien_encounter' => [
             'name' => 'Small Alien Encounter',
-            'factor' => 12,
+            'factor' => 12.0,
             'shares' => ['metal' => 0.375, 'crystal' => 0.3325, 'deuterium' => 0.2925],
             'combat' => true,
             'fleet' => 'alien',
+            'ship_share' => self::COMBAT_SHIP_BUDGET_SHARE,
         ],
         'medium_alien_encounter' => [
             'name' => 'Medium Alien Encounter',
-            'factor' => 13,
+            'factor' => 13.0,
             'shares' => ['metal' => 0.375, 'crystal' => 0.3325, 'deuterium' => 0.2925],
             'combat' => true,
             'fleet' => 'alien',
+            'ship_share' => self::COMBAT_SHIP_BUDGET_SHARE,
         ],
         'alien_encounter' => [
             'name' => 'Alien Encounter',
-            'factor' => 18,
+            'factor' => 18.0,
             'shares' => ['metal' => 0.375, 'crystal' => 0.3325, 'deuterium' => 0.2925],
             'combat' => true,
             'fleet' => 'alien',
+            'ship_share' => self::COMBAT_SHIP_BUDGET_SHARE,
         ],
-        'pirate_hideout' => [
-            'name' => 'Pirate Hideout',
-            'factor' => 20,
+        'alien_flagship' => [
+            'name' => 'Alien Flagship',
+            'factor' => 20.0,
+            'shares' => ['metal' => 0.375, 'crystal' => 0.3325, 'deuterium' => 0.2925],
+            'combat' => true,
+            'fleet' => 'alien_flagship',
+            'ship_share' => self::COMBAT_SHIP_BUDGET_SHARE,
+        ],
+        'small_pirate_encounter' => [
+            'name' => 'Small Pirate Encounter',
+            'factor' => 18.0,
             'shares' => ['metal' => 0.375, 'crystal' => 0.3325, 'deuterium' => 0.2925],
             'combat' => true,
             'fleet' => 'pirate',
+            'ship_share' => self::COMBAT_SHIP_BUDGET_SHARE,
         ],
         'medium_pirate_encounter' => [
             'name' => 'Medium Pirate Encounter',
-            'factor' => null,
-            'shares' => ['metal' => 0.0, 'crystal' => 0.0, 'deuterium' => 0.0],
+            'factor' => 14.0,
+            'shares' => ['metal' => 0.375, 'crystal' => 0.3325, 'deuterium' => 0.2925],
             'combat' => true,
             'fleet' => 'pirate',
+            'ship_share' => self::COMBAT_SHIP_BUDGET_SHARE,
+        ],
+        'pirate_hideout' => [
+            'name' => 'Pirate Hideout',
+            'factor' => 20.0,
+            'shares' => ['metal' => 0.375, 'crystal' => 0.3325, 'deuterium' => 0.2925],
+            'combat' => true,
+            'fleet' => 'pirate',
+            'ship_share' => self::COMBAT_SHIP_BUDGET_SHARE,
         ],
         'fighter_patrol' => [
             'name' => 'Fighter Patrol',
-            'factor' => null,
-            'shares' => ['metal' => 0.0, 'crystal' => 0.0, 'deuterium' => 0.0],
+            'factor' => 16.0,
+            'shares' => ['metal' => 0.375, 'crystal' => 0.3325, 'deuterium' => 0.2925],
             'combat' => true,
             'fleet' => 'fighter_patrol',
+            'ship_share' => self::COMBAT_SHIP_BUDGET_SHARE,
+        ],
+        'fighter_squadron' => [
+            'name' => 'Fighter Squadron',
+            'factor' => 20.0,
+            'shares' => ['metal' => 0.375, 'crystal' => 0.3325, 'deuterium' => 0.2925],
+            'combat' => true,
+            'fleet' => 'fighter_patrol',
+            'ship_share' => self::COMBAT_SHIP_BUDGET_SHARE,
+        ],
+        'fighter_armada' => [
+            'name' => 'Fighter Armada',
+            'factor' => 26.0,
+            'shares' => ['metal' => 0.375, 'crystal' => 0.3325, 'deuterium' => 0.2925],
+            'combat' => true,
+            'fleet' => 'fighter_patrol',
+            'ship_share' => self::COMBAT_SHIP_BUDGET_SHARE,
         ],
         'defend' => [
             'name' => 'Defend',
-            'factor' => null,
-            'shares' => ['metal' => 0.0, 'crystal' => 0.0, 'deuterium' => 0.0],
+            'factor' => 9.0,
+            'shares' => ['metal' => 0.375, 'crystal' => 0.3325, 'deuterium' => 0.2925],
             'combat' => true,
             'fleet' => 'defend',
+            'ship_share' => self::COMBAT_SHIP_BUDGET_SHARE,
         ],
         'chaos_mission' => [
             'name' => 'Chaos Mission',
             'factor' => null,
-            'shares' => ['metal' => 0.0, 'crystal' => 0.0, 'deuterium' => 0.0],
+            'shares' => ['metal' => 0.375, 'crystal' => 0.3325, 'deuterium' => 0.2925],
             'combat' => true,
             'fleet' => 'chaos',
+            'ship_share' => self::COMBAT_SHIP_BUDGET_SHARE,
+        ],
+        'rescue' => [
+            'name' => 'Rescue',
+            'factor' => 10.0,
+            'shares' => ['metal' => 0.375, 'crystal' => 0.3325, 'deuterium' => 0.2925],
+            'combat' => true,
+            'fleet' => 'defend',
+            'ship_share' => self::COMBAT_SHIP_BUDGET_SHARE,
+        ],
+        'lost_wreckage' => [
+            'name' => 'Lost Wreckage',
+            'factor' => 10.0,
+            'shares' => ['metal' => 0.375, 'crystal' => 0.3325, 'deuterium' => 0.2925],
+            'combat' => true,
+            'fleet' => 'defend',
+            'ship_share' => self::COMBAT_SHIP_BUDGET_SHARE,
+        ],
+        'special_merchant' => [
+            'name' => 'Special Merchant',
+            'factor' => 20.0,
+            'shares' => ['metal' => 0.375, 'crystal' => 0.3325, 'deuterium' => 0.2925],
+            'combat' => true,
+            'fleet' => 'pirate',
+            'ship_share' => self::COMBAT_SHIP_BUDGET_SHARE,
+        ],
+        'lifeform_rescue' => [
+            'name' => 'Lifeform Rescue',
+            'factor' => 9.75,
+            'shares' => ['metal' => 0.375, 'crystal' => 0.3325, 'deuterium' => 0.2925],
+            'combat' => true,
+            'fleet' => 'alien',
+            'ship_share' => self::COMBAT_SHIP_BUDGET_SHARE,
         ],
     ];
 
@@ -324,9 +427,10 @@ final class OrionConstants
      * Share of every ship type of a combat wave that the wave pays, before the Intergalactic Recovery
      * Centre: 12.5%, times (1 + 0.2% × summed Recovery Centre levels), rounded down, at least 1 of each
      * type the wave had (players' fit to one account's logged waves: 16.35% at about 154 levels, e.g.
-     * 34,009 Light Fighters paid 5,560; 4 Deathstars paid 1). The same share on PvE and PvP (live).
-     * Defences pay nothing (live). The account was a General; how much less other classes get is not
-     * known, so every class gets this share (assumed).
+     * 34,009 Light Fighters paid 5,560; 4 Deathstars paid 1). The same share on PvE and PvP (live), so the
+     * PvP doubling and the class bonus make the waves larger instead: a wave is sized at scan time so that
+     * this share of it, at 0.75 × its shipyard cost, is its part of the offer's ship value (see
+     * AnomalyWaveFleetGenerator). Defences pay nothing (live).
      */
     public const float SHIP_REWARD_SHARE = 0.125;
 

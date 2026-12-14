@@ -108,7 +108,7 @@ class AnomalyScannerService
     {
         $value = $claimCost * OrionConstants::REWARD_VALUE_FACTOR
             * ($waves + OrionConstants::REWARD_WAVES_OFFSET) / OrionConstants::REWARD_WAVES_OFFSET
-            * ($this->getTypeFactor($type) ?? 0);
+            * $this->getTypeFactor($type);
 
         if ($pvp) {
             // PvP doubles the value: live for a few delivery offers, and the median listed rewards per Lithium of
@@ -125,8 +125,7 @@ class AnomalyScannerService
     }
 
     /**
-     * Class factor on anomaly resource rewards for a player now (not on ships: see
-     * OrionConstants::SHIP_REWARD_SHARE): the General gets +50% on
+     * Class factor on anomaly rewards for a player now (on ships through the wave size, see getShipValue()): the General gets +50% on
      * PvE and +100% on PvP, each times (1 + lifeform class enhancement); other classes 1.
      *
      * @param PlayerService $player
@@ -167,6 +166,17 @@ class AnomalyScannerService
             floor($base->deuterium->get() * $controlCentre->getDeuteriumRewardFactor($userId) * $class + self::FLOAT_EPSILON),
             0
         );
+    }
+
+    /**
+     * The part of an offer's reward value paid as ships, with the class bonus of the scanning player: the waves
+     * are sized from it when the offer is scanned (the share a wave pays is the same for every class).
+     */
+    public function getShipValue(PlayerService $player, int $claimCost, int $waves, string $type, bool $pvp): float
+    {
+        return $this->getRewardValue($claimCost, $waves, $type, $pvp, false)
+            * OrionConstants::OFFER_TYPES[$type]['ship_share']
+            * $this->getClassRewardFactor($player, $pvp);
     }
 
     /**
@@ -231,7 +241,8 @@ class AnomalyScannerService
      */
     public function getPossibleRewards(int $claimCost, int $waves, string $type, bool $pvp, bool $general): Resources
     {
-        $value = $this->getRewardValue($claimCost, $waves, $type, $pvp, $general);
+        // Combat types pay part of the value as ships (the waves are sized from it); the rest is resources.
+        $value = $this->getRewardValue($claimCost, $waves, $type, $pvp, $general) * (1 - OrionConstants::OFFER_TYPES[$type]['ship_share']);
         $shares = OrionConstants::OFFER_TYPES[$type]['shares'];
 
         $amounts = [];
@@ -243,15 +254,15 @@ class AnomalyScannerService
     }
 
     /**
-     * Type factor of the reward formula; null for a type that lists no resources (only "Random Ships").
+     * Type factor of the reward formula (the Chaos Mission's from the universe setting).
      */
-    public function getTypeFactor(string $type): int|null
+    public function getTypeFactor(string $type): float
     {
         if (!isset(OrionConstants::OFFER_TYPES[$type])) {
             throw new Exception('Unknown anomaly offer type: ' . $type);
         }
 
-        return OrionConstants::OFFER_TYPES[$type]['factor'];
+        return OrionConstants::OFFER_TYPES[$type]['factor'] ?? (float)$this->settingsService->orionChaosMissionFactor();
     }
 
     /**
@@ -474,7 +485,7 @@ class AnomalyScannerService
                 'stars' => $stars,
                 'waves' => $waves,
                 'wave_offsets' => $this->generator->pickWaveOffsets($waves, $combat),
-                'wave_fleets' => $combat ? $this->fleetGenerator->generate($type, $level, $pvp, $claimCost, $waves, $ownerTechs) : null,
+                'wave_fleets' => $combat ? $this->fleetGenerator->generate($type, $level, $waves, $this->getShipValue($player, $claimCost, $waves, $type, $pvp), $ownerTechs) : null,
                 'claim_cost' => $claimCost,
                 'reward_metal' => (int)$rewards->metal->get(),
                 'reward_crystal' => (int)$rewards->crystal->get(),

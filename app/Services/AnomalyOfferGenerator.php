@@ -21,12 +21,12 @@ class AnomalyOfferGenerator
     /**
      * Weight of each offer type on PvE and on PvP, drawn together: one account's 472 scanned offers on
      * en-283 (PvE / PvP): Delivery 49 / 49, Medium Alien Encounter 31 / 29, Small Alien Encounter 28 / 30,
-     * Resource 30 / 26, Alien Encounter 24 / 15, Medium Pirate Encounter 18 / 15, Fighter Patrol 11 / 5,
-     * Valuable Delivery 11 / 10, Defend 4 / 6, Chaos Mission 5 / 6, Pirate Hideout 3 / 5. The weights are
-     * those counts × 3, so Delivery and Resource can be split evenly over their three resources (the split
-     * is assumed). Live types whose mechanics are not known are left out, and the others take their share:
-     * Rescue 20 / 13, Lifeform Rescue 9 / 6, Mysterious Cloud Nebula 5 / 2, Lost Wreckage 2 / 3 and Special
-     * Merchant 1 / 1.
+     * Resource 30 / 26, Alien Encounter 24 / 15, Rescue 20 / 13, Medium Pirate Encounter 18 / 15, Fighter Patrol
+     * 11 / 5, Valuable Delivery 11 / 10, Lifeform Rescue 9 / 6, Defend 4 / 6, Chaos Mission 5 / 6, Mysterious
+     * Cloud Nebula 5 / 2, Pirate Hideout 3 / 5, Lost Wreckage 2 / 3, Special Merchant 1 / 1. The weights are
+     * those counts × 3, so Delivery and Resource can be split evenly over their three resources (the split is
+     * assumed). Types players list that did not turn up in those scans (Alien Flagship, Small Pirate Encounter,
+     * Fighter Squadron, Fighter Armada, Lost Deliveries) get 1 / 1 (invented: rare).
      *
      * @var array<string, array{0: int, 1: int}> Type => [PvE weight, PvP weight].
      */
@@ -35,17 +35,27 @@ class AnomalyOfferGenerator
         'delivery_crystal' => [49, 49],
         'delivery_deuterium' => [49, 49],
         'valuable_delivery' => [33, 30],
+        'lost_deliveries' => [1, 1],
+        'mysterious_cloud_nebula' => [15, 6],
         'resource_metal' => [30, 26],
         'resource_crystal' => [30, 26],
         'resource_deuterium' => [30, 26],
         'small_alien_encounter' => [84, 90],
         'medium_alien_encounter' => [93, 87],
         'alien_encounter' => [72, 45],
+        'alien_flagship' => [1, 1],
+        'small_pirate_encounter' => [1, 1],
         'medium_pirate_encounter' => [54, 45],
         'pirate_hideout' => [9, 15],
         'fighter_patrol' => [33, 15],
+        'fighter_squadron' => [1, 1],
+        'fighter_armada' => [1, 1],
         'defend' => [12, 18],
         'chaos_mission' => [15, 18],
+        'rescue' => [60, 39],
+        'lost_wreckage' => [6, 9],
+        'special_merchant' => [3, 3],
+        'lifeform_rescue' => [27, 18],
     ];
 
     /**
@@ -171,7 +181,7 @@ class AnomalyOfferGenerator
 
     /**
      * Offer type and whether it is PvP, drawn together by TYPE_WEIGHTS (so 221 / 472 = 47% of the offers
-     * are PvP, about as measured for the live types left out too).
+     * are PvP).
      *
      * @return array{0: string, 1: bool} [type, PvP].
      */

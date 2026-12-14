@@ -55,12 +55,16 @@ Done, with tests using the live numbers:
   exploration, other building effects), T2/T3 training speed (not known).
 - §9: slice A (IAS, Lithium, conversion, Control Centre, DM purchase) and slice B (delivery missions, PvE and PvP:
   47% of offers PvP, measured from one account's 472 scans; PvP rewards ×2; the General's +50%/+100% applied as the
-  player's class is) and most of slice C (combat types at the measured mix, NPC waves fixed at scan time that
-  attack the holding fleets through the normal battle engine at a planet-less site, holders' losses permanent with
-  debris at the anomaly, a wave destroyed in full pays its resources and 12.5% × the Recovery Centre factor of each
-  of its ship types, "Random Ships" on the cards, each wave's ships and techs on the mission card). Not done:
-  espionage on anomalies (live hides unspied waves), Rescue, Lifeform Rescue, Mysterious Cloud Nebula, Lost
-  Wreckage and Special Merchant (mechanics not known), attacks on PvP holders, takeover, reward interception,
+  player's class is) and most of slice C: every mission type players list (25, with their type factors; the
+  Chaos Mission's 32 or 25 is a universe setting because sources differ), delivery types Delivery, Valuable
+  Delivery, Lost Deliveries and the Mysterious Cloud Nebula, all others combat, at the measured offer mix. The
+  reward value is split: combat types pay half as resources and half as ships (the split is invented), each wave
+  sized at scan time so its 12.5% × Recovery Centre share of ships, counted at 0.75 × shipyard cost, is its part
+  of the ship value (class bonus included). Waves attack the holders through the normal battle engine at a
+  planet-less site; losses are permanent with debris at the anomaly; rewards and reward ships fly home to the body
+  the fleet was sent from. Not done: espionage on anomalies (live hides unspied waves), Lifeform Rescue's
+  artefacts and lifeform experience and the Special Merchant's premium items (OGameX has neither; they pay
+  resources and ships), attacks on PvP holders, takeover, reward interception,
   co-op, Lithium Discovery, mission-14 button on the fleet dispatch page.
 - §10: alliance classes. Selection on the alliance page (first free, then 500,000 Dark Matter, 5-minute cooldown:
   wiki), Traders (+5% production and energy on the Geologist base, reproduces a live resource settings page; +10%

@@ -112,8 +112,8 @@ class AnomalyCombatTest extends IsolatedAccountTestCase
             [$type] = $generator->pickTypeAndPvp();
             $combat += OrionConstants::OFFER_TYPES[$type]['combat'] ? 1 : 0;
         }
-        // Combat types are 873 / 1,230 of the weight (71%; live: 39 of the account's 54 claimed missions).
-        $this->assertEqualsWithDelta(0.71, $combat / 2000, 0.04);
+        // Combat types are 1,046 / 1,426 of the weight (73%; live: 39 of the account's 54 claimed missions).
+        $this->assertEqualsWithDelta(0.73, $combat / 2000, 0.04);
     }
 
     /**
@@ -122,22 +122,54 @@ class AnomalyCombatTest extends IsolatedAccountTestCase
     public function testCombatOfferWavesAreFixedAtScanTime(): void
     {
         $generator = resolve(AnomalyWaveFleetGenerator::class);
-        $fleets = $generator->generate('fighter_patrol', 600, true, 5_000_000, 3, ['weapon' => 20, 'shield' => 20, 'armor' => 20]);
+        // 30M metal standard units of ship value over 3 waves: 10M a wave.
+        $fleets = $generator->generate('fighter_patrol', 600, 3, 30_000_000, ['weapon' => 20, 'shield' => 20, 'armor' => 20]);
 
         $this->assertCount(3, $fleets);
-        $value = 0;
         foreach ($fleets as $fleet) {
             $this->assertArrayHasKey('light_fighter', $fleet['units']);
             $this->assertGreaterThanOrEqual(18, $fleet['weapon']);
             $this->assertLessThanOrEqual(20, $fleet['weapon']);
+            // A wave's ships at shipyard cost (MSU 3:2:1) are its 10M ÷ (12.5% × 0.75) = 106.67M, less what rounding
+            // to whole ships leaves out (up to a Deathstar).
+            $value = 0.0;
             foreach ($fleet['units'] as $machineName => $amount) {
-                $value += $amount * ObjectService::getUnitObjectByMachineName($machineName)->price->resources->sum();
+                $price = ObjectService::getUnitObjectByMachineName($machineName)->price->resources;
+                $value += $amount * ($price->metal->get() + 1.5 * $price->crystal->get() + 3 * $price->deuterium->get());
             }
+            $this->assertLessThanOrEqual(106_666_667, $value);
+            $this->assertGreaterThan(106_666_667 - 12_000_000, $value);
         }
-        // 5M Lithium × 34 × 2 (PvP), less what rounding to whole ships leaves out (up to a Deathstar a wave).
-        $this->assertLessThanOrEqual(340_000_000, $value);
-        $this->assertGreaterThan(340_000_000 - 3 * 10_000_000, $value);
-        $this->assertSame([], $generator->generate('delivery_crystal', 600, true, 5_000_000, 3, ['weapon' => 20, 'shield' => 20, 'armor' => 20]));
+        $this->assertSame([], $generator->generate('delivery_crystal', 600, 3, 30_000_000, ['weapon' => 20, 'shield' => 20, 'armor' => 20]));
+    }
+
+    /**
+     * Every type has a factor (the Chaos Mission's from the universe setting); combat types pay half the value as
+     * ships, so they list half of it as resources, and the waves are sized from the other half with the class
+     * bonus of the scanning player.
+     */
+    public function testValueSplitsIntoResourcesAndShips(): void
+    {
+        $scanner = resolve(AnomalyScannerService::class);
+        foreach (OrionConstants::OFFER_TYPES as $type => $definition) {
+            $this->assertGreaterThan(0, $scanner->getTypeFactor($type), $type);
+        }
+        $this->assertSame(32.0, $scanner->getTypeFactor('chaos_mission'));
+        resolve(SettingsService::class)->set('orion_chaos_mission_factor', 25);
+        $this->assertSame(25.0, $scanner->getTypeFactor('chaos_mission'));
+        $this->assertSame(9.0, $scanner->getTypeFactor('defend'));
+
+        // Defend, 1,000,000 claim, 2 waves, PvE: value 1,000,000 × 0.3 × 52 / 50 × 9 = 2,808,000.
+        $value = $scanner->getRewardValue(1_000_000, 2, 'defend', false, false);
+        $this->assertEqualsWithDelta(2_808_000, $value, 0.01);
+        $resources = $scanner->getPossibleRewards(1_000_000, 2, 'defend', false, false);
+        $msu = $resources->metal->get() + 1.5 * $resources->crystal->get() + 3 * $resources->deuterium->get();
+        $this->assertEqualsWithDelta(1_404_000, $msu, 5);
+        $this->assertEqualsWithDelta(1_404_000, $scanner->getShipValue($this->planetService->getPlayer() ?? $this->fail(), 1_000_000, 2, 'defend', false), 0.01);
+
+        // Deliveries pay it all as resources.
+        $delivery = $scanner->getPossibleRewards(1_000_000, 2, 'delivery_metal', false, false);
+        $this->assertSame((int)floor($scanner->getRewardValue(1_000_000, 2, 'delivery_metal', false, false)), (int)$delivery->metal->get());
     }
 
     /**
@@ -203,23 +235,27 @@ class AnomalyCombatTest extends IsolatedAccountTestCase
     }
 
     /**
-     * Rewards go to the body the anomaly was investigated from (live), not the one the claim is made from.
+     * Rewards go to the body the fleet was sent from (live), whichever body the claim is made from; before any
+     * fleet is sent, to the body the anomaly was investigated from.
      */
-    public function testRewardsGoToTheInvestigatingBody(): void
+    public function testRewardsGoToTheFleetsBody(): void
     {
         $moon = resolve(PlanetServiceFactory::class)->createMoonForPlanet($this->planetService, 2000000, 20);
         $offer = $this->createCombatOffer(['light_fighter' => 10]);
         $anomaly = resolve(AnomalyService::class)->investigate($this->player(), $offer->id, $moon);
         $this->assertSame($moon->getPlanetId(), $anomaly->planet_id);
+        $rewardService = resolve(AnomalyRewardService::class);
+        $this->assertSame($moon->getPlanetId(), $rewardService->getReceivingPlanet($this->player(), $anomaly)->getPlanetId());
 
+        // The fleet flies from the planet: the rewards go there.
         $this->hold($anomaly, ['battle_ship' => 50]);
         $this->travelTo(Carbon::createFromTimestamp(self::START + 1900));
         resolve(AnomalyWaveService::class)->processDueWaves($anomaly->id);
         User::where('id', $this->currentUserId)->update(['lithium' => 10_000_000]);
 
-        $transport = resolve(AnomalyRewardService::class)->collect($this->player(), $anomaly->id, 1);
-        $this->assertSame($moon->getPlanetId(), $transport->planet_id_to);
-        $this->assertSame(3, $transport->type_to);
+        $transport = $rewardService->collect($this->player(), $anomaly->id, 1);
+        $this->assertSame($this->planetService->getPlanetId(), $transport->planet_id_to);
+        $this->assertSame(1, $transport->type_to);
     }
 
     /**
@@ -283,7 +319,7 @@ class AnomalyCombatTest extends IsolatedAccountTestCase
     public function testGeneratedWavesFightAndReportOnBothEngines(string $type, string $engine): void
     {
         resolve(SettingsService::class)->set('battle_engine', $engine);
-        $fleets = resolve(AnomalyWaveFleetGenerator::class)->generate($type, 550, false, 300_000, 2, ['weapon' => 15, 'shield' => 15, 'armor' => 15]);
+        $fleets = resolve(AnomalyWaveFleetGenerator::class)->generate($type, 550, 2, 1_000_000, ['weapon' => 15, 'shield' => 15, 'armor' => 15]);
         $offer = $this->createCombatOffer([]);
         $offer->type = $type;
         $offer->wave_fleets = $fleets;

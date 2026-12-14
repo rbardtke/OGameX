@@ -3,6 +3,7 @@
 namespace OGame\Services;
 
 use OGame\GameConstants\OrionConstants;
+use OGame\GameObjects\Models\Enums\GameObjectType;
 use Random\Randomizer;
 
 /**
@@ -16,37 +17,17 @@ use Random\Randomizer;
  * waves were 34,009 Light Fighters, 11,188 Light Fighters + 2,814 Cruisers and 8,793 Light Fighters +
  * 5,737 Heavy Fighters + 4 Deathstars.
  *
- * Everything else here is invented, not live: the fleet value per Lithium of claim cost, the split over
- * the waves, the ship mix of each type and level, and the NPC tech levels. Keep every invented value here
- * so it is easy to change when better data appears.
+ * Sizing (players' figures combined): a wave pays 12.5% (× the Recovery Centre bonus) of every ship type it has,
+ * and reward ships count at 0.75 × their shipyard cost against the offer's reward value. So each wave is sized
+ * from its equal part of the offer's ship value: its ships are worth (ship value ÷ waves) ÷ (0.125 × 0.75) at
+ * shipyard cost in metal standard units. The live Fighter Patrol waves were of about equal value (153M, 132M
+ * and 126M), as this gives.
+ *
+ * Invented, not live: the ship mix of each type and level and the NPC tech levels. Keep every invented value
+ * here so it is easy to change when better data appears.
  */
 class AnomalyWaveFleetGenerator
 {
-    /**
-     * Value of all NPC fleets of an offer (metal + crystal + deuterium of their units) per Lithium of
-     * claim cost, on PvE, for a type of factor 13. Invented: with it, 12.5% of the ships of a
-     * ships-only offer are worth about what the reward formula gives a factor-13 type in resources
-     * (claim cost × 0.3 × (waves + 50) / 50 × 13 ≈ 4.3 × claim cost ≈ 12.5% × 34 × claim cost).
-     */
-    public const float FLEET_VALUE_PER_LITHIUM = 34.0;
-
-    /**
-     * PvP waves are this many times as large (live: PvP waves are larger; the factor is invented,
-     * the same 2 as the reward value).
-     */
-    public const float PVP_FLEET_FACTOR = 2.0;
-
-    /**
-     * The waves of an offer split its fleet value by a random weight each, uniformly between these two
-     * (invented; one live Defend mission had waves of 1,544 to 3,862 ships).
-     */
-    public const float WAVE_WEIGHT_MIN = 0.6;
-
-    /**
-     * See WAVE_WEIGHT_MIN.
-     */
-    public const float WAVE_WEIGHT_MAX = 1.4;
-
     /**
      * Most levels an NPC tech is below the owner's at scan time, drawn uniformly from 0 (invented: the
      * live level-10 wave had 19 / 21 / 22, a mid player's levels).
@@ -93,6 +74,13 @@ class AnomalyWaveFleetGenerator
             'bomber' => [5, 150],
             'destroyer' => [10, 250],
         ]],
+        'alien_flagship' => [[
+            'battle_ship' => [25, 1],
+            'battlecruiser' => [25, 1],
+            'destroyer' => [25, 100],
+            'reaper' => [15, 200],
+            'deathstar' => [10, 300],
+        ]],
         'chaos' => [[
             'light_fighter' => [15, 1],
             'cruiser' => [20, 50],
@@ -120,31 +108,26 @@ class AnomalyWaveFleetGenerator
     /**
      * The NPC fleet of every wave of a combat offer, keyed by wave number from 1. Empty for deliveries.
      *
+     * @param float $shipValue The offer's reward value paid as ships (class bonus included), in metal standard units.
      * @param array{weapon: int, shield: int, armor: int} $ownerTechs The owner's combat techs at scan time.
      * @return array<int, array{units: array<string, int>, weapon: int, shield: int, armor: int}>
      */
-    public function generate(string $type, int $level, bool $pvp, int $claimCost, int $waves, array $ownerTechs): array
+    public function generate(string $type, int $level, int $waves, float $shipValue, array $ownerTechs): array
     {
         $definition = OrionConstants::OFFER_TYPES[$type] ?? null;
         if ($definition === null || !$definition['combat'] || $definition['fleet'] === null || $waves < 1) {
             return [];
         }
 
-        $strength = ($definition['factor'] ?? 13) / 13;
-        $total = $claimCost * self::FLEET_VALUE_PER_LITHIUM * $strength * ($pvp ? self::PVP_FLEET_FACTOR : 1.0);
-
-        $weights = [];
-        for ($wave = 1; $wave <= $waves; $wave++) {
-            $weights[$wave] = $this->random->getFloat(self::WAVE_WEIGHT_MIN, self::WAVE_WEIGHT_MAX);
-        }
-        $weightSum = array_sum($weights);
+        // Shipyard value of the ships of one wave, so that its paid share is worth its part of the ship value.
+        $waveShips = $shipValue / $waves / (OrionConstants::SHIP_REWARD_SHARE * OrionConstants::SHIP_REWARD_VALUE_FACTOR);
 
         $fleets = [];
-        foreach ($weights as $wave => $weight) {
+        for ($wave = 1; $wave <= $waves; $wave++) {
             $mixes = self::FLEET_MIXES[$definition['fleet']];
             $mix = $mixes[$this->random->getInt(0, count($mixes) - 1)];
             $fleets[$wave] = [
-                'units' => $this->buildUnits($mix, $level, $total * $weight / $weightSum),
+                'units' => $this->buildUnits($mix, $level, $waveShips),
                 'weapon' => $this->npcTech($ownerTechs['weapon']),
                 'shield' => $this->npcTech($ownerTechs['shield']),
                 'armor' => $this->npcTech($ownerTechs['armor']),
@@ -155,23 +138,32 @@ class AnomalyWaveFleetGenerator
     }
 
     /**
-     * Units for a fleet value: each unit type of the mix open at this level gets its share of the value,
-     * rounded down to whole units. A wave has at least one Light Fighter, so it is never empty.
+     * Units for a value of ships: each unit type of the mix open at this level gets its share, rounded down to whole
+     * units. Defences in the mix (Chaos Mission) come on top in proportion, as they pay nothing. A wave has at
+     * least one Light Fighter, so it is never empty.
      *
      * @param array<string, array{0: int, 1: int}> $mix
      * @return array<string, int>
      */
-    private function buildUnits(array $mix, int $level, float $value): array
+    private function buildUnits(array $mix, int $level, float $shipsValue): array
     {
         $open = array_filter($mix, static fn (array $entry): bool => $level >= $entry[1]);
-        $shareSum = array_sum(array_map(static fn (array $entry): int => $entry[0], $open));
+        $shipShares = 0;
+        foreach ($open as $machineName => $entry) {
+            if (ObjectService::getUnitObjectByMachineName($machineName)->type === GameObjectType::Ship) {
+                $shipShares += $entry[0];
+            }
+        }
 
         $units = [];
-        foreach ($open as $machineName => $entry) {
-            $price = ObjectService::getUnitObjectByMachineName($machineName)->price->resources->sum();
-            $amount = (int)floor($value * $entry[0] / $shareSum / $price);
-            if ($amount > 0) {
-                $units[$machineName] = $amount;
+        if ($shipShares > 0) {
+            foreach ($open as $machineName => $entry) {
+                $price = ObjectService::getUnitObjectByMachineName($machineName)->price->resources;
+                $msu = $price->metal->get() + 1.5 * $price->crystal->get() + 3 * $price->deuterium->get();
+                $amount = (int)floor($shipsValue * $entry[0] / $shipShares / $msu);
+                if ($amount > 0) {
+                    $units[$machineName] = $amount;
+                }
             }
         }
 

@@ -25,8 +25,9 @@ use Throwable;
  * - The rewards fly home as mission 20 "Anomaly Reward Delivery" from deep space [g:s:16] of the
  *   receiving body's system, in Large Cargos (ceil(resources / 25,000)), in about 20 minutes, and are
  *   credited on arrival with "Anomaly reward arrived" (one message per collection).
- * They go to the planet or moon the anomaly was investigated from (live), whichever body the claim is
- * made from. Reward ships ride along as cargo and join that body on arrival.
+ * They go to the planet or moon the fleet was sent from (live), whichever body the claim is made from;
+ * without a fleet, to the body the anomaly was investigated from. Reward ships ride along as cargo and
+ * join that body on arrival.
  *
  * Concurrency: a collection locks the anomaly row, then the user row (the Lithium debit), and only
  * collects waves that are still uncollected, so a wave is collected and paid for once.
@@ -77,17 +78,30 @@ class AnomalyRewardService
     }
 
     /**
-     * The body that receives the rewards of an anomaly: the planet or moon it was scanned from, or the
-     * player's first planet when that one is gone.
+     * The body that receives the rewards of an anomaly: the planet or moon the owner's fleet was sent from (live:
+     * rewards and reward ships fly back to it; with several fleets, the one sent last, assumed), else the body it
+     * was investigated from, else the player's first planet.
      */
     public function getReceivingPlanet(PlayerService $player, Anomaly $anomaly): PlanetService
     {
-        if ($anomaly->planet_id !== null) {
-            if ($player->planets->planetExistsAndOwnedByPlayer($anomaly->planet_id)) {
-                return $player->planets->getById($anomaly->planet_id);
+        $fleetOrigin = FleetMission::where('anomaly_id', $anomaly->id)
+            ->where('user_id', $player->getId())
+            ->where('mission_type', OrionConstants::MISSION_ANOMALY_ENCOUNTER)
+            ->whereNull('parent_id')
+            ->whereNotNull('planet_id_from')
+            ->orderByDesc('id')
+            ->value('planet_id_from');
+
+        foreach ([$fleetOrigin, $anomaly->planet_id] as $bodyId) {
+            if ($bodyId === null) {
+                continue;
+            }
+            $bodyId = (int)$bodyId;
+            if ($player->planets->planetExistsAndOwnedByPlayer($bodyId)) {
+                return $player->planets->getById($bodyId);
             }
             // A body the loaded player does not list yet (e.g. a moon made since): load it directly.
-            $body = resolve(PlanetServiceFactory::class)->make($anomaly->planet_id, true);
+            $body = resolve(PlanetServiceFactory::class)->make($bodyId, true);
             if ($body !== null && $body->getPlayer()?->getId() === $player->getId()) {
                 return $body;
             }

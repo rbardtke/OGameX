@@ -261,6 +261,17 @@ class SettingsService
     }
 
     /**
+     * Type factor of the Chaos Mission anomaly in the reward formula: 32 (players' figures) or 25 (a community guide's
+     * multiplier table). Sources disagree, so it is a setting to compare the two.
+     *
+     * @return int
+     */
+    public function orionChaosMissionFactor(): int
+    {
+        return (int)$this->get('orion_chaos_mission_factor', 32) === 25 ? 25 : 32;
+    }
+
+    /**
      * Returns the alliance cooldown period in days.
      * This is the number of days a player must wait after leaving an alliance
      * before they can create or join another alliance.

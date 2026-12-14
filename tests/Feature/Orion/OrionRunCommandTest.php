@@ -41,12 +41,12 @@ class OrionRunCommandTest extends IsolatedAccountTestCase
         $crystalBefore = (float)Planet::where('id', $this->planetService->getPlanetId())->value('crystal');
         $metalBefore = (float)Planet::where('id', $this->planetService->getPlanetId())->value('metal');
 
-        $exit = Artisan::call('ogamex:dev:orion-run', ['username' => (string)User::where('id', $this->currentUserId)->value('username'), '--max-missions' => 1, '--pvp-share' => 0]);
+        $exit = Artisan::call('ogamex:dev:orion-run', ['username' => (string)User::where('id', $this->currentUserId)->value('username'), '--max-missions' => 1, '--pvp-share' => 0, '--max-rescans' => 60, '--max-empty-scans' => 60]);
         $output = Artisan::output();
 
         $this->assertSame(0, $exit, $output);
-        $this->assertStringContainsString('Committed.', $output);
-        $this->assertStringContainsString('Missions: 1 ', $output);
+        $this->assertStringContainsString('Committed.', $output, $output);
+        $this->assertStringContainsString('Missions: 1 ', $output, $output);
 
         $anomaly = Anomaly::where('user_id', $this->currentUserId)->firstOrFail();
         $now = (int)Date::now()->timestamp;

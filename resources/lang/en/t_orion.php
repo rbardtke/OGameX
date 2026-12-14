@@ -374,4 +374,24 @@ return [
     'briefing_chaos_mission' => 'The anomaly is in chaos: fleets and defence platforms drift through it. Hold the position against every wave and claim part of their ships.',
     // Live mission name (id 14).
     'mission_anomaly_encounter' => 'Anomaly Encounter',
+    // TODO: verify against original OGame text
+    'briefing_lost_deliveries' => 'Lost cargo drifts through the anomaly. Dispatch a fleet consisting exclusively of cargo ships to recover it and receive rewards every wave. If your fleet includes military vessels, you won\'t receive any rewards!',
+    // TODO: verify against original OGame text
+    'briefing_mysterious_cloud_nebula' => 'A mysterious cloud nebula has formed at the anomaly. Dispatch a fleet consisting exclusively of cargo ships to gather what it releases and receive rewards every wave. If your fleet includes military vessels, you won\'t receive any rewards!',
+    // TODO: verify against original OGame text
+    'briefing_alien_flagship' => 'An alien flagship and its escort hold the anomaly. Hold the position against its waves to receive rewards every wave.',
+    // TODO: verify against original OGame text
+    'briefing_small_pirate_encounter' => 'A small pirate band is gathering at the anomaly. Hold the position against its waves to receive rewards every wave.',
+    // TODO: verify against original OGame text
+    'briefing_fighter_squadron' => 'Fighter squadrons cross the anomaly. Hold the position against every squadron to receive rewards every wave.',
+    // TODO: verify against original OGame text
+    'briefing_fighter_armada' => 'A fighter armada sweeps through the anomaly. Hold the position against every wave to receive rewards every wave.',
+    // TODO: verify against original OGame text
+    'briefing_rescue' => 'Stranded crews call for help from the anomaly. Hold the position against the attackers to receive rewards every wave.',
+    // TODO: verify against original OGame text
+    'briefing_lost_wreckage' => 'Wreckage drifts at the anomaly and scavengers are closing in. Hold the position against them to receive rewards every wave.',
+    // TODO: verify against original OGame text
+    'briefing_special_merchant' => 'A special merchant is under attack at the anomaly. Hold the position against the raiders to receive rewards every wave.',
+    // TODO: verify against original OGame text
+    'briefing_lifeform_rescue' => 'Lifeforms are trapped at the anomaly. Hold the position against the attackers to receive rewards every wave.',
 ];

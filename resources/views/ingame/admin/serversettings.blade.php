@@ -479,6 +479,15 @@
                                     <input type="text" pattern="^[0-9]+$" class="textInput w100 textCenter textBeefy" size="8" name="orion_lithium_per_dark_matter" value="{{ $orion_lithium_per_dark_matter }}">
                                 </div>
                             </div>
+                            <div class="fieldwrapper">
+                                <label class="styled textBeefy">{{ __('t_ingame.admin.orion_chaos_mission_factor') }}</label>
+                                <div class="thefield">
+                                    <select name="orion_chaos_mission_factor" class="w130" data-value="{{ $orion_chaos_mission_factor }}">
+                                        <option value="32"{{ $orion_chaos_mission_factor == 32 ? ' selected' : '' }}>32</option>
+                                        <option value="25"{{ $orion_chaos_mission_factor == 25 ? ' selected' : '' }}>25</option>
+                                    </select>
+                                </div>
+                            </div>
                         </div>
 
                         <p class="box_highlight textCenter no_buddies">{{ __('t_ingame.admin.section_classes') }}</p>

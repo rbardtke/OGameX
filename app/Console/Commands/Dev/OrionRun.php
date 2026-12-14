@@ -63,6 +63,7 @@ use Throwable;
                             {--pvp-share=0.9 : Share of the started missions that should be PvP}
                             {--range=10 : Scan range in systems (10, 50 or 150)}
                             {--max-rescans=25 : Most scans in a row to find a PvP offer}
+                            {--max-empty-scans=5 : Stop after this many scans in a row without any offer the account can do}
                             {--max-missions=0 : Stop after this many missions (0: until the Lithium is spent)}
                             {--min-deuterium=1000000 : Least deuterium a body needs to be picked as the base of a scan}
                             {--fuel=0 : Deuterium to put on the body with the largest fleet before the run, so it can fly}
@@ -344,9 +345,10 @@ class OrionRun extends Command
 
             // Scans that bring nothing the account can do at all point to a lack of ships or fuel: stop early.
             if ($this->bestOffer(false) === null) {
-                if (++$this->emptyScans >= 5) {
+                $maxEmpty = max(1, (int)$this->option('max-empty-scans'));
+                if (++$this->emptyScans >= $maxEmpty) {
                     $this->stopStarting = true;
-                    $this->skips[] = 'Stopped: 5 scans in a row without any offer the account can do.';
+                    $this->skips[] = 'Stopped: ' . $maxEmpty . ' scans in a row without any offer the account can do.';
                     return null;
                 }
             } else {

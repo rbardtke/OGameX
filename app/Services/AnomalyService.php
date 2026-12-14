@@ -105,7 +105,8 @@ class AnomalyService
 
     /**
      * "Investigate" an offer: the anomaly appears at the offer's position and its waves are scheduled. The body
-     * it is investigated from receives its rewards (live); without one, the body the offer was scanned from.
+     * it is investigated from (without one, the body the offer was scanned from) receives the rewards when no
+     * fleet was sent; otherwise they go to the fleet's body (AnomalyRewardService::getReceivingPlanet()).
      *
      * The user row is locked while the free mission slots are counted, so concurrent requests cannot
      * exceed the slots or investigate the same offer twice.
