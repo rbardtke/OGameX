@@ -241,24 +241,29 @@
                     </div>
                 </div>
                 @if ($resources['lifeform'] !== null)
-                @php $lf = $resources['lifeform']; @endphp
+                @php
+                    $lf = $resources['lifeform'];
+                    // Shared by the tiles' titles and the ticker's reload() (which sets them again).
+                    $populationTooltip = e(__('t_ingame.layout.res_population')) . '|<table class="resourceTooltip"><tr><th>' . e(__('t_ingame.layout.res_available')) . ':</th><td><span class="">' . e($lf['population_formatted']) . '</span></td></tr><tr><th>' . e(__('t_ingame.layout.res_living_space')) . '</th><td><span class="">' . e($lf['living_space']) . '</span></td></tr><tr><th>' . e(__('t_ingame.layout.res_satisfied')) . '</th><td><span class="undermark">' . e($lf['satisfied']) . '</span></td></tr><tr><th>' . e(__('t_ingame.layout.res_hungry')) . '</th><td><span class="overmark">' . e($lf['hungry']) . '</span></td></tr><tr><th>' . e(__('t_ingame.layout.res_growth_rate')) . '</th><td><span class="">±' . e($lf['growth']) . '</span></td></tr></table>';
+                    $foodTooltip = e(__('t_ingame.layout.res_food')) . '|<table class="resourceTooltip"><tr><th>' . e(__('t_ingame.layout.res_available')) . ':</th><td><span class="">' . e($lf['food_formatted']) . '</span></td></tr><tr><th>' . e(__('t_ingame.layout.res_storage_capacity')) . '</th><td><span class="">' . e($lf['food_storage']) . '</span></td></tr><tr><th>' . e(__('t_ingame.layout.res_production')) . '</th><td><span class="undermark">' . e($lf['food_production']) . '</span></td></tr><tr><th>' . e(__('t_ingame.layout.res_consumption')) . '</th><td><span class="overmark">' . e($lf['food_consumption']) . '</span></td></tr><tr><th>' . e(__('t_ingame.layout.res_conversion')) . '</th><td><span class="overmark">' . e($lf['food_conversion']) . '</span></td></tr><tr><th>' . e(__('t_ingame.layout.res_consumed_in')) . '</th><td><span class="overmark timeTillFoodRunsOut">' . e($lf['food_runs_out'] ?? '~') . '</span></td></tr></table>';
+                @endphp
                 <div class="resource_tile population">
                     <div id="population_box" class="population tooltipHTML resource ipiHintable tpd-hideOnClickOutside"
-                         title="{{ __('t_ingame.layout.res_population') }}|<table class=&quot;resourceTooltip&quot;><tr><th>{{ __('t_ingame.layout.res_available') }}:</th><td><span class=&quot;&quot;>{{ $lf['population_formatted'] }}</span></td></tr><tr><th>{{ __('t_ingame.layout.res_living_space') }}</th><td><span class=&quot;&quot;>{{ $lf['living_space'] }}</span></td></tr><tr><th>{{ __('t_ingame.layout.res_satisfied') }}</th><td><span class=&quot;undermark&quot;>{{ $lf['satisfied'] }}</span></td></tr><tr><th>{{ __('t_ingame.layout.res_hungry') }}</th><td><span class=&quot;overmark&quot;>{{ $lf['hungry'] }}</span></td></tr><tr><th>{{ __('t_ingame.layout.res_growth_rate') }}</th><td><span class=&quot;&quot;>±{{ $lf['growth'] }}</span></td></tr></table>"
+                         title="{{ $populationTooltip }}"
                          data-ipi-hint="ipiResourcepopulation">
                         <div class="resourceIcon population"></div>
                         <span class="value">
-                        <span id="resources_population" data-raw="{{ $lf['population'] }}" class="">{{ $lf['population_formatted'] }}</span>
+                        <span id="resources_population" data-raw="{{ $lf['population'] }}" class="{{ $lf['population_class'] }}">{{ $lf['population_short'] }}</span>
                     </span>
                     </div>
                 </div>
                 <div class="resource_tile food">
                     <div id="food_box" class="food tooltipHTML resource ipiHintable tpd-hideOnClickOutside"
-                         title="{{ __('t_ingame.layout.res_food') }}|<table class=&quot;resourceTooltip&quot;><tr><th>{{ __('t_ingame.layout.res_available') }}:</th><td><span class=&quot;&quot;>{{ $lf['food_formatted'] }}</span></td></tr><tr><th>{{ __('t_ingame.layout.res_storage_capacity') }}</th><td><span class=&quot;&quot;>{{ $lf['food_storage'] }}</span></td></tr><tr><th>{{ __('t_ingame.layout.res_production') }}</th><td><span class=&quot;undermark&quot;>{{ $lf['food_production'] }}</span></td></tr><tr><th>{{ __('t_ingame.layout.res_consumption') }}</th><td><span class=&quot;overmark&quot;>{{ $lf['food_consumption'] }}</span></td></tr><tr><th>{{ __('t_ingame.layout.res_conversion') }}</th><td><span class=&quot;overmark&quot;>{{ $lf['food_conversion'] }}</span></td></tr><tr><th>{{ __('t_ingame.layout.res_consumed_in') }}</th><td><span class=&quot;overmark timeTillFoodRunsOut&quot;>{{ $lf['food_runs_out'] ?? '~' }}</span></td></tr></table>"
+                         title="{{ $foodTooltip }}"
                          data-ipi-hint="ipiResourcefood">
                         <div class="resourceIcon food"></div>
                         <span class="value">
-                        <span id="resources_food" data-raw="{{ $lf['food'] }}" class="{{ $lf['food_full'] ? 'overmark' : '' }}">{{ $lf['food_formatted'] }}</span>
+                        <span id="resources_food" data-raw="{{ $lf['food'] }}" class="{{ $lf['food_class'] }}">{{ $lf['food_short'] }}</span>
                     </span>
                     </div>
                 </div>
@@ -883,9 +888,9 @@
                     'status'               => ['ready' => __('t_ingame.layout.js_time_done')],
                     'decimalPoint'         => '.',
                     'thousandSeperator'    => ',',
-                    'unitMega'             => 'M',
+                    'unitMega'             => 'Mn',
                     'unitKilo'             => 'K',
-                    'unitMilliard'         => 'B',
+                    'unitMilliard'         => 'Bn',
                     'question'             => __('t_ingame.layout.js_question'),
                     'error'                => __('t_ingame.shared.error'),
                     'loading'              => __('t_ingame.layout.loading'),
@@ -1399,28 +1404,27 @@ However, the Space Dock's engineers think that some of the remains can be salvag
 
                 reloadResources({
                     "resources": {
-                        // "population": {
-                        //     "amount": 100,
-                        //     "storage": 0,
-                        //     "safeCapacity": 0,
-                        //     "growthRate": 0,
-                        //     "capableToFeed": 0,
-                        //     "needFood": 0,
-                        //     "singleFoodConsumption": 0,
-                        //     "tooltip": "@lang('Population')|<table class=\"resourceTooltip\"><tr><th>{{ __('t_ingame.layout.res_available') }}:<\/th><td><span class=\"overmark\">100<\/span><\/td><\/tr><tr><th>@lang('Living Space')\n<\/th><td><span class=\"overmark\">0<\/span><\/td><\/tr><tr><th>@lang('Satisfied')<\/th><td><span class=\"undermark\">0<\/span><\/td><\/tr><tr><th>@lang('Hungry')<\/th><td><span class=\"overmark\">0<\/span><\/td><\/tr><tr><th>@lang('Growth rate')<\/th><td><span class=\"\">\u00b10<\/span><\/td><\/tr><tr><th>@lang('Bunker Space')\n<\/th><td><span class=\"middlemark\">100<\/span><\/td><\/tr><\/table>",
-                        //     "classesListItem": ""
-                        // },
-                        // "food": {
-                        //     "amount": 0,
-                        //     "storage": 0,
-                        //     "capableToFeed": 0,
-                        //     "production": 0,
-                        //     "consumption": 0,
-                        //     "timeTillFoodRunsOut": 0,
-                        //     "vacationMode": "",
-                        //     "tooltip": "@lang('Food')|<table class=\"resourceTooltip\"><tr><th>{{ __('t_ingame.layout.res_available') }}:<\/th><td><span class=\"overmark\">0<\/span><\/td><\/tr><tr><th>{{ __('t_ingame.layout.res_storage_capacity') }}<\/th><td><span class=\"overmark\">0<\/span><\/td><\/tr><tr><th>@lang('Overproduction')<\/th><td><span class=\"undermark\">0<\/span><\/td><\/tr><tr><th>{{ __('t_ingame.layout.res_consumption') }}<\/th><td><span class=\"overmark\">0<\/span><\/td><\/tr><tr><th>@lang('Consumed in')<\/th><td><span class=\"overmark timeTillFoodRunsOut\">~<\/span><\/td><\/tr><\/table>",
-                        //     "classesListItem": ""
-                        // },
+                        @if ($resources['lifeform'] !== null)
+                        @php $lfTicker = $resources['lifeform']['ticker']; @endphp
+                        // Lifeform population and food (OGameX): per-second values for the ticker, which moves them
+                        // the way the server settles them (LifeformPopulationService::settle).
+                        "population": {
+                            "amount": {{ json_encode((float)$resources['lifeform']['population']) }},
+                            "storage": {{ json_encode((float)$lfTicker['living_space']) }},
+                            "growthRate": {{ json_encode((float)$lfTicker['growth']) }},
+                            "capableToFeed": {{ json_encode((float)$lfTicker['capable_to_feed']) }},
+                            "singleFoodConsumption": {{ json_encode((float)$lfTicker['food_per_lifeform']) }},
+                            "tooltip": {!! json_encode($populationTooltip) !!}
+                        },
+                        "food": {
+                            "amount": {{ json_encode((float)$resources['lifeform']['food']) }},
+                            "storage": {{ json_encode((float)$lfTicker['food_storage']) }},
+                            "production": {{ json_encode((float)$lfTicker['food_production']) }},
+                            "conversion": {{ json_encode((float)$lfTicker['food_conversion']) }},
+                            "vacationMode": "",
+                            "tooltip": {!! json_encode($foodTooltip) !!}
+                        },
+                        @endif
                         "metal": {
                             "amount": {!! $resources['metal']['amount'] !!},
                             "storage": {!! $resources['metal']['storage'] !!},

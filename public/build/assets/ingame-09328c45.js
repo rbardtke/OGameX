@@ -72445,80 +72445,23 @@ ResourceTicker.prototype.update = function () {
 
   for (let resource in resourceProduction) {
     if (resource === 'population') {
-      let extraProduction = 0;
-      let foodToRemoveExtraPopulation = 0;
-      let populationIncreaseBelowCap = 0;
-      let populationIncreaseAboveCap = 0;
-      let foodConsumptionAboveCap = 0;
-      let maxPopulationToStarve = 0;
-      let timeTillFoodRunsOut = 0;
-      let populationChange = 0;
-      let foodChange = 0;
+      // OGameX: one second of the server's model (LifeformPopulationService::settle). Food moves by what is made
+      // minus what the population eats minus the scanner's food conversion, between 0 and its storage; the
+      // population grows by its growth rate up to the living space, or, while the stock is empty, moves towards
+      // what the production alone feeds.
+      let population = this.resources['population'];
+      let food = this.resources['food'];
+      let stock = food.amount + food.production - population.amount * population.singleFoodConsumption;
+      let drain = Math.min(food.conversion || 0, Math.max(0, stock));
+      stock -= drain;
+      let starving = stock < 0;
+      food.amount = Math.max(0, Math.min(stock, Math.max(food.storage, food.amount)));
+      let target = starving ? Math.min(population.storage, population.capableToFeed) : population.storage;
 
-      if (this.resources['population'].amount < Math.min(this.resources['population'].capableToFeed, this.resources['population'].storage)) {
-        populationIncreaseBelowCap = Math.min(this.resources['population'].capableToFeed - this.resources['population'].amount, Math.min(this.resources['population'].storage - this.resources['population'].amount, this.resources['population'].growthRate));
-        let currentFoodConsumption = this.resources['population'].amount * this.resources['population'].singleFoodConsumption;
-        let extraFoodConsumption = populationIncreaseBelowCap * this.resources['population'].singleFoodConsumption;
-        extraProduction = Math.max(0, Math.min(this.resources['food'].storage - this.resources['food'].amount, this.resources['food'].production - extraFoodConsumption - currentFoodConsumption));
-      }
-
-      if (this.resources['population'].amount >= Math.min(this.resources['population'].capableToFeed, this.resources['population'].storage)) {
-        let populationNeedsFoodResource = Math.floor(Math.max(this.resources['population'].amount - this.resources['population'].capableToFeed, 0));
-        foodToRemoveExtraPopulation = Math.min(this.resources['food'].amount, populationNeedsFoodResource * this.resources['population'].singleFoodConsumption);
-        let foodLeft = Math.max(this.resources['food'].amount - foodToRemoveExtraPopulation, 0);
-
-        if (populationNeedsFoodResource === 0) {
-          let currentFoodConsumption = this.resources['population'].amount * this.resources['population'].singleFoodConsumption;
-          extraProduction += Math.max(0, Math.min(this.resources['food'].storage - this.resources['population'].amount, this.resources['food'].production - currentFoodConsumption));
-        } else {
-          timeTillFoodRunsOut = Math.floor(foodLeft / (populationNeedsFoodResource * this.resources['population'].singleFoodConsumption));
-
-          if (this.resources['food'].vacationMode.length > 1) {
-            $('.resourceTooltip .timeTillFoodRunsOut').html(this.resources['food'].vacationMode);
-          } else {
-            $('.resourceTooltip .timeTillFoodRunsOut').html('~' + formatTimeWrapper(timeTillFoodRunsOut, 2, true, " ", false, ""));
-          }
-        }
-
-        let starvingFactor = 0;
-
-        if (foodLeft + extraProduction > 0) {
-          populationIncreaseAboveCap = Math.min(Math.max(this.resources['population'].storage - this.resources['population'].amount - populationIncreaseBelowCap, 0), this.resources['population'].growthRate);
-          populationIncreaseAboveCap = Math.min((foodLeft + extraProduction) / this.resources['population'].singleFoodConsumption, populationIncreaseAboveCap);
-          foodConsumptionAboveCap = populationIncreaseAboveCap * this.resources['population'].singleFoodConsumption;
-        } else {
-          starvingFactor = 1;
-        }
-
-        let tooMuchPopulation = Math.max(this.resources['population'].amount + populationIncreaseBelowCap + populationIncreaseAboveCap - Math.min(this.resources['population'].storage, this.resources['population'].capableToFeed), 0);
-        maxPopulationToStarve = Math.min(this.resources['population'].growthRate * starvingFactor, tooMuchPopulation);
-      }
-
-      populationChange += populationIncreaseBelowCap;
-      populationChange += populationIncreaseAboveCap;
-      populationChange -= maxPopulationToStarve;
-      foodChange += extraProduction;
-      foodChange -= foodToRemoveExtraPopulation;
-      foodChange -= foodConsumptionAboveCap;
-      let newAmountPopulation = this.resources['population'].amount + populationChange;
-
-      if (this.resources['population'].amount < this.resources['population'].storage && populationChange > 0) {
-        this.resources['population'].amount = Math.min(newAmountPopulation, this.resources['population'].storage);
-      } else if (populationChange < 0) {
-        this.resources['population'].amount = Math.max(newAmountPopulation, 0);
-      } else if (this.resources['population'].amount >= this.resources['population'].storage && populationChange > 0) {
-        this.resources['population'].amount = this.resources['population'].storage;
-        this.resources['population'].growthRate = 0;
-      }
-
-      let newAmountFood = this.resources['food'].amount + foodChange;
-
-      if (this.resources['food'].amount < this.resources['food'].storage && foodChange > 0) {
-        this.resources['food'].amount = Math.min(newAmountFood, this.resources['food'].storage);
-      } else if (foodChange <= 0) {
-        this.resources['food'].amount = Math.max(newAmountFood, 0);
-      } else if (newAmountFood === 0) {
-        this.resources['food'].amount = 0;
+      if (population.amount < target) {
+        population.amount = Math.min(target, population.amount + population.growthRate);
+      } else if (population.amount > target) {
+        population.amount = Math.max(target, population.amount - population.growthRate);
       }
     } else {
       resourceProduction[resource] = this.resources[resource].production;

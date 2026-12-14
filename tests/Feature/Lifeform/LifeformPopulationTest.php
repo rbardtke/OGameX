@@ -3,6 +3,7 @@
 namespace Tests\Feature\Lifeform;
 
 use OGame\Enums\LifeformSpecies;
+use OGame\Facades\AppUtil;
 use OGame\Factories\PlayerServiceFactory;
 use OGame\GameConstants\OrionConstants;
 use OGame\Models\User;
@@ -55,6 +56,46 @@ class LifeformPopulationTest extends IsolatedAccountTestCase
 
         // A planet never settled counts as full.
         $this->assertSame([1 => 26725323543.0, 2 => 4276051766.0, 3 => 470365694.0], $this->population->getTierPopulations($planet));
+    }
+
+    /**
+     * The resource bar shows population and food short ("26.725Bn", "39.93Mn") like metal, crystal and deuterium,
+     * red at their maximum, with the full values in the tooltips, and hands the ticker their per-second rates.
+     */
+    public function testResourceBarTilesAreShortRedWhenFullAndTick(): void
+    {
+        $response = $this->get('/overview')->assertStatus(200);
+        $response->assertSee('<span id="resources_population" data-raw="26725323543" class="overmark">26.725Bn</span>', false);
+        $response->assertSee('<span id="resources_food" data-raw="39930924" class="overmark">39.93Mn</span>', false);
+        // Full values in the tooltips.
+        $response->assertSee('26,725,323,543');
+        $response->assertSee('39,930,924');
+        // Ticker data: living space, growth and food per second.
+        $html = (string)$response->getContent();
+        $this->assertSame(1, preg_match('/"population": \{\s*"amount": ([0-9.eE+-]+),\s*"storage": ([0-9.eE+-]+),\s*"growthRate": ([0-9.eE+-]+),/', $html, $population), 'No population ticker data.');
+        $this->assertEqualsWithDelta(26725323543, (float)($population[2] ?? 0), 1);
+        $this->assertEqualsWithDelta(219930.67, (float)($population[3] ?? 0), 0.01);
+        $this->assertSame(1, preg_match('/"food": \{\s*"amount": ([0-9.eE+-]+),\s*"storage": ([0-9.eE+-]+),\s*"production": ([0-9.eE+-]+),/', $html, $food), 'No food ticker data.');
+        $this->assertEqualsWithDelta(39930924, (float)($food[2] ?? 0), 1);
+        $this->assertEqualsWithDelta(41727.464, (float)($food[3] ?? 0), 0.001);
+
+        // Below its maximum population is white, from 90% orange.
+        $this->planetService->setLifeformPopulationAndFood(26725323543.0 * 0.95, 1000.0);
+        $response = $this->get('/overview')->assertStatus(200);
+        $response->assertSee('class="middlemark">25.389Bn</span>', false);
+        $response->assertSee('<span id="resources_food" data-raw="1000" class="">1,000</span>', false);
+    }
+
+    public function testResourceBarNumberFormat(): void
+    {
+        $this->assertSame('26.725Bn', AppUtil::formatNumberResourceBar(26725323543));
+        $this->assertSame('39.93Mn', AppUtil::formatNumberResourceBar(39930924));
+        $this->assertSame('97.522Mn', AppUtil::formatNumberResourceBar(97522999.9));
+        $this->assertSame('13Mn', AppUtil::formatNumberResourceBar(13000000));
+        $this->assertSame('999,999', AppUtil::formatNumberResourceBar(999999.7));
+        $this->assertSame('overmark', AppUtil::storageClass(100, 100));
+        $this->assertSame('middlemark', AppUtil::storageClass(90, 100));
+        $this->assertSame('', AppUtil::storageClass(89, 100));
     }
 
     public function testSettlementKeepsAFedPopulationFull(): void

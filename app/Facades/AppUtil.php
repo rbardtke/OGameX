@@ -92,6 +92,50 @@ class AppUtil extends Facade
         return $sign . number_format(floor($absolute), 0, '.', ',');
     }
 
+    /**
+     * A number as the resource bar's ticker writes it (gfNumberGetHumanReadable in short form): from a million on
+     * "97.522Mn", from a billion on "26.725Bn", rounded down to at most three decimals with trailing zeros dropped;
+     * smaller numbers with thousands separators.
+     *
+     * @param int|float $number
+     * @return string
+     */
+    public static function formatNumberResourceBar(int|float $number): string
+    {
+        $value = floor($number);
+        $unit = '';
+        if ($value >= 1000000000) {
+            $value /= 1000000000;
+            $unit = 'Bn';
+        } elseif ($value >= 1000000) {
+            $value /= 1000000;
+            $unit = 'Mn';
+        }
+        $value = floor(round($value * 1000, 6)) / 1000;
+        $formatted = number_format($value, 3, '.', ',');
+        if (str_contains($formatted, '.')) {
+            $formatted = rtrim(rtrim($formatted, '0'), '.');
+        }
+
+        return $formatted . $unit;
+    }
+
+    /**
+     * The resource bar's storage class: "overmark" (red) when full, "middlemark" (orange) from 90%, else "".
+     *
+     * @param int|float $amount
+     * @param int|float $storage
+     * @return string
+     */
+    public static function storageClass(int|float $amount, int|float $storage): string
+    {
+        if ($amount >= $storage) {
+            return 'overmark';
+        }
+
+        return $amount >= $storage * 0.9 ? 'middlemark' : '';
+    }
+
     public static function formatNumberLong(int|float $number): string
     {
         if ($number >= 1000000) {

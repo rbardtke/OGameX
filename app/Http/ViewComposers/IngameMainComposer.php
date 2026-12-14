@@ -114,17 +114,33 @@ class IngameMainComposer
             $food = $populationService->getFood($current_planet);
             $net = $made - $eaten - $converted;
             $satisfied = min($population, $populationService->getCapableToFeed($current_planet));
+            $livingSpace = $populationService->getLivingSpace($current_planet);
+            $foodStorage = $populationService->getFoodStorage($current_planet);
             $resources['lifeform'] = [
                 'population' => $population,
                 'population_formatted' => AppUtil::formatNumber(floor($population)),
+                'population_short' => AppUtil::formatNumberResourceBar($population),
+                // Red at the living space, orange from 90%, like a resource store.
+                'population_class' => AppUtil::storageClass($population, $livingSpace),
+                // Per second, for the resource bar's ticker (the server's settle step, one second at a time).
+                'ticker' => [
+                    'living_space' => $livingSpace,
+                    'growth' => $populationService->getGrowthPerHour($current_planet) / 3600,
+                    'capable_to_feed' => $populationService->getCapableToFeed($current_planet),
+                    'food_per_lifeform' => $populationService->getFoodPerLifeformPerHour($current_planet) / 3600,
+                    'food_production' => $made,
+                    'food_conversion' => $converted,
+                    'food_storage' => $foodStorage,
+                ],
                 'living_space' => AppUtil::formatNumber(floor($populationService->getLivingSpace($current_planet))),
                 'satisfied' => AppUtil::formatNumber(floor($satisfied)),
                 'hungry' => AppUtil::formatNumber(floor(max(0.0, $population - $satisfied))),
                 'growth' => number_format($populationService->getGrowthPerHour($current_planet) / 3600, 3, '.', ','),
                 'food' => $food,
                 'food_formatted' => AppUtil::formatNumber(floor($food)),
+                'food_short' => AppUtil::formatNumberResourceBar($food),
+                'food_class' => AppUtil::storageClass($food, $foodStorage),
                 'food_storage' => AppUtil::formatNumber(floor($populationService->getFoodStorage($current_planet))),
-                'food_full' => $food >= $populationService->getFoodStorage($current_planet),
                 'food_production' => number_format($made, 3, '.', ','),
                 'food_consumption' => number_format(max(0.0, $eaten - $made), 3, '.', ','),
                 'food_conversion' => number_format($converted, 3, '.', ','),
