@@ -226,6 +226,17 @@ class LithiumConversionService
     }
 
     /**
+     * Whether settleAllPlanets() is switched off (dev fast-forward runs only, see OrionRun): settling runs a full
+     * planet update, which at a moved clock would credit production and finish queues early.
+     */
+    private static bool $settlingSuspended = false;
+
+    public static function suspendSettling(bool $suspended): void
+    {
+        self::$settlingSuspended = $suspended;
+    }
+
+    /**
      * Settle the conversion of every planet of a player that has a scanner, so the account's Lithium
      * is up to date (e.g. before showing or spending it). Conversion is otherwise settled lazily,
      * whenever a planet is updated.
@@ -236,6 +247,10 @@ class LithiumConversionService
      */
     public function settleAllPlanets(PlayerService $player): void
     {
+        if (self::$settlingSuspended) {
+            return;
+        }
+
         foreach ($player->planets->allPlanets() as $planet) {
             if ($planet->getObjectLevel(OrionConstants::IAS_MACHINE_NAME) > 0) {
                 $planet->update();

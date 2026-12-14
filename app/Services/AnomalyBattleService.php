@@ -19,6 +19,7 @@ use OGame\Models\AnomalyWave;
 use OGame\Models\BattleReport;
 use OGame\Models\Enums\PlanetType;
 use OGame\Models\FleetMission;
+use OGame\Models\Planet\Coordinate;
 use OGame\Models\Resources;
 
 /**
@@ -51,24 +52,12 @@ class AnomalyBattleService
         }
 
         $holder = $this->playerServiceFactory->make($anomaly->user_id, true);
-        $site = new AnomalySitePlanetService($this->playerServiceFactory, $this->settings, $holder, $anomaly->getCoordinate());
-
-        $npcPlayer = new NPCPlayerService('anomaly', (int)$npcFleet['weapon'], (int)$npcFleet['shield'], (int)$npcFleet['armor']);
-        $attacker = new AttackerFleet();
-        $attacker->units = $this->toUnits($npcFleet['units']);
-        $attacker->player = $npcPlayer;
-        $attacker->fleetMissionId = 0;
-        $attacker->ownerId = OrionConstants::WAVE_NPC_PLAYER_ID;
-        $attacker->cargoResources = new Resources(0, 0, 0, 0);
-        $attacker->isInitiator = true;
-        $attacker->fleetMission = null;
-
         $defenders = [];
         foreach ($fleets as $fleet) {
             $defenders[] = DefenderFleet::fromFleetMission($fleet, $this->fleetMissionService, $this->playerServiceFactory);
         }
 
-        $result = $this->makeEngine([$attacker], $site, $defenders)->simulateBattle();
+        $result = $this->runBattle($holder, $anomaly->getCoordinate(), $npcFleet, $defenders);
 
         $this->applyHolderLosses($anomaly, $result);
         $debris = $this->getHolderDebris($result);
@@ -80,6 +69,47 @@ class AnomalyBattleService
         $messageService->sendBattleReportMessageToPlayer($holder, $wave->battle_report_id);
 
         return $result->attackerUnitsResult->getAmount() === 0;
+    }
+
+    /**
+     * The battle of a wave against one fleet, without writing anything (no losses, report, debris or
+     * messages): for planning a fleet before sending it.
+     *
+     * @param array{units: array<string, int>, weapon: int, shield: int, armor: int} $npcFleet
+     */
+    public function simulate(PlayerService $holder, Coordinate $coordinate, array $npcFleet, UnitCollection $units): BattleResult
+    {
+        $defender = new DefenderFleet();
+        $defender->units = $units;
+        $defender->player = $holder;
+        $defender->fleetMissionId = 1;
+        $defender->ownerId = $holder->getId();
+        $defender->fleetMission = null;
+
+        return $this->runBattle($holder, $coordinate, $npcFleet, [$defender]);
+    }
+
+    /**
+     * The wave's NPC fleet attacks the defenders at the anomaly's planet-less site.
+     *
+     * @param array{units: array<string, int>, weapon: int, shield: int, armor: int} $npcFleet
+     * @param array<DefenderFleet> $defenders
+     */
+    private function runBattle(PlayerService $holder, Coordinate $coordinate, array $npcFleet, array $defenders): BattleResult
+    {
+        $site = new AnomalySitePlanetService($this->playerServiceFactory, $this->settings, $holder, $coordinate);
+
+        $npcPlayer = new NPCPlayerService('anomaly', (int)$npcFleet['weapon'], (int)$npcFleet['shield'], (int)$npcFleet['armor']);
+        $attacker = new AttackerFleet();
+        $attacker->units = $this->toUnits($npcFleet['units']);
+        $attacker->player = $npcPlayer;
+        $attacker->fleetMissionId = 0;
+        $attacker->ownerId = OrionConstants::WAVE_NPC_PLAYER_ID;
+        $attacker->cargoResources = new Resources(0, 0, 0, 0);
+        $attacker->isInitiator = true;
+        $attacker->fleetMission = null;
+
+        return $this->makeEngine([$attacker], $site, $defenders)->simulateBattle();
     }
 
     /**

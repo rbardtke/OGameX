@@ -1,0 +1,1112 @@
+<?php
+
+namespace OGame\Console\Commands\Dev;
+
+use Exception;
+use Illuminate\Console\Attributes\Description;
+use Illuminate\Console\Attributes\Signature;
+use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Date;
+use Illuminate\Support\Facades\DB;
+use OGame\Factories\GameMissionFactory;
+use OGame\Factories\PlanetServiceFactory;
+use OGame\Factories\PlayerServiceFactory;
+use OGame\GameConstants\OrionConstants;
+use OGame\GameObjects\Models\Enums\GameObjectType;
+use OGame\GameObjects\Models\Units\UnitCollection;
+use OGame\Http\Controllers\OrionAnomalyController;
+use OGame\Models\Anomaly;
+use OGame\Models\AnomalyOffer;
+use OGame\Models\AnomalyWave;
+use OGame\Models\Enums\PlanetType;
+use OGame\Models\FleetMission;
+use OGame\Models\Planet;
+use OGame\Models\Resources;
+use OGame\Models\User;
+use OGame\Services\AnomalyBattleService;
+use OGame\Services\AnomalyOfferGenerator;
+use OGame\Services\AnomalyRewardService;
+use OGame\Services\AnomalyScannerService;
+use OGame\Services\AnomalyService;
+use OGame\Services\AnomalyWaveService;
+use OGame\Services\FleetMissionService;
+use OGame\Services\LithiumConversionService;
+use OGame\Services\LithiumService;
+use OGame\Services\ObjectService;
+use OGame\Services\PlanetService;
+use OGame\Services\PlayerService;
+use Throwable;
+
+/**
+ * Plays Orion fast-forward for one account until its Lithium stock is spent, with the real services and battle
+ * engine and the clock moved from event to event (Carbon test time) instead of waiting.
+ *
+ * - Scans at the highest level (10-system range) from the body best able to fly (cargo capacity and warships, with
+ *   enough deuterium), paying the scan costs; that body sends the fleet and receives the rewards.
+ * - Picks offers by expected value per Lithium of claim cost (Control Centre and class bonus included, fuel and
+ *   expected losses taken off), steering towards the requested PvP share; rescans when a PvP offer is needed.
+ * - Sends a fleet on mission 14: cargo ships with the convoy's capacity for deliveries; for combat the smallest
+ *   share of the body's warships fast enough to arrive before the first wave that wins every wave in a
+ *   pre-simulation with the real engine.
+ * - Settles the waves, claims every paid wave on its own and lets mission 20 deliver it; removes finished
+ *   anomalies to free their slot.
+ * - Spends only the current Lithium stock: Lithium settling (a full planet update, which would also credit
+ *   production and finish queues at the moved clock) is switched off during the run.
+ *
+ * The whole run is one transaction. At the end the rows it wrote are shifted back so that it seems to have
+ * happened over the time just past, the stock invariants are checked, and only then is it committed (never
+ * with --dry-run).
+ */
+#[Description('Fast-forward Orion for an account until its Lithium stock is spent (dev tool).')]
+#[Signature('ogamex:dev:orion-run
+                            {username : The account to play}
+                            {--pvp-share=0.9 : Share of the started missions that should be PvP}
+                            {--range=10 : Scan range in systems (10, 50 or 150)}
+                            {--max-rescans=25 : Most scans in a row to find a PvP offer}
+                            {--max-missions=0 : Stop after this many missions (0: until the Lithium is spent)}
+                            {--min-deuterium=1000000 : Least deuterium a body needs to be picked as the base of a scan}
+                            {--fuel=0 : Deuterium to put on the body with the largest fleet before the run, so it can fly}
+                            {--min-value=0 : Least expected value (MSU per Lithium of claims) an offer needs to be started}
+                            {--dry-run : Play it and report, then roll everything back}')]
+class OrionRun extends Command
+{
+    /**
+     * Ships that are not taken into combat (they would only be fodder).
+     *
+     * @var array<string>
+     */
+    private const array NON_COMBAT_SHIPS = ['small_cargo', 'large_cargo', 'colony_ship', 'recycler', 'espionage_probe', 'solar_satellite', 'crawler'];
+
+    /**
+     * Fleet speed: 100% (the dispatch's 1 to 10 steps).
+     */
+    private const int SPEED = 10;
+
+    /**
+     * Combat fleets are this much larger than the smallest share that won the pre-simulation (battles are random).
+     */
+    private const float COMBAT_MARGIN = 1.25;
+
+    private int $userId;
+    private int $emptyScans = 0;
+    private int $budgetStart = 0;
+    private int $spentScans = 0;
+    private int $spentClaims = 0;
+    private int $scans = 0;
+    private bool $stopStarting = false;
+    private int $simStart = 0;
+
+    /** @var array<int, array{type: string, pvp: bool, level: int, waves: int, paid: int, mission_id: int|null}> */
+    private array $runAnomalies = [];
+
+    /** @var array<int, true> Fleet missions of the run (outbound, returns, deliveries). */
+    private array $runMissions = [];
+
+    /** @var array<string, int> */
+    private array $sentShips = [];
+
+    /** @var array<string, int> */
+    private array $returnedShips = [];
+
+    /** @var array<string, int> */
+    private array $rewardShips = [];
+
+    private Resources $rewardResources;
+    private int $fuel = 0;
+
+    /**
+     * Fuel that came back: OGameX returns half of a flight's deuterium with every returning fleet
+     * (FleetMissionService::getResources()).
+     */
+    private int $fuelBack = 0;
+
+    /** @var array<string> */
+    private array $skips = [];
+
+    public function handle(): int
+    {
+        $user = User::where('username', (string)$this->argument('username'))->first();
+        if ($user === null) {
+            $this->error('User not found.');
+            return self::FAILURE;
+        }
+        $this->userId = $user->id;
+        $this->rewardResources = new Resources(0, 0, 0, 0);
+        $dryRun = (bool)$this->option('dry-run');
+        $range = (int)$this->option('range');
+        if (!in_array($range, OrionConstants::SCAN_RANGES, true)) {
+            $this->error('The range must be one of ' . implode(', ', OrionConstants::SCAN_RANGES) . '.');
+            return self::FAILURE;
+        }
+
+        // Bring the Lithium up to now once, then play with that stock only.
+        resolve(LithiumConversionService::class)->settleAllPlanets($this->player());
+        $this->printQueues();
+
+        $this->simStart = (int)Date::now()->timestamp;
+        LithiumConversionService::suspendSettling(true);
+        DB::beginTransaction();
+        $committed = false;
+        try {
+            // Fuel for the main fleet, on request (it is part of the starting stock below).
+            $fuel = (int)$this->option('fuel');
+            if ($fuel > 0) {
+                $main = $this->mainFleetBody();
+                $main->addResources(new Resources(0, 0, $fuel, 0));
+                $this->line('Added ' . number_format($fuel) . ' deuterium to ' . $main->getPlanetName() . ' [' . $main->getPlanetCoordinates()->asString() . '].');
+            }
+
+            $before = $this->snapshot();
+            $maxIds = [
+                'messages' => (int)DB::table('messages')->max('id'),
+                'battle_reports' => (int)DB::table('battle_reports')->max('id'),
+                'fleet_missions' => (int)DB::table('fleet_missions')->max('id'),
+                'anomalies' => (int)DB::table('anomalies')->max('id'),
+            ];
+            $this->budgetStart = $before['lithium'];
+
+            Date::setTestNow(Date::createFromTimestamp($this->simStart));
+
+            $this->play($range);
+
+            $simEnd = (int)Date::now()->timestamp;
+            Date::setTestNow();
+            $realEnd = (int)Date::now()->timestamp;
+            $shift = max(0, $simEnd - $realEnd);
+            $this->rebase($shift, $maxIds, $realEnd);
+
+            $after = $this->snapshot();
+            $problems = $this->checkInvariants($before, $after);
+            $this->report($simEnd - $this->simStart, $before, $after);
+
+            if ($problems !== []) {
+                foreach ($problems as $problem) {
+                    $this->error('Invariant broken: ' . $problem);
+                }
+                DB::rollBack();
+                $this->error('Rolled back.');
+                return self::FAILURE;
+            }
+
+            if ($dryRun) {
+                DB::rollBack();
+                $this->info('Dry run: rolled back.');
+            } else {
+                DB::commit();
+                $committed = true;
+                $this->info('Committed.');
+            }
+        } catch (Throwable $e) {
+            if (!$committed) {
+                DB::rollBack();
+            }
+            Date::setTestNow();
+            $this->error('Failed and rolled back: ' . $e->getMessage() . ' at ' . $e->getFile() . ':' . $e->getLine());
+            return self::FAILURE;
+        } finally {
+            LithiumConversionService::suspendSettling(false);
+            Date::setTestNow();
+        }
+
+        return self::SUCCESS;
+    }
+
+    /**
+     * The event loop: settle waves, process fleets, claim, free slots, start missions, then jump to the next event.
+     */
+    private function play(int $range): void
+    {
+        $maxMissions = (int)$this->option('max-missions');
+        for ($tick = 0; $tick < 100000; $tick++) {
+            $this->forgetCaches();
+
+            foreach (array_keys($this->runAnomalies) as $id) {
+                resolve(AnomalyWaveService::class)->processDueWaves($id);
+            }
+            $this->processDueMissions();
+            $this->claimPaidWaves();
+            $this->removeFinished();
+
+            if (!$this->stopStarting && ($maxMissions === 0 || count($this->runAnomalies) < $maxMissions)) {
+                $this->startMissions($range, $maxMissions);
+            }
+
+            $next = $this->nextEventTime();
+            if ($next === null) {
+                return;
+            }
+            Date::setTestNow(Date::createFromTimestamp($next));
+        }
+
+        throw new Exception('The run did not end.');
+    }
+
+    /**
+     * The next moment something happens: a wave, a fleet event of the run, or a foreign anomaly freeing its slot
+     * (only while missions could still be started).
+     */
+    private function nextEventTime(): int|null
+    {
+        $now = (int)Date::now()->timestamp;
+        $times = [];
+
+        $ids = array_keys($this->runAnomalies);
+        if ($ids !== []) {
+            $wave = AnomalyWave::whereIn('anomaly_id', $ids)->where('processed', false)->min('arrives_at');
+            if ($wave !== null) {
+                $times[] = (int)$wave;
+            }
+        }
+        $runMissionIds = array_keys($this->runMissions);
+        if ($runMissionIds !== []) {
+            $fleet = FleetMission::where(function ($query) use ($runMissionIds) {
+                $query->whereIn('id', $runMissionIds)->orWhereIn('parent_id', $runMissionIds);
+            })->where('processed', 0)->min('time_arrival');
+            if ($fleet !== null) {
+                $times[] = (int)$fleet;
+            }
+        }
+        if (!$this->stopStarting && $this->activeSlots() >= $this->slotsMax()) {
+            $expiry = Anomaly::where('user_id', $this->userId)->whereNull('removed_at')->where('expires_at', '>', $now)->min('expires_at');
+            if ($expiry !== null) {
+                $times[] = (int)$expiry;
+            }
+        }
+
+        if ($times === []) {
+            return null;
+        }
+
+        return max($now + 1, min($times));
+    }
+
+    /**
+     * Start missions while a slot is free and the Lithium allows.
+     */
+    private function startMissions(int $range, int $maxMissions): void
+    {
+        while (!$this->stopStarting && $this->activeSlots() < $this->slotsMax()
+            && ($maxMissions === 0 || count($this->runAnomalies) < $maxMissions)) {
+            $choice = $this->pickOffer($range);
+            if ($choice === null) {
+                return;
+            }
+            $this->startMission($choice);
+            $this->forgetCaches();
+        }
+    }
+
+    /**
+     * The best offer to start now, scanning (and rescanning for PvP) as needed; null when none can be started.
+     *
+     * @return array{offer: AnomalyOffer, units: UnitCollection, holding_hours: int, value: float, claims: int}|null
+     */
+    private function pickOffer(int $range): array|null
+    {
+        $started = count($this->runAnomalies);
+        $pvpStarted = count(array_filter($this->runAnomalies, fn (array $run): bool => $run['pvp']));
+        $needPvp = $pvpStarted < (float)$this->option('pvp-share') * ($started + 1) - 1e-9;
+        $maxRescans = (int)$this->option('max-rescans');
+        $scanner = resolve(AnomalyScannerService::class);
+        $user = User::findOrFail($this->userId);
+        $highest = $scanner->getHighestLevel($this->userId);
+        $scanCost = $scanner->getScanCost(resolve(LithiumService::class)->getLithiumPerHourOfAllScanners($this->userId), $highest, $highest);
+
+        for ($attempt = 0; $attempt <= $maxRescans; $attempt++) {
+            $best = $this->bestOffer($needPvp);
+            if ($best !== null) {
+                if ($best['claims'] > $this->available()) {
+                    $this->stopStarting = true;
+                    $this->skips[] = 'Stopped starting: the best offer needs ' . number_format($best['claims']) . ' Lithium of claims, ' . number_format($this->available()) . ' left after the running missions.';
+                    return null;
+                }
+
+                return $best;
+            }
+
+            // Scan when the Lithium covers the scan and a typical claim (that of the cheapest offer of the last scan).
+            $cheapestClaim = (int)(AnomalyOffer::where('user_id', $this->userId)->min('claim_cost') ?? 0);
+            if ($scanCost + $cheapestClaim > $this->available()) {
+                $this->stopStarting = true;
+                $this->skips[] = 'Stopped: ' . number_format($this->available()) . ' Lithium left cannot pay a scan (' . number_format($scanCost) . ') plus a claim.';
+                return null;
+            }
+            $base = $this->pickBase();
+            if ($base === null) {
+                $this->stopStarting = true;
+                $this->skips[] = 'Stopped: no body has ships and ' . number_format((int)$this->option('min-deuterium')) . ' deuterium to fly.';
+                return null;
+            }
+            $scanner->scan($this->player(), $this->planet($base), $highest, $range);
+            $this->spentScans += $scanCost;
+            $this->scans++;
+            $this->forgetCaches();
+
+            // Scans that bring nothing the account can do at all point to a lack of ships or fuel: stop early.
+            if ($this->bestOffer(false) === null) {
+                if (++$this->emptyScans >= 5) {
+                    $this->stopStarting = true;
+                    $this->skips[] = 'Stopped: 5 scans in a row without any offer the account can do.';
+                    return null;
+                }
+            } else {
+                $this->emptyScans = 0;
+            }
+        }
+
+        if ($needPvp) {
+            $this->skips[] = 'No usable PvP offer in ' . $maxRescans . ' scans: took the best PvE one.';
+            $best = $this->bestOffer(false);
+            if ($best !== null && $best['claims'] <= $this->available()) {
+                return $best;
+            }
+        }
+        $this->stopStarting = true;
+        $this->skips[] = 'Stopped: no usable offer in ' . $maxRescans . ' scans.';
+
+        return null;
+    }
+
+    /**
+     * The usable offer of the current scan with the best expected value per Lithium of claims.
+     *
+     * @return array{offer: AnomalyOffer, units: UnitCollection, holding_hours: int, value: float, claims: int}|null
+     */
+    private function bestOffer(bool $pvpOnly): array|null
+    {
+        $scanner = resolve(AnomalyScannerService::class);
+        $player = $this->player();
+        $candidates = [];
+        foreach (AnomalyOffer::where('user_id', $this->userId)->get() as $offer) {
+            if ($pvpOnly && !$offer->pvp) {
+                continue;
+            }
+            $shown = $scanner->getShownRewards($player, new Resources($offer->reward_metal, $offer->reward_crystal, $offer->reward_deuterium, 0), (bool)$offer->pvp);
+            $ships = $this->shipRewardValue($offer->wave_fleets ?? []);
+            $candidates[] = ['offer' => $offer, 'optimistic' => (self::msu($shown) + $ships) / max(1, $offer->claim_cost)];
+        }
+        usort($candidates, fn (array $a, array $b): int => $b['optimistic'] <=> $a['optimistic']);
+
+        $best = null;
+        $combatTried = 0;
+        foreach ($candidates as $candidate) {
+            /** @var AnomalyOffer $offer */
+            $offer = $candidate['offer'];
+            if ($best !== null && $candidate['optimistic'] <= $best['value']) {
+                break;
+            }
+            $combat = OrionConstants::OFFER_TYPES[$offer->type]['combat'];
+            if ($combat && ++$combatTried > 3) {
+                continue;
+            }
+            $plan = $this->plan($offer);
+            if ($plan !== null && $plan['value'] < (float)$this->option('min-value')) {
+                $this->skips[] = $offer->getTypeName() . ': expected value below ' . $this->option('min-value') . ' MSU per Lithium.';
+                continue;
+            }
+            if ($plan !== null && ($best === null || $plan['value'] > $best['value'])) {
+                $best = $plan;
+            }
+        }
+
+        return $best;
+    }
+
+    /**
+     * The fleet, holding time and expected value of an offer from the home body, or null when it cannot be done.
+     *
+     * @return array{offer: AnomalyOffer, units: UnitCollection, holding_hours: int, value: float, claims: int}|null
+     */
+    private function plan(AnomalyOffer $offer): array|null
+    {
+        $player = $this->player();
+        if ($offer->planet_id === null) {
+            return null;
+        }
+        $home = $this->planet($offer->planet_id);
+        $coordinate = $offer->getCoordinate();
+        $combat = OrionConstants::OFFER_TYPES[$offer->type]['combat'];
+        $offsets = $offer->wave_offsets;
+        ksort($offsets);
+        $fleetMissionService = resolve(FleetMissionService::class, ['player' => $player]);
+        $mission = GameMissionFactory::getMissionById(OrionConstants::MISSION_ANOMALY_ENCOUNTER, []);
+        $losses = 0.0;
+
+        if ($combat) {
+            $units = $this->combatFleet($offer, $home, $player, $losses, $offsets);
+            if ($units === null) {
+                $this->skips[] = $offer->getTypeName() . ' L' . $offer->level . ': the home fleet cannot win every wave.';
+                return null;
+            }
+        } else {
+            $units = $this->deliveryFleet($offer, $home, $player);
+            if ($units === null) {
+                $this->skips[] = $offer->getTypeName() . ' L' . $offer->level . ': not enough cargo ships at home.';
+                return null;
+            }
+        }
+
+        $duration = $fleetMissionService->calculateFleetMissionDuration($home, $coordinate, $units, $mission, self::SPEED);
+        $paidWaves = count(array_filter($offsets, fn (int $offset): bool => $offset >= $duration));
+        if ($paidWaves === 0) {
+            $this->skips[] = $offer->getTypeName() . ' L' . $offer->level . ': the fleet arrives after the last wave.';
+            return null;
+        }
+        $holdingHours = min(OrionAnomalyController::MAX_HOLDING_HOURS, max(0, (int)ceil(((int)max([0, ...$offsets]) - $duration) / 3600)));
+        $fuel = (int)$fleetMissionService->calculateConsumption($home, $units, $coordinate, $holdingHours, self::SPEED);
+        if ($fuel > $home->getResources()->deuterium->get()) {
+            $this->skips[] = $offer->getTypeName() . ' L' . $offer->level . ': not enough deuterium for the flight.';
+            return null;
+        }
+
+        $scanner = resolve(AnomalyScannerService::class);
+        $shown = $scanner->getShownRewards($player, new Resources($offer->reward_metal, $offer->reward_crystal, $offer->reward_deuterium, 0), (bool)$offer->pvp);
+        $ships = $this->shipRewardValue($offer->wave_fleets ?? []);
+        $rewards = (self::msu($shown) + $ships) * $paidWaves / $offer->waves;
+        $claims = intdiv($offer->claim_cost, $offer->waves) * $paidWaves;
+        $value = ($rewards - $fuel * 3 - $losses) / max(1, $claims);
+
+        return ['offer' => $offer, 'units' => $units, 'holding_hours' => $holdingHours, 'value' => $value, 'claims' => $claims];
+    }
+
+    /**
+     * Large Cargos (then Small Cargos) for the largest convoy of the offer, from the home body.
+     */
+    private function deliveryFleet(AnomalyOffer $offer, PlanetService $home, PlayerService $player): UnitCollection|null
+    {
+        $waveService = resolve(AnomalyWaveService::class);
+        $generator = resolve(AnomalyOfferGenerator::class);
+        $possible = new Resources($offer->reward_metal, $offer->reward_crystal, $offer->reward_deuterium, 0);
+        $need = 0;
+        for ($wave = 1; $wave <= $offer->waves; $wave++) {
+            $share = $waveService->getWaveShare($possible, $offer->waves, $wave);
+            $need = max($need, $generator->getConvoyLargeCargos((int)$share->sum()) * AnomalyOfferGenerator::CONVOY_SHIP_CAPACITY);
+        }
+
+        $units = new UnitCollection();
+        foreach (['large_cargo', 'small_cargo'] as $machineName) {
+            $object = ObjectService::getShipObjectByMachineName($machineName);
+            $one = new UnitCollection();
+            $one->addUnit($object, 1);
+            $capacity = $one->getTotalCargoCapacity($player);
+            $have = $units->getTotalCargoCapacity($player);
+            if ($have >= $need || $capacity <= 0) {
+                break;
+            }
+            $count = min($home->getObjectAmount($machineName), (int)ceil(($need - $have) / $capacity));
+            if ($count > 0) {
+                $units->addUnit($object, $count);
+            }
+        }
+
+        return $units->getAmount() > 0 && $units->getTotalCargoCapacity($player) >= $need ? $units : null;
+    }
+
+    /**
+     * The smallest share of the home body's warships that wins every wave of the offer (losses carried from
+     * wave to wave), with a safety margin; null when even all of them lose. $losses gets the expected losses
+     * (MSU) of the chosen fleet.
+     */
+    /**
+     * @param array<int, int> $offsets Seconds after Investigate at which the waves arrive.
+     */
+    private function combatFleet(AnomalyOffer $offer, PlanetService $home, PlayerService $player, float &$losses, array $offsets): UnitCollection|null
+    {
+        // Only ship types that reach the anomaly before the first wave (the fleet flies at its slowest ship).
+        $firstWave = $offsets === [] ? 0 : (int)min($offsets);
+        $fleetMissionService = resolve(FleetMissionService::class, ['player' => $player]);
+        $mission = GameMissionFactory::getMissionById(OrionConstants::MISSION_ANOMALY_ENCOUNTER, []);
+        $available = [];
+        foreach ($home->getShipUnits()->units as $entry) {
+            if ($entry->amount <= 0 || in_array($entry->unitObject->machine_name, self::NON_COMBAT_SHIPS, true)) {
+                continue;
+            }
+            $one = new UnitCollection();
+            $one->addUnit($entry->unitObject, 1);
+            if ($fleetMissionService->calculateFleetMissionDuration($home, $offer->getCoordinate(), $one, $mission, self::SPEED) <= $firstWave) {
+                $available[$entry->unitObject->machine_name] = $entry->amount;
+            }
+        }
+        if ($available === []) {
+            return null;
+        }
+        $fleets = $offer->wave_fleets ?? [];
+        ksort($fleets);
+
+        $fleetAt = function (float $share) use ($available): UnitCollection {
+            $units = new UnitCollection();
+            foreach ($available as $machineName => $amount) {
+                $count = min($amount, (int)ceil($amount * $share));
+                if ($count > 0) {
+                    $units->addUnit(ObjectService::getShipObjectByMachineName($machineName), $count);
+                }
+            }
+
+            return $units;
+        };
+        $wins = function (UnitCollection $units, float &$lost) use ($fleets, $player, $offer): bool {
+            $battle = resolve(AnomalyBattleService::class);
+            $survivors = $units;
+            foreach ($fleets as $npcFleet) {
+                $result = $battle->simulate($player, $offer->getCoordinate(), $npcFleet, $survivors);
+                if ($result->attackerUnitsResult->getAmount() > 0) {
+                    return false;
+                }
+                $survivors = clone $result->defenderUnitsResult;
+            }
+            $lost = self::unitsMsu($units) - self::unitsMsu($survivors);
+
+            return true;
+        };
+
+        $lost = 0.0;
+        if (!$wins($fleetAt(1.0), $lost)) {
+            return null;
+        }
+        $low = 0.0;
+        $high = 1.0;
+        for ($i = 0; $i < 8; $i++) {
+            $mid = ($low + $high) / 2;
+            if ($wins($fleetAt($mid), $lost)) {
+                $high = $mid;
+            } else {
+                $low = $mid;
+            }
+        }
+        foreach ([min(1.0, $high * self::COMBAT_MARGIN), 1.0] as $share) {
+            $units = $fleetAt($share);
+            $lostA = 0.0;
+            $lostB = 0.0;
+            if ($wins($units, $lostA) && $wins($units, $lostB)) {
+                $losses = (float)(($lostA + $lostB) / 2);
+                return $units;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Investigate the offer from the home body and send its fleet.
+     *
+     * @param array{offer: AnomalyOffer, units: UnitCollection, holding_hours: int, value: float, claims: int} $choice
+     */
+    private function startMission(array $choice): void
+    {
+        $offer = $choice['offer'];
+        $player = $this->player();
+        $home = $this->planet((int)$offer->planet_id);
+        $anomaly = resolve(AnomalyService::class)->investigate($player, $offer->id, $home);
+
+        $mission = resolve(FleetMissionService::class, ['player' => $player])->createNewFromPlanet(
+            $home,
+            $anomaly->getCoordinate(),
+            PlanetType::DeepSpace,
+            OrionConstants::MISSION_ANOMALY_ENCOUNTER,
+            $choice['units'],
+            new Resources(0, 0, 0, 0),
+            self::SPEED,
+            $choice['holding_hours']
+        );
+        $this->runMissions[$mission->id] = true;
+        $this->fuel += (int)$mission->deuterium_consumption;
+        foreach ($choice['units']->units as $entry) {
+            $this->sentShips[$entry->unitObject->machine_name] = ($this->sentShips[$entry->unitObject->machine_name] ?? 0) + $entry->amount;
+        }
+
+        $this->runAnomalies[$anomaly->id] = [
+            'type' => $anomaly->getTypeName(),
+            'pvp' => (bool)$anomaly->pvp,
+            'level' => $anomaly->level,
+            'waves' => $anomaly->waves,
+            'paid' => 0,
+            'mission_id' => $mission->id,
+        ];
+        $this->line(sprintf(
+            '%s  start %s L%d %s, %d waves, %s ships from %s [%s], %.2f MSU per Lithium expected',
+            Date::now()->format('Y-m-d H:i'),
+            $anomaly->getTypeName(),
+            $anomaly->level,
+            $anomaly->pvp ? 'PvP' : 'PvE',
+            $anomaly->waves,
+            number_format($choice['units']->getAmount()),
+            $home->getPlanetName(),
+            $home->getPlanetCoordinates()->asString(),
+            $choice['value']
+        ));
+    }
+
+    /**
+     * Process the run's fleet missions that are due (arrivals, returns, deliveries), soonest first.
+     */
+    private function processDueMissions(): void
+    {
+        $now = (int)Date::now()->timestamp;
+        for ($round = 0; $round < 5; $round++) {
+            $runMissionIds = array_keys($this->runMissions);
+            if ($runMissionIds === []) {
+                return;
+            }
+            $due = FleetMission::where(function ($query) use ($runMissionIds) {
+                $query->whereIn('id', $runMissionIds)->orWhereIn('parent_id', $runMissionIds);
+            })->where('processed', 0)->where('time_arrival', '<=', $now)->orderBy('time_arrival')->get();
+            if ($due->isEmpty()) {
+                return;
+            }
+
+            $fleetMissionService = resolve(FleetMissionService::class, ['player' => $this->player()]);
+            foreach ($due as $mission) {
+                $this->runMissions[$mission->id] = true;
+                $fleetMissionService->updateMission($mission);
+                $mission->refresh();
+                if (!$mission->processed) {
+                    continue;
+                }
+                if ($mission->mission_type === OrionConstants::MISSION_ANOMALY_REWARD_DELIVERY) {
+                    $this->rewardResources->add(new Resources((float)$mission->metal, (float)$mission->crystal, (float)$mission->deuterium, 0));
+                    foreach ($mission->anomaly_reward_ships ?? [] as $machineName => $amount) {
+                        $this->rewardShips[$machineName] = ($this->rewardShips[$machineName] ?? 0) + (int)$amount;
+                    }
+                } elseif ($mission->parent_id !== null) {
+                    // Returning fleets carry no cargo here other than the half of the fuel OGameX gives back.
+                    $this->fuelBack += (int)$mission->deuterium;
+                    foreach ($fleetMissionService->getFleetUnits($mission)->units as $entry) {
+                        $this->returnedShips[$entry->unitObject->machine_name] = ($this->returnedShips[$entry->unitObject->machine_name] ?? 0) + $entry->amount;
+                    }
+                }
+            }
+            $this->forgetCaches();
+        }
+    }
+
+    /**
+     * Claim every paid wave on its own as soon as it is paid.
+     */
+    private function claimPaidWaves(): void
+    {
+        $rewardService = resolve(AnomalyRewardService::class);
+        foreach (array_keys($this->runAnomalies) as $id) {
+            $anomaly = Anomaly::find($id);
+            if ($anomaly === null || !$anomaly->isActive((int)Date::now()->timestamp)) {
+                continue;
+            }
+            $cost = $anomaly->getClaimCostPerWave();
+            foreach ($rewardService->getCollectableWaves($anomaly) as $wave) {
+                if ($cost > $this->budgetLeft()) {
+                    $this->skips[] = 'Wave ' . $wave->wave . ' of ' . $anomaly->getTypeName() . ' L' . $anomaly->level . ' not claimed: Lithium short.';
+                    break;
+                }
+                $transport = $rewardService->collect($this->player(), $id, 1);
+                $this->spentClaims += $cost;
+                $this->runAnomalies[$id]['paid']++;
+                $this->runMissions[$transport->id] = true;
+                $this->forgetCaches();
+            }
+        }
+    }
+
+    /**
+     * Remove the run's anomalies whose waves are over, rewards claimed and fleets back, so their slot frees.
+     */
+    private function removeFinished(): void
+    {
+        $now = (int)Date::now()->timestamp;
+        foreach (array_keys($this->runAnomalies) as $id) {
+            $anomaly = Anomaly::find($id);
+            if ($anomaly === null || $anomaly->removed_at !== null || !$anomaly->isActive($now)) {
+                continue;
+            }
+            $open = AnomalyWave::where('anomaly_id', $id)->where('processed', false)->exists();
+            $collectable = resolve(AnomalyRewardService::class)->getCollectableWaves($anomaly)->isNotEmpty();
+            $holding = FleetMission::where('anomaly_id', $id)->where('mission_type', OrionConstants::MISSION_ANOMALY_ENCOUNTER)
+                ->whereNull('parent_id')->where('processed', 0)->exists();
+            if (!$open && !$collectable && !$holding) {
+                resolve(AnomalyService::class)->remove($this->player(), $id);
+            }
+        }
+    }
+
+    /**
+     * Lithium not yet spent.
+     */
+    private function budgetLeft(): int
+    {
+        return $this->budgetStart - $this->spentScans - $this->spentClaims;
+    }
+
+    /**
+     * Lithium left after reserving the claims the running missions may still need.
+     */
+    private function available(): int
+    {
+        $reserve = 0;
+        foreach (array_keys($this->runAnomalies) as $id) {
+            $anomaly = Anomaly::find($id);
+            if ($anomaly === null || $anomaly->removed_at !== null) {
+                continue;
+            }
+            $open = AnomalyWave::where('anomaly_id', $id)->where(function ($query) {
+                $query->where('processed', false)->orWhere(function ($query) {
+                    $query->where('paid', true)->where('collected', false);
+                });
+            })->count();
+            $reserve += $anomaly->getClaimCostPerWave() * $open;
+        }
+
+        return $this->budgetLeft() - $reserve;
+    }
+
+    private function activeSlots(): int
+    {
+        return resolve(AnomalyService::class)->getActiveAnomalies($this->userId)->count();
+    }
+
+    private function slotsMax(): int
+    {
+        return resolve(AnomalyScannerService::class)->getMissionSlotsMax(User::findOrFail($this->userId));
+    }
+
+    /**
+     * Value (MSU) of the ships a full collection of the waves brings for this player.
+     *
+     * @param array<int, array{units: array<string, int>}> $waveFleets
+     */
+    private function shipRewardValue(array $waveFleets): float
+    {
+        $scanner = resolve(AnomalyScannerService::class);
+        $share = $scanner->getShipRewardShare($this->userId);
+        $value = 0.0;
+        foreach ($waveFleets as $fleet) {
+            foreach ($scanner->getWaveShipRewards($fleet['units'], $share) as $machineName => $amount) {
+                $value += $amount * self::msu(ObjectService::getUnitObjectByMachineName($machineName)->price->resources);
+            }
+        }
+
+        return $value;
+    }
+
+    /**
+     * The body with the most valuable fleet.
+     */
+    private function mainFleetBody(): PlanetService
+    {
+        $best = null;
+        $bestValue = -1.0;
+        foreach ($this->player()->planets->all() as $planet) {
+            $value = self::unitsMsu($planet->getShipUnits());
+            if ($value > $bestValue) {
+                $best = $planet;
+                $bestValue = $value;
+            }
+        }
+        if ($best === null) {
+            throw new Exception('The account has no planet.');
+        }
+
+        return $best;
+    }
+
+    /**
+     * The body to scan from: the one best able to fly a mission (cargo capacity plus warship value, in MSU-like
+     * units), among those with enough deuterium; null when none can.
+     */
+    private function pickBase(): int|null
+    {
+        $player = $this->player();
+        $minDeuterium = (int)$this->option('min-deuterium');
+        $best = null;
+        $bestScore = 0.0;
+        foreach ($player->planets->all() as $planet) {
+            if ($planet->getResources()->deuterium->get() < $minDeuterium) {
+                continue;
+            }
+            $ships = $planet->getShipUnits();
+            $warships = new UnitCollection();
+            foreach ($ships->units as $entry) {
+                if (!in_array($entry->unitObject->machine_name, self::NON_COMBAT_SHIPS, true)) {
+                    $warships->addUnit($entry->unitObject, $entry->amount);
+                }
+            }
+            $score = $ships->getTotalCargoCapacity($player) + self::unitsMsu($warships);
+            if ($score > $bestScore) {
+                $best = $planet->getPlanetId();
+                $bestScore = $score;
+            }
+        }
+
+        return $best;
+    }
+
+    /**
+     * Lithium, and per resource and ship type the sums over all bodies.
+     *
+     * @return array{lithium: int, resources: array<string, float>, ships: array<string, int>}
+     */
+    private function snapshot(): array
+    {
+        $resources = ['metal' => 0.0, 'crystal' => 0.0, 'deuterium' => 0.0];
+        $ships = [];
+        $machineNames = array_map(fn ($ship) => $ship->machine_name, ObjectService::getShipObjects());
+        foreach (Planet::where('user_id', $this->userId)->get() as $planet) {
+            foreach ($resources as $resource => $sum) {
+                $resources[$resource] = $sum + (float)$planet->{$resource};
+            }
+            foreach ($machineNames as $machineName) {
+                $ships[$machineName] = ($ships[$machineName] ?? 0) + (int)$planet->{$machineName};
+            }
+        }
+
+        return ['lithium' => (int)User::where('id', $this->userId)->value('lithium'), 'resources' => $resources, 'ships' => $ships];
+    }
+
+    /**
+     * Lithium only paid scans and claims; ships changed only by losses and reward ships; resources only by rewards
+     * and fuel; and nothing of the run is dated after now.
+     *
+     * @param array{lithium: int, resources: array<string, float>, ships: array<string, int>} $before
+     * @param array{lithium: int, resources: array<string, float>, ships: array<string, int>} $after
+     * @return array<string>
+     */
+    private function checkInvariants(array $before, array $after): array
+    {
+        $problems = [];
+        if ($after['lithium'] !== $before['lithium'] - $this->spentScans - $this->spentClaims) {
+            $problems[] = sprintf('Lithium %d, expected %d.', $after['lithium'], $before['lithium'] - $this->spentScans - $this->spentClaims);
+        }
+        foreach ($after['ships'] as $machineName => $amount) {
+            $expected = $before['ships'][$machineName] - ($this->sentShips[$machineName] ?? 0)
+                + ($this->returnedShips[$machineName] ?? 0) + ($this->rewardShips[$machineName] ?? 0);
+            if ($amount !== $expected) {
+                $problems[] = sprintf('%s: %d, expected %d.', $machineName, $amount, $expected);
+            }
+        }
+        $expected = [
+            'metal' => $before['resources']['metal'] + $this->rewardResources->metal->get(),
+            'crystal' => $before['resources']['crystal'] + $this->rewardResources->crystal->get(),
+            'deuterium' => $before['resources']['deuterium'] + $this->rewardResources->deuterium->get() - $this->fuel + $this->fuelBack,
+        ];
+        foreach ($expected as $resource => $amount) {
+            if (abs($after['resources'][$resource] - $amount) > 1) {
+                $problems[] = sprintf('%s: %s, expected %s.', $resource, number_format($after['resources'][$resource]), number_format($amount));
+            }
+        }
+        $runMissionIds = array_keys($this->runMissions);
+        if ($runMissionIds !== [] && FleetMission::whereIn('id', $runMissionIds)->where('processed', 0)->exists()) {
+            $problems[] = 'A fleet of the run is still under way.';
+        }
+        $now = (int)Date::now()->timestamp;
+        $runAnomalyIds = array_keys($this->runAnomalies);
+        if ($runAnomalyIds !== [] && Anomaly::whereIn('id', $runAnomalyIds)->where('last_wave_at', '>', $now)->exists()) {
+            $problems[] = 'An anomaly of the run is dated after now.';
+        }
+
+        return $problems;
+    }
+
+    /**
+     * Shift everything the run wrote back by $shift seconds, so it seems to have happened just before now.
+     *
+     * @param array<string, int> $maxIds Highest ids before the run.
+     */
+    private function rebase(int $shift, array $maxIds, int $now): void
+    {
+        if ($shift <= 0) {
+            return;
+        }
+        $anomalyIds = DB::table('anomalies')->where('user_id', $this->userId)->where('id', '>', $maxIds['anomalies'])->pluck('id');
+        DB::table('anomalies')->whereIn('id', $anomalyIds)->update([
+            'started_at' => DB::raw('started_at - ' . $shift),
+            'last_wave_at' => DB::raw('last_wave_at - ' . $shift),
+            'expires_at' => DB::raw('expires_at - ' . $shift),
+            'removed_at' => DB::raw('CASE WHEN removed_at IS NULL THEN NULL ELSE removed_at - ' . $shift . ' END'),
+        ]);
+        DB::table('anomaly_waves')->whereIn('anomaly_id', $anomalyIds)->update(['arrives_at' => DB::raw('arrives_at - ' . $shift)]);
+        DB::table('fleet_missions')->where('user_id', $this->userId)->where('id', '>', $maxIds['fleet_missions'])->update([
+            'time_departure' => DB::raw('time_departure - ' . $shift),
+            'time_arrival' => DB::raw('time_arrival - ' . $shift),
+        ]);
+
+        $nowDate = Date::createFromTimestamp($now)->format('Y-m-d H:i:s');
+        $byId = ['messages' => 'messages', 'battle_reports' => 'battle_reports', 'fleet_missions' => 'fleet_missions', 'anomalies' => 'anomalies'];
+        foreach ($byId as $table => $key) {
+            DB::table($table)->where('id', '>', $maxIds[$key])->where('created_at', '>', $nowDate)->update([
+                'created_at' => DB::raw('DATE_SUB(created_at, INTERVAL ' . $shift . ' SECOND)'),
+                'updated_at' => DB::raw('DATE_SUB(updated_at, INTERVAL ' . $shift . ' SECOND)'),
+            ]);
+        }
+        foreach (['anomaly_waves', 'anomaly_offers', 'debris_fields', 'planets', 'users'] as $table) {
+            DB::table($table)->where('updated_at', '>', $nowDate)->update([
+                'created_at' => DB::raw('LEAST(created_at, ' . DB::getPdo()->quote($nowDate) . ')'),
+                'updated_at' => $nowDate,
+            ]);
+        }
+    }
+
+    /**
+     * @param array{lithium: int, resources: array<string, float>, ships: array<string, int>} $before
+     * @param array{lithium: int, resources: array<string, float>, ships: array<string, int>} $after
+     */
+    private function report(int $elapsed, array $before, array $after): void
+    {
+        $this->newLine();
+        $this->info('Orion fast-forward report');
+
+        $byType = [];
+        foreach ($this->runAnomalies as $run) {
+            $key = $run['type'] . ' ' . ($run['pvp'] ? 'PvP' : 'PvE');
+            $byType[$key] ??= ['missions' => 0, 'waves' => 0, 'paid' => 0];
+            $byType[$key]['missions']++;
+            $byType[$key]['waves'] += $run['waves'];
+            $byType[$key]['paid'] += $run['paid'];
+        }
+        ksort($byType);
+        $rows = [];
+        foreach ($byType as $key => $row) {
+            $rows[] = [$key, $row['missions'], $row['paid'] . ' / ' . $row['waves']];
+        }
+        $pvp = count(array_filter($this->runAnomalies, fn (array $run): bool => $run['pvp']));
+        $this->table(['Mission type', 'Missions', 'Waves claimed / waves'], $rows);
+        $this->line(sprintf('Missions: %d (%d PvP, %d PvE); scans: %d.', count($this->runAnomalies), $pvp, count($this->runAnomalies) - $pvp, $this->scans));
+
+        $spent = $this->spentScans + $this->spentClaims;
+        $this->line(sprintf('Lithium: %s at the start, %s on scans, %s on claims, %s left.', number_format($before['lithium']), number_format($this->spentScans), number_format($this->spentClaims), number_format($after['lithium'])));
+
+        $shipsValue = 0.0;
+        $shipLines = [];
+        foreach ($this->rewardShips as $machineName => $amount) {
+            $object = ObjectService::getUnitObjectByMachineName($machineName);
+            $shipsValue += $amount * self::msu($object->price->resources);
+            $shipLines[] = $object->title . ' ' . number_format($amount);
+        }
+        $resourcesValue = self::msu($this->rewardResources);
+        $this->line(sprintf(
+            'Received: metal %s, crystal %s, deuterium %s (%s MSU); ships: %s (%s MSU).',
+            number_format($this->rewardResources->metal->get()),
+            number_format($this->rewardResources->crystal->get()),
+            number_format($this->rewardResources->deuterium->get()),
+            number_format($resourcesValue),
+            $shipLines === [] ? 'none' : implode(', ', $shipLines),
+            number_format($shipsValue)
+        ));
+        $total = $resourcesValue + $shipsValue;
+        $this->line(sprintf(
+            'Total %s MSU (3:2:1): %.2f MSU per Lithium spent (resources %.2f, ships %.2f).',
+            number_format($total),
+            $spent > 0 ? $total / $spent : 0,
+            $spent > 0 ? $resourcesValue / $spent : 0,
+            $spent > 0 ? $shipsValue / $spent : 0
+        ));
+
+        $lostValue = 0.0;
+        $lostLines = [];
+        foreach ($this->sentShips as $machineName => $amount) {
+            $lost = $amount - ($this->returnedShips[$machineName] ?? 0);
+            if ($lost > 0) {
+                $object = ObjectService::getShipObjectByMachineName($machineName);
+                $lostValue += $lost * self::msu($object->price->resources);
+                $lostLines[] = $object->title . ' ' . number_format($lost);
+            }
+        }
+        $this->line(sprintf(
+            'Own losses: %s (%s MSU); fuel %s deuterium, %s of it given back on return (net %s MSU). Net %s MSU, %.2f MSU per Lithium.',
+            $lostLines === [] ? 'none' : implode(', ', $lostLines),
+            number_format($lostValue),
+            number_format($this->fuel),
+            number_format($this->fuelBack),
+            number_format(($this->fuel - $this->fuelBack) * 3),
+            number_format($total - $lostValue - ($this->fuel - $this->fuelBack) * 3),
+            $spent > 0 ? ($total - $lostValue - ($this->fuel - $this->fuelBack) * 3) / $spent : 0
+        ));
+
+        $hours = $elapsed / 3600;
+        $lithiumPerHour = 0.0;
+        $conversion = resolve(LithiumConversionService::class);
+        foreach ($this->player()->planets->allPlanets() as $planet) {
+            $lithiumPerHour += $conversion->getLithiumPerHour($planet);
+        }
+        $this->line(sprintf(
+            'Real time: %s (%.1f hours). Lithium the scanners would have made in that time: %s (at %s per hour, current workload).',
+            self::duration($elapsed),
+            $hours,
+            number_format($lithiumPerHour * $hours),
+            number_format($lithiumPerHour)
+        ));
+
+        if ($this->skips !== []) {
+            $this->line('Skipped:');
+            foreach (array_count_values($this->skips) as $skip => $count) {
+                $this->line('  - ' . $skip . ($count > 1 ? ' (x' . $count . ')' : ''));
+            }
+        }
+    }
+
+    /**
+     * Open queues of the account, listed before the run (they are not advanced by it).
+     */
+    private function printQueues(): void
+    {
+        $planetIds = Planet::where('user_id', $this->userId)->pluck('id');
+        $counts = [];
+        foreach (['building_queues' => true, 'research_queues' => true, 'unit_queues' => false] as $table => $cancelable) {
+            $query = DB::table($table)->whereIn('planet_id', $planetIds)->where('processed', 0);
+            if ($cancelable) {
+                $query->where('canceled', 0);
+            }
+            $counts[] = $table . ' ' . $query->count();
+        }
+        $this->line('Open queues (left as they are): ' . implode(', ', $counts) . '.');
+    }
+
+    private function player(): PlayerService
+    {
+        return resolve(PlayerServiceFactory::class)->make($this->userId, false);
+    }
+
+    private function planet(int $id): PlanetService
+    {
+        $planet = resolve(PlanetServiceFactory::class)->make($id, false);
+        if ($planet === null) {
+            throw new Exception('Planet ' . $id . ' not found.');
+        }
+
+        return $planet;
+    }
+
+    /**
+     * Drop the cached player and planet objects, so every step works on the current rows.
+     */
+    private function forgetCaches(): void
+    {
+        app()->forgetInstance(PlayerServiceFactory::class);
+        app()->forgetInstance(PlanetServiceFactory::class);
+    }
+
+    /**
+     * Metal standard units at 3:2:1 (crystal 1.5, deuterium 3).
+     */
+    private static function msu(Resources $resources): float
+    {
+        return $resources->metal->get() + 1.5 * $resources->crystal->get() + 3 * $resources->deuterium->get();
+    }
+
+    private static function unitsMsu(UnitCollection $units): float
+    {
+        $value = 0.0;
+        foreach ($units->units as $entry) {
+            if ($entry->unitObject->type === GameObjectType::Ship) {
+                $value += $entry->amount * self::msu($entry->unitObject->price->resources);
+            }
+        }
+
+        return $value;
+    }
+
+    private static function duration(int $seconds): string
+    {
+        $days = intdiv($seconds, 86400);
+        $hours = intdiv($seconds % 86400, 3600);
+        $minutes = intdiv($seconds % 3600, 60);
+
+        return ($days > 0 ? $days . 'd ' : '') . $hours . 'h ' . $minutes . 'm';
+    }
+}
