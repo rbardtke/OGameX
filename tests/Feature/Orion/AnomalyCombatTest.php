@@ -13,6 +13,7 @@ use OGame\Models\DebrisField;
 use OGame\Models\FleetMission;
 use OGame\Models\Message;
 use OGame\Models\Planet;
+use OGame\Models\Resources;
 use OGame\Models\User;
 use OGame\Services\AnomalyOfferGenerator;
 use OGame\Services\AnomalyRewardService;
@@ -85,10 +86,14 @@ class AnomalyCombatTest extends IsolatedAccountTestCase
         $range = $scanner->getShownShipRange($this->currentUserId, [
             1 => ['units' => ['light_fighter' => 100], 'weapon' => 0, 'shield' => 0, 'armor' => 0],
             2 => ['units' => ['light_fighter' => 40, 'rocket_launcher' => 30], 'weapon' => 0, 'shield' => 0, 'armor' => 0],
-        ]);
+        ], 1.0);
         // 12.5%: 12 and 5 Light Fighters; the Rocket Launchers pay nothing.
         $this->assertSame(['min' => 5, 'max' => 17], $range);
-        $this->assertNull($scanner->getShownShipRange($this->currentUserId, []));
+        $this->assertNull($scanner->getShownShipRange($this->currentUserId, [], 1.0));
+        // A resources-only offer lists no ships; a mixed one half the share (6.25%: 6 and 2).
+        $fleets = [1 => ['units' => ['light_fighter' => 100], 'weapon' => 0, 'shield' => 0, 'armor' => 0], 2 => ['units' => ['light_fighter' => 40], 'weapon' => 0, 'shield' => 0, 'armor' => 0]];
+        $this->assertNull($scanner->getShownShipRange($this->currentUserId, $fleets, 0.0));
+        $this->assertSame(['min' => 2, 'max' => 8], $scanner->getShownShipRange($this->currentUserId, $fleets, 0.5));
     }
 
     /**
@@ -144,8 +149,8 @@ class AnomalyCombatTest extends IsolatedAccountTestCase
     }
 
     /**
-     * Every type has a factor (the Chaos Mission's from the universe setting); combat types pay half the value as
-     * ships, so they list half of it as resources, and the waves are sized from the other half with the class
+     * Every type has a factor (the Chaos Mission's from the universe setting). A combat offer pays its value as
+     * resources only, ships only or both, rolled per offer; its waves are sized from the whole value with the class
      * bonus of the scanning player.
      */
     public function testValueSplitsIntoResourcesAndShips(): void
@@ -159,13 +164,26 @@ class AnomalyCombatTest extends IsolatedAccountTestCase
         $this->assertSame(25.0, $scanner->getTypeFactor('chaos_mission'));
         $this->assertSame(9.0, $scanner->getTypeFactor('defend'));
 
-        // Defend, 1,000,000 claim, 2 waves, PvE: value 1,000,000 × 0.3 × 52 / 50 × 9 = 2,808,000.
+        // Defend, 1,000,000 claim, 2 waves, PvE: value 1,000,000 × 0.3 × 52 / 50 × 9 = 2,808,000. Resources only pays
+        // it all as resources, mixed half, ships only none; the waves are sized from all of it in each case.
         $value = $scanner->getRewardValue(1_000_000, 2, 'defend', false, false);
         $this->assertEqualsWithDelta(2_808_000, $value, 0.01);
-        $resources = $scanner->getPossibleRewards(1_000_000, 2, 'defend', false, false);
-        $msu = $resources->metal->get() + 1.5 * $resources->crystal->get() + 3 * $resources->deuterium->get();
-        $this->assertEqualsWithDelta(1_404_000, $msu, 5);
-        $this->assertEqualsWithDelta(1_404_000, $scanner->getShipValue($this->planetService->getPlayer() ?? $this->fail(), 1_000_000, 2, 'defend', false), 0.01);
+        $msu = fn (Resources $r): float => $r->metal->get() + 1.5 * $r->crystal->get() + 3 * $r->deuterium->get();
+        $this->assertEqualsWithDelta(2_808_000, $msu($scanner->getPossibleRewards(1_000_000, 2, 'defend', false, false, 0.0)), 5);
+        $this->assertEqualsWithDelta(1_404_000, $msu($scanner->getPossibleRewards(1_000_000, 2, 'defend', false, false, 0.5)), 5);
+        $this->assertSame(0.0, $msu($scanner->getPossibleRewards(1_000_000, 2, 'defend', false, false, 1.0)));
+        $this->assertEqualsWithDelta(2_808_000, $scanner->getShipValue($this->planetService->getPlayer() ?? $this->fail(), 1_000_000, 2, 'defend', false), 0.01);
+
+        // Combat offers come in all three forms, about equally often (invented).
+        $generator = new AnomalyOfferGenerator(new Randomizer(new Xoshiro256StarStar(3)));
+        $forms = ['resources' => 0, 'mixed' => 0, 'ships' => 0];
+        for ($i = 0; $i < 900; $i++) {
+            $share = $generator->pickShipShare();
+            $forms[$share <= 0 ? 'resources' : ($share >= 1 ? 'ships' : 'mixed')]++;
+        }
+        foreach ($forms as $count) {
+            $this->assertEqualsWithDelta(300, $count, 60);
+        }
 
         // Deliveries pay it all as resources.
         $delivery = $scanner->getPossibleRewards(1_000_000, 2, 'delivery_metal', false, false);
@@ -473,6 +491,8 @@ class AnomalyCombatTest extends IsolatedAccountTestCase
             'reward_metal' => 0,
             'reward_crystal' => 0,
             'reward_deuterium' => 0,
+            // Ships only, like the logged live waves.
+            'ship_share' => 1.0,
         ]);
 
         return $offer;

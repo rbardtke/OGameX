@@ -856,7 +856,7 @@ class GalaxyController extends OGameController
                 $waveFleets[$wave->wave] = $wave->npc_fleet;
             }
         }
-        $ships = $scanner->getShownShipRange($player->getId(), $waveFleets);
+        $ships = $scanner->getShownShipRange($player->getId(), $waveFleets, (float)$anomaly->ship_share);
         if ($ships !== null) {
             $parts[] = __('t_orion.random_ships', ['min' => AppUtil::formatNumber($ships['min']), 'max' => AppUtil::formatNumber($ships['max'])]);
         }

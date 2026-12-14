@@ -166,6 +166,7 @@ class AnomalyService
                 'reward_metal' => $offer->reward_metal,
                 'reward_crystal' => $offer->reward_crystal,
                 'reward_deuterium' => $offer->reward_deuterium,
+                'ship_share' => $offer->ship_share,
                 'started_at' => $now,
                 'last_wave_at' => $lastWaveAt,
                 'expires_at' => $lastWaveAt + OrionConstants::REWARD_EXPIRY_SECONDS,

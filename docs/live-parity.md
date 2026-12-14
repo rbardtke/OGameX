@@ -57,10 +57,11 @@ Done, with tests using the live numbers:
   47% of offers PvP, measured from one account's 472 scans; PvP rewards ×2; the General's +50%/+100% applied as the
   player's class is) and most of slice C: every mission type players list (25, with their type factors; the
   Chaos Mission's 32 or 25 is a universe setting because sources differ), delivery types Delivery, Valuable
-  Delivery, Lost Deliveries and the Mysterious Cloud Nebula, all others combat, at the measured offer mix. The
-  reward value is split: combat types pay half as resources and half as ships (the split is invented), each wave
-  sized at scan time so its 12.5% × Recovery Centre share of ships, counted at 0.75 × shipyard cost, is its part
-  of the ship value (class bonus included). Waves attack the holders through the normal battle engine at a
+  Delivery, Lost Deliveries and the Mysterious Cloud Nebula, all others combat, at the measured offer mix. A combat
+  offer pays resources only, ships only or both (players), rolled per offer (equal odds and a half-and-half mix are
+  invented); each wave is sized at scan time so its 12.5% × Recovery Centre share of ships, counted at 0.75 ×
+  shipyard cost, is its part of the whole value (class bonus included): a ships-only offer pays that share, a
+  mixed one half of it, a resources-only one none. Waves attack the holders through the normal battle engine at a
   planet-less site; losses are permanent with debris at the anomaly; rewards and reward ships fly home to the body
   the fleet was sent from. Not done: espionage on anomalies (live hides unspied waves), Lifeform Rescue's
   artefacts and lifeform experience and the Special Merchant's premium items (OGameX has neither; they pay

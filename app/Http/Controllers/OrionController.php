@@ -213,7 +213,7 @@ class OrionController extends OGameController
                 // Listed rewards as the player has them now: Control Centre and class bonus included.
                 'rewards' => $this->scannerService->getShownRewards($player, new Resources($offer->reward_metal, $offer->reward_crystal, $offer->reward_deuterium, 0), (bool)$offer->pvp),
                 // Combat offers: "Random Ships a – b" for the player now (Recovery Centre included).
-                'ships' => $this->scannerService->getShownShipRange($user->id, $offer->wave_fleets ?? []),
+                'ships' => $this->scannerService->getShownShipRange($user->id, $offer->wave_fleets ?? [], (float)$offer->ship_share),
                 'combat' => OrionConstants::OFFER_TYPES[$offer->type]['combat'] ?? false,
                 'distance' => $fleetMissionService->calculateFleetMissionDistance($from, $offer->getCoordinate()),
                 'from' => $from->getPlanetName() . ' [' . $from->getPlanetCoordinates()->asString() . ']',
@@ -313,7 +313,7 @@ class OrionController extends OGameController
             $missions[] = [
                 'anomaly' => $anomaly,
                 'rewards' => $this->scannerService->getShownRewards($player, $anomaly->getPossibleRewards(), (bool)$anomaly->pvp),
-                'ships' => $this->scannerService->getShownShipRange($user->id, $waveFleets),
+                'ships' => $this->scannerService->getShownShipRange($user->id, $waveFleets, (float)$anomaly->ship_share),
                 'combat' => $anomaly->isCombat(),
                 'waves' => $waves,
                 'next_wave' => $next,

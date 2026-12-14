@@ -289,7 +289,7 @@ class AnomalyWaveService
         $this->payResources($anomaly, $wave, $player);
 
         $scanner = resolve(AnomalyScannerService::class);
-        $wave->reward_ships = $scanner->getWaveShipRewards($npcFleet['units'], $scanner->getShipRewardShare($anomaly->user_id));
+        $wave->reward_ships = $scanner->getWaveShipRewards($npcFleet['units'], $scanner->getShipRewardShare($anomaly->user_id, (float)$anomaly->ship_share));
         $wave->paid = true;
     }
 

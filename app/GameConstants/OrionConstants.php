@@ -193,10 +193,11 @@ final class OrionConstants
     public const float GENERAL_PVP_REWARD_FACTOR = 2.0;
 
     /**
-     * Share of a combat offer's reward value paid as ships; the rest is paid as resources. Invented, not live:
-     * no source gives the split. Delivery types pay resources only.
+     * Share of the reward value a mixed combat offer pays as ships; the rest is paid as resources. Invented, not
+     * live: no source gives the split. A combat offer pays resources only, ships only or both (players), rolled per
+     * offer (AnomalyOfferGenerator::REWARD_FORM_WEIGHTS); deliveries pay resources only.
      */
-    public const float COMBAT_SHIP_BUDGET_SHARE = 0.5;
+    public const float MIXED_SHIP_SHARE = 0.5;
 
     /**
      * Reward ships count against the reward value at this share of their shipyard cost in metal standard units
@@ -208,8 +209,8 @@ final class OrionConstants
      * Offer types: in-game English name, type factor of the reward value (players: a community guide's multiplier
      * table and players' notes agree; the Chaos Mission's differs between them, so it comes from a setting and the
      * entry here is null), the share of the resource part paid as metal, crystal and deuterium, whether its waves
-     * are NPC fleets to fight, the NPC fleet kind (AnomalyWaveFleetGenerator), and the share of the value paid as
-     * ships.
+     * are NPC fleets to fight, and the NPC fleet kind (AnomalyWaveFleetGenerator). How much of an offer's value
+     * is paid as ships is rolled per offer (its ship_share).
      * - Live: Delivery: Metal / Crystal / Deuterium all of one resource; Valuable Delivery 37.5% / 33.25% / 29.25%
      *   (one offer). Delivery types: the three deliveries, Valuable Delivery, Lost Deliveries and the Mysterious
      *   Cloud Nebula (players); every other type is combat (players).
@@ -218,7 +219,7 @@ final class OrionConstants
      * - Not built: Lifeform Rescue's artefacts and lifeform experience and the Special Merchant's premium items
      *   (OGameX has neither); they pay resources and ships like the other combat types.
      *
-     * @var array<string, array{name: string, factor: float|null, shares: array<string, float>, combat: bool, fleet: string|null, ship_share: float}>
+     * @var array<string, array{name: string, factor: float|null, shares: array<string, float>, combat: bool, fleet: string|null}>
      */
     public const array OFFER_TYPES = [
         'delivery_metal' => [
@@ -227,7 +228,6 @@ final class OrionConstants
             'shares' => ['metal' => 1.0, 'crystal' => 0.0, 'deuterium' => 0.0],
             'combat' => false,
             'fleet' => null,
-            'ship_share' => 0.0,
         ],
         'delivery_crystal' => [
             'name' => 'Delivery: Crystal',
@@ -235,7 +235,6 @@ final class OrionConstants
             'shares' => ['metal' => 0.0, 'crystal' => 1.0, 'deuterium' => 0.0],
             'combat' => false,
             'fleet' => null,
-            'ship_share' => 0.0,
         ],
         'delivery_deuterium' => [
             'name' => 'Delivery: Deuterium',
@@ -243,7 +242,6 @@ final class OrionConstants
             'shares' => ['metal' => 0.0, 'crystal' => 0.0, 'deuterium' => 1.0],
             'combat' => false,
             'fleet' => null,
-            'ship_share' => 0.0,
         ],
         'valuable_delivery' => [
             'name' => 'Valuable Delivery',
@@ -251,7 +249,6 @@ final class OrionConstants
             'shares' => ['metal' => 0.375, 'crystal' => 0.3325, 'deuterium' => 0.2925],
             'combat' => false,
             'fleet' => null,
-            'ship_share' => 0.0,
         ],
         'lost_deliveries' => [
             'name' => 'Lost Deliveries',
@@ -259,7 +256,6 @@ final class OrionConstants
             'shares' => ['metal' => 0.375, 'crystal' => 0.3325, 'deuterium' => 0.2925],
             'combat' => false,
             'fleet' => null,
-            'ship_share' => 0.0,
         ],
         'mysterious_cloud_nebula' => [
             'name' => 'Mysterious Cloud Nebula',
@@ -267,7 +263,6 @@ final class OrionConstants
             'shares' => ['metal' => 0.375, 'crystal' => 0.3325, 'deuterium' => 0.2925],
             'combat' => false,
             'fleet' => null,
-            'ship_share' => 0.0,
         ],
         'resource_metal' => [
             'name' => 'Resource: Metal',
@@ -275,7 +270,6 @@ final class OrionConstants
             'shares' => ['metal' => 1.0, 'crystal' => 0.0, 'deuterium' => 0.0],
             'combat' => true,
             'fleet' => 'pirate',
-            'ship_share' => self::COMBAT_SHIP_BUDGET_SHARE,
         ],
         'resource_crystal' => [
             'name' => 'Resource: Crystal',
@@ -283,7 +277,6 @@ final class OrionConstants
             'shares' => ['metal' => 0.0, 'crystal' => 1.0, 'deuterium' => 0.0],
             'combat' => true,
             'fleet' => 'pirate',
-            'ship_share' => self::COMBAT_SHIP_BUDGET_SHARE,
         ],
         'resource_deuterium' => [
             'name' => 'Resource: Deuterium',
@@ -291,7 +284,6 @@ final class OrionConstants
             'shares' => ['metal' => 0.0, 'crystal' => 0.0, 'deuterium' => 1.0],
             'combat' => true,
             'fleet' => 'pirate',
-            'ship_share' => self::COMBAT_SHIP_BUDGET_SHARE,
         ],
         'small_alien_encounter' => [
             'name' => 'Small Alien Encounter',
@@ -299,7 +291,6 @@ final class OrionConstants
             'shares' => ['metal' => 0.375, 'crystal' => 0.3325, 'deuterium' => 0.2925],
             'combat' => true,
             'fleet' => 'alien',
-            'ship_share' => self::COMBAT_SHIP_BUDGET_SHARE,
         ],
         'medium_alien_encounter' => [
             'name' => 'Medium Alien Encounter',
@@ -307,7 +298,6 @@ final class OrionConstants
             'shares' => ['metal' => 0.375, 'crystal' => 0.3325, 'deuterium' => 0.2925],
             'combat' => true,
             'fleet' => 'alien',
-            'ship_share' => self::COMBAT_SHIP_BUDGET_SHARE,
         ],
         'alien_encounter' => [
             'name' => 'Alien Encounter',
@@ -315,7 +305,6 @@ final class OrionConstants
             'shares' => ['metal' => 0.375, 'crystal' => 0.3325, 'deuterium' => 0.2925],
             'combat' => true,
             'fleet' => 'alien',
-            'ship_share' => self::COMBAT_SHIP_BUDGET_SHARE,
         ],
         'alien_flagship' => [
             'name' => 'Alien Flagship',
@@ -323,7 +312,6 @@ final class OrionConstants
             'shares' => ['metal' => 0.375, 'crystal' => 0.3325, 'deuterium' => 0.2925],
             'combat' => true,
             'fleet' => 'alien_flagship',
-            'ship_share' => self::COMBAT_SHIP_BUDGET_SHARE,
         ],
         'small_pirate_encounter' => [
             'name' => 'Small Pirate Encounter',
@@ -331,7 +319,6 @@ final class OrionConstants
             'shares' => ['metal' => 0.375, 'crystal' => 0.3325, 'deuterium' => 0.2925],
             'combat' => true,
             'fleet' => 'pirate',
-            'ship_share' => self::COMBAT_SHIP_BUDGET_SHARE,
         ],
         'medium_pirate_encounter' => [
             'name' => 'Medium Pirate Encounter',
@@ -339,7 +326,6 @@ final class OrionConstants
             'shares' => ['metal' => 0.375, 'crystal' => 0.3325, 'deuterium' => 0.2925],
             'combat' => true,
             'fleet' => 'pirate',
-            'ship_share' => self::COMBAT_SHIP_BUDGET_SHARE,
         ],
         'pirate_hideout' => [
             'name' => 'Pirate Hideout',
@@ -347,7 +333,6 @@ final class OrionConstants
             'shares' => ['metal' => 0.375, 'crystal' => 0.3325, 'deuterium' => 0.2925],
             'combat' => true,
             'fleet' => 'pirate',
-            'ship_share' => self::COMBAT_SHIP_BUDGET_SHARE,
         ],
         'fighter_patrol' => [
             'name' => 'Fighter Patrol',
@@ -355,7 +340,6 @@ final class OrionConstants
             'shares' => ['metal' => 0.375, 'crystal' => 0.3325, 'deuterium' => 0.2925],
             'combat' => true,
             'fleet' => 'fighter_patrol',
-            'ship_share' => self::COMBAT_SHIP_BUDGET_SHARE,
         ],
         'fighter_squadron' => [
             'name' => 'Fighter Squadron',
@@ -363,7 +347,6 @@ final class OrionConstants
             'shares' => ['metal' => 0.375, 'crystal' => 0.3325, 'deuterium' => 0.2925],
             'combat' => true,
             'fleet' => 'fighter_patrol',
-            'ship_share' => self::COMBAT_SHIP_BUDGET_SHARE,
         ],
         'fighter_armada' => [
             'name' => 'Fighter Armada',
@@ -371,7 +354,6 @@ final class OrionConstants
             'shares' => ['metal' => 0.375, 'crystal' => 0.3325, 'deuterium' => 0.2925],
             'combat' => true,
             'fleet' => 'fighter_patrol',
-            'ship_share' => self::COMBAT_SHIP_BUDGET_SHARE,
         ],
         'defend' => [
             'name' => 'Defend',
@@ -379,7 +361,6 @@ final class OrionConstants
             'shares' => ['metal' => 0.375, 'crystal' => 0.3325, 'deuterium' => 0.2925],
             'combat' => true,
             'fleet' => 'defend',
-            'ship_share' => self::COMBAT_SHIP_BUDGET_SHARE,
         ],
         'chaos_mission' => [
             'name' => 'Chaos Mission',
@@ -387,7 +368,6 @@ final class OrionConstants
             'shares' => ['metal' => 0.375, 'crystal' => 0.3325, 'deuterium' => 0.2925],
             'combat' => true,
             'fleet' => 'chaos',
-            'ship_share' => self::COMBAT_SHIP_BUDGET_SHARE,
         ],
         'rescue' => [
             'name' => 'Rescue',
@@ -395,7 +375,6 @@ final class OrionConstants
             'shares' => ['metal' => 0.375, 'crystal' => 0.3325, 'deuterium' => 0.2925],
             'combat' => true,
             'fleet' => 'defend',
-            'ship_share' => self::COMBAT_SHIP_BUDGET_SHARE,
         ],
         'lost_wreckage' => [
             'name' => 'Lost Wreckage',
@@ -403,7 +382,6 @@ final class OrionConstants
             'shares' => ['metal' => 0.375, 'crystal' => 0.3325, 'deuterium' => 0.2925],
             'combat' => true,
             'fleet' => 'defend',
-            'ship_share' => self::COMBAT_SHIP_BUDGET_SHARE,
         ],
         'special_merchant' => [
             'name' => 'Special Merchant',
@@ -411,7 +389,6 @@ final class OrionConstants
             'shares' => ['metal' => 0.375, 'crystal' => 0.3325, 'deuterium' => 0.2925],
             'combat' => true,
             'fleet' => 'pirate',
-            'ship_share' => self::COMBAT_SHIP_BUDGET_SHARE,
         ],
         'lifeform_rescue' => [
             'name' => 'Lifeform Rescue',
@@ -419,7 +396,6 @@ final class OrionConstants
             'shares' => ['metal' => 0.375, 'crystal' => 0.3325, 'deuterium' => 0.2925],
             'combat' => true,
             'fleet' => 'alien',
-            'ship_share' => self::COMBAT_SHIP_BUDGET_SHARE,
         ],
     ];
 
@@ -429,8 +405,9 @@ final class OrionConstants
      * type the wave had (players' fit to one account's logged waves: 16.35% at about 154 levels, e.g.
      * 34,009 Light Fighters paid 5,560; 4 Deathstars paid 1). The same share on PvE and PvP (live), so the
      * PvP doubling and the class bonus make the waves larger instead: a wave is sized at scan time so that
-     * this share of it, at 0.75 × its shipyard cost, is its part of the offer's ship value (see
-     * AnomalyWaveFleetGenerator). Defences pay nothing (live).
+     * this share of it, at 0.75 × its shipyard cost, is its equal part of the offer's whole value (see
+     * AnomalyWaveFleetGenerator). That is what a ships-only offer pays (the live waves were ships-only); a mixed
+     * offer pays this share × its ship share, a resources-only offer none. Defences pay nothing (live).
      */
     public const float SHIP_REWARD_SHARE = 0.125;
 

@@ -31,6 +31,7 @@ use OGame\Models\Planet\Coordinate;
  * @property int $reward_metal
  * @property int $reward_crystal
  * @property int $reward_deuterium
+ * @property float $ship_share Share of the reward value paid as ships: 0 resources only, 1 ships only.
  * @property int $started_at
  * @property int $last_wave_at
  * @property int $expires_at
@@ -45,6 +46,7 @@ class Anomaly extends Model
 {
     protected $casts = [
         'pvp' => 'boolean',
+        'ship_share' => 'float',
         'dissipated' => 'boolean',
     ];
 

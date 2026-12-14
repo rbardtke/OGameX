@@ -151,7 +151,7 @@ class AnomalyScannerTest extends IsolatedAccountTestCase
             $this->assertIsBool($offer->pvp);
             $this->assertSame((int)round(398 * $offer->level * $offer->stars / 40) * $offer->waves, $offer->claim_cost);
             // PvP offers carry the doubled value (live).
-            $rewards = $this->scanner->getPossibleRewards($offer->claim_cost, $offer->waves, $offer->type, $offer->pvp, false);
+            $rewards = $this->scanner->getPossibleRewards($offer->claim_cost, $offer->waves, $offer->type, $offer->pvp, false, (float)$offer->ship_share);
             $this->assertSame((int)$rewards->metal->get(), $offer->reward_metal);
             $this->assertSame((int)$rewards->crystal->get(), $offer->reward_crystal);
             $this->assertSame((int)$rewards->deuterium->get(), $offer->reward_deuterium);
@@ -272,7 +272,7 @@ class AnomalyScannerTest extends IsolatedAccountTestCase
         User::where('id', $this->currentUserId)->update(['lithium' => 1000, 'character_class' => CharacterClass::GENERAL->value]);
 
         foreach ($this->scanner->scan($this->player(), $this->planetService, 10, 10) as $offer) {
-            $rewards = $this->scanner->getPossibleRewards($offer->claim_cost, $offer->waves, $offer->type, (bool)$offer->pvp, false);
+            $rewards = $this->scanner->getPossibleRewards($offer->claim_cost, $offer->waves, $offer->type, (bool)$offer->pvp, false, (float)$offer->ship_share);
             $this->assertSame((int)$rewards->metal->get(), $offer->reward_metal);
             $this->assertSame((int)$rewards->crystal->get(), $offer->reward_crystal);
         }

@@ -384,7 +384,7 @@ class OrionRun extends Command
                 continue;
             }
             $shown = $scanner->getShownRewards($player, new Resources($offer->reward_metal, $offer->reward_crystal, $offer->reward_deuterium, 0), (bool)$offer->pvp);
-            $ships = $this->shipRewardValue($offer->wave_fleets ?? []);
+            $ships = $this->shipRewardValue($offer->wave_fleets ?? [], (float)$offer->ship_share);
             $candidates[] = ['offer' => $offer, 'optimistic' => (self::msu($shown) + $ships) / max(1, $offer->claim_cost)];
         }
         usort($candidates, fn (array $a, array $b): int => $b['optimistic'] <=> $a['optimistic']);
@@ -463,7 +463,7 @@ class OrionRun extends Command
 
         $scanner = resolve(AnomalyScannerService::class);
         $shown = $scanner->getShownRewards($player, new Resources($offer->reward_metal, $offer->reward_crystal, $offer->reward_deuterium, 0), (bool)$offer->pvp);
-        $ships = $this->shipRewardValue($offer->wave_fleets ?? []);
+        $ships = $this->shipRewardValue($offer->wave_fleets ?? [], (float)$offer->ship_share);
         $rewards = (self::msu($shown) + $ships) * $paidWaves / $offer->waves;
         $claims = intdiv($offer->claim_cost, $offer->waves) * $paidWaves;
         $value = ($rewards - $fuel * 3 - $losses) / max(1, $claims);
@@ -773,10 +773,10 @@ class OrionRun extends Command
      *
      * @param array<int, array{units: array<string, int>}> $waveFleets
      */
-    private function shipRewardValue(array $waveFleets): float
+    private function shipRewardValue(array $waveFleets, float $shipShare): float
     {
         $scanner = resolve(AnomalyScannerService::class);
-        $share = $scanner->getShipRewardShare($this->userId);
+        $share = $scanner->getShipRewardShare($this->userId, $shipShare);
         $value = 0.0;
         foreach ($waveFleets as $fleet) {
             foreach ($scanner->getWaveShipRewards($fleet['units'], $share) as $machineName => $amount) {

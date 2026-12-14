@@ -59,6 +59,14 @@ class AnomalyOfferGenerator
     ];
 
     /**
+     * How often a combat offer pays resources only, both, or ships only (any combat type can come in each form:
+     * players). Invented, not live: equally often.
+     *
+     * @var array<int, array{0: float, 1: int}> [ship share, weight]: resources only, mixed, ships only.
+     */
+    public const array REWARD_FORM_WEIGHTS = [[0.0, 1], [OrionConstants::MIXED_SHIP_SHARE, 1], [1.0, 1]];
+
+    /**
      * Stars 1 to 5 (live range), drawn uniformly (invented, not live).
      */
     public const int STARS_MIN = 1;
@@ -203,6 +211,22 @@ class AnomalyOfferGenerator
         }
 
         return [(string)array_key_first(self::TYPE_WEIGHTS), false];
+    }
+
+    /**
+     * The share of a combat offer's value it pays as ships (0, MIXED_SHIP_SHARE or 1), by REWARD_FORM_WEIGHTS.
+     */
+    public function pickShipShare(): float
+    {
+        $roll = $this->random->getInt(1, array_sum(array_column(self::REWARD_FORM_WEIGHTS, 1)));
+        foreach (self::REWARD_FORM_WEIGHTS as [$share, $weight]) {
+            $roll -= $weight;
+            if ($roll <= 0) {
+                return $share;
+            }
+        }
+
+        return 0.0;
     }
 
     public function pickStars(): int
