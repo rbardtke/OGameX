@@ -55,8 +55,13 @@ Done, with tests using the live numbers:
   exploration, other building effects), T2/T3 training speed (not known).
 - §9: slice A (IAS, Lithium, conversion, Control Centre, DM purchase) and slice B (delivery missions, PvE and PvP:
   47% of offers PvP, measured from one account's 472 scans; PvP rewards ×2; the General's +50%/+100% applied as the
-  player's class is). Not done: combat waves, attacks on PvP holders, takeover, reward interception, co-op,
-  Lithium Discovery, mission-14 button on the fleet dispatch page.
+  player's class is) and most of slice C (combat types at the measured mix, NPC waves fixed at scan time that
+  attack the holding fleets through the normal battle engine at a planet-less site, holders' losses permanent with
+  debris at the anomaly, a wave destroyed in full pays its resources and 12.5% × the Recovery Centre factor of each
+  of its ship types, "Random Ships" on the cards, each wave's ships and techs on the mission card). Not done:
+  espionage on anomalies (live hides unspied waves), Rescue, Lifeform Rescue, Mysterious Cloud Nebula, Lost
+  Wreckage and Special Merchant (mechanics not known), attacks on PvP holders, takeover, reward interception,
+  co-op, Lithium Discovery, mission-14 button on the fleet dispatch page.
 - §10: alliance classes. Selection on the alliance page (first free, then 500,000 Dark Matter, 5-minute cooldown:
   wiki), Traders (+5% production and energy on the Geologist base, reproduces a live resource settings page; +10%
   transporter speed; +10% storage), Warriors (+1 combat levels, +1 espionage level, +10% speed to members),
@@ -515,7 +520,7 @@ PvP takeover, co-op split.
 |---|---|---|---|
 | A. Economy core | universe switch, Lithium stock, IAS, metal/crystal/deuterium conversion, Control Centre buildings and their known effects, DM purchase. On its own it only lets Lithium be produced: there is nothing to spend it on until slice B, and the Control Centre unlock (completed mission levels) has to be stubbed or made settable. | M–L (~1 week) | mostly live |
 | B. PvE delivery missions | scanner, offers, slots, anomaly entity, galaxy display, mission 14, wave scheduler, delivery waves, rewards, mission 20, IAS page | L (2–3 weeks) | live formulas; offer generation and convoy size invented |
-| C. PvE combat waves | wave generator, battles at anomalies, ship rewards, espionage on anomalies | L | generator invented |
+| C. PvE combat waves | wave generator, battles at anomalies, ship rewards (done); espionage on anomalies (open) | L | ship share players' fit; generator invented |
 | D. PvP and co-op | attacks on holders, takeover, co-op split | L | mostly players/guide/open |
 
 ---
