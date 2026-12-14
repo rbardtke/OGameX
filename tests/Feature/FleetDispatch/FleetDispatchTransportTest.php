@@ -6,6 +6,7 @@ use Illuminate\Support\Facades\Date;
 use OGame\GameMissions\TransportMission;
 use OGame\GameObjects\Models\Units\UnitCollection;
 use OGame\Models\Enums\PlanetType;
+use OGame\Models\FleetMission;
 use OGame\Models\Resources;
 use OGame\Services\FleetMissionService;
 use OGame\Services\ObjectService;
@@ -97,6 +98,26 @@ class FleetDispatchTransportTest extends FleetDispatchTestCase
         $unitCollection = new UnitCollection();
         $unitCollection->addUnit(ObjectService::getUnitObjectByMachineName('small_cargo'), 1);
         $this->fleetCheckToOtherPlayer($unitCollection, true);
+    }
+
+    /**
+     * Once launched, a fleet's fuel is gone (live): the return flight carries no deuterium back.
+     */
+    public function testReturnFlightBringsNoFuelBack(): void
+    {
+        $this->basicSetup();
+        $unitCollection = new UnitCollection();
+        $unitCollection->addUnit(ObjectService::getUnitObjectByMachineName('small_cargo'), 1);
+        $this->sendMissionToSecondPlanet($unitCollection, new Resources(100, 0, 0, 0));
+
+        $outbound = FleetMission::where('user_id', $this->currentUserId)->where('mission_type', 3)->firstOrFail();
+        $this->assertGreaterThan(0, (float)$outbound->deuterium_consumption);
+
+        $this->travelTo(Date::createFromTimestamp($outbound->time_arrival + 1));
+        $this->get('/overview')->assertStatus(200);
+
+        $return = FleetMission::where('parent_id', $outbound->id)->firstOrFail();
+        $this->assertSame(0.0, (float)$return->deuterium);
     }
 
     /**

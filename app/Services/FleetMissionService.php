@@ -415,7 +415,8 @@ class FleetMissionService
     }
 
     /**
-     * Returns the resources of a fleet mission.
+     * Returns the resources a fleet mission carries. Fuel is not part of it: once a fleet is launched its fuel is
+     * gone (live); only a deployment credits half of it on arrival (DeploymentMission).
      *
      * @param FleetMission $mission
      * @return Resources
@@ -425,7 +426,7 @@ class FleetMissionService
         return new Resources(
             $mission->metal,
             $mission->crystal,
-            $mission->deuterium + ($mission->deuterium_consumption / 2),  //if mission deployment: Add half of the consumed deuterium
+            $mission->deuterium,
             0
         );
     }

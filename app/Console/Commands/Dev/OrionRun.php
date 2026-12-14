@@ -115,8 +115,8 @@ class OrionRun extends Command
     private int $fuel = 0;
 
     /**
-     * Fuel that came back: OGameX returns half of a flight's deuterium with every returning fleet
-     * (FleetMissionService::getResources()).
+     * Deuterium the returning fleets brought home (they leave with none, and fuel is not given back, so this
+     * stays 0; counted so the stock check catches it if it ever changes).
      */
     private int $fuelBack = 0;
 
@@ -668,7 +668,7 @@ class OrionRun extends Command
                         $this->rewardShips[$machineName] = ($this->rewardShips[$machineName] ?? 0) + (int)$amount;
                     }
                 } elseif ($mission->parent_id !== null) {
-                    // Returning fleets carry no cargo here other than the half of the fuel OGameX gives back.
+                    // The run's fleets leave with no cargo, so a return brings back deuterium only if fuel were given back.
                     $this->fuelBack += (int)$mission->deuterium;
                     foreach ($fleetMissionService->getFleetUnits($mission)->units as $entry) {
                         $this->returnedShips[$entry->unitObject->machine_name] = ($this->returnedShips[$entry->unitObject->machine_name] ?? 0) + $entry->amount;
@@ -1008,7 +1008,7 @@ class OrionRun extends Command
             }
         }
         $this->line(sprintf(
-            'Own losses: %s (%s MSU); fuel %s deuterium, %s of it given back on return (net %s MSU). Net %s MSU, %.2f MSU per Lithium.',
+            'Own losses: %s (%s MSU); fuel %s deuterium, %s brought back (net %s MSU). Net %s MSU, %.2f MSU per Lithium.',
             $lostLines === [] ? 'none' : implode(', ', $lostLines),
             number_format($lostValue),
             number_format($this->fuel),

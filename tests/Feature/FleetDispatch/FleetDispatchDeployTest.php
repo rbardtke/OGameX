@@ -5,6 +5,8 @@ namespace Tests\Feature\FleetDispatch;
 use Illuminate\Support\Facades\Date;
 use OGame\GameMissions\DeploymentMission;
 use OGame\GameObjects\Models\Units\UnitCollection;
+use OGame\Models\FleetMission;
+use OGame\Models\Message;
 use OGame\Models\Resources;
 use OGame\Services\FleetMissionService;
 use OGame\Services\ObjectService;
@@ -72,6 +74,27 @@ class FleetDispatchDeployTest extends FleetDispatchTestCase
             $this->planetService->getPlanetName(),
             $secondPlanet->getPlanetName()
         ]);
+    }
+
+    /**
+     * A deployment does not fly back, so half of its fuel is credited to the target on arrival.
+     */
+    public function testDeploymentCreditsHalfTheFuel(): void
+    {
+        $this->basicSetup();
+        $unitCollection = new UnitCollection();
+        $unitCollection->addUnit(ObjectService::getUnitObjectByMachineName('small_cargo'), 1);
+        $this->sendMissionToSecondPlanet($unitCollection, new Resources(0, 0, 0, 0));
+
+        $mission = FleetMission::where('user_id', $this->currentUserId)->where('mission_type', 4)->firstOrFail();
+        $consumption = (float)$mission->deuterium_consumption;
+        $this->assertGreaterThan(0, $consumption);
+
+        $this->travelTo(Date::createFromTimestamp($mission->time_arrival + 1));
+        $this->get('/overview')->assertStatus(200);
+
+        $message = Message::where('user_id', $this->currentUserId)->where('key', 'fleet_deployment_with_resources')->latest('id')->firstOrFail();
+        $this->assertEqualsWithDelta($consumption / 2, (float)($message->params['deuterium'] ?? 0), 0.01);
     }
 
     /**

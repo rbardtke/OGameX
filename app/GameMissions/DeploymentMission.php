@@ -12,6 +12,7 @@ use OGame\GameObjects\Models\Units\UnitCollection;
 use OGame\Models\Enums\PlanetType;
 use OGame\Models\FleetMission;
 use OGame\Models\Planet\Coordinate;
+use OGame\Models\Resources;
 use OGame\Services\PlanetService;
 use RuntimeException;
 
@@ -74,8 +75,9 @@ class DeploymentMission extends GameMission
         if ($targetPlayer === null) {
             throw new RuntimeException('Deployment mission target planet has no owner.');
         }
-        // Add resources to the target planet
+        // Add resources to the target planet, with half of the fuel: a deployment does not fly back.
         $resources = $this->fleetMissionService->getResources($mission);
+        $resources->add(new Resources(0, 0, $mission->deuterium_consumption / 2, 0));
 
         $target_planet->addResources($resources);
 
