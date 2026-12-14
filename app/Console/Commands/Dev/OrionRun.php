@@ -89,6 +89,18 @@ class OrionRun extends Command
      */
     private const float COMBAT_MARGIN = 1.25;
 
+    /**
+     * Fleet makeups tried besides all warships and each warship type alone.
+     *
+     * @var array<string, list<string>>
+     */
+    private const array COMBAT_MIXES = [
+        'no fighters' => ['cruiser', 'battle_ship', 'battlecruiser', 'bomber', 'destroyer', 'reaper', 'pathfinder', 'deathstar'],
+        'capital ships' => ['battle_ship', 'battlecruiser', 'bomber', 'destroyer', 'reaper', 'deathstar'],
+        'battlecruiser and reaper' => ['battlecruiser', 'reaper'],
+        'battleship and battlecruiser' => ['battle_ship', 'battlecruiser'],
+    ];
+
     private int $userId;
     private int $emptyScans = 0;
     private int $budgetStart = 0;
@@ -510,17 +522,18 @@ class OrionRun extends Command
     }
 
     /**
-     * The smallest share of the home body's warships that wins every wave of the offer (losses carried from
-     * wave to wave), with a safety margin; null when even all of them lose. $losses gets the expected losses
-     * (MSU) of the chosen fleet.
-     */
-    /**
+     * The cheapest fleet from the home body that wins every wave of the offer (losses carried from wave to wave).
+     * Tries all warships, a few makeups and each warship type alone; for each it finds the smallest share that
+     * wins and adds a safety margin. The cheapest is the one with the lowest expected losses plus fuel (MSU).
+     * Null when no makeup wins. $losses gets the expected losses (MSU) of the chosen fleet.
+     *
      * @param array<int, int> $offsets Seconds after Investigate at which the waves arrive.
      */
     private function combatFleet(AnomalyOffer $offer, PlanetService $home, PlayerService $player, float &$losses, array $offsets): UnitCollection|null
     {
         // Only ship types that reach the anomaly before the first wave (the fleet flies at its slowest ship).
         $firstWave = $offsets === [] ? 0 : (int)min($offsets);
+        $lastWave = $offsets === [] ? 0 : (int)max($offsets);
         $fleetMissionService = resolve(FleetMissionService::class, ['player' => $player]);
         $mission = GameMissionFactory::getMissionById(OrionConstants::MISSION_ANOMALY_ENCOUNTER, []);
         $available = [];
@@ -540,9 +553,69 @@ class OrionRun extends Command
         $fleets = $offer->wave_fleets ?? [];
         ksort($fleets);
 
-        $fleetAt = function (float $share) use ($available): UnitCollection {
+        $best = null;
+        $bestCost = INF;
+        foreach ($this->combatMixes($available) as $mix) {
+            $found = $this->smallestWinningFleet($mix, $fleets, $player, $offer);
+            if ($found === null) {
+                continue;
+            }
+            [$units, $lost] = $found;
+            $duration = $fleetMissionService->calculateFleetMissionDuration($home, $offer->getCoordinate(), $units, $mission, self::SPEED);
+            $holdingHours = min(OrionAnomalyController::MAX_HOLDING_HOURS, max(0, (int)ceil(($lastWave - $duration) / 3600)));
+            $fuel = (float)$fleetMissionService->calculateConsumption($home, $units, $offer->getCoordinate(), $holdingHours, self::SPEED);
+            $cost = $lost + $fuel * 3;
+            if ($cost < $bestCost) {
+                $bestCost = $cost;
+                $best = $units;
+                $losses = $lost;
+            }
+        }
+
+        return $best;
+    }
+
+    /**
+     * The fleet makeups to try: all warships, the fixed makeups and each warship type alone, without repeats.
+     *
+     * @param array<string, int> $available Warships at home by machine name.
+     * @return list<array<string, int>>
+     */
+    private function combatMixes(array $available): array
+    {
+        $mixes = [$available];
+        foreach (self::COMBAT_MIXES as $types) {
+            $mixes[] = array_intersect_key($available, array_flip($types));
+        }
+        foreach ($available as $machineName => $amount) {
+            $mixes[] = [$machineName => $amount];
+        }
+
+        $unique = [];
+        foreach ($mixes as $mix) {
+            if ($mix === []) {
+                continue;
+            }
+            $key = implode(',', array_keys($mix));
+            $unique[$key] = $mix;
+        }
+
+        return array_values($unique);
+    }
+
+    /**
+     * The smallest share of a fleet makeup that wins every wave, with a safety margin, and its expected losses
+     * (MSU, the mean of two battles); null when even the whole makeup loses.
+     *
+     * @param array<string, int> $mix Ships by machine name.
+     * @param array<int, array{units: array<string, int>, weapon: int, shield: int, armor: int}> $fleets The offer's wave fleets.
+     * @return array{0: UnitCollection, 1: float}|null
+     */
+    private function smallestWinningFleet(array $mix, array $fleets, PlayerService $player, AnomalyOffer $offer): array|null
+    {
+        $fleetAt = function (float $share) use ($mix): UnitCollection {
             $units = new UnitCollection();
-            foreach ($available as $machineName => $amount) {
+            foreach ($mix as $machineName => $amount) {
                 $count = min($amount, (int)ceil($amount * $share));
                 if ($count > 0) {
                     $units->addUnit(ObjectService::getShipObjectByMachineName($machineName), $count);
@@ -585,8 +658,7 @@ class OrionRun extends Command
             $lostA = 0.0;
             $lostB = 0.0;
             if ($wins($units, $lostA) && $wins($units, $lostB)) {
-                $losses = (float)(($lostA + $lostB) / 2);
-                return $units;
+                return [$units, (float)(($lostA + $lostB) / 2)];
             }
         }
 
@@ -630,13 +702,14 @@ class OrionRun extends Command
             'mission_id' => $mission->id,
         ];
         $this->line(sprintf(
-            '%s  start %s L%d %s, %d waves, %s ships from %s [%s], %.2f MSU per Lithium expected',
+            '%s  start %s L%d %s, %d waves, %s ships (%s) from %s [%s], %.2f MSU per Lithium expected',
             Date::now()->format('Y-m-d H:i'),
             $anomaly->getTypeName(),
             $anomaly->level,
             $anomaly->pvp ? 'PvP' : 'PvE',
             $anomaly->waves,
             number_format($choice['units']->getAmount()),
+            implode(', ', array_map(fn ($entry): string => number_format($entry->amount) . ' ' . $entry->unitObject->title, $choice['units']->units)),
             $home->getPlanetName(),
             $home->getPlanetCoordinates()->asString(),
             $choice['value']
