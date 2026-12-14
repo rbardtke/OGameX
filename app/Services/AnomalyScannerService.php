@@ -187,6 +187,21 @@ class AnomalyScannerService
     }
 
     /**
+     * The ship share one wave pays: a mixed offer's waves pay all ships (1) or none (0) by their flag; other
+     * offers (and mixed ones scanned before the flags) their offer's ship share.
+     *
+     * @param array{units: array<string, int>, ships?: bool} $fleet
+     */
+    public function getWaveShipShare(array $fleet, float $offerShipShare): float
+    {
+        if (isset($fleet['ships'])) {
+            return $fleet['ships'] ? 1.0 : 0.0;
+        }
+
+        return $offerShipShare;
+    }
+
+    /**
      * Ships a combat wave pays: the share of every ship type it had, rounded down, at least 1 of each;
      * defences pay nothing (live: 34,009 Light Fighters at 16.35% paid 5,560; 4 Deathstars paid 1).
      *
@@ -223,11 +238,14 @@ class AnomalyScannerService
             return null;
         }
 
-        $share = $this->getShipRewardShare($userId, $shipShare);
         $min = null;
         $max = 0;
         foreach ($waveFleets as $fleet) {
-            $count = array_sum($this->getWaveShipRewards($fleet['units'], $share));
+            $waveShare = $this->getWaveShipShare($fleet, $shipShare);
+            if ($waveShare <= 0) {
+                continue;
+            }
+            $count = array_sum($this->getWaveShipRewards($fleet['units'], $this->getShipRewardShare($userId, $waveShare)));
             $max += $count;
             $min = $min === null ? $count : min($min, $count);
         }
@@ -471,9 +489,27 @@ class AnomalyScannerService
             $stars = $this->generator->pickStars();
             $waves = $this->generator->pickWaves();
             $claimCost = $this->getClaimCost($lithiumPerHour, $level, $highestLevel, $stars, $waves);
-            // A combat offer pays resources only, ships only or both, rolled per offer.
+            // A combat offer pays resources only, ships only or both, rolled per offer; a mixed one pays each wave
+            // all ships or all resources, so its listed resources are those of its resource waves.
             $shipShare = $combat ? $this->generator->pickShipShare() : 0.0;
-            $rewards = $this->getPossibleRewards($claimCost, $waves, $type, $pvp, $general, $shipShare);
+            $mixed = $shipShare > 0 && $shipShare < 1;
+            $shipWaves = $mixed ? $this->generator->pickShipWaves($waves) : [];
+            $notResources = $mixed ? count(array_filter($shipWaves)) / $waves : $shipShare;
+            $rewards = $this->getPossibleRewards($claimCost, $waves, $type, $pvp, $general, $notResources);
+            $fleets = null;
+            if ($combat) {
+                $fleets = $this->fleetGenerator->generate(
+                    $type,
+                    $level,
+                    $waves,
+                    $this->getShipValue($player, $claimCost, $waves, $type, $pvp),
+                    $ownerTechs,
+                    $mixed ? OrionConstants::MIXED_SHIP_VALUE_FACTOR : OrionConstants::SHIP_REWARD_VALUE_FACTOR
+                );
+                foreach ($shipWaves as $wave => $ships) {
+                    $fleets[$wave]['ships'] = $ships;
+                }
+            }
 
             $rows[] = [
                 'user_id' => $userId,
@@ -488,7 +524,7 @@ class AnomalyScannerService
                 'stars' => $stars,
                 'waves' => $waves,
                 'wave_offsets' => $this->generator->pickWaveOffsets($waves, $combat),
-                'wave_fleets' => $combat ? $this->fleetGenerator->generate($type, $level, $waves, $this->getShipValue($player, $claimCost, $waves, $type, $pvp), $ownerTechs) : null,
+                'wave_fleets' => $fleets,
                 'claim_cost' => $claimCost,
                 'reward_metal' => (int)$rewards->metal->get(),
                 'reward_crystal' => (int)$rewards->crystal->get(),

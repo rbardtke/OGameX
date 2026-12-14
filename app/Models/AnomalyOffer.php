@@ -24,7 +24,7 @@ use OGame\Models\Planet\Coordinate;
  * @property int $stars
  * @property int $waves
  * @property array<int, int> $wave_offsets
- * @property array<int, array{units: array<string, int>, weapon: int, shield: int, armor: int}>|null $wave_fleets
+ * @property array<int, array{units: array<string, int>, weapon: int, shield: int, armor: int, ships?: bool}>|null $wave_fleets
  * @property int $claim_cost
  * @property int $reward_metal
  * @property int $reward_crystal

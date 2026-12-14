@@ -2,7 +2,7 @@
 
 namespace Tests\Feature\Orion;
 
-use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Date;
 use OGame\GameConstants\OrionConstants;
 use OGame\Models\Anomaly;
 use OGame\Models\AnomalyOffer;
@@ -27,13 +27,13 @@ class OrionAnomalyPageTest extends IsolatedAccountTestCase
         $settings = resolve(SettingsService::class);
         $settings->set('orion_enabled', 1);
         $settings->set('economy_speed', 1);
-        Carbon::setTestNow(Carbon::createFromTimestamp(self::START));
+        $this->travelTo(Date::createFromTimestamp(self::START));
         $this->planetSetObjectLevel(OrionConstants::IAS_MACHINE_NAME, 10);
     }
 
     protected function tearDown(): void
     {
-        Carbon::setTestNow();
+        $this->travelTo(null);
         parent::tearDown();
     }
 
@@ -96,7 +96,7 @@ class OrionAnomalyPageTest extends IsolatedAccountTestCase
         $this->assertSame(100, $mission->large_cargo);
 
         // Both waves paid once the last one has passed.
-        $this->travelTo(Carbon::createFromTimestamp($anomaly->last_wave_at + 60));
+        $this->travelTo(Date::createFromTimestamp($anomaly->last_wave_at + 60));
         User::where('id', $this->currentUserId)->update(['lithium' => 2_000_000]);
         $this->get('/orion?tab=missions')->assertStatus(200)
             ->assertSee('Collect Rewards')
@@ -177,7 +177,7 @@ class OrionAnomalyPageTest extends IsolatedAccountTestCase
         $this->get('/galaxy')->assertStatus(200)->assertSee('cellAnomaly', false)->assertSee('>AM<', false);
 
         // After its last wave an anomaly is no longer in space.
-        $this->travelTo(Carbon::createFromTimestamp(self::START + 3601));
+        $this->travelTo(Date::createFromTimestamp(self::START + 3601));
         $response = $this->post('/ajax/galaxy', ['_token' => csrf_token(), 'galaxy' => $own->galaxy, 'system' => $own->system]);
         /** @var array<int, array<string, mixed>> $rows */
         $rows = $response->json('orionAnomalies');

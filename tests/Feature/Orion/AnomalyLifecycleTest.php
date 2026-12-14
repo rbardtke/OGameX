@@ -3,8 +3,8 @@
 namespace Tests\Feature\Orion;
 
 use Exception;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Date;
 use OGame\Enums\CharacterClass;
 use OGame\GameConstants\OrionConstants;
 use OGame\Models\Anomaly;
@@ -37,12 +37,12 @@ class AnomalyLifecycleTest extends IsolatedAccountTestCase
         $settings->set('economy_speed', 1);
         $this->anomalyService = resolve(AnomalyService::class);
         $this->waveService = resolve(AnomalyWaveService::class);
-        Carbon::setTestNow(Carbon::createFromTimestamp(1_800_000_000));
+        $this->travelTo(Date::createFromTimestamp(1_800_000_000));
     }
 
     protected function tearDown(): void
     {
-        Carbon::setTestNow();
+        $this->travelTo(null);
         parent::tearDown();
     }
 
@@ -149,7 +149,7 @@ class AnomalyLifecycleTest extends IsolatedAccountTestCase
         // Holds from 30 minutes in until the last wave, with 100 Large Cargos (2,500,000 ≥ 2,275,000).
         $this->createHoldingFleet($anomaly, 1_800_000_000 + 1800, $anomaly->last_wave_at, ['large_cargo' => 100]);
 
-        $this->travelTo(Carbon::createFromTimestamp(1_800_000_000 + 3600));
+        $this->travelTo(Date::createFromTimestamp(1_800_000_000 + 3600));
         $this->waveService->processDueWaves($anomaly->id);
         $this->waveService->processDueWaves($anomaly->id);
 
@@ -162,7 +162,7 @@ class AnomalyLifecycleTest extends IsolatedAccountTestCase
         $anomaly->refresh();
         $this->assertFalse($anomaly->dissipated);
 
-        $this->travelTo(Carbon::createFromTimestamp(1_800_000_000 + 7000));
+        $this->travelTo(Date::createFromTimestamp(1_800_000_000 + 7000));
         $this->waveService->processDueWaves($anomaly->id);
         $wave2 = AnomalyWave::where('anomaly_id', $anomaly->id)->where('wave', 2)->firstOrFail();
         $this->assertTrue($wave2->paid);
@@ -179,8 +179,8 @@ class AnomalyLifecycleTest extends IsolatedAccountTestCase
     }
 
     /**
-     * The General's bonus is applied when a wave pays, as the owner's class is then: +50% on PvE
-     * (2,270,546 crystal a wave becomes 3,405,819), so a class change after the scan counts.
+     * The General's bonus is applied when a wave pays, as the owner's class is then: +100% on PvE (live)
+     * (2,270,546 crystal a wave becomes 4,541,092), so a class change after the scan counts.
      */
     public function testGeneralBonusAppliesAtPayTime(): void
     {
@@ -188,12 +188,12 @@ class AnomalyLifecycleTest extends IsolatedAccountTestCase
         $this->createHoldingFleet($anomaly, 1_800_000_000 + 1800, $anomaly->last_wave_at, ['large_cargo' => 100]);
         User::where('id', $this->currentUserId)->update(['character_class' => CharacterClass::GENERAL->value]);
 
-        $this->travelTo(Carbon::createFromTimestamp(1_800_000_000 + 3600));
+        $this->travelTo(Date::createFromTimestamp(1_800_000_000 + 3600));
         $this->waveService->processDueWaves($anomaly->id);
 
         $wave1 = AnomalyWave::where('anomaly_id', $anomaly->id)->where('wave', 1)->firstOrFail();
         $this->assertTrue($wave1->paid);
-        $this->assertSame(3405819, $wave1->crystal);
+        $this->assertSame(4541092, $wave1->crystal);
     }
 
     /**
@@ -207,7 +207,7 @@ class AnomalyLifecycleTest extends IsolatedAccountTestCase
         // Wave 2: 90 Large Cargos only (2,250,000 < 2,275,000).
         $this->createHoldingFleet($anomaly, 1_800_000_000 + 5000, $anomaly->last_wave_at, ['large_cargo' => 90]);
 
-        $this->travelTo(Carbon::createFromTimestamp($anomaly->expires_at));
+        $this->travelTo(Date::createFromTimestamp($anomaly->expires_at));
         $this->waveService->processDueWaves($anomaly->id);
 
         $waves = AnomalyWave::where('anomaly_id', $anomaly->id)->orderBy('wave')->get()->all();
@@ -228,7 +228,7 @@ class AnomalyLifecycleTest extends IsolatedAccountTestCase
         $this->createHoldingFleet($anomaly, 1_800_000_000 + 1800, $anomaly->last_wave_at, ['large_cargo' => 60]);
         $this->createHoldingFleet($anomaly, 1_800_000_000 + 1900, $anomaly->last_wave_at, ['large_cargo' => 40]);
 
-        $this->travelTo(Carbon::createFromTimestamp(1_800_000_000 + 3600));
+        $this->travelTo(Date::createFromTimestamp(1_800_000_000 + 3600));
         $this->waveService->processDueForUser($this->currentUserId);
 
         $this->assertTrue(AnomalyWave::where('anomaly_id', $anomaly->id)->where('wave', 1)->firstOrFail()->paid);
@@ -244,7 +244,7 @@ class AnomalyLifecycleTest extends IsolatedAccountTestCase
         $fleet = $this->createHoldingFleet($anomaly, 1_800_000_000 + 1800, $anomaly->last_wave_at, ['large_cargo' => 100]);
         $departure = $fleet->time_departure;
 
-        $this->travelTo(Carbon::createFromTimestamp(1_800_000_000 + 4000));
+        $this->travelTo(Date::createFromTimestamp(1_800_000_000 + 4000));
         $this->anomalyService->remove($this->player(), $anomaly->id);
 
         $anomaly->refresh();
@@ -277,16 +277,16 @@ class AnomalyLifecycleTest extends IsolatedAccountTestCase
         $anomaly = $this->anomalyService->investigate($this->player(), $this->createOffer(4)->id);
         $this->createHoldingFleet($anomaly, 1_800_000_000 + 1800, $anomaly->last_wave_at, ['large_cargo' => 100]);
 
-        $this->travelTo(Carbon::createFromTimestamp(1_800_000_000 + 3700));
+        $this->travelTo(Date::createFromTimestamp(1_800_000_000 + 3700));
         $this->get('/overview')->assertStatus(200);
         $this->assertTrue(AnomalyWave::where('anomaly_id', $anomaly->id)->where('wave', 1)->firstOrFail()->paid);
 
-        $this->travelTo(Carbon::createFromTimestamp(1_800_000_000 + 6100));
+        $this->travelTo(Date::createFromTimestamp(1_800_000_000 + 6100));
         $this->assertSame(0, Artisan::call('ogamex:scheduler:process-anomalies'));
         $this->assertTrue(AnomalyWave::where('anomaly_id', $anomaly->id)->where('wave', 2)->firstOrFail()->paid);
         $this->assertTrue(Anomaly::where('id', $anomaly->id)->exists());
 
-        $this->travelTo(Carbon::createFromTimestamp($anomaly->expires_at + AnomalyService::DELETE_AFTER_SECONDS + 1));
+        $this->travelTo(Date::createFromTimestamp($anomaly->expires_at + AnomalyService::DELETE_AFTER_SECONDS + 1));
         $this->assertSame(0, Artisan::call('ogamex:scheduler:process-anomalies'));
         $this->assertFalse(Anomaly::where('id', $anomaly->id)->exists());
     }

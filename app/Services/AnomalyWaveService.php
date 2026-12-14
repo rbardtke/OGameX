@@ -289,7 +289,7 @@ class AnomalyWaveService
         $this->payResources($anomaly, $wave, $player);
 
         $scanner = resolve(AnomalyScannerService::class);
-        $wave->reward_ships = $scanner->getWaveShipRewards($npcFleet['units'], $scanner->getShipRewardShare($anomaly->user_id, (float)$anomaly->ship_share));
+        $wave->reward_ships = $scanner->getWaveShipRewards($npcFleet['units'], $scanner->getShipRewardShare($anomaly->user_id, $scanner->getWaveShipShare($npcFleet, (float)$anomaly->ship_share)));
         $wave->paid = true;
     }
 
@@ -299,7 +299,27 @@ class AnomalyWaveService
      */
     private function payResources(Anomaly $anomaly, AnomalyWave $wave, PlayerService $player): void
     {
-        $share = $this->getWaveShare($anomaly->getPossibleRewards(), $anomaly->waves, $wave->wave);
+        // A mixed offer's waves pay all ships or all resources: the resources are shared by its resource waves.
+        $resourceWaves = [];
+        $flagged = false;
+        foreach (AnomalyWave::where('anomaly_id', $anomaly->id)->orderBy('wave')->get() as $each) {
+            if (isset($each->npc_fleet['ships'])) {
+                $flagged = true;
+            }
+            if (!($each->npc_fleet['ships'] ?? false)) {
+                $resourceWaves[] = $each->wave;
+            }
+        }
+        if ($flagged) {
+            $index = array_search($wave->wave, $resourceWaves, true);
+            if ($index === false) {
+                $wave->paid = true;
+                return;
+            }
+            $share = $this->getWaveShare($anomaly->getPossibleRewards(), count($resourceWaves), $index + 1);
+        } else {
+            $share = $this->getWaveShare($anomaly->getPossibleRewards(), $anomaly->waves, $wave->wave);
+        }
         $classFactor = resolve(AnomalyScannerService::class)->getClassRewardFactor($player, (bool)$anomaly->pvp);
         $share = new Resources(
             $share->metal->get() * $classFactor,

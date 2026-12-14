@@ -59,12 +59,12 @@ class AnomalyOfferGenerator
     ];
 
     /**
-     * How often a combat offer pays resources only, both, or ships only (any combat type can come in each form:
-     * players). Invented, not live: equally often.
+     * How often a combat offer pays resources only, both, or ships only (any combat type can come in each form).
+     * Live: 116 collected combat anomalies of three accounts, 58 resources only, 27 both, 31 ships only.
      *
      * @var array<int, array{0: float, 1: int}> [ship share, weight]: resources only, mixed, ships only.
      */
-    public const array REWARD_FORM_WEIGHTS = [[0.0, 1], [OrionConstants::MIXED_SHIP_SHARE, 1], [1.0, 1]];
+    public const array REWARD_FORM_WEIGHTS = [[0.0, 58], [OrionConstants::MIXED_SHIP_SHARE, 27], [1.0, 31]];
 
     /**
      * Stars 1 to 5 (live range), drawn uniformly (invented, not live).
@@ -227,6 +227,29 @@ class AnomalyOfferGenerator
         }
 
         return 0.0;
+    }
+
+    /**
+     * Which waves of a mixed offer pay ships (true) and which resources (false), keyed from 1: each wave pays
+     * ships with MIXED_SHIP_WAVE_CHANCE; with two waves or more, at least one of each.
+     *
+     * @return array<int, bool>
+     */
+    public function pickShipWaves(int $waves): array
+    {
+        for ($attempt = 0; $attempt < 100; $attempt++) {
+            $flags = [];
+            for ($wave = 1; $wave <= $waves; $wave++) {
+                $flags[$wave] = $this->random->getFloat(0, 1) < OrionConstants::MIXED_SHIP_WAVE_CHANCE;
+            }
+            if ($waves < 2 || (in_array(true, $flags, true) && in_array(false, $flags, true))) {
+                return $flags;
+            }
+        }
+        $flags = array_fill(1, $waves, false);
+        $flags[1] = true;
+
+        return $flags;
     }
 
     public function pickStars(): int

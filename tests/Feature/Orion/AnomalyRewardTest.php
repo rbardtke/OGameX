@@ -3,7 +3,7 @@
 namespace Tests\Feature\Orion;
 
 use Exception;
-use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Date;
 use OGame\GameConstants\OrionConstants;
 use OGame\Models\Anomaly;
 use OGame\Models\AnomalyOffer;
@@ -36,13 +36,13 @@ class AnomalyRewardTest extends IsolatedAccountTestCase
         $settings = resolve(SettingsService::class);
         $settings->set('orion_enabled', 1);
         $settings->set('economy_speed', 1);
-        Carbon::setTestNow(Carbon::createFromTimestamp(self::START));
+        $this->travelTo(Date::createFromTimestamp(self::START));
         $this->rewardService = resolve(AnomalyRewardService::class);
     }
 
     protected function tearDown(): void
     {
-        Carbon::setTestNow();
+        $this->travelTo(null);
         parent::tearDown();
     }
 
@@ -99,7 +99,7 @@ class AnomalyRewardTest extends IsolatedAccountTestCase
         // Arrival: the crystal is credited exactly, the Large Cargos stay NPC ships.
         $crystalBefore = (float)Planet::where('id', $this->planetService->getPlanetId())->value('crystal');
         $cargosBefore = (int)Planet::where('id', $this->planetService->getPlanetId())->value('large_cargo');
-        $this->travelTo(Carbon::createFromTimestamp($transport->time_arrival + 1));
+        $this->travelTo(Date::createFromTimestamp($transport->time_arrival + 1));
         resolve(FleetMissionService::class, ['player' => $player])->updateMission($transport);
 
         $this->assertSame($crystalBefore + 2270546, (float)Planet::where('id', $this->planetService->getPlanetId())->value('crystal'));
@@ -152,10 +152,10 @@ class AnomalyRewardTest extends IsolatedAccountTestCase
         $anomaly = $this->createEarnedAnomaly();
         User::where('id', $this->currentUserId)->update(['lithium' => 10_000_000]);
 
-        $this->travelTo(Carbon::createFromTimestamp($anomaly->last_wave_at + 3599));
+        $this->travelTo(Date::createFromTimestamp($anomaly->last_wave_at + 3599));
         $this->rewardService->collect($this->player(), $anomaly->id, 1);
 
-        $this->travelTo(Carbon::createFromTimestamp($anomaly->last_wave_at + 3600));
+        $this->travelTo(Date::createFromTimestamp($anomaly->last_wave_at + 3600));
         $this->expectException(Exception::class);
         $this->rewardService->collect($this->player(), $anomaly->id, 1);
     }
@@ -210,7 +210,7 @@ class AnomalyRewardTest extends IsolatedAccountTestCase
         $mission->processed = 1;
         $mission->save();
 
-        $this->travelTo(Carbon::createFromTimestamp(self::START + 7000));
+        $this->travelTo(Date::createFromTimestamp(self::START + 7000));
         resolve(AnomalyWaveService::class)->processDueWaves($anomaly->id);
         $this->assertSame(2, AnomalyWave::where('anomaly_id', $anomaly->id)->where('paid', true)->count());
 

@@ -175,15 +175,23 @@ class AnomalyCombatTest extends IsolatedAccountTestCase
         $this->assertSame(0.0, $msu($scanner->getPossibleRewards(1_000_000, 2, 'defend', false, false, 1.0)));
         $this->assertEqualsWithDelta(2_808_000, $scanner->getShipValue($this->planetService->getPlayer() ?? $this->fail(), 1_000_000, 2, 'defend', false), 0.01);
 
-        // Combat offers come in all three forms, about equally often (invented).
+        // Combat offers come in all three forms at the live odds: 58 resources only, 27 mixed, 31 ships only.
         $generator = new AnomalyOfferGenerator(new Randomizer(new Xoshiro256StarStar(3)));
         $forms = ['resources' => 0, 'mixed' => 0, 'ships' => 0];
-        for ($i = 0; $i < 900; $i++) {
+        for ($i = 0; $i < 1160; $i++) {
             $share = $generator->pickShipShare();
             $forms[$share <= 0 ? 'resources' : ($share >= 1 ? 'ships' : 'mixed')]++;
         }
-        foreach ($forms as $count) {
-            $this->assertEqualsWithDelta(300, $count, 60);
+        $this->assertEqualsWithDelta(580, $forms['resources'], 70);
+        $this->assertEqualsWithDelta(270, $forms['mixed'], 60);
+        $this->assertEqualsWithDelta(310, $forms['ships'], 60);
+
+        // A mixed offer's waves pay all ships or all resources, at least one of each.
+        foreach ([2, 5, 10] as $waves) {
+            $flags = $generator->pickShipWaves($waves);
+            $this->assertCount($waves, $flags);
+            $this->assertContains(true, $flags);
+            $this->assertContains(false, $flags);
         }
 
         // Deliveries pay it all as resources.
@@ -251,6 +259,39 @@ class AnomalyCombatTest extends IsolatedAccountTestCase
         // The combat report renders, with the NPC as "Deep space".
         $message = Message::where('user_id', $this->currentUserId)->where('key', 'battle_report')->firstOrFail();
         $this->get('/ajax/messages/' . $message->id)->assertStatus(200)->assertSee('Deep space');
+    }
+
+    /**
+     * Live: a mixed offer pays each wave all ships or all resources, never both; its resource waves share the
+     * listed resources.
+     */
+    public function testMixedOfferPaysEachWaveShipsOrResources(): void
+    {
+        $offer = $this->createCombatOffer(['light_fighter' => 10]);
+        $fleet = ['units' => ['light_fighter' => 10], 'weapon' => 0, 'shield' => 0, 'armor' => 0];
+        $fleets = [1 => $fleet + ['ships' => true], 2 => $fleet + ['ships' => false]];
+        $offer->wave_fleets = $fleets;
+        $offer->ship_share = OrionConstants::MIXED_SHIP_SHARE;
+        $offer->reward_metal = 1_000_000;
+        $offer->save();
+        $anomaly = resolve(AnomalyService::class)->investigate($this->player(), $offer->id);
+        $this->hold($anomaly, ['battle_ship' => 200]);
+
+        $this->travelTo(Date::createFromTimestamp($anomaly->last_wave_at + 1));
+        resolve(AnomalyWaveService::class)->processDueWaves($anomaly->id);
+
+        $first = AnomalyWave::where('anomaly_id', $anomaly->id)->where('wave', 1)->firstOrFail();
+        $second = AnomalyWave::where('anomaly_id', $anomaly->id)->where('wave', 2)->firstOrFail();
+        $this->assertTrue($first->paid);
+        $this->assertSame(['light_fighter' => 1], $first->reward_ships);
+        $this->assertSame(0, (int)$first->metal);
+        $this->assertTrue($second->paid);
+        $this->assertSame([], $second->reward_ships ?? []);
+        // The only resource wave pays all the listed metal (no Control Centre levels here).
+        $this->assertSame(1_000_000, (int)$second->metal);
+
+        // The listed ship range counts the ship wave only.
+        $this->assertSame(['min' => 1, 'max' => 1], resolve(AnomalyScannerService::class)->getShownShipRange($this->currentUserId, $fleets, OrionConstants::MIXED_SHIP_SHARE));
     }
 
     /**

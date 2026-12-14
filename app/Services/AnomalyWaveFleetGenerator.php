@@ -132,11 +132,13 @@ class AnomalyWaveFleetGenerator
     /**
      * The NPC fleet of every wave of a combat offer, keyed by wave number from 1. Empty for deliveries.
      *
-     * @param float $shipValue The offer's reward value paid as ships (class bonus included), in metal standard units.
+     * @param float $shipValue The offer's reward value (class bonus included), in metal standard units.
+     * @param float $valueFactor What a paying wave's ships are worth against its part of the value
+     *                           (OrionConstants::SHIP_REWARD_VALUE_FACTOR, or MIXED_SHIP_VALUE_FACTOR for mixed offers).
      * @param array{weapon: int, shield: int, armor: int} $ownerTechs The owner's combat techs at scan time.
      * @return array<int, array{units: array<string, int>, weapon: int, shield: int, armor: int}>
      */
-    public function generate(string $type, int $level, int $waves, float $shipValue, array $ownerTechs): array
+    public function generate(string $type, int $level, int $waves, float $shipValue, array $ownerTechs, float $valueFactor = OrionConstants::SHIP_REWARD_VALUE_FACTOR): array
     {
         $definition = OrionConstants::OFFER_TYPES[$type] ?? null;
         if ($definition === null || !$definition['combat'] || $definition['fleet'] === null || $waves < 1) {
@@ -144,7 +146,7 @@ class AnomalyWaveFleetGenerator
         }
 
         // Shipyard value of the ships of one wave, so that its paid share is worth its part of the ship value.
-        $waveShips = $shipValue / $waves * OrionConstants::SHIP_REWARD_VALUE_FACTOR / OrionConstants::SHIP_REWARD_SHARE;
+        $waveShips = $shipValue / $waves * $valueFactor / OrionConstants::SHIP_REWARD_SHARE;
 
         // The same tech levels for every wave of the anomaly (live).
         $weapon = $this->npcTech($ownerTechs['weapon']);

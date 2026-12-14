@@ -92,12 +92,12 @@ class AnomalyScannerTest extends IsolatedAccountTestCase
     }
 
     /**
-     * The General gets +50% on PvE rewards (players): 4,541,092 × 1.5 = 6,811,638 crystal.
+     * The General doubles PvE rewards too (live): 4,541,092 × 2 = 9,082,184 crystal.
      */
-    public function testGeneralGetsHalfMoreRewards(): void
+    public function testGeneralDoublesRewards(): void
     {
         $rewards = $this->scanner->getPossibleRewards(1679398, 2, 'delivery_crystal', false, true);
-        $this->assertSame(6811638.0, $rewards->crystal->get());
+        $this->assertSame(9082184.0, $rewards->crystal->get());
         // Delivery: Metal, same claim cost: all of the value as metal.
         $this->assertSame(6811638.0, $this->scanner->getPossibleRewards(1679398, 2, 'delivery_metal', false, false)->metal->get());
     }
@@ -277,7 +277,7 @@ class AnomalyScannerTest extends IsolatedAccountTestCase
             $this->assertSame((int)$rewards->crystal->get(), $offer->reward_crystal);
         }
 
-        $this->assertSame(1.5, $this->scanner->getClassRewardFactor($this->player(), false));
+        $this->assertSame(2.0, $this->scanner->getClassRewardFactor($this->player(), false));
         $this->assertSame(2.0, $this->scanner->getClassRewardFactor($this->player(), true));
         User::where('id', $this->currentUserId)->update(['character_class' => CharacterClass::COLLECTOR->value]);
         $this->assertSame(1.0, $this->scanner->getClassRewardFactor($this->player(), true));

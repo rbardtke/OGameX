@@ -182,22 +182,37 @@ final class OrionConstants
     public const array REWARD_RESOURCE_WORTH = ['metal' => 1.0, 'crystal' => 1.5, 'deuterium' => 3.0];
 
     /**
-     * General class bonus on PvE anomaly rewards (+50%). Players.
+     * General class bonus on PvE anomaly rewards (+100%). Live: one General's PvE and PvP collections both paid
+     * 2.0 to 2.09 × a Discoverer's for the same offer, at 0% class enhancement (the class page lists
+     * "Increased Anomaly Loot 50%"; the rewards say double).
      */
-    public const float GENERAL_PVE_REWARD_FACTOR = 1.5;
+    public const float GENERAL_PVE_REWARD_FACTOR = 2.0;
 
     /**
-     * General class bonus on PvP anomaly rewards (+100%). Players. Both General bonuses scale with the
-     * lifeform class enhancement: 1 + bonus × (1 + enhancement).
+     * General class bonus on PvP anomaly rewards (+100%, live as for PvE). Both General bonuses scale with the
+     * lifeform class enhancement: 1 + bonus × (1 + enhancement) (the scaling is assumed).
      */
     public const float GENERAL_PVP_REWARD_FACTOR = 2.0;
 
     /**
-     * Share of the reward value a mixed combat offer pays as ships; the rest is paid as resources. Invented, not
-     * live: no source gives the split. A combat offer pays resources only, ships only or both (players), rolled per
-     * offer (AnomalyOfferGenerator::REWARD_FORM_WEIGHTS); deliveries pay resources only.
+     * The ship_share that marks a mixed combat offer. A combat offer pays resources only, ships only or both
+     * (live), rolled per offer (AnomalyOfferGenerator::REWARD_FORM_WEIGHTS); deliveries pay resources only.
+     * A mixed offer pays each wave either all ships or all resources, never both (live: 27 anomalies, no
+     * wave paid both); which waves pay ships is fixed at scan time (the wave fleet's 'ships' flag).
      */
     public const float MIXED_SHIP_SHARE = 0.5;
+
+    /**
+     * Chance that a wave of a mixed offer pays ships (live: 40% of the waves of 20 mixed anomalies).
+     */
+    public const float MIXED_SHIP_WAVE_CHANCE = 0.4;
+
+    /**
+     * A ship wave of a mixed offer pays ships worth this share of its part of the value × the Recovery Centre
+     * factor (live: about 0.96 over 33 such waves, against 0.75 for ships-only offers); its resource waves pay
+     * their part of the value in resources (live: about 1.0 × the Control Centre factor).
+     */
+    public const float MIXED_SHIP_VALUE_FACTOR = 0.96;
 
     /**
      * The ships a ships-only offer pays are worth this share of its reward value (class bonus included) at

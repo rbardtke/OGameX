@@ -2,7 +2,8 @@
 
 namespace Tests\Feature\Orion;
 
-use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Date;
+use Illuminate\Testing\TestResponse;
 use OGame\GameConstants\OrionConstants;
 use OGame\Models\Anomaly;
 use OGame\Models\AnomalyOffer;
@@ -29,7 +30,7 @@ class AnomalyEncounterMissionTest extends IsolatedAccountTestCase
         $settings = resolve(SettingsService::class);
         $settings->set('orion_enabled', 1);
         $settings->set('economy_speed', 1);
-        Carbon::setTestNow(Carbon::createFromTimestamp(self::START));
+        $this->travelTo(Date::createFromTimestamp(self::START));
 
         $this->planetAddUnit('large_cargo', 100);
         $this->planetAddUnit('light_fighter', 5);
@@ -38,7 +39,7 @@ class AnomalyEncounterMissionTest extends IsolatedAccountTestCase
 
     protected function tearDown(): void
     {
-        Carbon::setTestNow();
+        $this->travelTo(null);
         parent::tearDown();
     }
 
@@ -83,7 +84,7 @@ class AnomalyEncounterMissionTest extends IsolatedAccountTestCase
         $oneWay = $physicalArrival - $mission->time_departure;
 
         // After the last wave the waves are settled and the fleet turns home.
-        $this->travelTo(Carbon::createFromTimestamp($anomaly->last_wave_at + 1));
+        $this->travelTo(Date::createFromTimestamp($anomaly->last_wave_at + 1));
         $this->get('/overview')->assertStatus(200);
 
         $waves = AnomalyWave::where('anomaly_id', $anomaly->id)->orderBy('wave')->get()->all();
@@ -97,7 +98,7 @@ class AnomalyEncounterMissionTest extends IsolatedAccountTestCase
         $this->assertSame($anomaly->last_wave_at, $return->time_departure);
         $this->assertSame($anomaly->last_wave_at + $oneWay, $return->time_arrival);
 
-        $this->travelTo(Carbon::createFromTimestamp($return->time_arrival + 1));
+        $this->travelTo(Date::createFromTimestamp($return->time_arrival + 1));
         $this->get('/overview')->assertStatus(200);
         $this->planetService->reloadPlanet();
         $this->assertSame(100, $this->planetService->getObjectAmount('large_cargo'));
@@ -116,7 +117,7 @@ class AnomalyEncounterMissionTest extends IsolatedAccountTestCase
 
         // Between wave 1 and wave 2, without any request in between.
         $recallAt = $anomaly->started_at + 31000;
-        $this->travelTo(Carbon::createFromTimestamp($recallAt));
+        $this->travelTo(Date::createFromTimestamp($recallAt));
         $this->post('/ajax/fleet/dispatch/recall-fleet', ['fleet_mission_id' => $mission->id, '_token' => csrf_token()])
             ->assertJson(['success' => true]);
 
@@ -127,7 +128,7 @@ class AnomalyEncounterMissionTest extends IsolatedAccountTestCase
         $return = FleetMission::where('parent_id', $mission->id)->firstOrFail();
         $this->assertSame($recallAt + $oneWay, $return->time_arrival);
 
-        $this->travelTo(Carbon::createFromTimestamp($anomaly->last_wave_at + 1));
+        $this->travelTo(Date::createFromTimestamp($anomaly->last_wave_at + 1));
         $this->get('/overview')->assertStatus(200);
         $wave2 = AnomalyWave::where('anomaly_id', $anomaly->id)->where('wave', 2)->firstOrFail();
         $this->assertTrue($wave2->processed);
@@ -142,7 +143,7 @@ class AnomalyEncounterMissionTest extends IsolatedAccountTestCase
         $anomaly = $this->createAnomaly();
         $this->sendFleet($anomaly, ['am203' => 100, 'am204' => 1], 32);
 
-        $this->travelTo(Carbon::createFromTimestamp($anomaly->last_wave_at + 1));
+        $this->travelTo(Date::createFromTimestamp($anomaly->last_wave_at + 1));
         $this->get('/overview')->assertStatus(200);
 
         foreach (AnomalyWave::where('anomaly_id', $anomaly->id)->get() as $wave) {
@@ -163,7 +164,7 @@ class AnomalyEncounterMissionTest extends IsolatedAccountTestCase
         $this->get('/fleet/movement')->assertStatus(200)->assertSee('Anomaly Encounter');
 
         $mission = FleetMission::where('user_id', $this->currentUserId)->where('mission_type', 14)->firstOrFail();
-        $this->travelTo(Carbon::createFromTimestamp($mission->time_arrival - $mission->time_holding + 10));
+        $this->travelTo(Date::createFromTimestamp($mission->time_arrival - $mission->time_holding + 10));
         $this->get('/ajax/fleet/eventlist/fetch')->assertStatus(200)->assertSee('Anomaly Encounter');
     }
 
@@ -202,7 +203,7 @@ class AnomalyEncounterMissionTest extends IsolatedAccountTestCase
         return resolve(AnomalyService::class)->investigate($player, $offer->id);
     }
 
-    private function checkTarget(Coordinate $coordinate, int $type): \Illuminate\Testing\TestResponse
+    private function checkTarget(Coordinate $coordinate, int $type): TestResponse
     {
         return $this->post('/ajax/fleet/dispatch/check-target', [
             'galaxy' => $coordinate->galaxy,
