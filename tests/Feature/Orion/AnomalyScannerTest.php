@@ -151,7 +151,7 @@ class AnomalyScannerTest extends IsolatedAccountTestCase
             $this->assertIsBool($offer->pvp);
             $this->assertSame((int)round(398 * $offer->level * $offer->stars / 40) * $offer->waves, $offer->claim_cost);
             // PvP offers carry the doubled value (live).
-            $rewards = $this->scanner->getPossibleRewards($offer->claim_cost, $offer->waves, $offer->type, $offer->pvp, false, (float)$offer->ship_share);
+            $rewards = $this->scanner->getPossibleRewards($offer->claim_cost, $offer->waves, $offer->type, $offer->pvp, false, $this->notPaidAsResources($offer));
             $this->assertSame((int)$rewards->metal->get(), $offer->reward_metal);
             $this->assertSame((int)$rewards->crystal->get(), $offer->reward_crystal);
             $this->assertSame((int)$rewards->deuterium->get(), $offer->reward_deuterium);
@@ -272,7 +272,7 @@ class AnomalyScannerTest extends IsolatedAccountTestCase
         User::where('id', $this->currentUserId)->update(['lithium' => 1000, 'character_class' => CharacterClass::GENERAL->value]);
 
         foreach ($this->scanner->scan($this->player(), $this->planetService, 10, 10) as $offer) {
-            $rewards = $this->scanner->getPossibleRewards($offer->claim_cost, $offer->waves, $offer->type, (bool)$offer->pvp, false, (float)$offer->ship_share);
+            $rewards = $this->scanner->getPossibleRewards($offer->claim_cost, $offer->waves, $offer->type, (bool)$offer->pvp, false, $this->notPaidAsResources($offer));
             $this->assertSame((int)$rewards->metal->get(), $offer->reward_metal);
             $this->assertSame((int)$rewards->crystal->get(), $offer->reward_crystal);
         }
@@ -348,5 +348,19 @@ class AnomalyScannerTest extends IsolatedAccountTestCase
         $player->getUser()->refresh();
 
         return $player;
+    }
+
+    /**
+     * The share of an offer's value not listed as resources: its ship share, or for a mixed offer (each wave all
+     * ships or all resources) its share of ship waves.
+     */
+    private function notPaidAsResources(AnomalyOffer $offer): float
+    {
+        $flags = array_filter(array_map(static fn (array $fleet): bool|null => $fleet['ships'] ?? null, $offer->wave_fleets ?? []), static fn (bool|null $flag): bool => $flag !== null);
+        if ($flags === []) {
+            return (float)$offer->ship_share;
+        }
+
+        return count(array_filter($flags)) / $offer->waves;
     }
 }

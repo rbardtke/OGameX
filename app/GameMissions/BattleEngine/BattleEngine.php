@@ -18,6 +18,7 @@ use OGame\Models\Resources;
 use OGame\Services\AllianceClassService;
 use OGame\Services\CharacterClassService;
 use OGame\Services\LifeformService;
+use OGame\Services\NPCPlanetService;
 use OGame\Services\ObjectService;
 use OGame\Services\PlanetService;
 use OGame\Services\PlayerService;
@@ -732,6 +733,12 @@ abstract class BattleEngine
      */
     protected function calculateWreckField(UnitCollection $defenderUnitsLost, UnitCollection $defenderUnitsStart): array
     {
+        // NPC fleets (expedition pirates and aliens) leave no wreck field. Their planet only wraps the sending
+        // body: from a moon, looking up the moon's planet among the NPC's planets would fail.
+        if ($this->defenderPlanet instanceof NPCPlanetService) {
+            return ['formed' => false, 'conditions_met' => false, 'ships' => [], 'total_value' => 0, 'fleet_percentage' => 0, 'resources_lost' => 0];
+        }
+
         $spaceDockPlanet = $this->defenderPlanet->isMoon() ? $this->defenderPlanet->planet() : $this->defenderPlanet;
         $spaceDockLevel = max(1, $spaceDockPlanet->getObjectLevel('space_dock'));
         $spaceDockPlayer = $spaceDockPlanet->getPlayer();
