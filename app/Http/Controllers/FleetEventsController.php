@@ -587,6 +587,11 @@ class FleetEventsController extends OGameController
      */
     private function determineFriendly(FleetMission $mission, PlayerService $player): FleetMissionStatus
     {
+        // The Orion reward transport is an NPC fleet bringing the player's rewards: a foreign friendly fleet (live).
+        if ($mission->mission_type === OrionConstants::MISSION_ANOMALY_REWARD_DELIVERY) {
+            return FleetMissionStatus::Neutral;
+        }
+
         // Determine if the next mission is a friendly, hostile or neutral mission
         if ($mission->user_id != $player->getId()) {
             // Not from the current player, check mission type.

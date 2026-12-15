@@ -1,4 +1,11 @@
 @php /** @var \OGame\ViewModels\FleetEventRowViewModel $fleet_event_row */ @endphp
+@php
+    $fleetStatusLabel = match ($fleet_event_row->friendly_status ?? 'friendly') {
+        'neutral' => __('t_ingame.fleet.friendly_fleet'),
+        'hostile' => __('t_ingame.fleet.hostile_fleet'),
+        default => __('t_ingame.fleet.own_fleet'),
+    };
+@endphp
 
 @if ($fleet_event_row->is_return_trip)
     <tr class="eventFleet" id="eventRow-{{ $fleet_event_row->id }}"
@@ -7,14 +14,14 @@
         data-arrival-time="{{ $fleet_event_row->mission_time_arrival }}"
     >
         <td class="countDown">
-            <span id="counter-eventlist-{{ $fleet_event_row->id }}" class="friendly textBeefy">
+            <span id="counter-eventlist-{{ $fleet_event_row->id }}" class="{{ $fleet_event_row->friendly_status ?? 'friendly' }} textBeefy">
                 load...
             </span>
         </td>
         <td class="arrivalTime">{{ date('H:i:s', $fleet_event_row->mission_time_arrival) }} Clock</td>
         <td class="missionFleet">
             <img src="/img/fleet/{{ $fleet_event_row->mission_type }}.gif" class="tooltipHTML"
-                 title="Own fleet | {{ $fleet_event_row->mission_label }} (R)" alt=""/>
+                 title="{{ $fleetStatusLabel }} | {{ $fleet_event_row->mission_label }} (R)" alt=""/>
         </td>
 
         <td class="originFleet">
@@ -138,14 +145,14 @@
         data-arrival-time="{{ $fleet_event_row->mission_time_arrival }}"
     >
         <td class="countDown">
-        <span id="counter-eventlist-{{ $fleet_event_row->id }}" class="friendly textBeefy">
+        <span id="counter-eventlist-{{ $fleet_event_row->id }}" class="{{ $fleet_event_row->friendly_status ?? 'friendly' }} textBeefy">
                     load...
         </span>
         </td>
         <td class="arrivalTime">{{ date('H:i:s', $fleet_event_row->mission_time_arrival) }} Clock</td>
         <td class="missionFleet">
             <img src="/img/fleet/{{ $fleet_event_row->mission_type }}.gif" class="tooltipHTML"
-                 title="Own fleet | {{ $fleet_event_row->mission_label }}" alt=""/>
+                 title="{{ $fleetStatusLabel }} | {{ $fleet_event_row->mission_label }}" alt=""/>
         </td>
 
         <td class="originFleet">

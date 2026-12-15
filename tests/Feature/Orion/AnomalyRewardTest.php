@@ -94,7 +94,11 @@ class AnomalyRewardTest extends IsolatedAccountTestCase
         $transport->refresh();
         $this->assertSame(0, $transport->canceled);
 
-        $this->get('/ajax/fleet/eventlist/fetch')->assertStatus(200)->assertSee('Anomaly Reward Delivery');
+        // It shows as a foreign friendly fleet, not as the player's own.
+        $this->get('/ajax/fleet/eventlist/fetch')->assertStatus(200)->assertSee('Anomaly Reward Delivery')
+            ->assertSee('class="neutral textBeefy"', false)
+            ->assertSee('Friendly fleet | Anomaly Reward Delivery')
+            ->assertDontSee('Own fleet | Anomaly Reward Delivery');
 
         // Arrival: the crystal is credited exactly, the Large Cargos stay NPC ships.
         $crystalBefore = (float)Planet::where('id', $this->planetService->getPlanetId())->value('crystal');

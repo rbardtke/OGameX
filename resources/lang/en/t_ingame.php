@@ -318,6 +318,10 @@ return [
         'kick'                     => 'Kick',
         'ok'                       => 'Ok',
         'own_fleet'                => 'Own fleet',
+        // TODO: verify against original OGame text
+        'friendly_fleet'           => 'Friendly fleet',
+        // TODO: verify against original OGame text
+        'hostile_fleet'            => 'Hostile fleet',
 
         // Briefing section (no trailing colons — add : in template where needed)
         'briefing'                 => 'Briefing',
