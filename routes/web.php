@@ -106,7 +106,6 @@ Route::middleware(['auth', 'banned', 'globalgame', 'locale', 'firstlogin'])->gro
     Route::post('/orion/scan', [OrionAnomalyController::class, 'scan'])->name('orion.scan');
     Route::post('/orion/investigate', [OrionAnomalyController::class, 'investigate'])->name('orion.investigate');
     Route::post('/orion/buy-slot', [OrionAnomalyController::class, 'buySlot'])->name('orion.buyslot');
-    Route::post('/orion/anomaly/send-fleet', [OrionAnomalyController::class, 'sendFleet'])->name('orion.anomaly.sendfleet');
     Route::post('/orion/anomaly/collect', [OrionAnomalyController::class, 'collect'])->name('orion.anomaly.collect');
     Route::post('/orion/anomaly/remove', [OrionAnomalyController::class, 'remove'])->name('orion.anomaly.remove');
 

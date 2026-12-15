@@ -254,7 +254,6 @@ class OrionController extends OGameController
     {
         $user = $player->getUser();
         $now = (int)Date::now()->timestamp;
-        $current = $player->planets->current();
 
         $missions = [];
         foreach ($this->anomalyService->getActiveAnomalies($user->id) as $anomaly) {
@@ -331,23 +330,12 @@ class OrionController extends OGameController
                 'origin_planet' => $originPlanet,
                 'fleet_arrival' => $outbound[0]['arrival'] ?? null,
                 'receiving' => $this->rewardService->getReceivingPlanet($player, $anomaly),
-                'holding_hours_default' => max(0, min(OrionAnomalyController::MAX_HOLDING_HOURS, (int)ceil(($anomaly->last_wave_at - $now) / 3600))),
             ];
-        }
-
-        $ships = [];
-        foreach (ObjectService::getShipObjects() as $ship) {
-            $amount = $current->getObjectAmount($ship->machine_name);
-            if ($amount > 0) {
-                $ships[] = ['machine_name' => $ship->machine_name, 'title' => $ship->title, 'amount' => $amount];
-            }
         }
 
         return [
             'missions' => $missions,
             'now' => $now,
-            'current_ships' => $ships,
-            'max_holding_hours' => OrionAnomalyController::MAX_HOLDING_HOURS,
         ];
     }
 

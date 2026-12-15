@@ -201,25 +201,11 @@ return [
     // TODO: verify against original OGame text
     'collect_done' => 'Rewards collected. They arrive in :time.',
     // TODO: verify against original OGame text
-    'holding_time' => 'Holding time',
-    // TODO: verify against original OGame text
-    'speed' => 'Speed',
-    // TODO: verify against original OGame text
-    'cargo_only_note' => 'Only cargo ships: any warship makes the convoy flee.',
-    // TODO: verify against original OGame text
-    'send_fleet_done' => 'Your fleet has been sent.',
-    // TODO: verify against original OGame text
-    'send_fleet_no_ships' => 'No ships selected.',
-    // TODO: verify against original OGame text
-    'send_fleet_invalid' => 'Invalid holding time or speed.',
-    // TODO: verify against original OGame text
     'remove_confirm' => 'Remove this anomaly mission? Its open waves and uncollected rewards are lost.',
     // TODO: verify against original OGame text
     'remove_done' => 'The anomaly mission has been removed.',
     // TODO: verify against original OGame text (how the galaxy row shows an anomaly has not been captured)
     'galaxy_anomaly' => 'Anomaly',
-    // TODO: verify against original OGame text
-    'no_ships_here' => 'There are no ships on this planet to send.',
     // Live label (user's screenshot).
     'missions_title' => 'Missions',
     // Live label (user's screenshot).
@@ -351,8 +337,6 @@ return [
     // TODO: verify against original OGame text
     // TODO: verify against original OGame text
     'wave_techs' => 'Weapons :weapon / Shielding :shield / Armour :armor',
-    // TODO: verify against original OGame text
-    'combat_note' => 'Any ships may hold: every wave attacks the fleets holding the anomaly.',
     // TODO: verify against original OGame text
     'briefing_delivery_deuterium' => 'A source of Deuterium has been discovered at the anomaly. Dispatch a fleet consisting exclusively of cargo ships to transport the Deuterium and receive rewards every wave. If your fleet includes military vessels, you won\'t receive any rewards!',
     // TODO: verify against original OGame text

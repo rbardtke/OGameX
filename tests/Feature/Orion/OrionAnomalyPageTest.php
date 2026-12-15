@@ -70,7 +70,9 @@ class OrionAnomalyPageTest extends IsolatedAccountTestCase
         $this->get('/orion?tab=missions')->assertStatus(200)
             ->assertSee('data-anomaly-id="' . $anomaly->id . '"', false)
             ->assertSee('Next Wave')
-            ->assertSee('Send fleet')
+            // Reinforce Mission (to the fleet page), no send form on the page.
+            ->assertSee('Reinforce Mission')
+            ->assertDontSee('name="holding_hours"', false)
             ->assertSee('Remove')
             ->assertSee('1 / 2');
     }
@@ -84,13 +86,22 @@ class OrionAnomalyPageTest extends IsolatedAccountTestCase
         $this->planetAddUnit('large_cargo', 100);
         $this->planetAddResources(new Resources(0, 0, 500000, 0));
 
-        $this->post('/orion/anomaly/send-fleet', [
+        // Fleets go out from the fleet page (no send form on the Orion page, as live).
+        $this->post('/ajax/fleet/dispatch/send-fleet', [
+            'galaxy' => $anomaly->galaxy,
+            'system' => $anomaly->system,
+            'position' => $anomaly->position,
+            'type' => 4,
+            'mission' => 14,
+            'metal' => 0,
+            'crystal' => 0,
+            'deuterium' => 0,
             '_token' => csrf_token(),
-            'anomaly_id' => $anomaly->id,
-            'ships' => ['large_cargo' => 100],
-            'holding_hours' => 32,
+            'holdingtime' => 32,
             'speed' => 10,
-        ])->assertRedirect(route('orion.index', ['tab' => 'missions']));
+            'am203' => 100,
+        ])->assertStatus(200)->assertJson(['success' => true]);
+        $this->get('/orion?tab=missions')->assertStatus(200)->assertDontSee('name="holding_hours"', false);
         $mission = FleetMission::where('user_id', $this->currentUserId)->where('mission_type', 14)->firstOrFail();
         $this->assertSame($anomaly->id, $mission->anomaly_id);
         $this->assertSame(100, $mission->large_cargo);

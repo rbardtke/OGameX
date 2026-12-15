@@ -342,38 +342,6 @@
                 @endif
             </table>
 
-            {{-- Send fleet (Reinforce Mission) --}}
-            @if ($mission['in_space'])
-                <form method="POST" action="{{ route('orion.anomaly.sendfleet') }}" class="orionText" id="orionSendFleet{{ $anomaly->id }}" style="text-align: left;">
-                    {{ csrf_field() }}
-                    <input type="hidden" name="anomaly_id" value="{{ $anomaly->id }}">
-                    @if (count($current_ships) === 0)
-                        <span class="smallFont">{{ __('t_orion.no_ships_here') }}</span>
-                    @else
-                        @foreach ($current_ships as $ship)
-                            <label class="smallFont" style="display:inline-block; margin-right: 8px;">
-                                {{ $ship['title'] }} ({{ $fmt($ship['amount']) }}):
-                                <input type="text" pattern="^[0-9]+$" class="textInput w50 textCenter" name="ships[{{ $ship['machine_name'] }}]" placeholder="0">
-                            </label>
-                        @endforeach
-                        <br>
-                        {{ __('t_orion.holding_time') }}:
-                        <select name="holding_hours" size="1" style="width: 60px;">
-                            @for ($hours = 0; $hours <= $max_holding_hours; $hours++)
-                                <option value="{{ $hours }}" {{ $hours === $mission['holding_hours_default'] ? 'selected' : '' }}>{{ $hours }}h</option>
-                            @endfor
-                        </select>
-                        {{ __('t_orion.speed') }}:
-                        <select name="speed" size="1" style="width: 60px;">
-                            @for ($speed = 10; $speed >= 1; $speed--)
-                                <option value="{{ $speed }}">{{ $speed * 10 }}%</option>
-                            @endfor
-                        </select>
-                        <span class="smallFont">{{ $mission['combat'] ? __('t_orion.combat_note') : __('t_orion.cargo_only_note') }}</span>
-                        <input class="btn_blue" type="submit" value="{{ __('t_orion.send_fleet') }}">
-                    @endif
-                </form>
-            @endif
 
             {{-- Incoming Wave and Upcoming Waves --}}
             @foreach ([[__('t_orion.incoming_wave'), $next !== null ? collect([$next]) : collect()], [__('t_orion.upcoming_waves'), $mission['upcoming_waves']]] as [$title, $waveRows])

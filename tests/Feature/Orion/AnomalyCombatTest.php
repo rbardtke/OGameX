@@ -579,8 +579,7 @@ class AnomalyCombatTest extends IsolatedAccountTestCase
             ->assertSee('Light Fighter:</td><td class="value">10</td>', false)
             ->assertSee('Rocket Launcher:</td><td class="value">4</td>', false)
             ->assertSee('Weapons 18 / Shielding 18 / Armour 18')
-            ->assertSee('Random Ships 1 – 2')
-            ->assertSee('Any ships may hold');
+            ->assertSee('Random Ships 1 – 2');
     }
 
     /**

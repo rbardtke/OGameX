@@ -11,6 +11,7 @@ use Log;
 use OGame\Enums\AllianceClass;
 use OGame\Facades\AppUtil;
 use OGame\Factories\PlanetServiceFactory;
+use OGame\GameConstants\OrionConstants;
 use OGame\Models\Alliance;
 use OGame\Models\Anomaly;
 use OGame\Models\Enums\PlanetType;
@@ -827,7 +828,8 @@ class GalaxyController extends OGameController
                 // Listed rewards for the owner (Control Centre and class bonus as the owner has them).
                 'rewards' => $own ? $this->formatAnomalyRewards($player, $anomaly) : null,
                 'own' => $own,
-                'sendFleetLink' => $own ? route('orion.index', ['tab' => 'missions']) : null,
+                // The fleet page on the anomaly with Anomaly Encounter, as Reinforce Mission.
+                'sendFleetLink' => $own ? route('fleet.index', ['galaxy' => $anomaly->galaxy, 'system' => $anomaly->system, 'position' => $anomaly->position, 'type' => PlanetType::DeepSpace->value, 'mission' => OrionConstants::MISSION_ANOMALY_ENCOUNTER]) : null,
                 'sendFleetLabel' => __('t_orion.send_fleet'),
             ];
         }

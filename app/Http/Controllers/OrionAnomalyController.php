@@ -2,20 +2,12 @@
 
 namespace OGame\Http\Controllers;
 
-use Exception;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use OGame\Facades\AppUtil;
-use OGame\GameConstants\OrionConstants;
-use OGame\GameObjects\Models\Units\UnitCollection;
-use OGame\Models\Anomaly;
-use OGame\Models\Enums\PlanetType;
-use OGame\Models\Resources;
 use OGame\Services\AnomalyRewardService;
 use OGame\Services\AnomalyScannerService;
 use OGame\Services\AnomalyService;
-use OGame\Services\FleetMissionService;
-use OGame\Services\ObjectService;
 use OGame\Services\PlayerService;
 use OGame\Services\SettingsService;
 use Throwable;
@@ -27,14 +19,7 @@ use Throwable;
 class OrionAnomalyController extends OGameController
 {
     /**
-     * Fleet speeds the Send fleet form accepts (10% to 100%), like the fleet dispatch.
-     *
-     * @var array<int>
-     */
-    private const array SPEEDS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
-
-    /**
-     * Longest holding time the Send fleet form accepts, in hours (like ACS Defend).
+     * Longest holding time at an anomaly, in hours (like ACS Defend): the fleet page offers 0 to this.
      */
     public const int MAX_HOLDING_HOURS = 32;
 
@@ -98,59 +83,6 @@ class OrionAnomalyController extends OGameController
         }
 
         return $this->back('scanner')->with('status', __('t_orion.slot_bought'));
-    }
-
-    /**
-     * "Send fleet": an Anomaly Encounter (mission 14) from the current planet or moon to an own anomaly.
-     */
-    public function sendFleet(Request $request, PlayerService $player, FleetMissionService $fleetMissionService): RedirectResponse
-    {
-        if (!$this->settingsService->orionEnabled()) {
-            return redirect()->route('overview.index');
-        }
-
-        $anomaly = Anomaly::where('id', (int)$request->input('anomaly_id'))->where('user_id', $player->getId())->first();
-        if ($anomaly === null) {
-            return $this->back('missions')->with('error', __('t_orion.anomaly_not_found'));
-        }
-
-        $speed = (int)$request->input('speed', 10);
-        $holdingHours = (int)$request->input('holding_hours', 0);
-        if (!in_array($speed, self::SPEEDS, true) || $holdingHours < 0 || $holdingHours > self::MAX_HOLDING_HOURS) {
-            return $this->back('missions')->with('error', __('t_orion.send_fleet_invalid'));
-        }
-
-        $planet = $player->planets->current();
-        $units = new UnitCollection();
-        $ships = $request->input('ships', []);
-        if (is_array($ships)) {
-            foreach (ObjectService::getShipObjects() as $ship) {
-                $amount = (int)($ships[$ship->machine_name] ?? 0);
-                if ($amount > 0) {
-                    $units->addUnit($ship, min($amount, $planet->getObjectAmount($ship->machine_name)));
-                }
-            }
-        }
-        if ($units->getAmount() === 0) {
-            return $this->back('missions')->with('error', __('t_orion.send_fleet_no_ships'));
-        }
-
-        try {
-            $fleetMissionService->createNewFromPlanet(
-                $planet,
-                $anomaly->getCoordinate(),
-                PlanetType::DeepSpace,
-                OrionConstants::MISSION_ANOMALY_ENCOUNTER,
-                $units,
-                new Resources(0, 0, 0, 0),
-                $speed,
-                $holdingHours
-            );
-        } catch (Exception $e) {
-            return $this->back('missions')->with('error', $e->getMessage());
-        }
-
-        return $this->back('missions')->with('status', __('t_orion.send_fleet_done'));
     }
 
     /**
