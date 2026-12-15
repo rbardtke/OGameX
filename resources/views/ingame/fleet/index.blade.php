@@ -1306,6 +1306,12 @@
                                                 {{ __('t_ingame.fleet.hold_time') }}:
                                                 <select name="holdingtime" id="holdingtime"
                                                         style="display: none;">
+                                                    @if (($anomalyHoldingHours ?? null) !== null)
+                                                        {{-- To an anomaly: every hour, until its last wave by default. --}}
+                                                        @for ($hours = 0; $hours <= $anomalyMaxHoldingHours; $hours++)
+                                                            <option value="{{ $hours }}" {{ $hours === $anomalyHoldingHours ? 'selected' : '' }}>{{ $hours }}</option>
+                                                        @endfor
+                                                    @else
                                                     <option value="0">0</option>
                                                     <option value="1" selected="'selected'">1</option>
                                                     <option value="2">2</option>
@@ -1313,6 +1319,7 @@
                                                     <option value="8">8</option>
                                                     <option value="16">16</option>
                                                     <option value="32">32</option>
+                                                    @endif
                                                 </select>
                                             </li>
                                             <li id="expeditiontimeline">

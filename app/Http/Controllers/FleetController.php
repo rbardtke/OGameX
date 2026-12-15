@@ -6,6 +6,7 @@ use Exception;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Date;
 use Illuminate\View\View;
 use OGame\Factories\GameMissionFactory;
 use OGame\Factories\PlanetServiceFactory;
@@ -15,6 +16,7 @@ use OGame\GameMessages\FleetUnionInvite as FleetUnionInviteMessage;
 use OGame\GameMissions\BattleEngine\Services\TacticalRetreatService;
 use OGame\GameObjects\Models\Units\UnitCollection;
 use OGame\GameObjects\Services\Properties\SpeedPropertyService;
+use OGame\Models\Anomaly;
 use OGame\Models\Enums\PlanetType;
 use OGame\Models\FleetMission;
 use OGame\Models\FleetTemplate;
@@ -99,8 +101,22 @@ class FleetController extends OGameController
             $tacticalRetreatRatio = 5;
         }
 
+        // Sent to an anomaly (Reinforce Mission), the fleet holds until the anomaly's last wave by default.
+        $anomalyHoldingHours = null;
+        if ((int)$request->get('type') === PlanetType::DeepSpace->value && $settings->orionEnabled()) {
+            $now = (int)Date::now()->timestamp;
+            $anomaly = Anomaly::where('galaxy', (int)$request->get('galaxy'))->where('system', (int)$request->get('system'))
+                ->where('position', (int)$request->get('position'))->whereNull('removed_at')
+                ->where('last_wave_at', '>', $now)->orderByDesc('id')->first();
+            if ($anomaly !== null) {
+                $anomalyHoldingHours = max(1, min(OrionAnomalyController::MAX_HOLDING_HOURS, (int)ceil(($anomaly->last_wave_at - $now) / 3600)));
+            }
+        }
+
         return view('ingame.fleet.index')->with([
             'player' => $player,
+            'anomalyHoldingHours' => $anomalyHoldingHours,
+            'anomalyMaxHoldingHours' => OrionAnomalyController::MAX_HOLDING_HOURS,
             'planet' => $planet,
             'units' => $units,
             'objects' => ObjectService::getShipObjects(),
