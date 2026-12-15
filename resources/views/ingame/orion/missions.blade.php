@@ -197,7 +197,7 @@
         </div>
         <div class="orionStripButtons">
             @if ($mission['collectable_count'] > 0)
-                <a href="javascript:void(0);" class="btn_blue js_orion_mission_expand">{{ __('t_orion.rewards_available', ['count' => $mission['collectable_count']]) }}</a>
+                <a href="javascript:void(0);" class="btn_blue js_orion_collect" data-anomaly-id="{{ $anomaly->id }}">{{ __('t_orion.rewards_available', ['count' => $mission['collectable_count']]) }}</a>
             @else
                 <span class="btn_blue" style="opacity: 0.5; cursor: default;">{{ __('t_orion.no_rewards_available') }}</span>
             @endif
@@ -278,7 +278,24 @@
                 </table>
             @endif
             @if ($mission['collectable_count'] > 0)
-                <form method="POST" action="{{ route('orion.anomaly.collect') }}" class="orionText">
+                @php
+                    // The collect dialog: what the first n waves still to collect pay, in wave order, and their cost.
+                    $collectWaves = [];
+                    foreach ($mission['waves']->filter(fn ($wave) => $wave->paid && !$wave->collected)->sortBy('wave') as $wave) {
+                        $ships = [];
+                        foreach ($wave->reward_ships ?? [] as $machineName => $amount) {
+                            $ships[\OGame\Services\ObjectService::getUnitObjectByMachineName($machineName)->title] = (int)$amount;
+                        }
+                        $collectWaves[] = ['metal' => (int)$wave->metal, 'crystal' => (int)$wave->crystal, 'deuterium' => (int)$wave->deuterium, 'ships' => $ships];
+                    }
+                    $collectData = [
+                        'waves' => array_slice($collectWaves, 0, $mission['collectable_count']),
+                        'cost_per_wave' => $anomaly->getClaimCostPerWave(),
+                        'delivered_to' => $mission['receiving']->getPlanetName() . ' [' . $mission['receiving']->getPlanetCoordinates()->asString() . ']',
+                    ];
+                @endphp
+                <script type="application/json" id="orionCollectData{{ $anomaly->id }}">@json($collectData)</script>
+                <form method="POST" action="{{ route('orion.anomaly.collect') }}" class="orionText" id="orionCollectForm{{ $anomaly->id }}">
                     {{ csrf_field() }}
                     <input type="hidden" name="anomaly_id" value="{{ $anomaly->id }}">
                     {{ __('t_orion.collect_waves') }}:
@@ -421,6 +438,58 @@
         $('#orioncomponent .js_orion_mission_expand').on('click', function () {
             $(this).closest('.orionMission').addClass('expanded');
             rememberOpen();
+        });
+
+        // Collecting opens a dialog: how many waves, what they bring, where to and the Lithium they cost.
+        @php
+            $collectLoca = [
+                'title' => __('t_orion.collect_rewards'),
+                'waves' => __('t_orion.collect_waves'),
+                'receive' => __('t_orion.you_receive'),
+                'deliveredTo' => __('t_orion.delivered_to'),
+                'totalCost' => __('t_orion.total_cost'),
+                'lithium' => __('t_orion.lithium'),
+                'metal' => __('t_orion.metal'),
+                'crystal' => __('t_orion.crystal'),
+                'deuterium' => __('t_orion.deuterium'),
+                'cancel' => __('t_orion.cancel'),
+            ];
+        @endphp
+        var collectLoca = @json($collectLoca);
+        function collectSummary(data, count) {
+            var total = {metal: 0, crystal: 0, deuterium: 0}, ships = {};
+            data.waves.slice(0, count).forEach(function (wave) {
+                total.metal += wave.metal; total.crystal += wave.crystal; total.deuterium += wave.deuterium;
+                $.each(wave.ships, function (title, amount) { ships[title] = (ships[title] || 0) + amount; });
+            });
+            var rows = [];
+            $.each(['metal', 'crystal', 'deuterium'], function (i, key) {
+                if (total[key] > 0) { rows.push('<tr><td>' + collectLoca[key] + ':</td><td class="textRight">' + tsdpkt(total[key]) + '</td></tr>'); }
+            });
+            $.each(ships, function (title, amount) {
+                rows.push('<tr><td>' + $('<span>').text(title).html() + ':</td><td class="textRight">' + tsdpkt(amount) + '</td></tr>');
+            });
+            return '<table style="width: 100%;">' + rows.join('') + '</table>'
+                + '<p>' + collectLoca.deliveredTo + ': ' + $('<span>').text(data.delivered_to).html() + '</p>'
+                + '<p><strong>' + collectLoca.totalCost + ': ' + tsdpkt(data.cost_per_wave * count) + ' ' + collectLoca.lithium + '</strong></p>';
+        }
+        $('#orioncomponent .js_orion_collect').on('click', function () {
+            var id = $(this).data('anomaly-id');
+            var data = JSON.parse($('#orionCollectData' + id).text());
+            var count = data.waves.length;
+            var options = '';
+            for (var n = data.waves.length; n >= 1; n--) { options += '<option value="' + n + '">' + n + '</option>'; }
+            var content = '<div id="orionCollectDialog">' + collectLoca.waves + ': <select id="orionCollectCount">' + options + '</select>'
+                + '<p>' + collectLoca.receive + ':</p><div id="orionCollectSummary">' + collectSummary(data, count) + '</div></div>';
+            errorBoxDecision(collectLoca.title, content, collectLoca.title, collectLoca.cancel, function () {
+                var form = $('#orionCollectForm' + id);
+                form.find('select[name=waves]').val(String(count));
+                form.submit();
+            });
+            $(document).off('change.orionCollect').on('change.orionCollect', '#orionCollectCount', function () {
+                count = parseInt($(this).val(), 10);
+                $('#orionCollectSummary').html(collectSummary(data, count));
+            });
         });
 
         // Countdowns tick like on the Fleet movement page; when a fleet or wave arrives or the anomaly is

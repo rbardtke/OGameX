@@ -192,6 +192,12 @@ return [
     'collect_waves' => 'Waves to collect',
     // Live label.
     'delivered_to' => 'Delivered to',
+    // Live label.
+    'you_receive' => 'You receive',
+    // Live label.
+    'total_cost' => 'Total cost',
+    // TODO: verify against original OGame text
+    'cancel' => 'Cancel',
     // TODO: verify against original OGame text
     'collect_done' => 'Rewards collected. They arrive in :time.',
     // TODO: verify against original OGame text

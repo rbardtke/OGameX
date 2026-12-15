@@ -114,7 +114,11 @@ class OrionAnomalyPageTest extends IsolatedAccountTestCase
         User::where('id', $this->currentUserId)->update(['lithium' => 2_000_000]);
         $this->get('/orion?tab=missions')->assertStatus(200)
             ->assertSee('Collect Rewards')
-            ->assertSee('They will disappear in:');
+            ->assertSee('They will disappear in:')
+            // The rewards button opens the collect dialog, which shows what the waves bring and their Lithium.
+            ->assertSee('class="btn_blue js_orion_collect" data-anomaly-id="' . $anomaly->id . '"', false)
+            ->assertSee('"cost_per_wave":839699', false)
+            ->assertSee('"crystal":2270546', false);
         $this->assertSame(2, AnomalyWave::where('anomaly_id', $anomaly->id)->where('paid', true)->count());
 
         $this->post('/orion/anomaly/collect', ['_token' => csrf_token(), 'anomaly_id' => $anomaly->id, 'waves' => 2])
