@@ -166,6 +166,16 @@ class OrionRun extends Command
     /** @var array<string> */
     private array $skips = [];
 
+    /**
+     * Per anomaly of the run: claims (Lithium), rewards, losses, fuel and debris, all MSU but claims and fuel.
+     *
+     * @var array<int, array{claims: int, resources: float, ships: float, losses: float, fuel: int, debris: float}>
+     */
+    private array $ledger = [];
+
+    /** @var array<int, int> Outbound fleet mission id (encounter or recycle) to its anomaly id. */
+    private array $missionAnomaly = [];
+
     public function handle(): int
     {
         $user = User::where('username', (string)$this->argument('username'))->first();
@@ -984,6 +994,8 @@ class OrionRun extends Command
             $this->sentShips[$entry->unitObject->machine_name] = ($this->sentShips[$entry->unitObject->machine_name] ?? 0) + $entry->amount;
         }
 
+        $this->missionAnomaly[$mission->id] = $anomaly->id;
+        $this->ledger[$anomaly->id] = ['claims' => 0, 'resources' => 0.0, 'ships' => 0.0, 'losses' => self::unitsMsu($choice['units']), 'fuel' => (int)$mission->deuterium_consumption, 'debris' => 0.0];
         $this->runAnomalies[$anomaly->id] = [
             'type' => $anomaly->getTypeName(),
             'pvp' => (bool)$anomaly->pvp,
@@ -1034,9 +1046,16 @@ class OrionRun extends Command
                     continue;
                 }
                 if ($mission->mission_type === OrionConstants::MISSION_ANOMALY_REWARD_DELIVERY) {
-                    $this->rewardResources->add(new Resources((float)$mission->metal, (float)$mission->crystal, (float)$mission->deuterium, 0));
+                    $delivered = new Resources((float)$mission->metal, (float)$mission->crystal, (float)$mission->deuterium, 0);
+                    $this->rewardResources->add($delivered);
+                    $shipsValue = 0.0;
                     foreach ($mission->anomaly_reward_ships ?? [] as $machineName => $amount) {
                         $this->rewardShips[$machineName] = ($this->rewardShips[$machineName] ?? 0) + (int)$amount;
+                        $shipsValue += (int)$amount * self::msu(ObjectService::getUnitObjectByMachineName($machineName)->price->resources);
+                    }
+                    if (isset($this->ledger[(int)$mission->anomaly_id])) {
+                        $this->ledger[(int)$mission->anomaly_id]['resources'] += self::msu($delivered);
+                        $this->ledger[(int)$mission->anomaly_id]['ships'] += $shipsValue;
                     }
                 } elseif ($mission->parent_id !== null) {
                     // The run's fleets leave with no cargo: a return brings back only debris (Reapers at the
@@ -1049,8 +1068,16 @@ class OrionRun extends Command
                     } else {
                         $this->fuelBack += (int)$mission->deuterium;
                     }
-                    foreach ($fleetMissionService->getFleetUnits($mission)->units as $entry) {
+                    $returned = $fleetMissionService->getFleetUnits($mission);
+                    foreach ($returned->units as $entry) {
                         $this->returnedShips[$entry->unitObject->machine_name] = ($this->returnedShips[$entry->unitObject->machine_name] ?? 0) + $entry->amount;
+                    }
+                    $anomalyId = $this->missionAnomaly[(int)$mission->parent_id] ?? null;
+                    if ($anomalyId !== null && isset($this->ledger[$anomalyId])) {
+                        $this->ledger[$anomalyId]['debris'] += self::msu($cargo);
+                        if (!isset($this->recycleMissions[$mission->parent_id])) {
+                            $this->ledger[$anomalyId]['losses'] -= self::unitsMsu($returned);
+                        }
                     }
                 }
             }
@@ -1078,6 +1105,7 @@ class OrionRun extends Command
                 $transport = $rewardService->collect($this->player(), $id, 1);
                 $this->spentClaims += $cost;
                 $this->runAnomalies[$id]['paid']++;
+                $this->ledger[$id]['claims'] += $cost;
                 $this->runMissions[$transport->id] = true;
                 $this->forgetCaches();
             }
@@ -1162,6 +1190,8 @@ class OrionRun extends Command
             $sent = $fleetMissionService->createNewFromPlanet($home, $coordinate, PlanetType::DebrisField, 8, $units, new Resources(0, 0, 0, 0), self::SPEED);
             $this->runMissions[$sent->id] = true;
             $this->recycleMissions[$sent->id] = true;
+            $this->missionAnomaly[$sent->id] = $id;
+            $this->ledger[$id]['fuel'] += (int)$sent->deuterium_consumption;
             $this->fuel += (int)$sent->deuterium_consumption;
             $this->recyclerFuel += (int)$sent->deuterium_consumption;
             $this->recyclerFlights++;
@@ -1530,12 +1560,49 @@ class OrionRun extends Command
             number_format($lithiumPerHour)
         ));
 
+        $this->missionTable();
+
         if ($this->skips !== []) {
             $this->line('Skipped:');
             foreach (array_count_values($this->skips) as $skip => $count) {
                 $this->line('  - ' . $skip . ($count > 1 ? ' (x' . $count . ')' : ''));
             }
         }
+    }
+
+    /**
+     * Every mission of the run with what it brought in total over all its waves, best net first. Scans are not
+     * split onto missions; debris that was in a field before the run is taken off its mission.
+     */
+    private function missionTable(): void
+    {
+        $rows = [];
+        foreach ($this->ledger as $id => $entry) {
+            $run = $this->runAnomalies[$id];
+            $coordinate = Anomaly::find($id)?->getCoordinate()->asString();
+            $debris = max(0.0, $entry['debris'] - ($coordinate !== null ? ($this->debrisBefore[$coordinate] ?? 0.0) : 0.0));
+            $net = $entry['resources'] + $entry['ships'] + $debris - $entry['losses'] - $entry['fuel'] * 3;
+            $rows[] = [
+                'net' => $net,
+                'row' => [
+                    $run['type'] . ' L' . $run['level'] . ' ' . ($run['pvp'] ? 'PvP' : 'PvE'),
+                    $run['paid'] . ' / ' . $run['waves'],
+                    number_format($entry['claims']),
+                    number_format($entry['resources'] / 1e6, 1) . 'M',
+                    number_format($entry['ships'] / 1e6, 1) . 'M',
+                    number_format($entry['losses'] / 1e6, 1) . 'M',
+                    number_format($entry['fuel'] * 3 / 1e6, 1) . 'M',
+                    number_format($debris / 1e6, 1) . 'M',
+                    number_format($net / 1e6, 1) . 'M',
+                    $entry['claims'] > 0 ? number_format($net / $entry['claims'], 2) : '-',
+                ],
+            ];
+        }
+        usort($rows, fn (array $a, array $b): int => $b['net'] <=> $a['net']);
+        $this->table(
+            ['Mission', 'Waves', 'Lithium (claims)', 'Resources', 'Ships', 'Losses', 'Fuel', 'Debris', 'Net', 'MSU per Lithium'],
+            array_map(fn (array $row): array => $row['row'], $rows)
+        );
     }
 
     /**
