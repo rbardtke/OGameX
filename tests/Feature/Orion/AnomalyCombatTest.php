@@ -573,10 +573,11 @@ class AnomalyCombatTest extends IsolatedAccountTestCase
         $this->planetAddUnit('cruiser', 1);
 
         $this->get('/orion?tab=missions')->assertStatus(200)
-            ->assertSee('Enemy waves')
-            ->assertSee('data-enemy-wave="2"', false)
-            ->assertSee('Light Fighter: 10')
-            ->assertSee('Rocket Launcher: 4')
+            // The waves' ships and techs show on hovering their row's fleet arrow, as on the Fleet movement page.
+            ->assertDontSee('Enemy waves')
+            ->assertSee('_wt2"', false)
+            ->assertSee('Light Fighter:</td><td class="value">10</td>', false)
+            ->assertSee('Rocket Launcher:</td><td class="value">4</td>', false)
             ->assertSee('Weapons 18 / Shielding 18 / Armour 18')
             ->assertSee('Random Ships 1 – 2')
             ->assertSee('Any ships may hold');

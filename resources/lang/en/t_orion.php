@@ -343,7 +343,6 @@ return [
     // TODO: verify against original OGame text
     'wave_not_destroyed' => 'Wave not destroyed',
     // TODO: verify against original OGame text
-    'enemy_waves' => 'Enemy waves',
     // TODO: verify against original OGame text
     'wave_techs' => 'Weapons :weapon / Shielding :shield / Armour :armor',
     // TODO: verify against original OGame text

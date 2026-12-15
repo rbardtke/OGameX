@@ -134,24 +134,7 @@
             </div>
         @endif
         @if ($next !== null)
-            <div style="display:none;" id="{{ $timerId }}_waveTip">
-                <div class="htmlTooltip">
-                    <h1>{{ __('t_orion.wave_name', ['wave' => $next->wave]) }}:</h1>
-                    <div class="splitLine"></div>
-                    <table cellpadding="0" cellspacing="0" class="fleetinfo">
-                        <tr><th colspan="2">{{ __('t_ingame.fleet.ships') }}:</th></tr>
-                        @if ($next->npc_fleet !== null)
-                            @foreach ($next->npc_fleet['units'] as $machineName => $amount)
-                                <tr><td>{{ \OGame\Services\ObjectService::getUnitObjectByMachineName($machineName)->title }}:</td><td class="value">{{ $fmt($amount) }}</td></tr>
-                            @endforeach
-                            <tr><td colspan="2">&nbsp;</td></tr>
-                            <tr><td colspan="2">{{ __('t_orion.wave_techs', ['weapon' => $next->npc_fleet['weapon'], 'shield' => $next->npc_fleet['shield'], 'armor' => $next->npc_fleet['armor']]) }}</td></tr>
-                        @else
-                            <tr><td>{{ \OGame\Services\ObjectService::getUnitObjectByMachineName('large_cargo')->title }}:</td><td class="value">{{ $fmt($next->convoy_large_cargo) }}</td></tr>
-                        @endif
-                    </table>
-                </div>
-            </div>
+            @include('ingame.orion.partials.wave-tooltip', ['wave' => $next, 'tooltipId' => $timerId . '_waveTip'])
         @endif
         <div class="orionJourney">
             <div class="side left">
@@ -342,28 +325,6 @@
                 @endif
             </table>
 
-            {{-- Combat: every wave still to come, with its ships and its weapons, shielding and armour levels --}}
-            @if ($mission['combat'])
-                @php $openWaves = $mission['waves']->filter(fn ($wave) => !$wave->processed && $wave->npc_fleet !== null); @endphp
-                @if ($openWaves->isNotEmpty())
-                    <div class="orionPanelTitle">{{ __('t_orion.enemy_waves') }}</div>
-                    <table class="orionTable">
-                        @foreach ($openWaves as $wave)
-                            <tr data-enemy-wave="{{ $wave->wave }}">
-                                <td style="color: #e5a300; white-space: nowrap;">{{ __('t_orion.wave_name', ['wave' => $wave->wave]) }}</td>
-                                <td class="undermark js_orion_countdown" id="{{ $timerId }}_ew{{ $wave->wave }}" style="white-space: nowrap;" data-seconds="{{ max(0, $wave->arrives_at - $now) }}">{{ $countdown($wave->arrives_at - $now) }}</td>
-                                <td style="text-align: left;">
-                                    @foreach ($wave->npc_fleet['units'] as $machineName => $amount)
-                                        {{ \OGame\Services\ObjectService::getUnitObjectByMachineName($machineName)->title }}: {{ $fmt($amount) }}@if (!$loop->last), @endif
-                                    @endforeach
-                                </td>
-                                <td class="smallFont">{{ __('t_orion.wave_techs', ['weapon' => $wave->npc_fleet['weapon'], 'shield' => $wave->npc_fleet['shield'], 'armor' => $wave->npc_fleet['armor']]) }}</td>
-                            </tr>
-                        @endforeach
-                    </table>
-                @endif
-            @endif
-
             {{-- Send fleet (Reinforce Mission) --}}
             @if ($mission['in_space'])
                 <form method="POST" action="{{ route('orion.anomaly.sendfleet') }}" class="orionText" id="orionSendFleet{{ $anomaly->id }}" style="text-align: left;">
@@ -418,8 +379,15 @@
                                 <td><img class="missionIcon" src="{{ $missionIcon(3) }}" alt=""></td>
                                 <td>{{ __('t_orion.wave_name', ['wave' => $wave->wave]) }}</td>
                                 <td><a href="{{ $galaxyLink }}">[{{ $coords }}]</a></td>
-                                <td class="textRight tooltip" title="{{ __('t_orion.capacity') }}: {{ $fmt($wave->convoy_capacity) }}">{{ $fmt($wave->convoy_large_cargo) }}</td>
-                                <td>&#9664;</td>
+                                @if ($wave->npc_fleet !== null)
+                                    <td class="textRight">{{ $fmt(array_sum($wave->npc_fleet['units'])) }}</td>
+                                @else
+                                    <td class="textRight tooltip" title="{{ __('t_orion.capacity') }}: {{ $fmt($wave->convoy_capacity) }}">{{ $fmt($wave->convoy_large_cargo) }}</td>
+                                @endif
+                                <td>
+                                    <span class="tooltipRel tooltipClose" rel="{{ $timerId }}_wt{{ $wave->wave }}" style="cursor: pointer;">&#9664;</span>
+                                    @include('ingame.orion.partials.wave-tooltip', ['wave' => $wave, 'tooltipId' => $timerId . '_wt' . $wave->wave])
+                                </td>
                             </tr>
                         @endforeach
                     </table>
