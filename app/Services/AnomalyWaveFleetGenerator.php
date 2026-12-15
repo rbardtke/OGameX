@@ -24,15 +24,35 @@ use Random\Randomizer;
  *
  * Invented, not live: the level at which each unit type appears (all live fights were at level 300 or more;
  * a level-10 pirate wave was 9 Small Cargos and 21 Light Fighters), how often Chaos Mission waves bring
- * defences (inferred), and the NPC tech levels. Keep every invented value here so it is easy to change.
+ * defences (inferred), and the NPC techs of the types without a live fight. Keep every invented value here so it is easy to change.
  */
 class AnomalyWaveFleetGenerator
 {
     /**
-     * Most levels an NPC tech is below the owner's at scan time, drawn uniformly from 0 (invented: the
-     * live level-10 wave had 19 / 21 / 22, a mid player's levels).
+     * The NPC's weapon, shielding and armour levels against the owner's at scan time: each drawn uniformly from
+     * [min, max] levels off the owner's own, once per anomaly. Live (95 anomaly fights, levels 287 to 649) shows
+     * no link to the anomaly level or to PvP, only to the type:
+     * - most types: -4 to +4 (mean about 0);
+     * - Alien Encounter: +4 to +7 on all three (7 anomalies);
+     * - Pirate Hideout, Special Merchant, Defend: +1 to +6 (5 anomalies, so rough);
+     * - Fighter Patrol: weapon -5 to 0, shielding -9 to 0, armour -12 to -1 (8 anomalies).
+     * Invented: Chaos Mission and Alien Flagship take the Alien Encounter range (no live fight),
+     * Fighter Squadron and Fighter Armada the Fighter Patrol range.
      */
-    public const int TECH_BELOW_OWNER_MAX = 2;
+    public const array TECH_OFFSET_DEFAULT = ['weapon' => [-4, 4], 'shield' => [-4, 4], 'armor' => [-4, 4]];
+
+    /** @var array<string, array{weapon: array{int, int}, shield: array{int, int}, armor: array{int, int}}> */
+    public const array TECH_OFFSETS = [
+        'alien_encounter' => ['weapon' => [4, 7], 'shield' => [4, 7], 'armor' => [4, 7]],
+        'chaos_mission' => ['weapon' => [4, 7], 'shield' => [4, 7], 'armor' => [4, 7]],
+        'alien_flagship' => ['weapon' => [4, 7], 'shield' => [4, 7], 'armor' => [4, 7]],
+        'pirate_hideout' => ['weapon' => [1, 6], 'shield' => [1, 6], 'armor' => [1, 6]],
+        'special_merchant' => ['weapon' => [1, 6], 'shield' => [1, 6], 'armor' => [1, 6]],
+        'defend' => ['weapon' => [1, 6], 'shield' => [1, 6], 'armor' => [1, 6]],
+        'fighter_patrol' => ['weapon' => [-5, 0], 'shield' => [-9, 0], 'armor' => [-12, -1]],
+        'fighter_squadron' => ['weapon' => [-5, 0], 'shield' => [-9, 0], 'armor' => [-12, -1]],
+        'fighter_armada' => ['weapon' => [-5, 0], 'shield' => [-9, 0], 'armor' => [-12, -1]],
+    ];
 
     /**
      * Live wave templates by pool: [how often live showed it, [unit => share of the wave's value in %]].
@@ -149,9 +169,10 @@ class AnomalyWaveFleetGenerator
         $waveShips = $shipValue / $waves * $valueFactor / OrionConstants::SHIP_REWARD_SHARE;
 
         // The same tech levels for every wave of the anomaly (live).
-        $weapon = $this->npcTech($ownerTechs['weapon']);
-        $shield = $this->npcTech($ownerTechs['shield']);
-        $armor = $this->npcTech($ownerTechs['armor']);
+        $offsets = self::TECH_OFFSETS[$type] ?? self::TECH_OFFSET_DEFAULT;
+        $weapon = $this->npcTech($ownerTechs['weapon'], $offsets['weapon']);
+        $shield = $this->npcTech($ownerTechs['shield'], $offsets['shield']);
+        $armor = $this->npcTech($ownerTechs['armor'], $offsets['armor']);
 
         $fleets = [];
         for ($wave = 1; $wave <= $waves; $wave++) {
@@ -230,8 +251,11 @@ class AnomalyWaveFleetGenerator
         return $units;
     }
 
-    private function npcTech(int $ownerLevel): int
+    /**
+     * @param array{int, int} $offset
+     */
+    private function npcTech(int $ownerLevel, array $offset): int
     {
-        return max(0, $ownerLevel - $this->random->getInt(0, self::TECH_BELOW_OWNER_MAX));
+        return max(0, $ownerLevel + $this->random->getInt($offset[0], $offset[1]));
     }
 }

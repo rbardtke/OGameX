@@ -125,6 +125,27 @@ class AnomalyCombatTest extends IsolatedAccountTestCase
     /**
      * A combat scan fixes every wave's NPC fleet on the offer, with the owner's techs at most 2 below.
      */
+    public function testWaveTechsFollowTheOwnersByType(): void
+    {
+        $generator = resolve(AnomalyWaveFleetGenerator::class);
+        $techs = ['weapon' => 23, 'shield' => 22, 'armor' => 24];
+        for ($i = 0; $i < 20; $i++) {
+            // Alien Encounter NPCs are 4 to 7 levels above the owner on all three (live).
+            $alien = $generator->generate('alien_encounter', 600, 2, 30_000_000, $techs)[1];
+            $this->assertGreaterThanOrEqual(27, $alien['weapon']);
+            $this->assertLessThanOrEqual(30, $alien['weapon']);
+            $this->assertGreaterThanOrEqual(26, $alien['shield']);
+            $this->assertLessThanOrEqual(29, $alien['shield']);
+            $this->assertGreaterThanOrEqual(28, $alien['armor']);
+            $this->assertLessThanOrEqual(31, $alien['armor']);
+
+            // Most types: 4 below to 4 above.
+            $pirate = $generator->generate('medium_pirate_encounter', 600, 2, 30_000_000, $techs)[1];
+            $this->assertGreaterThanOrEqual(19, $pirate['weapon']);
+            $this->assertLessThanOrEqual(27, $pirate['weapon']);
+        }
+    }
+
     public function testCombatOfferWavesAreFixedAtScanTime(): void
     {
         $generator = resolve(AnomalyWaveFleetGenerator::class);
@@ -134,7 +155,8 @@ class AnomalyCombatTest extends IsolatedAccountTestCase
         $this->assertCount(3, $fleets);
         foreach ($fleets as $fleet) {
             $this->assertArrayHasKey('light_fighter', $fleet['units']);
-            $this->assertGreaterThanOrEqual(18, $fleet['weapon']);
+            // Fighter Patrol NPCs are 0 to 5 weapon levels below the owner (live).
+            $this->assertGreaterThanOrEqual(15, $fleet['weapon']);
             $this->assertLessThanOrEqual(20, $fleet['weapon']);
             // A wave's ships at shipyard cost (MSU 3:2:1) are its 10M × 0.75 ÷ 12.5% = 60M: less what rounding
             // down to whole ships leaves out, more by the Deathstars rounded up (under one Deathstar, 14M).
