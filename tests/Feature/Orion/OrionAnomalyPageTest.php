@@ -126,6 +126,8 @@ class OrionAnomalyPageTest extends IsolatedAccountTestCase
         // 2 × 839,699.
         $this->assertSame(2_000_000 - 1_679_398, (int)User::where('id', $this->currentUserId)->value('lithium'));
         $transport = FleetMission::where('user_id', $this->currentUserId)->where('mission_type', 20)->firstOrFail();
+        // The reward transport is not one of the mission's fleets.
+        $this->get('/orion?tab=missions')->assertStatus(200)->assertDontSee('data-fleet-id="' . $transport->id . '"', false);
         $this->assertSame(4541092.0, (float)$transport->crystal);
         $this->assertSame(182, $transport->large_cargo);
 

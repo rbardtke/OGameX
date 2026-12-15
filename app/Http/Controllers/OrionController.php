@@ -269,7 +269,11 @@ class OrionController extends OGameController
             // The player's fleets for this mission (outbound and returning), soonest first.
             $fleets = [];
             $fleetMissionService = resolve(FleetMissionService::class, ['player' => $player]);
-            foreach (FleetMission::where('anomaly_id', $anomaly->id)->where('processed', 0)->where('canceled', 0)->orderBy('time_arrival')->get() as $fleet) {
+            // The player's own Anomaly Encounter fleets (out, holding, home): not the reward transport (an NPC fleet).
+            $anomalyFleets = FleetMission::where('anomaly_id', $anomaly->id)->where('user_id', $player->getId())
+                ->where('mission_type', OrionConstants::MISSION_ANOMALY_ENCOUNTER)
+                ->where('processed', 0)->where('canceled', 0)->orderBy('time_arrival')->get();
+            foreach ($anomalyFleets as $fleet) {
                 $origin = $fleet->planet_id_from !== null && $player->planets->planetExistsAndOwnedByPlayer($fleet->planet_id_from)
                     ? $player->planets->getById($fleet->planet_id_from)
                     : null;
