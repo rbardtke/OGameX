@@ -97,7 +97,11 @@ class OrionAnomalyPageTest extends IsolatedAccountTestCase
 
         // Reinforce Mission opens the fleet page on the anomaly with Anomaly Encounter, which has its button there.
         $fleetUrl = route('fleet.index', ['galaxy' => $anomaly->galaxy, 'system' => $anomaly->system, 'position' => $anomaly->position, 'type' => 4, 'mission' => 14]);
-        $this->get('/orion?tab=missions')->assertStatus(200)->assertSee('href="' . e($fleetUrl) . '"', false);
+        $this->get('/orion?tab=missions')->assertStatus(200)->assertSee('href="' . e($fleetUrl) . '"', false)
+            // Hovering the fleet arrow shows its ships; the wave arrow the next wave's.
+            ->assertSee('rel="orion_' . $anomaly->id . '_fleetTip"', false)
+            ->assertSee('id="orion_' . $anomaly->id . '_fleetTip"', false)
+            ->assertSee('id="orion_' . $anomaly->id . '_waveTip"', false);
         $this->get($fleetUrl)->assertStatus(200)
             ->assertSee('id="missionButton14"', false)
             ->assertSee('"MISSION_ANOMALY": 14', false)

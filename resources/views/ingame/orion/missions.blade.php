@@ -118,6 +118,41 @@
             }
             $timerId = 'orion_' . $anomaly->id;
         @endphp
+        {{-- Hover tooltips of the strip's arrows, in the Fleet movement layout: the player's fleet and the next wave. --}}
+        @if ($journeyFleet !== null)
+            <div style="display:none;" id="{{ $timerId }}_fleetTip">
+                <div class="htmlTooltip">
+                    <h1>{{ __('t_ingame.fleet.fleet_details') }}:</h1>
+                    <div class="splitLine"></div>
+                    <table cellpadding="0" cellspacing="0" class="fleetinfo">
+                        <tr><th colspan="2">{{ __('t_ingame.fleet.ships') }}:</th></tr>
+                        @foreach ($journeyFleet['units']->units as $unit)
+                            <tr><td>{{ $unit->unitObject->title }}:</td><td class="value">{{ $fmt($unit->amount) }}</td></tr>
+                        @endforeach
+                    </table>
+                </div>
+            </div>
+        @endif
+        @if ($next !== null)
+            <div style="display:none;" id="{{ $timerId }}_waveTip">
+                <div class="htmlTooltip">
+                    <h1>{{ __('t_orion.wave_name', ['wave' => $next->wave]) }}:</h1>
+                    <div class="splitLine"></div>
+                    <table cellpadding="0" cellspacing="0" class="fleetinfo">
+                        <tr><th colspan="2">{{ __('t_ingame.fleet.ships') }}:</th></tr>
+                        @if ($next->npc_fleet !== null)
+                            @foreach ($next->npc_fleet['units'] as $machineName => $amount)
+                                <tr><td>{{ \OGame\Services\ObjectService::getUnitObjectByMachineName($machineName)->title }}:</td><td class="value">{{ $fmt($amount) }}</td></tr>
+                            @endforeach
+                            <tr><td colspan="2">&nbsp;</td></tr>
+                            <tr><td colspan="2">{{ __('t_orion.wave_techs', ['weapon' => $next->npc_fleet['weapon'], 'shield' => $next->npc_fleet['shield'], 'armor' => $next->npc_fleet['armor']]) }}</td></tr>
+                        @else
+                            <tr><td>{{ \OGame\Services\ObjectService::getUnitObjectByMachineName('large_cargo')->title }}:</td><td class="value">{{ $fmt($next->convoy_large_cargo) }}</td></tr>
+                        @endif
+                    </table>
+                </div>
+            </div>
+        @endif
         <div class="orionJourney">
             <div class="side left">
                 @if ($journeyFleet !== null)
@@ -133,18 +168,18 @@
                 <div class="route fleet">
                     @if ($journeyFleet !== null)
                         @if ($journeyFleet['returning'])
-                            <span class="fleet_icon_reverse" id="{{ $timerId }}_fleetArrow" data-seconds="{{ max(0, $journeyFleet['arrival'] - $now) }}" data-duration="{{ max(1, $journeyFleet['arrival'] - $journeyFleet['departure']) }}" data-return="1"></span>
+                            <span class="fleet_icon_reverse tooltipRel tooltipClose" rel="{{ $timerId }}_fleetTip" id="{{ $timerId }}_fleetArrow" data-seconds="{{ max(0, $journeyFleet['arrival'] - $now) }}" data-duration="{{ max(1, $journeyFleet['arrival'] - $journeyFleet['departure']) }}" data-return="1"></span>
                         @elseif ($journeyFleet['rank'] === 1)
-                            <span class="fleet_icon_forward_end"></span>
+                            <span class="fleet_icon_forward_end tooltipRel tooltipClose" rel="{{ $timerId }}_fleetTip"></span>
                         @else
-                            <span class="fleet_icon_forward" id="{{ $timerId }}_fleetArrow" data-seconds="{{ max(0, $journeyFleet['physical_arrival'] - $now) }}" data-duration="{{ max(1, $journeyFleet['physical_arrival'] - $journeyFleet['departure']) }}" data-return="0"></span>
+                            <span class="fleet_icon_forward tooltipRel tooltipClose" rel="{{ $timerId }}_fleetTip" id="{{ $timerId }}_fleetArrow" data-seconds="{{ max(0, $journeyFleet['physical_arrival'] - $now) }}" data-duration="{{ max(1, $journeyFleet['physical_arrival'] - $journeyFleet['departure']) }}" data-return="0"></span>
                         @endif
                     @endif
                 </div>
                 <a class="stop anomaly" href="{{ $galaxyLink }}" title="{{ $anomaly->getTypeName() }} [{{ $coords }}]"></a>
                 <div class="route wave">
                     @if ($next !== null)
-                        <span class="fleet_icon_reverse" id="{{ $timerId }}_waveArrow" data-seconds="{{ max(0, $next->arrives_at - $now) }}" data-duration="{{ max(1, $next->arrives_at - $previousWaveAt) }}" data-return="1"></span>
+                        <span class="fleet_icon_reverse tooltipRel tooltipClose" rel="{{ $timerId }}_waveTip" id="{{ $timerId }}_waveArrow" data-seconds="{{ max(0, $next->arrives_at - $now) }}" data-duration="{{ max(1, $next->arrives_at - $previousWaveAt) }}" data-return="1"></span>
                     @endif
                 </div>
                 <img class="stop wave" src="/img/icons/449345bf70822be196b2bff6fc4763.gif" width="30" height="30" alt="">

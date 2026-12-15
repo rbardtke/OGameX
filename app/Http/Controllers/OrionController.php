@@ -283,6 +283,7 @@ class OrionController extends OGameController
                     'mission_type' => $fleet->mission_type,
                     'origin' => $origin,
                     'ships' => $fleetMissionService->getFleetUnits($fleet)->getAmount(),
+                    'units' => $fleetMissionService->getFleetUnits($fleet),
                 ];
             }
 

@@ -621,7 +621,7 @@ class AnomalyCombatTest extends IsolatedAccountTestCase
         // Holding: the arrow sits at the anomaly and the countdown runs to the end of the hold.
         $this->travelTo(Date::createFromTimestamp(self::START + 1200));
         $this->get('/orion?tab=missions')->assertStatus(200)
-            ->assertSee('<span class="fleet_icon_forward_end"></span>', false)
+            ->assertSee('<span class="fleet_icon_forward_end tooltipRel tooltipClose" rel="' . $prefix . '_fleetTip"></span>', false)
             ->assertSee('id="' . $prefix . '_fleet" data-seconds="' . ($mission->time_arrival - self::START - 1200) . '"', false);
     }
 
