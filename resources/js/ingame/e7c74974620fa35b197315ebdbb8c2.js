@@ -33393,7 +33393,7 @@ FleetDispatcher.prototype.refreshFleetTimes = function () {
     holdingTime = this.expeditionTime * 3600;
   }
 
-  if (this.mission === this.fleetHelper.MISSION_HOLD) {
+  if (this.mission === this.fleetHelper.MISSION_HOLD || this.mission === this.fleetHelper.MISSION_ANOMALY) {
     holdingTime = this.holdingTime * 3600;
   }
 
@@ -33606,6 +33606,7 @@ FleetDispatcher.prototype.getHoldingTime = function () {
       return this.expeditionTime;
 
     case this.fleetHelper.MISSION_HOLD:
+    case this.fleetHelper.MISSION_ANOMALY:
       return this.holdingTime;
 
     default:
@@ -34004,7 +34005,7 @@ FleetDispatcher.prototype.refreshMissions = function () {
     $('.fleet_dispatch_toggle_wrap').show();
   }
 
-  if (this.mission === this.fleetHelper.MISSION_HOLD) {
+  if (this.mission === this.fleetHelper.MISSION_HOLD || this.mission === this.fleetHelper.MISSION_ANOMALY) {
     $('#holdtimeline').show();
   }
 
@@ -34324,7 +34325,7 @@ FleetDispatcher.prototype.selectLootFoodOnAttack = function (lootFoodOnAttack) {
 };
 
 FleetDispatcher.prototype.updateHoldingTime = function () {
-  if (this.mission === this.fleetHelper.MISSION_HOLD) {
+  if (this.mission === this.fleetHelper.MISSION_HOLD || this.mission === this.fleetHelper.MISSION_ANOMALY) {
     this.holdingTime = getValue($('#fleet2 #holdingtime').val());
   } else {
     this.holdingTime = 0;
@@ -34410,7 +34411,8 @@ function FleetHelper(cfg) {
   this.MISSION_RECYCLE = cfg.missions.MISSION_RECYCLE;
   this.MISSION_DESTROY = cfg.missions.MISSION_DESTROY;
   this.MISSION_MISSILEATTACK = cfg.missions.MISSION_MISSILEATTACK;
-  this.MISSION_EXPEDITION = cfg.missions.MISSION_EXPEDITION; // galaxy related constants
+  this.MISSION_EXPEDITION = cfg.missions.MISSION_EXPEDITION;
+  this.MISSION_ANOMALY = cfg.missions.MISSION_ANOMALY; // galaxy related constants
 
   this.DONUT_GALAXY = cfg.DONUT_GALAXY;
   this.DONUT_SYSTEM = cfg.DONUT_SYSTEM;
@@ -34472,7 +34474,7 @@ FleetHelper.prototype.calcDistance = function (from, to, emptySystems, inactiveS
 FleetHelper.prototype.getFleetSpeedFaktor = function (mission) {
   let peaceful = [this.MISSION_TRANSPORT, this.MISSION_DEPLOY, this.MISSION_COLONIZE, this.MISSION_EXPEDITION];
   let war = [this.MISSION_ATTACK, this.MISSION_UNIONATTACK, this.MISSION_ESPIONAGE, this.MISSION_RECYCLE, this.MISSION_DESTROY, this.MISSION_MISSILEATTACK];
-  let holding = [this.MISSION_HOLD];
+  let holding = [this.MISSION_HOLD, this.MISSION_ANOMALY];
   if (peaceful.includes(mission)) return this.SPEEDFAKTOR_FLEET_PEACEFUL;else if (war.includes(mission)) return this.SPEEDFAKTOR_FLEET_WAR;else if (holding.includes(mission)) return this.SPEEDFAKTOR_FLEET_HOLDING;else return 0;
 };
 
@@ -34562,6 +34564,7 @@ FleetHelper.prototype.isMissionValid = function (mission) {
     case this.MISSION_DESTROY:
     case this.MISSION_MISSILEATTACK:
     case this.MISSION_EXPEDITION:
+    case this.MISSION_ANOMALY:
       return true;
   }
 

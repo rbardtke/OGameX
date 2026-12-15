@@ -282,6 +282,7 @@ return [
         'mission_attack'           => 'Attack',
         'mission_acs_attack'       => 'ACS Attack',
         'mission_destroy_moon'     => 'Moon Destruction',
+        'mission_anomaly_encounter' => 'Anomaly Encounter',
 
         // Mission descriptions
         'desc_attack'              => 'Attacks the fleet and defense of your opponent.',
@@ -294,6 +295,8 @@ return [
         'desc_recycle'             => 'Send your recyclers to a debris field to collect the resources floating around there.',
         'desc_destroy_moon'        => 'Destroys the moon of your enemy.',
         'desc_expedition'          => 'Send your ships to the furthest reaches of space to complete exciting quests.',
+        // TODO: live description of the Anomaly Encounter mission not captured yet.
+        'desc_anomaly_encounter'   => '',
 
         // ACS Attack – federation overlay
         'fleet_union'              => 'Fleet union',

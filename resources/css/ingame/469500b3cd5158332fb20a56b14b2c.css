@@ -15645,6 +15645,19 @@ ul.fleetBriefing { width: 290px;}
 #fleet2 #buttonz ul#missions li#button5.on a.selected {background-position: -378px -54px;}
 .no-touch #fleet2 #buttonz ul#missions li#button5.off a:hover ,
 #fleet2 #buttonz ul#missions li#button5.off a.selected {background-position: -378px -161px;}
+/* Anomaly Encounter (Orion): the ACS Defend button */
+#fleet2 #buttonz ul#missions li#button14.on a:link,
+#fleet2 #buttonz ul#missions li#button14.on a:visited,
+#fleet2 #buttonz ul#missions li#button14.on a:active,
+#fleet2 #buttonz ul#missions li#button14.on a:focus {background-position: -378px 0;}
+#fleet2 #buttonz ul#missions li#button14.off a:link,
+#fleet2 #buttonz ul#missions li#button14.off a:visited,
+#fleet2 #buttonz ul#missions li#button14.off a:active,
+#fleet2 #buttonz ul#missions li#button14.off a:focus {background-position: -378px -108px;}
+.no-touch #fleet2 #buttonz ul#missions li#button14.on a:hover,
+#fleet2 #buttonz ul#missions li#button14.on a.selected {background-position: -378px -54px;}
+.no-touch #fleet2 #buttonz ul#missions li#button14.off a:hover ,
+#fleet2 #buttonz ul#missions li#button14.off a.selected {background-position: -378px -161px;}
 
 /* Angreifen */
 #fleet2 #buttonz ul#missions li#button1.on a:link,

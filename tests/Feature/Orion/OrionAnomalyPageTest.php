@@ -95,6 +95,14 @@ class OrionAnomalyPageTest extends IsolatedAccountTestCase
         $this->assertSame($anomaly->id, $mission->anomaly_id);
         $this->assertSame(100, $mission->large_cargo);
 
+        // Reinforce Mission opens the fleet page on the anomaly with Anomaly Encounter, which has its button there.
+        $fleetUrl = route('fleet.index', ['galaxy' => $anomaly->galaxy, 'system' => $anomaly->system, 'position' => $anomaly->position, 'type' => 4, 'mission' => 14]);
+        $this->get('/orion?tab=missions')->assertStatus(200)->assertSee('href="' . e($fleetUrl) . '"', false);
+        $this->get($fleetUrl)->assertStatus(200)
+            ->assertSee('id="missionButton14"', false)
+            ->assertSee('"MISSION_ANOMALY": 14', false)
+            ->assertSee('var mission = 14;', false);
+
         // Both waves paid once the last one has passed.
         $this->travelTo(Date::createFromTimestamp($anomaly->last_wave_at + 60));
         User::where('id', $this->currentUserId)->update(['lithium' => 2_000_000]);

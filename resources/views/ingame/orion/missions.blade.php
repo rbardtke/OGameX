@@ -184,7 +184,7 @@
                 <span class="btn_blue" style="opacity: 0.5; cursor: default;">{{ __('t_orion.no_rewards_available') }}</span>
             @endif
             @if ($mission['in_space'])
-                <a href="javascript:void(0);" class="btn_blue js_orion_mission_expand" style="background: #2dad40; color: #fff;">{{ __('t_orion.reinforce_mission') }}</a>
+                <a href="{{ route('fleet.index', ['galaxy' => $anomaly->galaxy, 'system' => $anomaly->system, 'position' => $anomaly->position, 'type' => \OGame\Models\Enums\PlanetType::DeepSpace->value, 'mission' => \OGame\GameConstants\OrionConstants::MISSION_ANOMALY_ENCOUNTER]) }}" class="btn_blue" style="background: #2dad40; color: #fff;">{{ __('t_orion.reinforce_mission') }}</a>
             @endif
         </div>
 
@@ -410,7 +410,7 @@
             try { sessionStorage.setItem(openKey, JSON.stringify(ids)); } catch (e) {}
         }
 
-        // A card opens with its arrow, with the rewards button and with Reinforce Mission.
+        // A card opens with its arrow and with the rewards button; Reinforce Mission opens the fleet page.
         $('#orioncomponent .js_orion_mission_toggle').on('click', function () {
             $(this).closest('.orionMission').toggleClass('expanded');
             rememberOpen();

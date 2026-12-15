@@ -196,6 +196,7 @@
                 "MISSION_RECYCLE": 8,
                 "MISSION_DESTROY": 9,
                 "MISSION_MISSILEATTACK": 10,
+                "MISSION_ANOMALY": {{ \OGame\GameConstants\OrionConstants::MISSION_ANOMALY_ENCOUNTER }},
                 "MISSION_EXPEDITION": 15
             };
             var orderNames = {
@@ -208,7 +209,8 @@
                 "5": "{{ __('t_ingame.fleet.mission_acs_defend') }}",
                 "1": "{{ __('t_ingame.fleet.mission_attack') }}",
                 "2": "{{ __('t_ingame.fleet.mission_acs_attack') }}",
-                "9": "{{ __('t_ingame.fleet.mission_destroy_moon') }}"
+                "9": "{{ __('t_ingame.fleet.mission_destroy_moon') }}",
+                "14": "{{ __('t_ingame.fleet.mission_anomaly_encounter') }}"
             };
             var orderDescriptions = {
                 "1": "{{ __('t_ingame.fleet.desc_attack') }}",
@@ -220,6 +222,7 @@
                 "7": "{{ __('t_ingame.fleet.desc_colonise') }}",
                 "8": "{{ __('t_ingame.fleet.desc_recycle') }}",
                 "9": "{{ __('t_ingame.fleet.desc_destroy_moon') }}",
+                "14": "{{ __('t_ingame.fleet.desc_anomaly_encounter') }}",
                 "15": "{{ __('t_ingame.fleet.desc_expedition') }}"
             };
 
@@ -1210,6 +1213,13 @@
                                         <span class="textlabel">{{ __('t_ingame.fleet.mission_destroy_moon') }}</span>
                                     </a>
                                 </li>
+                                @if ($settings->orionEnabled())
+                                <li id="button14" class="off">
+                                    <a id="missionButton14" href="" data-mission="14">
+                                        <span class="textlabel">{{ __('t_ingame.fleet.mission_anomaly_encounter') }}</span>
+                                    </a>
+                                </li>
+                                @endif
                             </ul>
                             <br class="clearfloat">
                             <div id="missionNameWrapper" class="off">
