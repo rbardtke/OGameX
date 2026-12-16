@@ -79,7 +79,7 @@ Done, with tests using the live numbers:
 Open:
 
 - H2 belongs to the open highscore PR #1106; after it merges, `HonourService` must read the renamed military columns.
-- R1–R7 belong to the battle-engine PR #1558 (R1, R2 to check after it merges). F3, F5 not done.
+- R3–R7 come from the battle-engine PR #1558, merged into this branch; R1's exact explosion roll is done on top (both engines). R1's "no roll on destroyed targets" and R2 are still to check. F3, F5 not done.
 - Everything in §12 still needs an in-game check; the values are kept in labelled constants or settings.
 
 ---
@@ -113,7 +113,7 @@ Proposed order (one area per commit, tests with live numbers):
 | 7 | Lifeforms (see §8 for the two subset options) | §8 | 3–6 weeks |
 | 8 | Orion economy core (IAS, Lithium, Control Centre) | §9 slice A | ~1 week |
 | 9 | Highscore split and honour | §7 H2–H4 | 3–5 days |
-| 10 | Combat-engine rules: R3–R7 are covered by the open battle-engine PR #1558; R1 and R2 follow up after it lands | §3 R1–R7 | after #1558 |
+| 10 | Combat-engine rules: R3–R7 from PR #1558 (merged here) and R1's exact roll are done; the rest of R1 and R2 remain | §3 R1–R7 | open |
 | 11 | Orion PvE delivery missions; moon destruction speed | §9 slice B; §3 F3 | 2–3 weeks |
 | later | Orion combat waves and PvP/co-op, items, population/exploration | §9 C–D, §10 | open |
 
@@ -262,10 +262,11 @@ Effort figures assume the full tool chain from `AGENTS.md` (Rector, Pint, PHPSta
 
 ### Combat-engine rules (phase 10)
 
-The open battle-engine PR #1558 (engine v2) already implements R3–R7: 1% shield steps, bounce only while the
-shield is up, exact (n − 1)/n rapidfire, deterministic firing order, and per-fleet stats in ACS. R1 (exact explosion
-roll, no roll on destroyed targets) and R2 (rapidfire stops after the last enemy dies) are the two rules measured
-against live reports; check them against #1558 once it is merged. R8 is report code, not engine code.
+The battle-engine PR #1558 (engine v2), merged into this branch, implements R3–R7: 1% shield steps, bounce only
+while the shield is up, exact (n − 1)/n rapidfire, deterministic firing order, and per-fleet stats in ACS; bounced
+shots never roll for an explosion. On top, both engines now roll the explosion with the exact chance (R1's first
+half); with that the Rust engine matches an external reference simulator on close fights. Still to check: R1's "no roll on destroyed
+targets" and R2 (rapidfire stops after the last enemy dies). R8 is report code, not engine code.
 
 These change outcomes. All except R3 change the random-number stream, so they are deliberate rule changes, not
 optimisations. Only R1 and R2 were isolated by measurement against live reports; R3–R6 are rules the reference
