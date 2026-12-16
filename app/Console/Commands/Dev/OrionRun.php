@@ -35,6 +35,7 @@ use OGame\Services\AnomalyWaveService;
 use OGame\Services\FleetMissionService;
 use OGame\Services\LithiumConversionService;
 use OGame\Services\LithiumService;
+use OGame\Services\NPCPlayerService;
 use OGame\Services\ObjectService;
 use OGame\Services\OrionBoosterService;
 use OGame\Services\PlanetService;
@@ -77,6 +78,7 @@ use Throwable;
                             {--min-value=0 : Least expected value (MSU per Lithium of claims) an offer needs to be started}
                             {--factor-above=0 : Start only offers whose type factor is above this}
                             {--boosters= : Orion booster items to activate for the run (90 days), comma-separated, or "highest" for the highest of every kind}
+                            {--simulator= : URL of an external battle simulator for the pre-simulations (POST the battle engine\'s input as JSON, answers each side\'s surviving units); battles run in parallel there}
                             {--seed=0 : Seed for the offer and wave generators, so runs draw the same offers (0: random)}
                             {--compare=0 : Instead of playing, price one fleet, a fleet per wave and reinforcing on this many scanned combat offers (changes nothing)}
                             {--dry-run : Play it and report, then roll everything back}')]
@@ -120,6 +122,21 @@ class OrionRun extends Command
     ];
 
     private int $userId;
+
+    /** External battle simulator for the pre-simulations ('' for the local battle engine). */
+    private string $simulatorUrl = '';
+
+    /** @var array<string, array<string, mixed>> Battle engine unit stats per owner and unit type. */
+    private array $unitStats = [];
+
+    private int $remoteBattles = 0;
+
+    private int $remoteFailures = 0;
+
+    private int $localBattles = 0;
+
+    /** @var array<string, float> Wall time per part of the run, in seconds. */
+    private array $timers = [];
     private int $emptyScans = 0;
     private int $budgetStart = 0;
     private int $spentScans = 0;
@@ -194,6 +211,7 @@ class OrionRun extends Command
         $this->reaperHarvest = new Resources(0, 0, 0, 0);
         $this->recycled = new Resources(0, 0, 0, 0);
         $dryRun = (bool)$this->option('dry-run');
+        $this->simulatorUrl = trim((string)$this->option('simulator'));
         $range = (int)$this->option('range');
         if (!in_array($range, OrionConstants::SCAN_RANGES, true)) {
             $this->error('The range must be one of ' . implode(', ', OrionConstants::SCAN_RANGES) . '.');
@@ -317,19 +335,23 @@ class OrionRun extends Command
         for ($tick = 0; $tick < 100000; $tick++) {
             $this->forgetCaches();
 
-            foreach (array_keys($this->runAnomalies) as $id) {
-                resolve(AnomalyWaveService::class)->processDueWaves($id);
-            }
-            $this->processDueMissions();
-            $this->claimPaidWaves();
-            $this->removeFinished();
-            $this->sendRecyclers();
+            $this->timed('waves', function () {
+                foreach (array_keys($this->runAnomalies) as $id) {
+                    resolve(AnomalyWaveService::class)->processDueWaves($id);
+                }
+            });
+            $this->timed('fleet events', fn () => $this->processDueMissions());
+            $this->timed('claims and clean-up', function () {
+                $this->claimPaidWaves();
+                $this->removeFinished();
+            });
+            $this->timed('recyclers', fn () => $this->sendRecyclers());
 
             if (!$this->stopStarting && ($maxMissions === 0 || count($this->runAnomalies) < $maxMissions)) {
-                $this->startMissions($range, $maxMissions);
+                $this->timed('scans and starts', fn () => $this->startMissions($range, $maxMissions));
             }
 
-            $next = $this->nextEventTime();
+            $next = $this->timed('next event', fn () => $this->nextEventTime());
             if ($next === null) {
                 return;
             }
@@ -343,6 +365,23 @@ class OrionRun extends Command
      * The next moment something happens: a wave, a fleet event of the run, or a foreign anomaly freeing its slot
      * (only while missions could still be started).
      */
+    /**
+     * Run $fn and add its wall time to the timer $label (reported at the end).
+     *
+     * @template T
+     * @param callable(): T $fn
+     * @return T
+     */
+    private function timed(string $label, callable $fn): mixed
+    {
+        $start = hrtime(true);
+        try {
+            return $fn();
+        } finally {
+            $this->timers[$label] = ($this->timers[$label] ?? 0) + (hrtime(true) - $start) / 1e9;
+        }
+    }
+
     private function nextEventTime(): int|null
     {
         $now = (int)Date::now()->timestamp;
@@ -639,8 +678,7 @@ class OrionRun extends Command
 
         $best = null;
         $bestCost = INF;
-        foreach ($this->combatMixes($available) as $mix) {
-            $found = $this->smallestWinningFleet($mix, $fleets, $player, $offer);
+        foreach ($this->smallestWinningFleets($this->combatMixes($available), $fleets, $player, $offer) as $found) {
             if ($found === null) {
                 continue;
             }
@@ -686,18 +724,23 @@ class OrionRun extends Command
     }
 
     /**
-     * The smallest share of a fleet makeup that wins every wave, with a safety margin, and its expected losses
-     * (MSU, the mean of two battles, less the debris they leave, which the run collects); null when even the
-     * whole makeup loses. With a base fleet (ships already holding), the makeup is added to it and the losses are
-     * those of both; an empty fleet when the base wins alone.
+     * The smallest share of each fleet makeup that wins every wave, with a safety margin, and its expected losses
+     * (MSU, the mean of two battles, less the debris they leave, which the run collects); null when even the whole
+     * makeup loses. With a base fleet (ships already holding), the makeup is added to it and the losses are those
+     * of both; an empty fleet when the base wins alone. The makeups' searches run side by side, so each step's battles
+     * (one per makeup still searching) go out together, in parallel when an external simulator is set.
      *
-     * @param array<string, int> $mix Ships by machine name.
+     * Each search starts from a fleet worth about as much as the strongest wave, not from the whole stock (a
+     * battle takes longer the more ships fight): it halves while that wins or doubles while it loses, narrows down
+     * between the two in five steps, then checks the size plus the safety margin twice.
+     *
+     * @param list<array<string, int>> $mixes Ships by machine name, per makeup.
      * @param array<int, array{units: array<string, int>, weapon: int, shield: int, armor: int}> $fleets The offer's wave fleets.
-     * @return array{0: UnitCollection, 1: float}|null
+     * @return array<int, array{0: UnitCollection, 1: float}|null> Per makeup, in order.
      */
-    private function smallestWinningFleet(array $mix, array $fleets, PlayerService $player, AnomalyOffer $offer, UnitCollection|null $base = null): array|null
+    private function smallestWinningFleets(array $mixes, array $fleets, PlayerService $player, AnomalyOffer $offer, UnitCollection|null $base = null): array
     {
-        $fleetAt = function (float $share) use ($mix): UnitCollection {
+        $fleetAt = function (array $mix, float $share): UnitCollection {
             $units = new UnitCollection();
             foreach ($mix as $machineName => $amount) {
                 $count = min($amount, (int)ceil($amount * $share));
@@ -708,74 +751,110 @@ class OrionRun extends Command
 
             return $units;
         };
-        $wins = function (UnitCollection $units, float &$lost) use ($fleets, $player, $offer, $base): bool {
-            $all = $this->union($base, $units);
-            $survivors = $this->fight($all, $fleets, $player, $offer);
-            if ($survivors === null) {
-                return false;
-            }
+        $lossOf = function (UnitCollection $all, UnitCollection $survivors): float {
             // The debris of the losses comes back (Reapers at the anomaly, recyclers afterwards).
-            $lost = self::unitsMsu($all) - self::unitsMsu($survivors) - self::debrisMsu($all, $survivors);
-
-            return true;
+            return self::unitsMsu($all) - self::unitsMsu($survivors) - self::debrisMsu($all, $survivors);
         };
 
-        $lost = 0.0;
-        if ($base !== null && $wins(new UnitCollection(), $lost)) {
-            // The base wins alone: nothing to add.
-            return [new UnitCollection(), $lost];
+        $results = array_fill(0, count($mixes), null);
+        if ($base !== null) {
+            $survivors = $this->fightMany([$base], $fleets, $player, $offer)[0];
+            if ($survivors !== null) {
+                // The base wins alone: nothing to add.
+                return array_fill(0, count($mixes), [new UnitCollection(), $lossOf($base, $survivors)]);
+            }
         }
-        // Search from a fleet worth about as much as the strongest wave, not from the whole stock: a battle takes
-        // longer the more ships fight, and a large account would otherwise simulate millions of ships for a fleet of
-        // a few thousand. Halve while it still wins, or double while it loses, then narrow down between the two.
-        $mixMsu = self::unitsMsu($fleetAt(1.0));
-        if ($mixMsu <= 0) {
-            return null;
-        }
+
         $waveMsu = 0.0;
         foreach ($fleets as $fleet) {
             $waveMsu = max($waveMsu, self::waveMsu($fleet['units']));
         }
-        $start = min(1.0, max(1e-9, $waveMsu / $mixMsu));
-        if ($wins($fleetAt($start), $lost)) {
-            $high = $start;
-            $low = $start / 2;
-            for ($i = 0; $i < 30 && $low > 1e-9 && $wins($fleetAt($low), $lost); $i++) {
-                $high = $low;
-                $low /= 2;
+        $states = [];
+        foreach ($mixes as $index => $mix) {
+            $mixMsu = self::unitsMsu($fleetAt($mix, 1.0));
+            if ($mixMsu <= 0) {
+                continue;
             }
-        } else {
-            if ($start >= 1.0) {
-                return null;
-            }
-            $low = $start;
-            $high = min(1.0, $start * 2);
-            while (!$wins($fleetAt($high), $lost)) {
-                if ($high >= 1.0) {
-                    return null;
+            $start = min(1.0, max(1e-9, $waveMsu / $mixMsu));
+            $states[$index] = ['phase' => 'start', 'start' => $start, 'low' => 0.0, 'high' => 1.0, 'step' => 0, 'share' => 0.0];
+        }
+
+        while ($states !== []) {
+            // The share each makeup tests now: one battle chain each, two for the final check.
+            $candidates = [];
+            foreach ($states as $index => $state) {
+                $share = match ($state['phase']) {
+                    'start' => $state['start'],
+                    'down' => $state['low'],
+                    'up' => $state['high'],
+                    'bisect' => ($state['low'] + $state['high']) / 2,
+                    'verify' => min(1.0, $state['high'] * self::COMBAT_MARGIN),
+                    default => 1.0,
+                };
+                $states[$index]['share'] = $share;
+                $units = $fleetAt($mixes[$index], $share);
+                $all = $this->union($base, $units);
+                $repeats = in_array($state['phase'], ['verify', 'full'], true) ? 2 : 1;
+                for ($r = 0; $r < $repeats; $r++) {
+                    $candidates[] = ['index' => $index, 'units' => $units, 'all' => $all];
                 }
-                $low = $high;
-                $high = min(1.0, $high * 2);
             }
-        }
-        for ($i = 0; $i < 5; $i++) {
-            $mid = ($low + $high) / 2;
-            if ($wins($fleetAt($mid), $lost)) {
-                $high = $mid;
-            } else {
-                $low = $mid;
+            $outcomes = $this->fightMany(array_column($candidates, 'all'), $fleets, $player, $offer);
+            $wins = [];
+            foreach ($candidates as $k => $candidate) {
+                $survivors = $outcomes[$k];
+                $wins[$candidate['index']][] = $survivors === null ? null : $lossOf($candidate['all'], $survivors);
             }
-        }
-        foreach ([min(1.0, $high * self::COMBAT_MARGIN), 1.0] as $share) {
-            $units = $fleetAt($share);
-            $lostA = 0.0;
-            $lostB = 0.0;
-            if ($wins($units, $lostA) && $wins($units, $lostB)) {
-                return [$units, (float)(($lostA + $lostB) / 2)];
+
+            foreach ($states as $index => $state) {
+                $lost = $wins[$index];
+                $won = !in_array(null, $lost, true);
+                $share = $state['share'];
+                switch ($state['phase']) {
+                    case 'start':
+                        if ($won) {
+                            $states[$index] = ['phase' => 'down', 'high' => $share, 'low' => $share / 2, 'step' => 0] + $state;
+                        } elseif ($share >= 1.0) {
+                            unset($states[$index]);
+                        } else {
+                            $states[$index] = ['phase' => 'up', 'low' => $share, 'high' => min(1.0, $share * 2)] + $state;
+                        }
+                        break;
+                    case 'down':
+                        if ($won && $state['step'] < 30 && $share / 2 > 1e-9) {
+                            $states[$index] = ['high' => $share, 'low' => $share / 2, 'step' => $state['step'] + 1] + $state;
+                        } else {
+                            $states[$index] = ['phase' => 'bisect', 'high' => $won ? $share : $state['high'], 'low' => $won ? 0.0 : $share, 'step' => 0] + $state;
+                        }
+                        break;
+                    case 'up':
+                        if ($won) {
+                            $states[$index] = ['phase' => 'bisect', 'step' => 0] + $state;
+                        } elseif ($share >= 1.0) {
+                            unset($states[$index]);
+                        } else {
+                            $states[$index] = ['low' => $share, 'high' => min(1.0, $share * 2)] + $state;
+                        }
+                        break;
+                    case 'bisect':
+                        $next = $won ? ['high' => $share] : ['low' => $share];
+                        $states[$index] = $next + ['phase' => $state['step'] + 1 >= 5 ? 'verify' : 'bisect', 'step' => $state['step'] + 1] + $state;
+                        break;
+                    default:
+                        // 'verify' (the size plus the margin) or 'full' (every ship of the makeup), each fought twice.
+                        if ($won) {
+                            $results[$index] = [$fleetAt($mixes[$index], $share), (float)(array_sum($lost) / count($lost))];
+                            unset($states[$index]);
+                        } elseif ($state['phase'] === 'verify' && $share < 1.0) {
+                            $states[$index] = ['phase' => 'full'] + $state;
+                        } else {
+                            unset($states[$index]);
+                        }
+                }
             }
         }
 
-        return null;
+        return $results;
     }
 
     /**
@@ -785,17 +864,170 @@ class OrionRun extends Command
      */
     private function fight(UnitCollection $units, array $fleets, PlayerService $player, AnomalyOffer $offer): UnitCollection|null
     {
-        $battle = resolve(AnomalyBattleService::class);
-        $survivors = $units;
+        return $this->fightMany([$units], $fleets, $player, $offer)[0];
+    }
+
+    /**
+     * fight() for several fleets: wave by wave, the fleets still standing fight that wave together in one batch.
+     *
+     * @param list<UnitCollection> $fleetsToTest
+     * @param array<int, array{units: array<string, int>, weapon: int, shield: int, armor: int}> $fleets
+     * @return array<int, UnitCollection|null>
+     */
+    private function fightMany(array $fleetsToTest, array $fleets, PlayerService $player, AnomalyOffer $offer): array
+    {
+        $alive = $fleetsToTest;
+        $results = array_fill(0, count($fleetsToTest), null);
         foreach ($fleets as $npcFleet) {
-            $result = $battle->simulate($player, $offer->getCoordinate(), $npcFleet, $survivors);
-            if ($result->attackerUnitsResult->getAmount() > 0) {
-                return null;
+            if ($alive === []) {
+                break;
             }
-            $survivors = clone $result->defenderUnitsResult;
+            $outcomes = $this->simulateWave($alive, $npcFleet, $player, $offer);
+            foreach ($outcomes as $k => $survivors) {
+                if ($survivors === null) {
+                    unset($alive[$k]);
+                } else {
+                    $alive[$k] = $survivors;
+                }
+            }
+        }
+        foreach ($alive as $k => $survivors) {
+            $results[$k] = $survivors;
         }
 
-        return $survivors;
+        return $results;
+    }
+
+    /**
+     * One wave against each of the given fleets: the survivors, or null where the wave was not destroyed. With
+     * --simulator the battles go to that simulator together (in parallel); a battle it does not answer, and
+     * every battle without it, is fought here with the battle engine.
+     *
+     * @param array<int, UnitCollection> $holders
+     * @param array{units: array<string, int>, weapon: int, shield: int, armor: int} $npcFleet
+     * @return array<int, UnitCollection|null>
+     */
+    private function simulateWave(array $holders, array $npcFleet, PlayerService $player, AnomalyOffer $offer): array
+    {
+        $results = [];
+        if ($this->simulatorUrl !== '') {
+            $results = $this->timed('pre-simulations on the external simulator', fn () => $this->simulateRemote($holders, $npcFleet, $player));
+            $this->remoteBattles += count($results);
+        }
+        $localStart = hrtime(true);
+        $battle = resolve(AnomalyBattleService::class);
+        foreach ($holders as $k => $units) {
+            if (array_key_exists($k, $results)) {
+                continue;
+            }
+            $result = $battle->simulate($player, $offer->getCoordinate(), $npcFleet, $units);
+            $results[$k] = $result->attackerUnitsResult->getAmount() > 0 ? null : clone $result->defenderUnitsResult;
+            $this->localBattles++;
+        }
+        $this->timers['pre-simulations here'] = ($this->timers['pre-simulations here'] ?? 0) + (hrtime(true) - $localStart) / 1e9;
+
+        return $results;
+    }
+
+    /**
+     * Battles on the external simulator, all requests at once: it takes the battle engine's input (each side's
+     * units with their attack, shield, hull and rapid fire) and answers each side's surviving units. Only the
+     * battles it answered are returned.
+     *
+     * @param array<int, UnitCollection> $holders
+     * @param array{units: array<string, int>, weapon: int, shield: int, armor: int} $npcFleet
+     * @return array<int, UnitCollection|null>
+     */
+    private function simulateRemote(array $holders, array $npcFleet, PlayerService $player): array
+    {
+        $npc = new NPCPlayerService('anomaly', (int)$npcFleet['weapon'], (int)$npcFleet['shield'], (int)$npcFleet['armor']);
+        $npcUnits = new UnitCollection();
+        foreach ($npcFleet['units'] as $machineName => $amount) {
+            if ($amount > 0) {
+                $npcUnits->addUnit(ObjectService::getUnitObjectByMachineName($machineName), (int)$amount);
+            }
+        }
+        $attacker = ['fleet_mission_id' => 0, 'owner_id' => OrionConstants::WAVE_NPC_PLAYER_ID, 'units' => (object)$this->battleUnits($npc, 'npc:' . $npcFleet['weapon'] . ':' . $npcFleet['shield'] . ':' . $npcFleet['armor'], $npcUnits)];
+
+        $multi = curl_multi_init();
+        $handles = [];
+        foreach ($holders as $k => $units) {
+            $body = (string)json_encode([
+                'attacker_fleets' => [$attacker],
+                'defender_fleets' => [['fleet_mission_id' => 1, 'owner_id' => $player->getId(), 'units' => (object)$this->battleUnits($player, 'player', $units)]],
+            ]);
+            $handle = curl_init($this->simulatorUrl);
+            curl_setopt_array($handle, [
+                CURLOPT_POST => true,
+                CURLOPT_POSTFIELDS => $body,
+                CURLOPT_HTTPHEADER => ['Content-Type: application/json'],
+                CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_TIMEOUT => 120,
+            ]);
+            curl_multi_add_handle($multi, $handle);
+            $handles[$k] = $handle;
+        }
+        do {
+            $status = curl_multi_exec($multi, $running);
+            if ($running > 0) {
+                curl_multi_select($multi, 1.0);
+            }
+        } while ($running > 0 && $status === CURLM_OK);
+
+        $results = [];
+        foreach ($handles as $k => $handle) {
+            $answer = json_decode((string)curl_multi_getcontent($handle), true);
+            $code = curl_getinfo($handle, CURLINFO_RESPONSE_CODE);
+            curl_multi_remove_handle($multi, $handle);
+            if ($code !== 200 || !is_array($answer) || !isset($answer['attackers'], $answer['defenders'])) {
+                $this->remoteFailures++;
+                continue;
+            }
+            if (array_sum(array_map('intval', (array)($answer['attackers'][0] ?? []))) > 0) {
+                $results[$k] = null;
+                continue;
+            }
+            $survivors = new UnitCollection();
+            foreach ((array)($answer['defenders'][0] ?? []) as $unitId => $amount) {
+                if ((int)$amount > 0) {
+                    $survivors->addUnit(ObjectService::getUnitObjectById((int)$unitId), (int)$amount);
+                }
+            }
+            $results[$k] = $survivors;
+        }
+        curl_multi_close($multi);
+
+        return $results;
+    }
+
+    /**
+     * The battle engine's input for one side's units: per unit type its amount, attack, shield, hull (structural
+     * integrity ÷ 10) and rapid fire, as the battle engine computes them for that player.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function battleUnits(PlayerService $owner, string $cacheKey, UnitCollection $units): array
+    {
+        $out = [];
+        foreach ($units->units as $entry) {
+            $object = $entry->unitObject;
+            $key = $cacheKey . ':' . $object->id;
+            if (!isset($this->unitStats[$key])) {
+                $rapidfire = [];
+                foreach ($object->rapidfire as $rapidfireObject) {
+                    $rapidfire[(string)ObjectService::getUnitObjectByMachineName($rapidfireObject->object_machine_name)->id] = $rapidfireObject->amount;
+                }
+                $this->unitStats[$key] = [
+                    'shield_points' => $object->properties->shield->calculate($owner)->totalValue,
+                    'attack_power' => $object->properties->attack->calculate($owner)->totalValue,
+                    'hull_plating' => floor($object->properties->structural_integrity->calculate($owner)->totalValue / 10),
+                    'rapidfire' => (object)$rapidfire,
+                ];
+            }
+            $out[$object->id] = ['unit_id' => $object->id, 'amount' => $entry->amount] + $this->unitStats[$key];
+        }
+
+        return $out;
     }
 
     private function union(UnitCollection|null $a, UnitCollection $b): UnitCollection
@@ -853,8 +1085,7 @@ class OrionRun extends Command
         $fleetMissionService = resolve(FleetMissionService::class, ['player' => $player]);
         $best = null;
         $bestCost = INF;
-        foreach ($available === [] ? [[]] : $this->combatMixes($available) as $mix) {
-            $found = $this->smallestWinningFleet($mix, $fleets, $player, $offer, $base);
+        foreach ($this->smallestWinningFleets($available === [] ? [[]] : $this->combatMixes($available), $fleets, $player, $offer, $base) as $found) {
             if ($found === null) {
                 continue;
             }
@@ -1626,6 +1857,16 @@ class OrionRun extends Command
             $spent > 0 ? $net / $spent : 0,
             number_format($lithiumPerHour * 24)
         ));
+
+        $this->line(sprintf(
+            'Pre-simulated battles: %s on the external simulator%s, %s here.',
+            number_format($this->remoteBattles),
+            $this->remoteFailures > 0 ? ' (' . number_format($this->remoteFailures) . ' not answered, fought here)' : '',
+            number_format($this->localBattles)
+        ));
+
+        arsort($this->timers);
+        $this->line('Time spent: ' . implode(', ', array_map(fn (string $label, float $seconds): string => sprintf('%s %.0f s', $label, $seconds), array_keys($this->timers), $this->timers)) . '.');
 
         $this->missionTable();
 
