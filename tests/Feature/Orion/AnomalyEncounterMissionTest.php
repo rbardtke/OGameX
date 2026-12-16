@@ -5,6 +5,7 @@ namespace Tests\Feature\Orion;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Testing\TestResponse;
 use OGame\GameConstants\OrionConstants;
+use OGame\GameObjects\Models\Units\UnitCollection;
 use OGame\Models\Anomaly;
 use OGame\Models\AnomalyOffer;
 use OGame\Models\AnomalyWave;
@@ -13,6 +14,8 @@ use OGame\Models\Planet;
 use OGame\Models\Planet\Coordinate;
 use OGame\Models\Resources;
 use OGame\Services\AnomalyService;
+use OGame\Services\FleetMissionService;
+use OGame\Services\ObjectService;
 use OGame\Services\PlayerService;
 use OGame\Services\SettingsService;
 use Tests\IsolatedAccountTestCase;
@@ -102,6 +105,34 @@ class AnomalyEncounterMissionTest extends IsolatedAccountTestCase
         $this->get('/overview')->assertStatus(200);
         $this->planetService->reloadPlanet();
         $this->assertSame(100, $this->planetService->getObjectAmount('large_cargo'));
+    }
+
+    /**
+     * There is no holding time to choose: a fleet sent with 0 (or 1) hours still holds until the last
+     * wave, and the hold costs no fuel.
+     */
+    public function testHoldIsUntilLastWaveWhateverHoursSent(): void
+    {
+        $anomaly = $this->createAnomaly();
+        $this->planetService->reloadPlanet();
+        $deuteriumBefore = $this->planetService->deuterium()->get();
+        $this->sendFleet($anomaly, ['am203' => 100], 1);
+
+        $mission = FleetMission::where('user_id', $this->currentUserId)->where('mission_type', 14)->firstOrFail();
+        $this->assertSame($anomaly->last_wave_at, $mission->time_arrival);
+        $this->assertGreaterThan(3600, $mission->time_holding);
+
+        $this->planetService->reloadPlanet();
+        $units = new UnitCollection();
+        $units->addUnit(ObjectService::getShipObjectByMachineName('large_cargo'), 100);
+        $flightOnly = (int)resolve(FleetMissionService::class, ['player' => $this->planetService->getPlayer()])->calculateConsumption(
+            $this->planetService,
+            $units,
+            $anomaly->getCoordinate(),
+            0,
+            10
+        );
+        $this->assertEqualsWithDelta($deuteriumBefore - $flightOnly, $this->planetService->deuterium()->get(), 1);
     }
 
     /**

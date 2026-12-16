@@ -19,15 +19,16 @@ use RuntimeException;
 
 /**
  * Mission 14 "Anomaly Encounter" (Orion, live id and name): a fleet flies to an anomaly (a deep space
- * target, type 4, at a normal position), holds it for the chosen holding time and comes back.
+ * target, type 4, at a normal position), holds it until the anomaly's last wave and comes back.
  *
  * - Only the owner of the anomaly can send fleets to it (PvE; the "first to arrive" rule and co-op
  *   are not implemented).
  * - Like ACS Defend, time_arrival includes the holding time: the fleet is Inbound until
  *   time_arrival - time_holding, Holding until time_arrival, then Returning (live states).
- * - The holding time ends at the anomaly's last wave at the latest: the fleet returns by itself after
- *   the last wave (players). The wave schedule is fixed when the anomaly appears, so the hold is
- *   capped when the fleet is sent.
+ * - There is no holding time to choose (live): the fleet holds until the anomaly's last wave and then
+ *   returns by itself. The wave schedule is fixed when the anomaly appears, so the hold is set when the
+ *   fleet is sent. A holding time sent with the dispatch is ignored, and the hold costs no fuel
+ *   (assumed: live shows no holding time for this mission).
  * - The fleet can be recalled at any time (live); the waves it held so far are settled first.
  * - The waves themselves are settled by AnomalyWaveService. On combat types any ship may hold; each
  *   wave fights the holding fleets (AnomalyBattleService) and their losses are permanent.
@@ -64,7 +65,7 @@ class AnomalyEncounterMission extends GameMission
     }
 
     /**
-     * The fleet holds for the chosen hours, but not past the anomaly's last wave.
+     * The fleet holds until the anomaly's last wave, whatever holding time was sent.
      */
     protected function getHoldingSeconds(int $holdingHours, int $physicalArrival, Coordinate $targetCoordinate, PlanetService $planet): int
     {
@@ -73,7 +74,7 @@ class AnomalyEncounterMission extends GameMission
             return 0;
         }
 
-        return max(0, min($holdingHours * 3600, $anomaly->last_wave_at - $physicalArrival));
+        return max(0, $anomaly->last_wave_at - $physicalArrival);
     }
 
     /**

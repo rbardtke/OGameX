@@ -14,7 +14,6 @@ use OGame\Factories\PlayerServiceFactory;
 use OGame\GameConstants\OrionConstants;
 use OGame\GameObjects\Models\Enums\GameObjectType;
 use OGame\GameObjects\Models\Units\UnitCollection;
-use OGame\Http\Controllers\OrionAnomalyController;
 use OGame\Models\Anomaly;
 use OGame\Models\AnomalyOffer;
 use OGame\Models\AnomalyWave;
@@ -522,7 +521,8 @@ class OrionRun extends Command
             $this->skips[] = $offer->getTypeName() . ' L' . $offer->level . ': the fleet arrives after the last wave.';
             return null;
         }
-        $holdingHours = min(OrionAnomalyController::MAX_HOLDING_HOURS, max(0, (int)ceil(((int)max([0, ...$offsets]) - $duration) / 3600)));
+        // The fleet holds until the last wave by itself; the hold costs no fuel.
+        $holdingHours = 0;
         $fuel = (int)$fleetMissionService->calculateConsumption($home, $units, $coordinate, $holdingHours, self::SPEED);
         if ($fuel > $home->getResources()->deuterium->get()) {
             $this->skips[] = $offer->getTypeName() . ' L' . $offer->level . ': not enough deuterium for the flight.';
@@ -584,7 +584,6 @@ class OrionRun extends Command
     {
         // Only ship types that reach the anomaly before the first wave (the fleet flies at its slowest ship).
         $firstWave = $offsets === [] ? 0 : (int)min($offsets);
-        $lastWave = $offsets === [] ? 0 : (int)max($offsets);
         $fleetMissionService = resolve(FleetMissionService::class, ['player' => $player]);
         $mission = GameMissionFactory::getMissionById(OrionConstants::MISSION_ANOMALY_ENCOUNTER, []);
         $available = [];
@@ -612,9 +611,7 @@ class OrionRun extends Command
                 continue;
             }
             [$units, $lost] = $found;
-            $duration = $fleetMissionService->calculateFleetMissionDuration($home, $offer->getCoordinate(), $units, $mission, self::SPEED);
-            $holdingHours = min(OrionAnomalyController::MAX_HOLDING_HOURS, max(0, (int)ceil(($lastWave - $duration) / 3600)));
-            $fuel = (float)$fleetMissionService->calculateConsumption($home, $units, $offer->getCoordinate(), $holdingHours, self::SPEED);
+            $fuel = (float)$fleetMissionService->calculateConsumption($home, $units, $offer->getCoordinate(), 0, self::SPEED);
             $cost = $lost + $fuel * 3;
             if ($cost < $bestCost) {
                 $bestCost = $cost;
@@ -831,7 +828,8 @@ class OrionRun extends Command
         $last = (int)max([0, ...$offsets]);
         $fleetMissionService = resolve(FleetMissionService::class, ['player' => $player]);
         $mission = GameMissionFactory::getMissionById(OrionConstants::MISSION_ANOMALY_ENCOUNTER, []);
-        $hoursFrom = fn (int $from): int => min(OrionAnomalyController::MAX_HOLDING_HOURS, max(1, (int)ceil(($last - $from) / 3600)));
+        // Anomaly fleets hold until the last wave (or a recall); the hold costs no fuel.
+        $hoursFrom = fn (int $from): int => 0;
 
         $waves = [];
         foreach ($fleets as $fleet) {
@@ -843,8 +841,7 @@ class OrionRun extends Command
         $single = null;
         $units = $this->combatFleet($offer, $home, $player, $lost, $offsets);
         if ($units !== null) {
-            $duration = $fleetMissionService->calculateFleetMissionDuration($home, $offer->getCoordinate(), $units, $mission, self::SPEED);
-            $fuel = (int)$fleetMissionService->calculateConsumption($home, $units, $offer->getCoordinate(), max(0, (int)ceil(($last - $duration) / 3600)), self::SPEED);
+            $fuel = (int)$fleetMissionService->calculateConsumption($home, $units, $offer->getCoordinate(), 0, self::SPEED);
             $single = $lost + $fuel * 3;
         }
 

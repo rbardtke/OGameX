@@ -32457,6 +32457,7 @@ function FleetDispatcher(cfg) {
   this.lootFoodOnAttack = cfg.lootFoodOnAttack;
   this.holdingTime = cfg.holdingTime;
   this.expeditionTime = cfg.expeditionTime;
+  this.anomalyLastWaveAt = cfg.anomalyLastWaveAt || null;
   this.speedPercent = 10;
   this.cargoMetal = 0;
   this.cargoCrystal = 0;
@@ -33393,8 +33394,13 @@ FleetDispatcher.prototype.refreshFleetTimes = function () {
     holdingTime = this.expeditionTime * 3600;
   }
 
-  if (this.mission === this.fleetHelper.MISSION_HOLD || this.mission === this.fleetHelper.MISSION_ANOMALY) {
+  if (this.mission === this.fleetHelper.MISSION_HOLD) {
     holdingTime = this.holdingTime * 3600;
+  }
+
+  // Anomaly Encounter: the fleet holds until the anomaly's last wave, then returns.
+  if (this.mission === this.fleetHelper.MISSION_ANOMALY && this.anomalyLastWaveAt !== null) {
+    holdingTime = Math.max(0, (this.anomalyLastWaveAt - serverTime.getTime()) / 1000 - duration);
   }
 
   duration = !isNaN(duration) && isFinite(duration) ? duration : 0;
@@ -33606,7 +33612,6 @@ FleetDispatcher.prototype.getHoldingTime = function () {
       return this.expeditionTime;
 
     case this.fleetHelper.MISSION_HOLD:
-    case this.fleetHelper.MISSION_ANOMALY:
       return this.holdingTime;
 
     default:
@@ -34005,7 +34010,7 @@ FleetDispatcher.prototype.refreshMissions = function () {
     $('.fleet_dispatch_toggle_wrap').show();
   }
 
-  if (this.mission === this.fleetHelper.MISSION_HOLD || this.mission === this.fleetHelper.MISSION_ANOMALY) {
+  if (this.mission === this.fleetHelper.MISSION_HOLD) {
     $('#holdtimeline').show();
   }
 
@@ -34325,7 +34330,7 @@ FleetDispatcher.prototype.selectLootFoodOnAttack = function (lootFoodOnAttack) {
 };
 
 FleetDispatcher.prototype.updateHoldingTime = function () {
-  if (this.mission === this.fleetHelper.MISSION_HOLD || this.mission === this.fleetHelper.MISSION_ANOMALY) {
+  if (this.mission === this.fleetHelper.MISSION_HOLD) {
     this.holdingTime = getValue($('#fleet2 #holdingtime').val());
   } else {
     this.holdingTime = 0;

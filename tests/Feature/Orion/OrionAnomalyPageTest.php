@@ -117,8 +117,8 @@ class OrionAnomalyPageTest extends IsolatedAccountTestCase
             ->assertSee('id="missionButton14"', false)
             ->assertSee('"MISSION_ANOMALY": 14', false)
             ->assertSee('var mission = 14;', false)
-            // It holds until the anomaly's last wave by default, not the usual 1 hour.
-            ->assertSee('<option value="' . max(1, (int)ceil(($anomaly->last_wave_at - (int)Date::now()->timestamp) / 3600)) . '" selected>', false);
+            // No holding time to choose: the page knows the last wave, until which the fleet holds.
+            ->assertSee('var anomalyLastWaveAt = ' . ($anomaly->last_wave_at * 1000) . ';', false);
 
         // Both waves paid once the last one has passed.
         $this->travelTo(Date::createFromTimestamp($anomaly->last_wave_at + 60));

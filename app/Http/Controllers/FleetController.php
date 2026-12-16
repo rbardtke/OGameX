@@ -101,22 +101,20 @@ class FleetController extends OGameController
             $tacticalRetreatRatio = 5;
         }
 
-        // Sent to an anomaly (Reinforce Mission), the fleet holds until the anomaly's last wave by default.
-        $anomalyHoldingHours = null;
+        // Sent to an anomaly (Reinforce Mission), the fleet holds until the anomaly's last wave: the page
+        // shows the return time from it.
+        $anomalyLastWaveAt = null;
         if ((int)$request->get('type') === PlanetType::DeepSpace->value && $settings->orionEnabled()) {
             $now = (int)Date::now()->timestamp;
             $anomaly = Anomaly::where('galaxy', (int)$request->get('galaxy'))->where('system', (int)$request->get('system'))
                 ->where('position', (int)$request->get('position'))->whereNull('removed_at')
                 ->where('last_wave_at', '>', $now)->orderByDesc('id')->first();
-            if ($anomaly !== null) {
-                $anomalyHoldingHours = max(1, min(OrionAnomalyController::MAX_HOLDING_HOURS, (int)ceil(($anomaly->last_wave_at - $now) / 3600)));
-            }
+            $anomalyLastWaveAt = $anomaly?->last_wave_at;
         }
 
         return view('ingame.fleet.index')->with([
             'player' => $player,
-            'anomalyHoldingHours' => $anomalyHoldingHours,
-            'anomalyMaxHoldingHours' => OrionAnomalyController::MAX_HOLDING_HOURS,
+            'anomalyLastWaveAt' => $anomalyLastWaveAt,
             'planet' => $planet,
             'units' => $units,
             'objects' => ObjectService::getShipObjects(),
@@ -548,6 +546,12 @@ class FleetController extends OGameController
 
         // Extract mission type from the request
         $mission_type = (int)request()->input('mission');
+
+        // An Anomaly Encounter has no holding time: the fleet holds until the anomaly's last wave, and
+        // the hold costs no fuel.
+        if ($mission_type === OrionConstants::MISSION_ANOMALY_ENCOUNTER) {
+            $holding_hours = 0;
+        }
 
         if ($settingsService->missionBlockedByAttackBlock($mission_type)) {
             return $this->validationErrorResponse(__('The attack block is active. In that time only friendly fleets can be started.'));

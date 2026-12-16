@@ -18,11 +18,6 @@ use Throwable;
  */
 class OrionAnomalyController extends OGameController
 {
-    /**
-     * Longest holding time at an anomaly, in hours (like ACS Defend): the fleet page offers 0 to this.
-     */
-    public const int MAX_HOLDING_HOURS = 32;
-
     public function __construct(
         private SettingsService $settingsService,
         private AnomalyScannerService $scannerService,
