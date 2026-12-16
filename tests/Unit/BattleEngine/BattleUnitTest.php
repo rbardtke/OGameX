@@ -96,4 +96,38 @@ class BattleUnitTest extends UnitTestCase
         $this->assertEquals(0, $battleUnit->fleetMissionId, 'Stationary planet units should have fleetMissionId = 0');
         $this->assertEquals(999, $battleUnit->ownerId, 'Planet units should have planet owner as ownerId');
     }
+
+    /**
+     * A unit below 70% hull explodes with the exact chance of its missing hull share. At 0.5% hull left the chance
+     * is 99.5%; a whole-number roll (0..100 against the chance cut to 99) would give 99 / 101 = 98.0% instead.
+     */
+    public function testDamagedHullExplodesWithTheExactChance(): void
+    {
+        $unit = new BattleUnit(ObjectService::getUnitObjectByMachineName('light_fighter'), 4000, 10, 50, 1, 1);
+        $unit->currentHullPlating = $unit->originalHullPlating * 0.005;
+
+        mt_srand(1234);
+        $rolls = 40000;
+        $explosions = 0;
+        for ($i = 0; $i < $rolls; $i++) {
+            if ($unit->damagedHullExplosion()) {
+                $explosions++;
+            }
+        }
+
+        $this->assertEqualsWithDelta(0.995, $explosions / $rolls, 0.003);
+    }
+
+    /**
+     * At 70% hull or more a unit never explodes.
+     */
+    public function testHullAtSeventyPercentNeverExplodes(): void
+    {
+        $unit = new BattleUnit(ObjectService::getUnitObjectByMachineName('light_fighter'), 4000, 10, 50, 1, 1);
+        $unit->currentHullPlating = $unit->originalHullPlating * 0.7;
+
+        for ($i = 0; $i < 1000; $i++) {
+            $this->assertFalse($unit->damagedHullExplosion());
+        }
+    }
 }

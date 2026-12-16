@@ -947,7 +947,8 @@ class OrionRun extends Command
                 $npcUnits->addUnit(ObjectService::getUnitObjectByMachineName($machineName), (int)$amount);
             }
         }
-        $attacker = ['fleet_mission_id' => 0, 'owner_id' => OrionConstants::WAVE_NPC_PLAYER_ID, 'units' => (object)$this->battleUnits($npc, 'npc:' . $npcFleet['weapon'] . ':' . $npcFleet['shield'] . ':' . $npcFleet['armor'], $npcUnits)];
+        // Owner ids are unsigned in the battle engine's input (the engine maps negative ones to 0, too).
+        $attacker = ['fleet_mission_id' => 0, 'owner_id' => max(0, OrionConstants::WAVE_NPC_PLAYER_ID), 'units' => (object)$this->battleUnits($npc, 'npc:' . $npcFleet['weapon'] . ':' . $npcFleet['shield'] . ':' . $npcFleet['armor'], $npcUnits)];
 
         $multi = curl_multi_init();
         $handles = [];
