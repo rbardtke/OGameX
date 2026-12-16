@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\DB;
 use OGame\Factories\GameMissionFactory;
 use OGame\Factories\PlanetServiceFactory;
 use OGame\Factories\PlayerServiceFactory;
+use OGame\GameConstants\OrionBoosterConstants;
 use OGame\GameConstants\OrionConstants;
 use OGame\GameObjects\Models\Enums\GameObjectType;
 use OGame\GameObjects\Models\Units\UnitCollection;
@@ -29,14 +30,18 @@ use OGame\Services\AnomalyOfferGenerator;
 use OGame\Services\AnomalyRewardService;
 use OGame\Services\AnomalyScannerService;
 use OGame\Services\AnomalyService;
+use OGame\Services\AnomalyWaveFleetGenerator;
 use OGame\Services\AnomalyWaveService;
 use OGame\Services\FleetMissionService;
 use OGame\Services\LithiumConversionService;
 use OGame\Services\LithiumService;
 use OGame\Services\ObjectService;
+use OGame\Services\OrionBoosterService;
 use OGame\Services\PlanetService;
 use OGame\Services\PlayerService;
 use OGame\Services\SettingsService;
+use Random\Engine\Mt19937;
+use Random\Randomizer;
 use Throwable;
 
 /**
@@ -71,6 +76,8 @@ use Throwable;
                             {--fuel=0 : Deuterium to put on the body with the largest fleet before the run, so it can fly}
                             {--min-value=0 : Least expected value (MSU per Lithium of claims) an offer needs to be started}
                             {--factor-above=0 : Start only offers whose type factor is above this}
+                            {--boosters= : Orion booster items to activate for the run (90 days), comma-separated, or "highest" for the highest of every kind}
+                            {--seed=0 : Seed for the offer and wave generators, so runs draw the same offers (0: random)}
                             {--compare=0 : Instead of playing, price one fleet, a fleet per wave and reinforcing on this many scanned combat offers (changes nothing)}
                             {--dry-run : Play it and report, then roll everything back}')]
 class OrionRun extends Command
@@ -193,6 +200,27 @@ class OrionRun extends Command
             return self::FAILURE;
         }
 
+        // A seed makes the offers and wave fleets drawn the same from run to run, as long as the runs make the same
+        // choices (battles still draw at random).
+        $seed = (int)$this->option('seed');
+        if ($seed !== 0) {
+            app()->instance(AnomalyOfferGenerator::class, new AnomalyOfferGenerator(new Randomizer(new Mt19937($seed))));
+            app()->instance(AnomalyWaveFleetGenerator::class, new AnomalyWaveFleetGenerator(new Randomizer(new Mt19937($seed + 1))));
+        }
+
+        $boosters = trim((string)$this->option('boosters'));
+        $boosters = match ($boosters) {
+            '' => [],
+            'highest' => OrionBoosterConstants::HIGHEST,
+            default => array_map('trim', explode(',', $boosters)),
+        };
+        foreach ($boosters as $item) {
+            if (!isset(OrionBoosterConstants::items()[$item])) {
+                $this->error('Unknown Orion booster: ' . $item . '. Known: ' . implode(', ', array_keys(OrionBoosterConstants::items())) . '.');
+                return self::FAILURE;
+            }
+        }
+
         // Bring the Lithium up to now once, then play with that stock only.
         resolve(LithiumConversionService::class)->settleAllPlanets($this->player());
         $this->printQueues();
@@ -208,6 +236,12 @@ class OrionRun extends Command
                 $main = $this->mainFleetBody();
                 $main->addResources(new Resources(0, 0, $fuel, 0));
                 $this->line('Added ' . number_format($fuel) . ' deuterium to ' . $main->getPlanetName() . ' [' . $main->getPlanetCoordinates()->asString() . '].');
+            }
+
+            // Boosters for the run (rolled back with it on --dry-run).
+            foreach ($boosters as $item) {
+                resolve(OrionBoosterService::class)->activate($this->userId, $item, 90);
+                $this->line('Activated Orion booster ' . $item . ' for 90 days.');
             }
 
             $before = $this->snapshot();
@@ -1547,7 +1581,8 @@ class OrionRun extends Command
         $lithiumPerHour = 0.0;
         $conversion = resolve(LithiumConversionService::class);
         foreach ($this->player()->planets->allPlanets() as $planet) {
-            $lithiumPerHour += $conversion->getLithiumPerHour($planet);
+            // A Lithium Production item included (the run itself spends a stock and makes no Lithium).
+            $lithiumPerHour += $conversion->getCreditedLithiumPerHour($planet);
         }
         $this->line(sprintf(
             'Real time: %s (%.1f hours). Lithium the scanners would have made in that time: %s (at %s per hour, current workload).',
@@ -1555,6 +1590,13 @@ class OrionRun extends Command
             $hours,
             number_format($lithiumPerHour * $hours),
             number_format($lithiumPerHour)
+        ));
+
+        $this->line(sprintf(
+            'Income per day: %s MSU (%.2f MSU per Lithium net × %s Lithium per day).',
+            number_format(($spent > 0 ? $net / $spent : 0) * $lithiumPerHour * 24),
+            $spent > 0 ? $net / $spent : 0,
+            number_format($lithiumPerHour * 24)
         ));
 
         $this->missionTable();

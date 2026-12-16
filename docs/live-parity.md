@@ -523,6 +523,24 @@ PvP takeover, co-op split.
 - Building id 45 and mission ids 14 and 20 are free and match the live ids.
 - Most English UI text has not been captured; `AGENTS.md` requires OGame-exact English, so strings need sourcing.
 
+### Orion booster items (December 2026)
+
+Live items, 7, 30 or 90 days, bought with Dark Matter. OGameX stores the active ones per player
+(`orion_boosters`, `OrionBoosterService`); there is no shop page yet, so they are activated with
+`php artisan ogamex:dev:orion-booster` or for a run with `ogamex:dev:orion-run --boosters=highest`.
+
+| Item | Effect | Known tiers |
+|---|---|---|
+| Anomaly Computer | new offer levels rolled in a range of the scan level | Gold 100% – 140% (normally ±20%) |
+| Lithium Production | the scanners' Lithium × factor, the extra Lithium costs nothing | Epic ×2 |
+| Orion Resource Booster | metal, crystal and deuterium rewards + 10% … 40% | all seven steps |
+| Orion Ship Booster | number of reward ships + 10% … 40% | all seven steps |
+
+Known prices: Anomaly Computer Gold 30 days 1,000,000 DM; Lithium Production Epic ×2 7 days 250,000 DM; Resource
+Booster +40% 90 days 2,000,000 DM; Ship Booster +40% 30 days 450,000 DM. Assumed: the reward boosters multiply the
+Control Centre bonus (one constant to switch to adding), the Lithium item leaves storage capacity and claim costs
+alone, and a second item of an active kind is refused unless it is the same item, which extends it.
+
 ### Slices
 
 | Slice | Content | Size | Confidence |

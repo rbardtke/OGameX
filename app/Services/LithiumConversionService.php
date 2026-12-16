@@ -88,6 +88,18 @@ class LithiumConversionService
     }
 
     /**
+     * Lithium per hour this planet's scanner credits: getLithiumPerHour() × an active Lithium Production item. The
+     * extra Lithium costs no resources (live), so the drain stays at getLithiumPerHour().
+     */
+    public function getCreditedLithiumPerHour(PlanetService $planet): float
+    {
+        $player = $planet->getPlayer();
+        $factor = $player === null ? 1.0 : resolve(OrionBoosterService::class)->getLithiumProductionFactor($player->getId());
+
+        return $this->getLithiumPerHour($planet) * $factor;
+    }
+
+    /**
      * Resource needed per Lithium: 3 metal, 2 crystal or 1 deuterium, cut by the Catalytic Convertor.
      *
      * @param float $feeFactor From ControlCentreService::getConversionFeeFactor().
@@ -165,7 +177,8 @@ class LithiumConversionService
 
         $feeFactor = $this->controlCentreService->getConversionFeeFactor($user->id);
         $foodPerLithium = OrionConstants::CONVERSION_COST_PER_LITHIUM[OrionConstants::CONVERSION_FOOD] * $feeFactor;
-        $lithium = $foodPerLithium > 0 ? $converted / $foodPerLithium : 0.0;
+        // A Lithium Production item multiplies the Lithium; the food it costs stays the same (live).
+        $lithium = ($foodPerLithium > 0 ? $converted / $foodPerLithium : 0.0) * resolve(OrionBoosterService::class)->getLithiumProductionFactor($user->id);
 
         $capacity = $this->lithiumService->getStorageCapacity($user->id);
         $remainder = $planet->getLithiumConversionRemainder();
@@ -318,6 +331,8 @@ class LithiumConversionService
             $converted = 0.0;
             $lithium = $lithiumPerHour * $hours;
         }
+        // A Lithium Production item multiplies the Lithium; the resources it costs stay the same (live).
+        $lithium *= resolve(OrionBoosterService::class)->getLithiumProductionFactor($user->id);
 
         $remainder = $planet->getLithiumConversionRemainder();
         $total = $remainder + $lithium;

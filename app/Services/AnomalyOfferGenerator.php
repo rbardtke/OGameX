@@ -165,6 +165,8 @@ class AnomalyOfferGenerator
      */
     public const int CONVOY_SHIP_CAPACITY = 25_000;
 
+    private const float FLOAT_EPSILON = 1e-9;
+
     private Randomizer $random;
 
     /**
@@ -177,12 +179,15 @@ class AnomalyOfferGenerator
 
     /**
      * Offer level: uniformly within ±20% of the chosen level (range live, distribution invented),
-     * at least 1.
+     * at least 1. An Anomaly Computer item gives another range (OrionBoosterService::getLevelRange()).
+     *
+     * @param array{0: float, 1: float}|null $range [low, high] share of the chosen level.
      */
-    public function pickLevel(int $chosenLevel): int
+    public function pickLevel(int $chosenLevel, array|null $range = null): int
     {
-        $low = max(1, (int)ceil($chosenLevel * (1 - OrionConstants::OFFER_LEVEL_SPREAD)));
-        $high = max($low, (int)floor($chosenLevel * (1 + OrionConstants::OFFER_LEVEL_SPREAD)));
+        $range ??= [1 - OrionConstants::OFFER_LEVEL_SPREAD, 1 + OrionConstants::OFFER_LEVEL_SPREAD];
+        $low = max(1, (int)ceil($chosenLevel * $range[0] - self::FLOAT_EPSILON));
+        $high = max($low, (int)floor($chosenLevel * $range[1] + self::FLOAT_EPSILON));
 
         return $this->random->getInt($low, $high);
     }

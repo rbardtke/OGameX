@@ -159,11 +159,12 @@ class AnomalyScannerService
         $class = $this->getClassRewardFactor($player, $pvp);
         $controlCentre = resolve(ControlCentreService::class);
         $userId = $player->getId();
+        $booster = resolve(OrionBoosterService::class)->getResourceRewardFactor($userId);
 
         return new Resources(
-            floor($base->metal->get() * $controlCentre->getMetalRewardFactor($userId) * $class + self::FLOAT_EPSILON),
-            floor($base->crystal->get() * $controlCentre->getCrystalRewardFactor($userId) * $class + self::FLOAT_EPSILON),
-            floor($base->deuterium->get() * $controlCentre->getDeuteriumRewardFactor($userId) * $class + self::FLOAT_EPSILON),
+            floor($base->metal->get() * OrionBoosterService::combine($controlCentre->getMetalRewardFactor($userId), $booster) * $class + self::FLOAT_EPSILON),
+            floor($base->crystal->get() * OrionBoosterService::combine($controlCentre->getCrystalRewardFactor($userId), $booster) * $class + self::FLOAT_EPSILON),
+            floor($base->deuterium->get() * OrionBoosterService::combine($controlCentre->getDeuteriumRewardFactor($userId), $booster) * $class + self::FLOAT_EPSILON),
             0
         );
     }
@@ -183,7 +184,9 @@ class AnomalyScannerService
      */
     public function getShipRewardShare(int $userId, float $shipShare = 1.0): float
     {
-        return OrionConstants::SHIP_REWARD_SHARE * $shipShare * resolve(ControlCentreService::class)->getShipRewardFactor($userId);
+        $booster = resolve(OrionBoosterService::class)->getShipRewardFactor($userId);
+
+        return OrionConstants::SHIP_REWARD_SHARE * $shipShare * OrionBoosterService::combine(resolve(ControlCentreService::class)->getShipRewardFactor($userId), $booster);
     }
 
     /**
@@ -467,6 +470,7 @@ class AnomalyScannerService
     private function generateOfferRows(PlayerService $player, PlanetService $from, int $chosenLevel, int $highestLevel, int $range, int $lithiumPerHour, bool $general, int $count): array
     {
         $userId = $player->getId();
+        $levelRange = resolve(OrionBoosterService::class)->getLevelRange($userId);
         $origin = $from->getPlanetCoordinates();
         $ownerTechs = [
             'weapon' => $player->getResearchLevel('weapon_technology'),
@@ -483,7 +487,7 @@ class AnomalyScannerService
             }
             $taken[] = $coordinate->asString();
 
-            $level = $this->generator->pickLevel($chosenLevel);
+            $level = $this->generator->pickLevel($chosenLevel, $levelRange);
             [$type, $pvp] = $this->generator->pickTypeAndPvp();
             $combat = OrionConstants::OFFER_TYPES[$type]['combat'];
             $stars = $this->generator->pickStars();

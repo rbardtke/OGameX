@@ -8,6 +8,7 @@ use OGame\Models\Planet;
 use OGame\Models\Resources;
 use OGame\Models\User;
 use OGame\Services\LithiumConversionService;
+use OGame\Services\OrionBoosterService;
 use OGame\Services\SettingsService;
 use Tests\IsolatedAccountTestCase;
 
@@ -50,6 +51,24 @@ class LithiumConversionTest extends IsolatedAccountTestCase
 
         $this->assertSame(398, $this->getLithium());
         $this->assertEqualsWithDelta(5000 - 398, $this->planetService->deuterium()->get(), 1e-6);
+    }
+
+    /**
+     * A Lithium Production Epic ×2 doubles the Lithium; the extra Lithium costs no deuterium (live).
+     */
+    public function test_lithium_production_booster_doubles_without_extra_cost(): void
+    {
+        resolve(OrionBoosterService::class)->activate($this->currentUserId, 'lithium_production_epic_x2', 7);
+        $this->planetSetObjectLevel(OrionConstants::IAS_MACHINE_NAME, 10);
+        $this->planetAddResources(new Resources(0, 0, 5000, 0));
+        $this->planetService->setLithiumConversion(ResourceType::Deuterium, 10, true);
+
+        $this->travel(1)->hours();
+        $this->planetService->update();
+
+        $this->assertSame(2 * 398, $this->getLithium());
+        $this->assertEqualsWithDelta(5000 - 398, $this->planetService->deuterium()->get(), 1e-6);
+        $this->assertEqualsWithDelta(2 * 398, resolve(LithiumConversionService::class)->getCreditedLithiumPerHour($this->planetService), 1e-6);
     }
 
     /**

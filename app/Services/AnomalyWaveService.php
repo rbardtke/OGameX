@@ -74,10 +74,13 @@ class AnomalyWaveService
      */
     public function getWavePayout(Resources $share, int $userId): Resources
     {
+        // An Orion Resource Booster active at pay time raises it too.
+        $booster = resolve(OrionBoosterService::class)->getResourceRewardFactor($userId);
+
         return new Resources(
-            round($share->metal->get() * $this->controlCentreService->getMetalRewardFactor($userId)),
-            round($share->crystal->get() * $this->controlCentreService->getCrystalRewardFactor($userId)),
-            round($share->deuterium->get() * $this->controlCentreService->getDeuteriumRewardFactor($userId)),
+            round($share->metal->get() * OrionBoosterService::combine($this->controlCentreService->getMetalRewardFactor($userId), $booster)),
+            round($share->crystal->get() * OrionBoosterService::combine($this->controlCentreService->getCrystalRewardFactor($userId), $booster)),
+            round($share->deuterium->get() * OrionBoosterService::combine($this->controlCentreService->getDeuteriumRewardFactor($userId), $booster)),
             0
         );
     }
