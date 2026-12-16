@@ -725,12 +725,40 @@ class OrionRun extends Command
             // The base wins alone: nothing to add.
             return [new UnitCollection(), $lost];
         }
-        if (!$wins($fleetAt(1.0), $lost)) {
+        // Search from a fleet worth about as much as the strongest wave, not from the whole stock: a battle takes
+        // longer the more ships fight, and a large account would otherwise simulate millions of ships for a fleet of
+        // a few thousand. Halve while it still wins, or double while it loses, then narrow down between the two.
+        $mixMsu = self::unitsMsu($fleetAt(1.0));
+        if ($mixMsu <= 0) {
             return null;
         }
-        $low = 0.0;
-        $high = 1.0;
-        for ($i = 0; $i < 8; $i++) {
+        $waveMsu = 0.0;
+        foreach ($fleets as $fleet) {
+            $waveMsu = max($waveMsu, self::waveMsu($fleet['units']));
+        }
+        $start = min(1.0, max(1e-9, $waveMsu / $mixMsu));
+        if ($wins($fleetAt($start), $lost)) {
+            $high = $start;
+            $low = $start / 2;
+            for ($i = 0; $i < 30 && $low > 1e-9 && $wins($fleetAt($low), $lost); $i++) {
+                $high = $low;
+                $low /= 2;
+            }
+        } else {
+            if ($start >= 1.0) {
+                return null;
+            }
+            $low = $start;
+            $high = min(1.0, $start * 2);
+            while (!$wins($fleetAt($high), $lost)) {
+                if ($high >= 1.0) {
+                    return null;
+                }
+                $low = $high;
+                $high = min(1.0, $high * 2);
+            }
+        }
+        for ($i = 0; $i < 5; $i++) {
             $mid = ($low + $high) / 2;
             if ($wins($fleetAt($mid), $lost)) {
                 $high = $mid;
@@ -1691,6 +1719,21 @@ class OrionRun extends Command
     private static function msu(Resources $resources): float
     {
         return $resources->metal->get() + 1.5 * $resources->crystal->get() + 3 * $resources->deuterium->get();
+    }
+
+    /**
+     * Value of a wave fleet (ships and defences) in MSU (3:2:1).
+     *
+     * @param array<string, int> $units
+     */
+    private static function waveMsu(array $units): float
+    {
+        $value = 0.0;
+        foreach ($units as $machineName => $amount) {
+            $value += $amount * self::msu(ObjectService::getUnitObjectByMachineName($machineName)->price->resources);
+        }
+
+        return $value;
     }
 
     private static function unitsMsu(UnitCollection $units): float
