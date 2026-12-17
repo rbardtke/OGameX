@@ -16,6 +16,7 @@ use OGame\Services\ItemActivationService;
 use OGame\Services\ItemService;
 use OGame\Services\OrionBoosterService;
 use OGame\Services\PlayerService;
+use OGame\Services\SettingsService;
 use RuntimeException;
 use Tests\IsolatedAccountTestCase;
 
@@ -37,6 +38,8 @@ class ItemActivationTest extends IsolatedAccountTestCase
     private const string GENERAL = '77eff880829027daf23b755e14820a60c4c6fd93';
     private const string EXPEDITION_BOOSTER_40_1W = '505fa6275e34b816d5059e26632dcaa8c18bde9a';
     private const string ORION_RESOURCE_40_1W = '41400eec82b57cc49093beb73c06d52f3d50fd5e';
+    private const string PLATINUM_METAL_30D = 'c690f492cffe5f9f2952337e8eed307a8a62d6cf';
+    private const string SCRAP_OFFER_81 = 'c33a18b50a1e80049a42569ffcfffe86e99b2c64';
 
     protected function setUp(): void
     {
@@ -86,6 +89,14 @@ class ItemActivationTest extends IsolatedAccountTestCase
         }
 
         $this->give(self::ORION_RESOURCE_40_1W);
+        try {
+            $this->activate(self::ORION_RESOURCE_40_1W);
+            $this->fail('Orion items must be refused while Orion is off.');
+        } catch (RuntimeException) {
+        }
+        $this->assertSame(1, $this->held(self::ORION_RESOURCE_40_1W));
+
+        resolve(SettingsService::class)->set('orion_enabled', 1);
         $this->activate(self::ORION_RESOURCE_40_1W);
         $this->assertEqualsWithDelta(1.4, resolve(OrionBoosterService::class)->getResourceRewardFactor($this->currentUserId), 1e-9);
         $this->assertSame(0, $this->held(self::ORION_RESOURCE_40_1W));
@@ -125,6 +136,54 @@ class ItemActivationTest extends IsolatedAccountTestCase
         resolve(ItemActivationService::class)->flush();
         $this->planetService->updateResourceProductionStats();
         $this->assertEqualsWithDelta($before, $this->planetService->getMetalProductionPerHour(), 1);
+    }
+
+    /**
+     * The same booster in another duration extends the running one.
+     */
+    public function testOtherDurationOfTheSameItemExtends(): void
+    {
+        $this->give(self::PLATINUM_METAL_1W);
+        $this->give(self::PLATINUM_METAL_30D);
+        $this->activate(self::PLATINUM_METAL_1W);
+        $this->activate(self::PLATINUM_METAL_30D);
+        $this->assertSame((int)Date::now()->timestamp + 37 * 86400, (int)DB::table('item_activations')->where('user_id', $this->currentUserId)->value('expires_at'));
+    }
+
+    /**
+     * A booster that runs out in the middle of an accrual pays only until its expiry: 7 boosted days and 1 plain one.
+     */
+    public function testAccrualSplitsAtTheBoostersExpiry(): void
+    {
+        $this->planetSetObjectLevel('metal_mine', 20);
+        $this->planetSetObjectLevel('solar_plant', 30);
+        $this->planetSetObjectLevel('metal_store', 20);
+        $this->planetService->updateResourceStorageStats();
+        $this->planetService->updateResourceProductionStats();
+        $plain = $this->planetService->getMetalProductionPerHour();
+
+        $this->give(self::PLATINUM_METAL_1W);
+        $this->activate(self::PLATINUM_METAL_1W);
+        $this->planetService->reloadPlanet();
+        $boosted = $this->planetService->getMetalProductionPerHour();
+        $metal = $this->planetService->metal()->get();
+
+        $this->travel(8)->days();
+        $this->planetService->updateResources();
+        $this->assertEqualsWithDelta($metal + $boosted * 24 * 7 + $plain * 24, $this->planetService->metal()->get(), 50);
+    }
+
+    /**
+     * A Scrap Merchant Offer sets the planet's offer to 81%; bargaining cannot lower it.
+     */
+    public function testScrapMerchantOffer(): void
+    {
+        $this->give(self::SCRAP_OFFER_81);
+        $this->activate(self::SCRAP_OFFER_81);
+        $this->assertSame(81, cache()->get('scrap_merchant_' . $this->planetService->getPlanetId())['offer_percentage']);
+        $this->get('/merchant/scrap')->assertStatus(200)->assertSee('81%');
+        $this->post('/merchant/scrap/bargain')->assertStatus(400);
+        $this->assertSame(81, cache()->get('scrap_merchant_' . $this->planetService->getPlanetId())['offer_percentage']);
     }
 
     /**

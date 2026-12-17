@@ -742,7 +742,7 @@ class HalvingService
      * @param int $newTimeEnd  New time_end of the modified item (after the change)
      * @return void
      */
-    private function updateFutureBuildingQueueItems(int $planetId, int $oldTimeEnd, int $newTimeEnd): void
+    public function updateFutureBuildingQueueItems(int $planetId, int $oldTimeEnd, int $newTimeEnd): void
     {
         if ($newTimeEnd >= $oldTimeEnd) {
             return;

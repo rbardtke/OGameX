@@ -19,7 +19,8 @@ use RuntimeException;
  * Activating items from the inventory, and the lasting effects of activated items.
  *
  * Live: items act on the planet or moon they are activated on (boosters, fields, packages, time reductions) or on the
- * account (slots, expedition booster, Orion items, class items). Activating the same item while it runs extends it.
+ * account (slots, expedition booster, Orion items, class items). Activating the same item (any duration) while it runs
+ * extends it.
  * Assumed: another item of the same kind (e.g. a Gold Metal Booster while a Silver one runs) is refused until the first
  * ends; a booster's percentage joins the other production bonuses (additive).
  * Not built (refused with a message): M.O.O.N.S., avatars, the Expedition Computer and alliance class items.
@@ -91,6 +92,7 @@ class ItemActivationService
 
         $key = match ($category) {
             'avatar', 'moons', 'expedition_computer', 'alliance_class' => 'error_not_built',
+            'orion_resource_booster', 'orion_ship_booster', 'anomaly_computer', 'lithium_production' => resolve(SettingsService::class)->orionEnabled() ? null : 'error_not_built',
             'moon_fields' => $body->isMoon() ? null : 'error_planet',
             'planet_fields', 'production_booster', 'energy_booster', 'resource_package' => $body->isMoon() ? 'error_moon' : null,
             default => null,
@@ -143,6 +145,14 @@ class ItemActivationService
         }
 
         return $value;
+    }
+
+    /**
+     * Factor on expedition resource finds from an active Expedition Resource Booster at a time (assumed to multiply).
+     */
+    public function expeditionResourceFactor(int $userId, int|null $time = null): float
+    {
+        return 1 + $this->accountValue($userId, 'expedition_resource_booster', $time) / 100;
     }
 
     /**
@@ -247,7 +257,7 @@ class ItemActivationService
             ->where(fn ($q) => $planetId === null ? $q->whereNull('planet_id') : $q->where('planet_id', $planetId))
             ->where('expires_at', '>', $now)->lockForUpdate()->first();
         if ($running !== null) {
-            if ($running->item_ref !== $ref) {
+            if (ItemConstants::ITEMS[$running->item_ref]['type'] !== ItemConstants::ITEMS[$ref]['type']) {
                 throw new RuntimeException(__('t_items.activation.error_other_active'));
             }
             $running->expires_at = (int)$running->expires_at + $duration;
@@ -273,8 +283,11 @@ class ItemActivationService
             if ($item === null) {
                 throw new RuntimeException(__('t_items.activation.error_no_building'));
             }
-            $item->time_end = max($now, (int)$item->time_end - $seconds);
+            $oldEnd = (int)$item->time_end;
+            $item->time_end = max($now, $oldEnd - $seconds);
             $item->save();
+            // Orders queued behind it move up as well (as when a building is completed with Dark Matter).
+            $this->halvingService->updateFutureBuildingQueueItems($body->getPlanetId(), $oldEnd, (int)$item->time_end);
 
             return;
         }

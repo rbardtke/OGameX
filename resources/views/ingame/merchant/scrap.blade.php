@@ -87,7 +87,7 @@
                                     // Calculate initial bar height based on offer percentage (0-140px for 0-75%)
                                     $maxHeight = 140;
                                     $maxPercentage = 75;
-                                    $initialHeight = ($offerPercentage / $maxPercentage) * $maxHeight;
+                                    $initialHeight = min($maxHeight, ($offerPercentage / $maxPercentage) * $maxHeight);
                                 @endphp
                                 <div class="js_scrap_offer_amount scrap_offer_amount" style="height: {{ $initialHeight }}px;">{{ $offerPercentage }}%</div>
                             </div>

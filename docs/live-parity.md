@@ -590,10 +590,14 @@ claim costs alone, and a second item of an active kind is refused unless it is t
   - KRAKEN shortens the building under construction, NEWTRON the research in progress, DETROID the current shipyard
     order (units for the removed time are delivered, later orders move up);
   - Scrap Merchant Offer sets the planet's scrap offer.
-  Live: the same item while it runs extends it; moon-only items are refused on planets. Assumed: another item of the
-  same kind is refused while one runs; the boosters add to the other bonuses; the expedition booster multiplies the
-  find. Not built (refused): M.O.O.N.S., avatars, the Expedition Computer and alliance class items. The refusal texts for
-  planets, buildings, shipyard and research are live's, the others are written to fit.
+  Live: the same item while it runs extends it (any duration); moon-only items are refused on planets. Assumed:
+  - another item of the same kind is refused while one runs; a metal booster and a Resource Booster add up;
+  - the boosters add to the other production bonuses; the expedition booster multiplies the find;
+  - a package pays one day of the planet's own production (not the empire's);
+  - field items stack without a limit.
+  Not built (refused): M.O.O.N.S., avatars, the Expedition Computer and alliance class items; Orion items while Orion is
+  off. The refusal texts for planets, buildings and shipyard are live's item texts, the research one comes from the
+  research page, the others are written to fit.
 - Texts not verified against live (written to fit): the container titles for uncommon and epic quality, "show less", and
   the error messages of both traders (live texts not found). The other texts are live's.
 

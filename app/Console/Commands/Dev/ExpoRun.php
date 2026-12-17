@@ -248,6 +248,7 @@ class ExpoRun extends Command
         $factor = app(CharacterClassService::class)->getExpeditionResourceMultiplier($player->getUser(), $settings->economySpeed(), resolve(LifeformService::class)->getClassEnhancement($player))
             * (1 + resolve(LifeformService::class)->sumResearchEffect($player, LifeformEffectType::ExpeditionResources))
             * ExpeditionFindService::PATHFINDER_FIND_MULTIPLIER
+            * resolve(ItemActivationService::class)->expeditionResourceFactor($this->userId)
             * $settings->expeditionRewardMultiplierResources();
         $largest = ExpeditionFindService::resourceFindMetalValue(ExpeditionFindService::FIND_SIZES[$size]['f_max'], $cap, $cap, $factor);
 

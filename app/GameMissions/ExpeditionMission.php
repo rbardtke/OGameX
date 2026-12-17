@@ -972,7 +972,7 @@ class ExpeditionMission extends GameMission
         }
 
         // Expedition Resource Booster item: +X% expedition resources (assumed to multiply the find).
-        $factor *= 1 + resolve(ItemActivationService::class)->accountValue($mission->user_id, 'expedition_resource_booster') / 100;
+        $factor *= resolve(ItemActivationService::class)->expeditionResourceFactor($mission->user_id, (int)$mission->time_arrival);
 
         // Apply resource rewards multiplier
         $factor *= $this->settings->expeditionRewardMultiplierResources();
