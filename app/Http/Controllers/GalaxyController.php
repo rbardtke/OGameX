@@ -21,6 +21,7 @@ use OGame\Models\Highscore;
 use OGame\Models\Planet;
 use OGame\Models\Planet\Coordinate;
 use OGame\Models\User;
+use OGame\Services\AllianceClassService;
 use OGame\Services\AnomalyScannerService;
 use OGame\Services\AnomalyService;
 use OGame\Services\BuddyService;
@@ -33,6 +34,7 @@ use OGame\Services\PlanetMoveService;
 use OGame\Services\PlanetService;
 use OGame\Services\PlayerService;
 use OGame\Services\SettingsService;
+use OGame\Services\SystemEspionageService;
 use RuntimeException;
 
 class GalaxyController extends OGameController
@@ -89,6 +91,10 @@ class GalaxyController extends OGameController
             'interplanetary_missiles_count' => $planet->getObjectAmount('interplanetary_missile'),
             'used_slots' => $player->getFleetSlotsInUse(),
             'discovery_counter' => app(DiscoveryService::class)->counter($player->getUser()),
+            'discovery_unlocked' => app(DiscoveryService::class)->unlocked($player),
+            'system_phalanx_allowed' => app(AllianceClassService::class)->isResearcher($player->getUser()),
+            'system_espionage_allowed' => app(AllianceClassService::class)->isWarrior($player->getUser()),
+            'espionage_probes' => $player->getEspionageProbesAmount() ?? 1,
             'max_slots' => $player->getFleetSlotsMax(),
             'max_galaxies' => $settingsService->numberOfGalaxies(),
             'max_systems' => $settingsService->numberOfSystems(),
@@ -1264,5 +1270,30 @@ class GalaxyController extends OGameController
             'discoveryCount' => $discovery->counter($user),
             'galaxyHeader' => ['LOCA_GALAXY_LIFEFORM_DISCOVERY_COUNT' => __('t_ingame.galaxy.discoveries') . ': ' . $allowance['used'] . '/' . $allowance['total']],
         ];
+    }
+
+    /**
+     * System espionage (Warriors alliance class): probes to every matching target of the system.
+     */
+    public function spySystem(Request $request, PlayerService $player, SystemEspionageService $espionage): JsonResponse
+    {
+        $galaxy = (int)$request->input('galaxy');
+        $system = (int)$request->input('system');
+        try {
+            $sent = $espionage->send($player, $player->planets->current(), $galaxy, $system, [
+                'probes' => (int)$request->input('probes', $player->getEspionageProbesAmount() ?? 1),
+                'bodies' => (string)$request->input('bodies', 'planets'),
+                'hours' => max(0, (int)$request->input('hours', 0)),
+                'activity' => (string)$request->input('activity', 'all'),
+            ]);
+            $message = $sent === [] ? __('t_ingame.galaxy.system_espionage_none') : __('t_ingame.galaxy.system_espionage_sent', ['count' => count($sent)]);
+            $success = $sent !== [];
+        } catch (RuntimeException $e) {
+            $sent = [];
+            $message = $e->getMessage();
+            $success = false;
+        }
+
+        return response()->json(['response' => ['success' => $success, 'message' => $message, 'sentToCoordinates' => $sent], 'newAjaxToken' => csrf_token()]);
     }
 }

@@ -9,6 +9,7 @@ use OGame\Factories\PlanetServiceFactory;
 use OGame\GameConstants\UniverseConstants;
 use OGame\Models\Planet\Coordinate;
 use OGame\Models\Resources;
+use OGame\Services\AllianceClassService;
 use OGame\Services\PhalanxService;
 use OGame\Services\PlayerService;
 use OGame\Services\SettingsService;
@@ -168,5 +169,46 @@ class PhalanxController extends OGameController
             'fleet_count' => count($fleet_movements),
             'content_html' => $content_html,
         ]);
+    }
+
+    /**
+     * System phalanx (Researchers alliance class): fleet movements at every planet of a system within the current
+     * moon's phalanx range, for 40,000 deuterium.
+     */
+    public function scanSystem(Request $request, PlayerService $player, PhalanxService $phalanxService, SettingsService $settingsService): JsonResponse
+    {
+        $request->validate([
+            'galaxy' => 'required|integer|min:1',
+            'system' => 'required|integer|min:1|max:' . $settingsService->numberOfSystems(),
+        ]);
+        $galaxy = (int)$request->input('galaxy');
+        $system = (int)$request->input('system');
+        $response = ['success' => true, 'is_error' => true, 'server_time' => time(),
+            'target' => ['galaxy' => $galaxy, 'system' => $system, 'position' => 0, 'planet_name' => '', 'player_name' => '']];
+
+        $moon = $player->planets->current();
+        $level = $moon->isMoon() ? $moon->getObjectLevel('sensor_phalanx') : 0;
+        if (!app(AllianceClassService::class)->isResearcher($player->getUser())) {
+            $response['error_message'] = __('t_ingame.galaxy.system_phalanx_researchers');
+        } elseif ($level === 0) {
+            $response['error_message'] = __('t_ingame.galaxy.system_phalanx_moon');
+        } elseif (!$phalanxService->canScanTarget($moon->getPlanetCoordinates()->galaxy, $moon->getPlanetCoordinates()->system, $level, new Coordinate($galaxy, $system, 1), $player->getId())) {
+            $response['error_message'] = __('t_ingame.galaxy.system_phalanx_range');
+        } elseif ($moon->deuterium()->get() < PhalanxService::SYSTEM_SCAN_COST) {
+            $response['error_message'] = __('t_ingame.galaxy.system_phalanx_deuterium');
+        } else {
+            $movements = $phalanxService->scanSystemFleets($galaxy, $system, $player->getId());
+            $moon->deductResources(new Resources(0, 0, PhalanxService::SYSTEM_SCAN_COST, 0));
+            $response['is_error'] = false;
+            $response['scan_cost'] = PhalanxService::SYSTEM_SCAN_COST;
+            $response['fleet_count'] = count($movements);
+            $response['content_html'] = view('ingame.phalanx.content', [
+                'fleet_movements' => $movements,
+                'server_time' => time(),
+                'scanner_player_id' => $player->getId(),
+            ])->render();
+        }
+
+        return response()->json($response);
     }
 }

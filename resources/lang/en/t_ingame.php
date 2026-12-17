@@ -512,6 +512,27 @@ return [
         'discovery_none_left'          => 'You have no discovery missions left.',
         'discovery_cooldown'           => 'This location was explored less than a week ago.',
         'discovery_resources'          => 'There are not enough resources on this planet.',
+        // System phalanx and system espionage (alliance classes). Live: system_phalanx_tooltip, system_espionage_tooltip
+        // (item texts); the rest written to fit.
+        'system_phalanx_tooltip'       => 'Access to system phalanx: for 40,000 deuterium this can be used to scan fleet movements in whole systems, as long as these are within range.',
+        'system_phalanx_researchers'   => 'The system phalanx is available to alliances of the Researchers class.',
+        'system_phalanx_moon'          => 'The system phalanx is used from a moon with a Sensor Phalanx.',
+        'system_phalanx_range'         => 'This system is out of your sensor phalanx\'s range.',
+        'system_phalanx_deuterium'     => 'Not enough Deuterium!',
+        'system_espionage_warriors'    => 'The system espionage is available to alliances of the Warriors class.',
+        'system_espionage_probes'      => 'Espionage probes per target:',
+        'system_espionage_bodies'      => 'Celestial bodies:',
+        'system_espionage_planets'     => 'Planets',
+        'system_espionage_moons'       => 'Moons',
+        'system_espionage_both'        => 'Planets and moons',
+        'system_espionage_hours'       => 'Skip targets spied on in the last hours:',
+        'system_espionage_activity'    => 'Player activity:',
+        'system_espionage_all'         => 'All',
+        'system_espionage_active'      => 'Active',
+        'system_espionage_inactive'    => 'Inactive',
+        'system_espionage_send'        => 'Send',
+        'system_espionage_sent'        => 'Espionage probes sent to :count targets.',
+        'system_espionage_none'        => 'No espionage probes could be sent.',
 
         // Phalanx result dialog (JS strings inside Blade-rendered script block)
         'sensor_report'                => 'sensor report',

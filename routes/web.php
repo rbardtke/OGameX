@@ -176,11 +176,13 @@ Route::middleware(['auth', 'banned', 'globalgame', 'locale', 'firstlogin'])->gro
     Route::post('/ajax/galaxy', [GalaxyController::class, 'ajax'])->name('galaxy.ajax');
     Route::post('/ajax/galaxy/discover', [GalaxyController::class, 'discover'])->name('galaxy.discover');
     Route::post('/ajax/galaxy/discover-system', [GalaxyController::class, 'discoverSystem'])->name('galaxy.discover-system');
+    Route::post('/ajax/galaxy/spy-system', [GalaxyController::class, 'spySystem'])->name('galaxy.spy-system');
     Route::get('/overlay/galaxy/missile-attack', [GalaxyController::class, 'missileAttackOverlay'])->name('galaxy.missile-attack.overlay');
     Route::post('/ajax/galaxy/missile-attack', [GalaxyController::class, 'missileAttack'])->name('galaxy.missile-attack');
 
     // Phalanx
     Route::post('/ajax/phalanx/scan', [PhalanxController::class, 'scan'])->name('phalanx.scan');
+    Route::post('/ajax/phalanx/scan-system', [PhalanxController::class, 'scanSystem'])->name('phalanx.scan-system');
 
     // Jump Gate
     Route::get('/ajax/jumpgate', [JumpGateController::class, 'index'])->name('jumpgate.index');

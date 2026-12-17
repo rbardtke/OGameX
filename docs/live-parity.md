@@ -603,6 +603,12 @@ claim costs alone, and a second item of an active kind is refused unless it is t
   discovery missions a day (they add up) with a higher artefact chance, used before the regular ones; once the event
   ends they are regular missions again. The chance is not published: admin setting, 50% by default (regular 25%);
   the other outcomes share the rest in their usual proportions.
+- **Galaxy system actions.** Discoveries sends Exploration Ships to every position of the system that can take one,
+  until the fleet slots are used up. System Phalanx (Researchers alliance class, live item text): from the current
+  moon's Sensor Phalanx, the system within its range, 40,000 deuterium; shows the fleet movements at the system's
+  planets (not one's own, not admins'). System Espionage (Warriors alliance class, live item text): the chosen number of
+  probes to every matching target, with live's options (celestial bodies, time since the last espionage, player
+  activity: active or inactive by OGameX's 7-day rule); fleet slots and probes limit it. The dialogs are OGameX's own.
 - **Shop** (`ItemPurchaseService`): every catalogue item with a live Dark Matter price can be bought, or bought and
   activated at once (nothing is paid when it cannot act). The list is grouped by OGameX's own categories, not live's.
 - **Activation** (`ItemActivationService`, Shop → Inventory; `php artisan ogamex:dev:give-item` puts items in an

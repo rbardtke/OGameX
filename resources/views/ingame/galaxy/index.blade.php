@@ -294,16 +294,26 @@
                     <span class="galaxy_icons next ipiHintable" onclick="submitOnKey('ArrowRight');" data-ipi-hint="ipiGalaxySwitchGalaxy"></span>
                     <div class="btn_blue" onclick="submitForm();">{{ __('t_ingame.galaxy.go') }}</div>
                     <div class="systembuttons">
-                        <a class="btn_blue tooltip phalanxlink btn_system_action" href="javascript:void(0);" title="{{ __('t_ingame.galaxy.system_phalanx') }}" disabled="disabled">
-                            <img alt="" src="/img/icons/1cae570e41fc188133be9d548d6523.gif" class="icon_allianceBonus" style="filter:grayscale(1);"> {{ __('t_ingame.galaxy.system_phalanx') }}
+                        <a class="btn_blue tooltip btn_system_action js_systemPhalanx" href="javascript:void(0);" title="{{ $system_phalanx_allowed ? __('t_ingame.galaxy.system_phalanx_tooltip') : __('t_ingame.galaxy.system_phalanx_researchers') }}" @unless ($system_phalanx_allowed) disabled="disabled" @endunless>
+                            <img alt="" src="/img/icons/1cae570e41fc188133be9d548d6523.gif" class="icon_allianceBonus" @unless ($system_phalanx_allowed) style="filter:grayscale(1);" @endunless> {{ __('t_ingame.galaxy.system_phalanx') }}
                         </a>
-                        <a class="btn_blue tooltip spysystemlink btn_system_action" disabled="disabled" title="{{ __('t_ingame.galaxy.system_espionage') }}">
-                            <img alt="" src="/img/icons/1cae570e41fc188133be9d548d6523.gif" class="icon_allianceBonus" style="filter:grayscale(1);"> {{ __('t_ingame.galaxy.system_espionage') }}
+                        <a class="btn_blue tooltip btn_system_action js_systemSpy" href="javascript:void(0);" title="{{ $system_espionage_allowed ? __('t_ingame.galaxy.system_espionage') : __('t_ingame.galaxy.system_espionage_warriors') }}" @unless ($system_espionage_allowed) disabled="disabled" @endunless>
+                            <img alt="" src="/img/icons/1cae570e41fc188133be9d548d6523.gif" class="icon_allianceBonus" @unless ($system_espionage_allowed) style="filter:grayscale(1);" @endunless> {{ __('t_ingame.galaxy.system_espionage') }}
                         </a>
 
-                        <div id="discoverSystemBtn" class="btn_blue tooltip discoverSystemLink btn_system_action" title="{{ __('t_ingame.galaxy.discoveries_tooltip') }}" disabled="disabled">
-                            <div class="disabled"></div>&nbsp;{{ __('t_ingame.galaxy.discoveries') }}
+                        <div id="discoverSystemBtn" class="btn_blue tooltip btn_system_action js_systemDiscovery" title="{{ $discovery_unlocked ? __('t_ingame.galaxy.discoveries_tooltip') : __('t_ingame.galaxy.discovery_locked') }}" @unless ($discovery_unlocked) disabled="disabled" @endunless>
+                            <div class="{{ $discovery_unlocked ? '' : 'disabled' }}"></div>&nbsp;{{ __('t_ingame.galaxy.discoveries') }}
                         </div>
+                    </div>
+                    <div id="systemSpyDialog" style="display: none; position: absolute; right: 10px; z-index: 50; background: #0d1014; border: 1px solid #2c3640; padding: 8px; text-align: left;">
+                        <p class="textBeefy">{{ __('t_ingame.galaxy.system_espionage') }}</p>
+                        <p>{{ __('t_ingame.galaxy.system_espionage_probes') }} <input type="text" name="probes" class="textInput" style="width: 50px;" value="{{ $espionage_probes }}"></p>
+                        <p>{{ __('t_ingame.galaxy.system_espionage_bodies') }}
+                            <select name="bodies"><option value="planets">{{ __('t_ingame.galaxy.system_espionage_planets') }}</option><option value="moons">{{ __('t_ingame.galaxy.system_espionage_moons') }}</option><option value="both">{{ __('t_ingame.galaxy.system_espionage_both') }}</option></select></p>
+                        <p>{{ __('t_ingame.galaxy.system_espionage_hours') }} <input type="text" name="hours" class="textInput" style="width: 40px;" value="0"></p>
+                        <p>{{ __('t_ingame.galaxy.system_espionage_activity') }}
+                            <select name="activity"><option value="all">{{ __('t_ingame.galaxy.system_espionage_all') }}</option><option value="active">{{ __('t_ingame.galaxy.system_espionage_active') }}</option><option value="inactive">{{ __('t_ingame.galaxy.system_espionage_inactive') }}</option></select></p>
+                        <a href="javascript:void(0);" class="btn_blue js_send">{{ __('t_ingame.galaxy.system_espionage_send') }}</a>
                     </div>
                 </form>
             </div>
@@ -619,6 +629,42 @@
             }
 
             // Phalanx scan functionality
+            // System actions of the header: discoveries to the whole system, system phalanx, system espionage.
+            $(function () {
+                $('.js_systemDiscovery').on('click', function () {
+                    if ($(this).attr('disabled')) { return; }
+                    $.post("{{ route('galaxy.discover-system') }}", {galaxy: $('#galaxy_input').val(), system: $('#system_input').val(), _token: "{{ csrf_token() }}"}, function (res) {
+                        fadeBox(res.response.message + (res.response.shipsSent ? ' (' + res.response.shipsSent + ')' : ''), !res.response.success);
+                        if (res.response.discovery) { $('#galaxyHeaderDiscoveryCount').html(res.response.discovery.galaxyHeader.LOCA_GALAXY_LIFEFORM_DISCOVERY_COUNT); }
+                        if (res.response.success) { getAjaxEventbox(); getAjaxResourcebox(); loadContentNew($('#galaxy_input').val(), $('#system_input').val()); }
+                    }, 'json');
+                });
+                $('.js_systemPhalanx').on('click', function () {
+                    if ($(this).attr('disabled')) { return; }
+                    var g = $('#galaxy_input').val(), s = $('#system_input').val();
+                    $.post("{{ route('phalanx.scan-system') }}", {galaxy: g, system: s, _token: "{{ csrf_token() }}"}, function (res) {
+                        if (!res.is_error) { updateDeuteriumAfterScan(res.scan_cost); }
+                        res.target.planet_name = ''; res.target.player_name = '';
+                        showPhalanxResults(res);
+                    }, 'json');
+                });
+                $('.js_systemSpy').on('click', function () {
+                    if ($(this).attr('disabled')) { return; }
+                    $('#systemSpyDialog').toggle();
+                });
+                $('#systemSpyDialog .js_send').on('click', function () {
+                    var $d = $('#systemSpyDialog');
+                    $.post("{{ route('galaxy.spy-system') }}", {
+                        galaxy: $('#galaxy_input').val(), system: $('#system_input').val(), _token: "{{ csrf_token() }}",
+                        probes: $d.find('[name=probes]').val(), bodies: $d.find('[name=bodies]').val(),
+                        hours: $d.find('[name=hours]').val(), activity: $d.find('[name=activity]').val()
+                    }, function (res) {
+                        fadeBox(res.response.message, !res.response.success);
+                        if (res.response.success) { $d.hide(); getAjaxEventbox(); if (typeof refreshFleetEvents === "function") { refreshFleetEvents(true); } }
+                    }, 'json');
+                });
+            });
+
             function scanWithPhalanx(galaxy, system, position) {
                 var scan_url = "{{ route('phalanx.scan') }}";
                 var csrf_token = "{{ csrf_token() }}";

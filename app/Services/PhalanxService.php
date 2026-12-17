@@ -5,9 +5,11 @@ namespace OGame\Services;
 use OGame\Factories\GameMissionFactory;
 use OGame\Factories\PlayerServiceFactory;
 use OGame\GameObjects\Models\Units\UnitCollection;
+use OGame\Models\Enums\PlanetType;
 use OGame\Models\FleetMission;
 use OGame\Models\Planet;
 use OGame\Models\Planet\Coordinate;
+use OGame\Models\User;
 use RuntimeException;
 
 /**
@@ -107,6 +109,34 @@ class PhalanxService
     public function hasEnoughDeuterium(int|float $moon_deuterium): bool
     {
         return $moon_deuterium >= self::SCAN_COST;
+    }
+
+    /** System phalanx (Researchers alliance class): deuterium per scan. Live item text: 40,000. */
+    public const int SYSTEM_SCAN_COST = 40000;
+
+    /**
+     * Fleet movements at every planet of a system that a phalanx may scan (not the scanner's own, not admins'), each
+     * movement once.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function scanSystemFleets(int $galaxy, int $system, int $scanner_player_id): array
+    {
+        $movements = [];
+        $planets = Planet::query()->where('galaxy', $galaxy)->where('system', $system)
+            ->where('planet_type', PlanetType::Planet->value)->where('user_id', '!=', $scanner_player_id)->whereNotNull('user_id')->get();
+        foreach ($planets as $planet) {
+            $owner = User::query()->find($planet->user_id);
+            if ($owner === null || $owner->hasRole('admin')) {
+                continue;
+            }
+            foreach ($this->scanPlanetFleets((int)$planet->id, $scanner_player_id) as $movement) {
+                $movements[(string)($movement['mission_id'] ?? count($movements))] = $movement;
+            }
+        }
+        uasort($movements, fn (array $a, array $b): int => ($a['time_arrival'] ?? 0) <=> ($b['time_arrival'] ?? 0));
+
+        return array_values($movements);
     }
 
     /**
