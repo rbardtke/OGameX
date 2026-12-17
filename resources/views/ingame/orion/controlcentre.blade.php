@@ -1,8 +1,9 @@
 {{-- Control Centre tab: bonus totals with each planet's part, the current planet's buildings and its building queue. --}}
 <style>
     #orioncomponent .ccTiles { display: flex; flex-wrap: wrap; gap: 8px; padding: 6px 4px 10px; }
-    #orioncomponent .ccTile { width: 96px; height: 96px; position: relative; background: #12171c; border: 1px solid #000; box-sizing: border-box; padding: 4px; text-align: right; }
+    #orioncomponent .ccTile { width: 100px; height: 100px; position: relative; background: #12171c url('/img/icons/e38c3b3157594e2be6f1fd7145391a.jpg') no-repeat; border-radius: 4px; box-sizing: border-box; padding: 4px; text-align: right; text-shadow: 1px 1px 1px #000, -1px -1px 1px #000; }
     #orioncomponent .ccTile .name { display: block; padding-left: 26px; font-size: 10px; color: #fff; line-height: 11px; word-wrap: break-word; }
+    #orioncomponent .ccTile .level { background: rgba(0, 0, 0, .6); padding: 0 3px; border-radius: 2px; }
     #orioncomponent .ccTile .level { position: absolute; right: 5px; bottom: 4px; font-size: 13px; color: #e5a300; }
     #orioncomponent .ccTile .ccUpgrade { position: absolute; left: 4px; top: 4px; }
     #orioncomponent .ccTile .ccLocked { position: absolute; left: 4px; bottom: 4px; right: 30px; text-align: left; font-size: 9px; color: #d43635; line-height: 10px; }
@@ -64,6 +65,7 @@
         <div class="ccTiles">
             @foreach ($control_centre_rows as $row)
                 <div class="ccTile tooltipHTML" data-technology="{{ $row['id'] }}"
+                     style="background-position: -{{ ($row['id'] - 4001) * 100 }}px -{{ $row['unlocked'] ? 4680 : 4880 }}px;"
                      title="{{ $row['title'] }}|{{ $row['description'] }}<br><br>{{ __('t_orion.control_centre_cost') }}: {{ \OGame\Facades\AppUtil::formatNumberShort($row['price']->metal->get()) }} / {{ \OGame\Facades\AppUtil::formatNumberShort($row['price']->crystal->get()) }} / {{ \OGame\Facades\AppUtil::formatNumberShort($row['price']->deuterium->get()) }}<br>{{ __('t_orion.control_centre_total') }}: {{ $row['summed_level'] }}">
                     <span class="name">{{ $row['title'] }}</span>
                     @if (!$row['unlocked'])
