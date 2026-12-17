@@ -11,6 +11,23 @@ return [
     'price_dark_matter' => ':price Dark Matter',
     'in_inventory' => 'In Inventory: :amount',
 
+    // Shop. Live: buy_activate ("Buy & Activate"), not_enough_dark_matter; the rest is written to fit.
+    'shop' => [
+        'buy' => 'Buy',
+        'buy_activate' => 'Buy & Activate',
+        'not_enough_dark_matter' => 'There is not enough dark matter available',
+        'bought' => 'You have bought :item.',
+        'error_dark_matter' => 'There is not enough dark matter available',
+        'error_not_sold' => 'This item cannot be bought.',
+        'group_all' => 'all',
+        'group_resources' => 'Resources',
+        'group_construction' => 'Construction',
+        'group_fleet' => 'Fleet and expeditions',
+        'group_orion' => 'Orion',
+        'group_classes' => 'Classes',
+        'group_avatars' => 'Avatars',
+    ],
+
     // Activation. Live texts: error_planet, error_no_building, error_no_shipyard, error_no_research; the rest are
     // written to fit (live texts not found).
     'activation' => [

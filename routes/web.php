@@ -235,6 +235,7 @@ Route::middleware(['auth', 'banned', 'globalgame', 'locale', 'firstlogin'])->gro
     Route::get('/premium', [PremiumController::class, 'index'])->name('premium.index');
     Route::get('/shop', [ShopController::class, 'index'])->name('shop.index');
     Route::post('/shop/activate', [ShopController::class, 'activate'])->name('shop.activate');
+    Route::post('/shop/buy', [ShopController::class, 'buy'])->name('shop.buy');
 
     // Character Class
     Route::get('/characterclass', [CharacterClassController::class, 'index'])->name('characterclass.index');

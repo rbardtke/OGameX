@@ -8,8 +8,10 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Date;
 use Illuminate\View\View;
 use OGame\Facades\AppUtil;
+use OGame\GameConstants\ItemConstants;
 use OGame\Models\OrionBooster;
 use OGame\Services\ItemActivationService;
+use OGame\Services\ItemPurchaseService;
 use OGame\Services\ItemService;
 use OGame\Services\PlayerService;
 use RuntimeException;
@@ -26,10 +28,72 @@ class ShopController extends OGameController
         $this->setBodyId('shop');
 
         return view('ingame.shop.index', [
-            'shopItems' => $this->getShopItems(),
+            'shopGroups' => $this->shopGroups($player, $itemService, $activationService),
             'inventory' => $this->inventory($player, $itemService, $activationService),
             'activeItems' => $this->activeItems($player, $itemService, $activationService),
         ]);
+    }
+
+    /**
+     * Buy an item for Dark Matter, optionally activating it at once on the current planet or moon.
+     */
+    public function buy(Request $request, PlayerService $player, ItemPurchaseService $purchaseService): JsonResponse
+    {
+        $ref = (string)$request->input('ref');
+        try {
+            if ((int)$request->input('activate') === 1) {
+                $message = $purchaseService->buyAndActivate($player, $player->planets->current(), $ref);
+            } else {
+                $purchaseService->buy($player->getId(), $ref);
+                $message = __('t_items.shop.bought', ['item' => __('t_items.' . ItemConstants::ITEMS[$ref]['type'] . '.title')]);
+            }
+        } catch (RuntimeException $e) {
+            return response()->json(['error' => true, 'message' => $e->getMessage()]);
+        }
+
+        return response()->json(['error' => false, 'message' => $message]);
+    }
+
+    /**
+     * The catalogue items the shop sells, grouped for the category list.
+     *
+     * @return array<string, array{label: string, items: array<int, array<string, mixed>>}>
+     */
+    private function shopGroups(PlayerService $player, ItemService $itemService, ItemActivationService $activationService): array
+    {
+        $groupOf = [
+            'production_booster' => 'resources', 'energy_booster' => 'resources', 'resource_package' => 'resources',
+            'time_reduction' => 'construction', 'planet_fields' => 'construction', 'moon_fields' => 'construction', 'moons' => 'construction',
+            'fleet_slots' => 'fleet', 'expedition_slots' => 'fleet', 'expedition_resource_booster' => 'fleet', 'expedition_computer' => 'fleet', 'scrap_merchant_offer' => 'fleet',
+            'orion_resource_booster' => 'orion', 'orion_ship_booster' => 'orion', 'anomaly_computer' => 'orion', 'lithium_production' => 'orion',
+            'character_class' => 'classes', 'alliance_class' => 'classes', 'avatar' => 'avatars',
+        ];
+        $groups = [];
+        foreach (['all', 'resources', 'construction', 'fleet', 'orion', 'classes', 'avatars'] as $key) {
+            $groups[$key] = ['label' => __('t_items.shop.group_' . $key), 'items' => []];
+        }
+        $images = array_column($this->getShopItems(), 'image_hash', 'ref');
+        $darkMatter = (int)$player->getUser()->dark_matter;
+        $body = $player->planets->current();
+        $inventory = $itemService->inventory($player->getId());
+        foreach (array_keys(ItemConstants::ITEMS) as $ref) {
+            $item = $itemService->get($ref);
+            if ($item['price'] === null) {
+                continue;
+            }
+            $amount = $inventory[$ref] ?? 0;
+            $row = $item + [
+                'tooltip' => $itemService->tooltip($ref, $amount),
+                'image_url' => isset($images[$ref]) ? '/img/icons/' . $images[$ref] . '-100x.png' : null,
+                'affordable' => $darkMatter >= $item['price'],
+                'refusal' => $activationService->refusal($ref, $body),
+                'duration_label' => $item['duration'] === null ? __('t_items.duration_permanent') : ($item['duration'] === 0 ? __('t_items.duration_now') : AppUtil::formatTimeDuration($item['duration'])),
+            ];
+            $groups['all']['items'][] = $row;
+            $groups[$groupOf[$item['category']] ?? 'all']['items'][] = $row;
+        }
+
+        return array_filter($groups, fn (array $group): bool => $group['items'] !== []);
     }
 
     /**

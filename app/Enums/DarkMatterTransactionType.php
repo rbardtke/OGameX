@@ -16,4 +16,5 @@ enum DarkMatterTransactionType: string
     case HALVING = 'halving';
     case LITHIUM_PURCHASE = 'lithium_purchase';
     case ALLIANCE_CLASS = 'alliance_class';
+    case ITEM_PURCHASE = 'item_purchase';
 }

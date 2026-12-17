@@ -558,7 +558,7 @@ claim costs alone, and a second item of an active kind is refused unless it is t
 
 | Item | Content | Confidence | Size |
 |---|---|---|---|
-| Items and boosters | catalogue, inventory and activation exist (below); the shop still sells only its static list | live (stacking), values partly wiki | M |
+| Items and boosters | catalogue, shop, inventory and activation exist (below) | live (stacking), values partly wiki | M |
 | Alliance classes | Trader (+5% production and energy, +10% SC/LC speed), Warrior (+1 combat level), Researcher; OGameX has a view only (`app/Http/Controllers/AllianceController.php:385`) | wiki / sim | M |
 
 ### Item catalogue, Auctioneer and Import / Export (December 2026)
@@ -580,6 +580,8 @@ claim costs alone, and a second item of an active kind is refused unless it is t
   reset at 00:00 server time, prices per quality (35–60k, 130–165k, 170–450k, 800–850k), contents from the
   Auctioneer's item list; a bought container not taken goes into the inventory the next day.
 - Item images: OGameX ships none of these item images; the pages show a framed title instead.
+- **Shop** (`ItemPurchaseService`): every catalogue item with a live Dark Matter price can be bought, or bought and
+  activated at once (nothing is paid when it cannot act). The list is grouped by OGameX's own categories, not live's.
 - **Activation** (`ItemActivationService`, Shop → Inventory; `php artisan ogamex:dev:give-item` puts items in an
   inventory). Items act on the current planet or moon, or on the account:
   - metal, crystal, deuterium and resource boosters and energy boosters: their percentage joins the planet's
