@@ -1,0 +1,298 @@
+<?php
+
+namespace OGame\Services;
+
+use Illuminate\Support\Facades\Date;
+use Illuminate\Support\Facades\DB;
+use OGame\GameConstants\ArtefactShopConstants;
+use OGame\GameConstants\ItemConstants;
+use OGame\Models\ArtefactShopClaim;
+use OGame\Models\User;
+use RuntimeException;
+
+/**
+ * The Artefact Shop: an event with reward tiers bought with artefacts (see ArtefactShopConstants). The event and its
+ * tiers are set up by an admin (setting "artefact_shop").
+ */
+class ArtefactShopService
+{
+    public function __construct(
+        private SettingsService $settingsService,
+        private ItemService $itemService,
+    ) {
+    }
+
+    /**
+     * The shop's setup: event id (claims belong to one event), start and end (null: no event), artefact cap and tiers.
+     *
+     * @return array{event_id: int, start: int|null, end: int|null, cap: int, tiers: array<int, array{price: int, items: array<int, array{ref: string, amount: int}>, bonus: array{ref: string, amount: int}|null}>}
+     */
+    public function config(): array
+    {
+        $raw = $this->settingsService->get('artefact_shop', '');
+        $config = $raw === '' ? null : json_decode($raw, true);
+        $default = ['event_id' => 1, 'start' => null, 'end' => null, 'cap' => ArtefactShopConstants::DEFAULT_ARTEFACT_CAP, 'tiers' => ArtefactShopConstants::DEFAULT_TIERS];
+        if (!is_array($config)) {
+            return $default;
+        }
+
+        return [
+            'event_id' => (int)($config['event_id'] ?? 1),
+            'start' => isset($config['start']) ? (int)$config['start'] : null,
+            'end' => isset($config['end']) ? (int)$config['end'] : null,
+            'cap' => max(0, (int)($config['cap'] ?? ArtefactShopConstants::DEFAULT_ARTEFACT_CAP)),
+            'tiers' => $this->cleanTiers(is_array($config['tiers'] ?? null) ? $config['tiers'] : []),
+        ];
+    }
+
+    /**
+     * Store a new setup. A changed start begins a new event, so everyone starts again at tier 1.
+     *
+     * @param array{start: int|null, end: int|null, cap: int, tiers: array<mixed>} $setup
+     */
+    public function saveConfig(array $setup): void
+    {
+        $current = $this->config();
+        $eventId = $setup['start'] !== $current['start'] ? $current['event_id'] + 1 : $current['event_id'];
+        $this->settingsService->set('artefact_shop', (string)json_encode([
+            'event_id' => $eventId,
+            'start' => $setup['start'],
+            'end' => $setup['end'],
+            'cap' => max(0, $setup['cap']),
+            'tiers' => $this->cleanTiers($setup['tiers']),
+        ]));
+    }
+
+    public function isActive(int|null $now = null): bool
+    {
+        $config = $this->config();
+        $now ??= (int)Date::now()->timestamp;
+
+        return $config['start'] !== null && $config['end'] !== null && $config['start'] <= $now && $now < $config['end'];
+    }
+
+    public function artefacts(int $userId): int
+    {
+        return (int)(User::query()->whereKey($userId)->value('artefacts') ?? 0);
+    }
+
+    /**
+     * Add artefacts up to the cap; returns how many were added.
+     */
+    public function addArtefacts(int $userId, int $amount): int
+    {
+        return DB::transaction(function () use ($userId, $amount): int {
+            $user = User::query()->whereKey($userId)->lockForUpdate()->firstOrFail();
+            $added = max(0, min($amount, $this->config()['cap'] - (int)$user->artefacts));
+            $user->artefacts = (int)$user->artefacts + $added;
+            $user->save();
+
+            return $added;
+        });
+    }
+
+    /**
+     * The tier the player buys next (tiers + 1 when all are bought).
+     */
+    public function currentTier(int $userId): int
+    {
+        $config = $this->config();
+
+        return 1 + ArtefactShopClaim::query()->where('user_id', $userId)->where('event_id', $config['event_id'])->where('slot', 'standard')->count();
+    }
+
+    /**
+     * Whether a tier has opened: tier n on day n of the event (assumed).
+     */
+    public function tierUnlocked(int $tier, int|null $now = null): bool
+    {
+        $config = $this->config();
+        $now ??= (int)Date::now()->timestamp;
+
+        return $config['start'] !== null && $now >= $config['start'] + ($tier - 1) * 86400;
+    }
+
+    /**
+     * Buy a tier's standard item with artefacts; the player then moves on to the next tier.
+     */
+    public function buy(PlayerService $player, int $tier, int $index, int|null $now = null): void
+    {
+        $now ??= (int)Date::now()->timestamp;
+        $config = $this->config();
+        $reward = $config['tiers'][$tier - 1]['items'][$index] ?? null;
+        if ($reward === null) {
+            throw new RuntimeException(__('t_items.artefact_shop.error_unknown'));
+        }
+        $this->checkOpen($tier, $now);
+
+        DB::transaction(function () use ($player, $tier, $index, $reward, $config, $now): void {
+            $user = User::query()->whereKey($player->getId())->lockForUpdate()->firstOrFail();
+            if ($this->currentTier($user->id) !== $tier) {
+                throw new RuntimeException(__('t_items.artefact_shop.error_tier'));
+            }
+            $price = $config['tiers'][$tier - 1]['price'];
+            if ((int)$user->artefacts < $price) {
+                throw new RuntimeException(__('t_items.artefact_shop.error_artefacts'));
+            }
+            $user->artefacts = (int)$user->artefacts - $price;
+            $user->save();
+            ArtefactShopClaim::query()->create([
+                'user_id' => $user->id, 'event_id' => $config['event_id'], 'tier' => $tier, 'slot' => 'standard',
+                'item_index' => $index, 'item_ref' => $reward['ref'], 'claimed_at' => $now,
+            ]);
+            $this->itemService->add($user->id, $reward['ref'], $reward['amount']);
+        });
+    }
+
+    /**
+     * Take a tier's bonus item (Commanding Staff only), free, once the player has reached the tier.
+     */
+    public function claimBonus(PlayerService $player, int $tier, int|null $now = null): void
+    {
+        $now ??= (int)Date::now()->timestamp;
+        $config = $this->config();
+        $reward = $config['tiers'][$tier - 1]['bonus'] ?? null;
+        if ($reward === null) {
+            throw new RuntimeException(__('t_items.artefact_shop.error_unknown'));
+        }
+        if (!$player->hasCommandingStaff()) {
+            throw new RuntimeException(__('t_items.artefact_shop.error_staff'));
+        }
+        $this->checkOpen($tier, $now);
+
+        DB::transaction(function () use ($player, $tier, $reward, $config, $now): void {
+            User::query()->whereKey($player->getId())->lockForUpdate()->firstOrFail();
+            if ($tier > $this->currentTier($player->getId())) {
+                throw new RuntimeException(__('t_items.artefact_shop.error_tier'));
+            }
+            $claimed = ArtefactShopClaim::query()->where('user_id', $player->getId())->where('event_id', $config['event_id'])
+                ->where('tier', $tier)->where('slot', 'bonus')->exists();
+            if ($claimed) {
+                throw new RuntimeException(__('t_items.artefact_shop.error_claimed'));
+            }
+            ArtefactShopClaim::query()->create([
+                'user_id' => $player->getId(), 'event_id' => $config['event_id'], 'tier' => $tier, 'slot' => 'bonus',
+                'item_index' => 0, 'item_ref' => $reward['ref'], 'claimed_at' => $now,
+            ]);
+            $this->itemService->add($player->getId(), $reward['ref'], $reward['amount']);
+        });
+    }
+
+    /**
+     * The page's view of the shop for a player.
+     *
+     * @return array<string, mixed>
+     */
+    public function state(PlayerService $player, int|null $now = null): array
+    {
+        $now ??= (int)Date::now()->timestamp;
+        $config = $this->config();
+        $claims = ArtefactShopClaim::query()->where('user_id', $player->getId())->where('event_id', $config['event_id'])->get();
+        $current = 1 + $claims->where('slot', 'standard')->count();
+        $staff = $player->hasCommandingStaff();
+        $tiers = [];
+        foreach ($config['tiers'] as $i => $tier) {
+            $number = $i + 1;
+            $standard = $claims->first(fn (ArtefactShopClaim $c): bool => $c->tier === $number && $c->slot === 'standard');
+            $items = [];
+            foreach ($tier['items'] as $index => $reward) {
+                $items[] = $this->rewardView($reward, $tier['price']) + ['index' => $index, 'claimed' => $standard !== null && $standard->item_index === $index];
+            }
+            $bonus = null;
+            if ($tier['bonus'] !== null) {
+                $bonusClaimed = $claims->contains(fn (ArtefactShopClaim $c): bool => $c->tier === $number && $c->slot === 'bonus');
+                $bonus = $this->rewardView($tier['bonus'], 0) + [
+                    'claimed' => $bonusClaimed,
+                    'available' => !$bonusClaimed && $staff && $number <= $current && $this->tierUnlocked($number, $now) && $this->isActive($now),
+                ];
+            }
+            $tiers[] = [
+                'tier' => $number,
+                'price' => $tier['price'],
+                'unlocked' => $this->tierUnlocked($number, $now),
+                'bought' => $standard !== null,
+                'buyable' => $standard === null && $number === $current && $this->tierUnlocked($number, $now) && $this->isActive($now),
+                'items' => $items,
+                'bonus' => $bonus,
+            ];
+        }
+
+        return [
+            'active' => $this->isActive($now),
+            'remaining' => $config['end'] === null ? 0 : max(0, $config['end'] - $now),
+            'artefacts' => $this->artefacts($player->getId()),
+            'cap' => $config['cap'],
+            'current_tier' => min($current, max(1, count($tiers))),
+            'staff' => $staff,
+            'tiers' => $tiers,
+        ];
+    }
+
+    private function checkOpen(int $tier, int $now): void
+    {
+        if (!$this->isActive($now)) {
+            throw new RuntimeException(__('t_items.artefact_shop.error_no_event'));
+        }
+        if (!$this->tierUnlocked($tier, $now)) {
+            throw new RuntimeException(__('t_items.artefact_shop.error_locked'));
+        }
+    }
+
+    /**
+     * @param array{ref: string, amount: int} $reward
+     * @return array<string, mixed>
+     */
+    private function rewardView(array $reward, int $price): array
+    {
+        $item = $this->itemService->get($reward['ref']);
+
+        return [
+            'ref' => $reward['ref'],
+            'amount' => $reward['amount'],
+            'title' => $item['title'],
+            'rarity' => $item['rarity'],
+            'tooltip' => $this->itemService->tooltip($reward['ref'], 0) . '<br />' . __('t_items.artefact_shop.tooltip', ['price' => number_format($price, 0, ',', ','), 'amount' => $reward['amount']]),
+        ];
+    }
+
+    /**
+     * Keep only well-formed tiers with known items and positive amounts.
+     *
+     * @param array<mixed> $tiers
+     * @return array<int, array{price: int, items: array<int, array{ref: string, amount: int}>, bonus: array{ref: string, amount: int}|null}>
+     */
+    private function cleanTiers(array $tiers): array
+    {
+        $clean = [];
+        foreach ($tiers as $tier) {
+            if (!is_array($tier)) {
+                continue;
+            }
+            $items = [];
+            foreach ((array)($tier['items'] ?? []) as $reward) {
+                $reward = $this->cleanReward($reward);
+                if ($reward !== null) {
+                    $items[] = $reward;
+                }
+            }
+            if ($items === []) {
+                continue;
+            }
+            $clean[] = ['price' => max(0, (int)($tier['price'] ?? 0)), 'items' => array_slice($items, 0, ArtefactShopConstants::ITEMS_PER_TIER), 'bonus' => $this->cleanReward($tier['bonus'] ?? null)];
+        }
+
+        return $clean;
+    }
+
+    /**
+     * @return array{ref: string, amount: int}|null
+     */
+    private function cleanReward(mixed $reward): array|null
+    {
+        if (!is_array($reward) || !isset(ItemConstants::ITEMS[(string)($reward['ref'] ?? '')])) {
+            return null;
+        }
+
+        return ['ref' => (string)$reward['ref'], 'amount' => max(1, (int)($reward['amount'] ?? 1))];
+    }
+}

@@ -126,7 +126,7 @@
                                 $(this).addClass('active'); $('#buttonz .to_inventory').removeClass('active');
                                 $('#js_inventorySliderBox').hide(); $('#js_shopSliderBox, .categoryFilter').show();
                             });
-                            if (location.hash === '#inventory') { $('#buttonz .to_inventory').trigger('click'); }
+                            if (location.hash === '#inventory' || location.hash === '#page=inventory') { $('#buttonz .to_inventory').trigger('click'); }
                             $('.js_shopGroup').on('click', function () {
                                 $('.js_shopGroup').removeClass('active').parent().removeClass('active');
                                 $(this).addClass('active').parent().addClass('active');

@@ -299,6 +299,10 @@ class ExpeditionMission extends GameMission
         $fleetSpeed = $this->settings->fleetSpeedPeaceful();
         $additionalReturnTripTime = intval($baseAdditionalReturnTripTime / $fleetSpeed);
 
+        // Expedition Turbo item: delays shortened by its percentage (75%).
+        $turbo = resolve(ItemActivationService::class)->accountValue($mission->user_id, 'expedition_turbo', (int)$mission->time_arrival);
+        $additionalReturnTripTime = intval($additionalReturnTripTime * (1 - $turbo / 100));
+
         // Send a message to the player with the failure and delay outcome
         $message_variation_id = ExpeditionFailedAndDelay::getRandomMessageVariationId();
         $this->messageService->sendSystemMessageToPlayer($player, ExpeditionFailedAndDelay::class, ['message_variation_id' => $message_variation_id]);

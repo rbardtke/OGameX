@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use OGame\Http\Controllers\Admin\ArtefactShopController as AdminArtefactShopController;
 use OGame\Http\Controllers\Admin\DeveloperShortcutsController;
 use OGame\Http\Controllers\Admin\FleetTimingController;
 use OGame\Http\Controllers\Admin\RulesController as AdminRulesController;
@@ -8,6 +9,7 @@ use OGame\Http\Controllers\Admin\ServerAdministrationController;
 use OGame\Http\Controllers\Admin\ServerSettingsController as AdminServerSettingsController;
 use OGame\Http\Controllers\AllianceController;
 use OGame\Http\Controllers\AllianceDepotController;
+use OGame\Http\Controllers\ArtefactShopController;
 use OGame\Http\Controllers\BuddiesController;
 use OGame\Http\Controllers\ChangeNickController;
 use OGame\Http\Controllers\CharacterClassController;
@@ -236,6 +238,8 @@ Route::middleware(['auth', 'banned', 'globalgame', 'locale', 'firstlogin'])->gro
     Route::get('/shop', [ShopController::class, 'index'])->name('shop.index');
     Route::post('/shop/activate', [ShopController::class, 'activate'])->name('shop.activate');
     Route::post('/shop/buy', [ShopController::class, 'buy'])->name('shop.buy');
+    Route::get('/artefact-shop', [ArtefactShopController::class, 'index'])->name('artefactshop.index');
+    Route::post('/artefact-shop', [ArtefactShopController::class, 'claim'])->name('artefactshop.claim');
 
     // Character Class
     Route::get('/characterclass', [CharacterClassController::class, 'index'])->name('characterclass.index');
@@ -297,6 +301,11 @@ Route::middleware(['auth', 'globalgame', 'locale', 'admin'])->group(function () 
     // Server settings
     Route::get('/admin/server-settings', [AdminServerSettingsController::class, 'index'])->name('admin.serversettings.index');
     Route::post('/admin/server-settings', [AdminServerSettingsController::class, 'update'])->name('admin.serversettings.update');
+
+    // Artefact Shop setup
+    Route::get('/admin/artefact-shop', [AdminArtefactShopController::class, 'index'])->name('admin.artefactshop.index');
+    Route::post('/admin/artefact-shop', [AdminArtefactShopController::class, 'update'])->name('admin.artefactshop.update');
+    Route::post('/admin/artefact-shop/grant', [AdminArtefactShopController::class, 'grant'])->name('admin.artefactshop.grant');
 
     // Rules
     Route::get('/admin/rules', [AdminRulesController::class, 'index'])->name('admin.rules.index');

@@ -28,6 +28,50 @@ return [
         'group_avatars' => 'Avatars',
     ],
 
+    // Artefact Shop. Live: title, artefacts, event_duration, tier_rewards, buy_with_artefacts, bonus_header, info,
+    // info_staff, tooltip; the rest is written to fit.
+    'artefact_shop' => [
+        'title' => 'Artefact Shop',
+        'artefacts' => 'Artefacts: :amount/:cap',
+        'event_duration' => 'Event Duration',
+        'tier' => 'Tier :tier',
+        'tier_rewards' => 'Tier :tier Rewards',
+        'buy_with_artefacts' => 'Buy with Artefacts',
+        'bonus_header' => 'Commanding Staff Bonus Item',
+        'info' => 'You can only buy one item per reward tier. Once you have purchased an item, you automatically progress to the next reward tier.',
+        'info_staff' => 'If you have hired the Commanding Staff, you have access to one additional item per reward rank.',
+        'tooltip' => 'Price: :price Artefacts<br />Amount: :amount',
+        'buy' => 'Buy',
+        'take' => 'Take',
+        'locked' => 'Opens on day :day of the event',
+        'no_event' => 'There is no Artefact Shop event at the moment.',
+        'claimed' => 'The item has been put in your inventory.',
+        'error_unknown' => 'This reward does not exist.',
+        'error_tier' => 'You can only buy from your current reward tier.',
+        'error_artefacts' => 'You do not have enough artefacts.',
+        'error_staff' => 'Bonus items need the Commanding Staff.',
+        'error_claimed' => 'You have already taken this item.',
+        'error_no_event' => 'There is no Artefact Shop event at the moment.',
+        'error_locked' => 'This reward tier is not open yet.',
+        'admin_intro' => 'Set the event time, the artefact cap and the reward tiers. A new start time begins a new event: everyone starts again at tier 1. Players get artefacts from admins and from Artefact Packages (OGameX has no discovery missions).',
+        'admin_start' => 'Event start',
+        'admin_end' => 'Event end',
+        'admin_cap' => 'Artefact cap',
+        'admin_price' => 'Price (artefacts)',
+        'admin_item' => 'Item :n',
+        'admin_bonus' => 'Bonus item (Commanding Staff)',
+        'admin_amount' => 'Amount',
+        'admin_none' => '(none)',
+        'admin_not_in_shop' => 'not in the shop',
+        'admin_save' => 'Save',
+        'admin_reset' => 'Reset the tiers to the live event',
+        'admin_saved' => 'The Artefact Shop has been saved.',
+        'admin_grant' => 'Give artefacts',
+        'admin_username' => 'Player',
+        'admin_no_user' => 'Player not found.',
+        'admin_granted' => ':amount artefacts given to :user (up to the cap).',
+    ],
+
     // Activation. Live texts: error_planet, error_no_building, error_no_shipyard, error_no_research; the rest are
     // written to fit (live texts not found).
     'activation' => [
@@ -444,5 +488,61 @@ Access to espionage system: sends the selected number of espionage probes out to
     'newtron_gold' => [
         'title' => 'NEWTRON Gold',
         'description' => 'Reduces research time for all research that is currently in progress by 6h.',
+    ],
+    'detroid_silver_artefact' => [
+        'title' => 'DETROID Silver',
+        'description' => 'Reduces the construction time of current Shipyard contracts on a planet by 2h.',
+    ],
+    'kraken_silver_artefact' => [
+        'title' => 'KRAKEN Silver',
+        'description' => 'Reduces the building time of buildings currently under construction on a planet by 2h.',
+    ],
+    'kraken_gold_lifeforms' => [
+        'title' => 'KRAKEN Gold (Lifeforms)',
+        'description' => 'Reduces the building time of buildings currently under construction on a planet by 6h.',
+    ],
+    'newtron_gold_lifeforms' => [
+        'title' => 'NEWTRON Gold (Lifeforms)',
+        'description' => 'Reduces the research time of research currently in progress on a planet by 6h.',
+    ],
+    'expedition_turbo' => [
+        'title' => 'Expedition Turbo',
+        'description' => 'Reduces expedition delays by 75%',
+    ],
+    'deuterium_package_16_h' => [
+        'title' => 'Deuterium Package (16 h)',
+        'description' => '+ Deuterium (16 hours of daily production)',
+    ],
+    'artefact_package_2_000' => [
+        'title' => 'Artefact Package (2,000)',
+        'description' => '+2,000 Artefacts',
+    ],
+    'lifeform_experience_40_000' => [
+        'title' => 'Lifeform Experience (40,000)',
+        'description' => '+40,000 lifeform experience (discovered lifeforms)',
+    ],
+    'detroid_platinum_mecha_shipyard' => [
+        'title' => 'DETROID Platinum (Mecha Shipyard)',
+        'description' => 'Reduces the construction time of current Shipyard contracts on a planet by 1d.',
+    ],
+    'metal_package_20_h' => [
+        'title' => 'Metal Package (20 h)',
+        'description' => '+ Metal (20 hours of daily production)',
+    ],
+    'kraken_platinum' => [
+        'title' => 'KRAKEN Platinum',
+        'description' => 'Reduces the building time of buildings currently under construction on a planet by 1d.',
+    ],
+    'artefact_package_1_000' => [
+        'title' => 'Artefact Package (1,000)',
+        'description' => '+1,000 Artefacts',
+    ],
+    'item_robotics_factory' => [
+        'title' => '[Item] Robotics Factory+',
+        'description' => 'Robotic factories provide construction robots to aid in the construction of buildings. Each level increases the speed of the upgrade of buildings.
+
+
+
+Note: The item can only be activated if no building is under construction.',
     ],
 ];

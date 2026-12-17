@@ -244,6 +244,30 @@ class ItemActivationTest extends IsolatedAccountTestCase
     }
 
     /**
+     * A "Metal Package (20 h)" adds 20 hours of production; Expedition Turbo shortens delays by 75%.
+     */
+    public function testArtefactShopItems(): void
+    {
+        $this->planetSetObjectLevel('metal_mine', 20);
+        $this->planetSetObjectLevel('solar_plant', 30);
+        $this->planetService->updateResourceProductionStats();
+        $this->planetService->reloadPlanet();
+        $metal = $this->planetService->metal()->get();
+        $perHour = $this->planetService->getMetalProductionPerHour();
+
+        $package = 'c8fb5bbcef926b0233b8158a0b0539878369a85c';
+        $this->give($package);
+        $this->activate($package);
+        $this->planetService->reloadPlanet();
+        $this->assertEqualsWithDelta($metal + $perHour * 20, $this->planetService->metal()->get(), 2);
+
+        $turbo = '3a5c377b2caee7110f6e2ce8072d60510f2ef131';
+        $this->give($turbo);
+        $this->activate($turbo);
+        $this->assertSame(75, resolve(ItemActivationService::class)->accountValue($this->currentUserId, 'expedition_turbo'));
+    }
+
+    /**
      * KRAKEN shortens the building under construction; without one it is refused and kept. NEWTRON shortens research.
      */
     public function testTimeReductions(): void

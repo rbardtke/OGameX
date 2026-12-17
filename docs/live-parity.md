@@ -580,6 +580,15 @@ claim costs alone, and a second item of an active kind is refused unless it is t
   reset at 00:00 server time, prices per quality (35–60k, 130–165k, 170–450k, 800–850k), contents from the
   Auctioneer's item list; a bought container not taken goes into the inventory the next day.
 - Item images: OGameX ships none of these item images; the pages show a framed title instead.
+- **Artefact Shop** (`ArtefactShopService`, `/artefact-shop`, set up under Admin → Artefact Shop). Live: during an
+  event, one item per reward tier is bought with artefacts and the player moves on to the next tier; with the
+  Commanding Staff each tier's bonus item is free. The live event's eight tiers (235 … 1,880 artefacts) are the
+  default setup and its 32 reward items are in the catalogue (own references, not sold for Dark Matter). Assumed: tier n
+  opens on day n of the event; artefacts are capped (3,600 by default) and Artefact Packages add up to the cap; a new
+  event start resets everyone's progress. Not built: artefacts from discovery missions (OGameX has none; admins give
+  artefacts), discovery bonus missions, reward items expiring after a week, the Lifeform Experience and Robotics
+  Factory+ items (refused on activation). New item effects: Expedition Turbo (expedition delays −75%), packages with
+  named hours, KRAKEN / NEWTRON (Lifeforms) on the lifeform building and research queues.
 - **Shop** (`ItemPurchaseService`): every catalogue item with a live Dark Matter price can be bought, or bought and
   activated at once (nothing is paid when it cannot act). The list is grouped by OGameX's own categories, not live's.
 - **Activation** (`ItemActivationService`, Shop → Inventory; `php artisan ogamex:dev:give-item` puts items in an

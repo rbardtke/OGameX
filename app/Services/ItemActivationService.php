@@ -5,9 +5,11 @@ namespace OGame\Services;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use OGame\Enums\CharacterClass;
+use OGame\Enums\LifeformQueueKind;
 use OGame\GameConstants\ItemConstants;
 use OGame\Models\BuildingQueue;
 use OGame\Models\ItemActivation;
+use OGame\Models\LifeformQueue;
 use OGame\Models\ResearchQueue;
 use OGame\Models\Resources;
 use OGame\Models\UnitQueue;
@@ -23,7 +25,8 @@ use RuntimeException;
  * extends it.
  * Assumed: another item of the same kind (e.g. a Gold Metal Booster while a Silver one runs) is refused until the first
  * ends; a booster's percentage joins the other production bonuses (additive).
- * Not built (refused with a message): M.O.O.N.S., avatars, the Expedition Computer and alliance class items.
+ * Not built (refused with a message): M.O.O.N.S., avatars, the Expedition Computer, alliance class items, lifeform
+ * experience and Robotics Factory+.
  */
 class ItemActivationService
 {
@@ -35,10 +38,10 @@ class ItemActivationService
     private array $cache = [];
 
     /** Categories that last for the item's duration, by kind. */
-    private const array TIMED = ['production_booster', 'energy_booster', 'expedition_slots', 'fleet_slots', 'expedition_resource_booster'];
+    private const array TIMED = ['production_booster', 'energy_booster', 'expedition_slots', 'fleet_slots', 'expedition_resource_booster', 'expedition_turbo'];
 
     /** Categories activated on the account rather than the planet or moon. */
-    private const array ACCOUNT = ['expedition_slots', 'fleet_slots', 'expedition_resource_booster'];
+    private const array ACCOUNT = ['expedition_slots', 'fleet_slots', 'expedition_resource_booster', 'expedition_turbo'];
 
     public function __construct(
         private ItemService $itemService,
@@ -91,7 +94,7 @@ class ItemActivationService
         $category = ItemConstants::TYPES[ItemConstants::ITEMS[$ref]['type']]['category'];
 
         $key = match ($category) {
-            'avatar', 'moons', 'expedition_computer', 'alliance_class' => 'error_not_built',
+            'avatar', 'moons', 'expedition_computer', 'alliance_class', 'lifeform_experience', 'robotics_factory_plus' => 'error_not_built',
             'orion_resource_booster', 'orion_ship_booster', 'anomaly_computer', 'lithium_production' => resolve(SettingsService::class)->orionEnabled() ? null : 'error_not_built',
             'moon_fields' => $body->isMoon() ? null : 'error_planet',
             'planet_fields', 'production_booster', 'energy_booster', 'resource_package' => $body->isMoon() ? 'error_moon' : null,
@@ -209,7 +212,8 @@ class ItemActivationService
 
                 return $done;
             case 'resource_package':
-                $hours = 24;
+                // A day of production, or the hours the package names (e.g. "Metal Package (20 h)").
+                $hours = (int)($type['value'] ?? 24);
                 $resource = $type['resource'];
                 $body->addResources(new Resources(
                     in_array($resource, ['metal', 'all'], true) ? $body->getMetalProductionPerHour() * $hours : 0,
@@ -223,6 +227,10 @@ class ItemActivationService
             case 'moon_fields':
                 DB::table('planets')->where('id', $body->getPlanetId())->increment('item_fields', (int)$type['value']);
                 $body->reloadPlanet();
+
+                return $done;
+            case 'artefact_package':
+                resolve(ArtefactShopService::class)->addArtefacts($player->getId(), (int)$type['value']);
 
                 return $done;
             case 'scrap_merchant_offer':
@@ -288,6 +296,18 @@ class ItemActivationService
             $item->save();
             // Orders queued behind it move up as well (as when a building is completed with Dark Matter).
             $this->halvingService->updateFutureBuildingQueueItems($body->getPlanetId(), $oldEnd, (int)$item->time_end);
+
+            return;
+        }
+        if ($queue === 'lifeform_building' || $queue === 'lifeform_research') {
+            $item = LifeformQueue::query()->where('planet_id', $body->getPlanetId())
+                ->where('kind', $queue === 'lifeform_building' ? LifeformQueueKind::Building->value : LifeformQueueKind::Research->value)
+                ->where('processed', 0)->where('canceled', 0)->where('building', 1)->where('time_end', '>', $now)->lockForUpdate()->first();
+            if ($item === null) {
+                throw new RuntimeException(__($queue === 'lifeform_building' ? 't_items.activation.error_no_building' : 't_items.activation.error_no_research'));
+            }
+            $item->time_end = max($now, (int)$item->time_end - $seconds);
+            $item->save();
 
             return;
         }

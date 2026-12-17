@@ -41,6 +41,7 @@ use Spatie\Permission\Traits\HasRoles;
  * @property Carbon|null $updated_at
  * @property int|null $planet_current
  * @property int $dark_matter
+ * @property int $artefacts
  * @property int $lithium
  * @property int $orion_max_completed_mission_level
  * @property int $tactical_retreat_ratio
