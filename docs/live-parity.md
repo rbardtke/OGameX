@@ -558,8 +558,28 @@ claim costs alone, and a second item of an active kind is refused unless it is t
 
 | Item | Content | Confidence | Size |
 |---|---|---|---|
-| Items and boosters | resource/energy boosters, expedition slot items, expedition resource booster; shop is a static list | live (stacking), values partly wiki | M |
+| Items and boosters | item catalogue and inventory exist (below); activating items does not: resource/energy boosters, expedition slot items, expedition resource booster etc. have no effect yet, and the shop is still a static list | live (stacking), values partly wiki | M |
 | Alliance classes | Trader (+5% production and energy, +10% SC/LC speed), Warrior (+1 combat level), Researcher; OGameX has a view only (`app/Http/Controllers/AllianceController.php:385`) | wiki / sim | M |
+
+### Item catalogue, Auctioneer and Import / Export (December 2026)
+
+- **Catalogue** (`ItemConstants`, texts in `t_items`): the 173 items of the live shop list (type, rarity, duration,
+  Dark Matter price, image names) plus 13 seen only in live auctions (Bronze metal/crystal/deuterium/energy boosters,
+  KRAKEN, DETROID, NEWTRON). Players hold items in `user_items`; nothing can be activated yet.
+- **Auctioneer** (`AuctionService`, `/merchant/auctioneer`). Live: an auction every full hour from 06:00 to 23:00,
+  ending 30–45 minutes later and shown as "approx. Xm" in 5-minute steps; bids in metal, crystal and deuterium
+  (values 1 / 1.5 / 3) from any planets and moons add up; the minimum bid is the current bid + 1,000; bid resources are
+  never refunded; the highest bid wins the item. The admin server settings list which items can come up; by default the
+  ones seen in live auctions (one-week metal, crystal, deuterium and energy boosters of every quality; KRAKEN, DETROID,
+  NEWTRON). Assumed: rarity weights 8 / 5 / 3 / 1 (common … epic; live says only that better items are rarer).
+  Differs: honour points cannot be bid (OGameX has none), the page polls every 10 s instead of a socket, and no
+  outbid/win messages are sent.
+- **Import / Export** (`ImportExportService`, `/merchant/import-export`). Live: one container a day of known quality and
+  unknown contents for resources (same values); after paying it can be exchanged for another container of the same
+  quality at most twice for 500 / 1,500 / 4,500 / 13,500 Dark Matter, then taken. Assumed: one container per player,
+  reset at 00:00 server time, prices per quality (35–60k, 130–165k, 170–450k, 800–850k), contents from the
+  Auctioneer's item list; a bought container not taken goes into the inventory the next day.
+- Item images: OGameX ships none of these item images; the pages show a framed title instead.
 
 ---
 

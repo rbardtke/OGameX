@@ -4,6 +4,8 @@ namespace OGame\Services;
 
 use Illuminate\Support\Facades\Date;
 use OGame\Factories\GameMissionFactory;
+use OGame\GameConstants\AuctionConstants;
+use OGame\GameConstants\ItemConstants;
 use OGame\GameConstants\UniverseConstants;
 use OGame\Models\Setting;
 
@@ -269,6 +271,30 @@ class SettingsService
     public function orionChaosMissionFactor(): int
     {
         return (int)$this->get('orion_chaos_mission_factor', 32) === 25 ? 25 : 32;
+    }
+
+    /**
+     * Item references the Auctioneer never offers (admin setting). Unset: every item outside AuctionConstants::DEFAULT_POOL.
+     *
+     * @return array<int, string>
+     */
+    public function auctionExcludedItems(): array
+    {
+        $default = array_values(array_diff(array_keys(ItemConstants::ITEMS), AuctionConstants::DEFAULT_POOL));
+        $raw = $this->get('auction_excluded_items', '');
+        $refs = $raw === '' ? null : json_decode($raw, true);
+
+        return is_array($refs) ? array_values(array_filter($refs, 'is_string')) : $default;
+    }
+
+    /**
+     * Item references the Auctioneer can offer: the catalogue without the excluded items.
+     *
+     * @return array<int, string>
+     */
+    public function auctionItemPool(): array
+    {
+        return array_values(array_diff(array_keys(ItemConstants::ITEMS), $this->auctionExcludedItems()));
     }
 
     /**

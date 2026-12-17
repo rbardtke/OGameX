@@ -6,6 +6,8 @@ use Cache;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
 use OGame\Enums\HighscoreTypeEnum;
+use OGame\Facades\AppUtil;
+use OGame\GameConstants\ItemConstants;
 use OGame\Http\Controllers\OGameController;
 use OGame\Services\PlayerService;
 use OGame\Services\SettingsService;
@@ -40,6 +42,7 @@ class ServerSettingsController extends OGameController
             'orion_enabled' => $settingsService->orionEnabled(),
             'orion_lithium_per_dark_matter' => $settingsService->orionLithiumPerDarkMatter(),
             'orion_chaos_mission_factor' => $settingsService->orionChaosMissionFactor(),
+            'auction_item_rows' => $this->auctionItemRows($settingsService),
             'debris_field_from_ships' => $settingsService->debrisFieldFromShips(),
             'debris_field_from_defense' => $settingsService->debrisFieldFromDefense(),
             'debris_field_deuterium_on' => $settingsService->debrisFieldDeuteriumOn(),
@@ -123,6 +126,11 @@ class ServerSettingsController extends OGameController
         $settingsService->set('orion_enabled', request('orion_enabled', 0));
         $settingsService->set('orion_lithium_per_dark_matter', max(1, (int)request('orion_lithium_per_dark_matter', 546)));
         $settingsService->set('orion_chaos_mission_factor', (int)request('orion_chaos_mission_factor', 32) === 25 ? 25 : 32);
+        if (request()->has('auction_items_present')) {
+            $allowed = array_filter((array)request('auction_items', []), 'is_string');
+            $excluded = array_values(array_diff(array_keys(ItemConstants::ITEMS), $allowed));
+            $settingsService->set('auction_excluded_items', (string)json_encode($excluded));
+        }
         $settingsService->set('debris_field_from_ships', request('debris_field_from_ships'));
         $settingsService->set('debris_field_from_defense', request('debris_field_from_defense'));
         $settingsService->set('debris_field_deuterium_on', request('debris_field_deuterium_on', 0));
@@ -212,5 +220,30 @@ class ServerSettingsController extends OGameController
                 Cache::forget(sprintf('highscores-%s-%d-1', $type->name, $page));
             }
         }
+    }
+
+    /**
+     * Rows of the Auctioneer item list: one per item type, with each of its items and whether it can be auctioned.
+     *
+     * @return array<int, array{title: string, items: array<int, array{ref: string, duration: string, rarity: string, allowed: bool}>}>
+     */
+    private function auctionItemRows(SettingsService $settingsService): array
+    {
+        $excluded = array_flip($settingsService->auctionExcludedItems());
+        $rows = [];
+        foreach (ItemConstants::ITEMS as $ref => $item) {
+            $rows[$item['type']]['title'] = __('t_items.' . $item['type'] . '.title');
+            $rows[$item['type']]['items'][] = [
+                'ref' => $ref,
+                'duration' => $item['duration'] === null ? __('t_ingame.admin.auction_item_permanent') : ($item['duration'] === 0 ? __('t_ingame.admin.auction_item_instant') : AppUtil::formatTimeDuration($item['duration'])),
+                'rarity' => $item['rarity'],
+                'allowed' => !isset($excluded[$ref]),
+            ];
+        }
+        foreach ($rows as &$row) {
+            usort($row['items'], fn (array $a, array $b): int => ItemConstants::ITEMS[$a['ref']]['duration'] <=> ItemConstants::ITEMS[$b['ref']]['duration']);
+        }
+
+        return array_values($rows);
     }
 }

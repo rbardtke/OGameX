@@ -7,6 +7,7 @@ use OGame\Console\Commands\Scheduler\GenerateAllianceHighscores;
 use OGame\Console\Commands\Scheduler\GenerateHighscoreRanks;
 use OGame\Console\Commands\Scheduler\GenerateHighscores;
 use OGame\Console\Commands\Scheduler\ProcessAnomalies;
+use OGame\Console\Commands\Scheduler\ProcessAuctions;
 use OGame\Console\Commands\Scheduler\ResetDebrisFields;
 
 /*
@@ -40,3 +41,6 @@ Schedule::command(DarkMatterRegenerateCommand::class)->everyFiveMinutes()->witho
 
 // Orion: settle anomaly waves when their owners are offline, and delete ended anomalies
 Schedule::command(ProcessAnomalies::class)->everyMinute()->withoutOverlapping();
+
+// Finish and start Auctioneer auctions
+Schedule::command(ProcessAuctions::class)->everyMinute()->withoutOverlapping();

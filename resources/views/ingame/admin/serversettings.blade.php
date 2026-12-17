@@ -490,6 +490,30 @@
                             </div>
                         </div>
 
+                        <p class="box_highlight textCenter no_buddies">{{ __('t_ingame.admin.section_auctioneer') }}</p>
+
+                        <div class="group bborder" style="display: block;">
+                            <input type="hidden" name="auction_items_present" value="1">
+                            <div class="fieldwrapper">
+                                <div class="smallFont" style="margin-bottom: 10px;">{{ __('t_ingame.admin.auction_items_desc') }}</div>
+                            </div>
+                            <table class="auction_item_list" style="width: 100%; border-collapse: collapse;">
+                                @foreach ($auction_item_rows as $row)
+                                    <tr style="border-bottom: 1px solid #1e2328;">
+                                        <td class="textBeefy" style="padding: 3px 5px; width: 45%;">{{ $row['title'] }}</td>
+                                        <td style="padding: 3px 5px;">
+                                            @foreach ($row['items'] as $item)
+                                                <label style="display: inline-block; margin-right: 12px; white-space: nowrap;" title="{{ $item['ref'] }}">
+                                                    <input type="checkbox" name="auction_items[]" value="{{ $item['ref'] }}" {{ $item['allowed'] ? 'checked' : '' }}>
+                                                    {{ $item['duration'] }} <span class="rarity_{{ $item['rarity'] }}">({{ __('t_ingame.admin.auction_rarity_' . $item['rarity']) }})</span>
+                                                </label>
+                                            @endforeach
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </table>
+                        </div>
+
                         <p class="box_highlight textCenter no_buddies">{{ __('t_ingame.admin.section_classes') }}</p>
 
                         <div class="group bborder" style="display: block;">
