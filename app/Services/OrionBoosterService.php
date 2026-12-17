@@ -111,7 +111,7 @@ class OrionBoosterService
      */
     public static function combine(float $controlCentreFactor, float $boosterFactor): float
     {
-        // @phpstan-ignore ternary.alwaysTrue (a constant to switch while the live rule is unknown)
+        // @phpstan-ignore ternary.alwaysFalse (a constant to switch should live change the rule)
         return OrionBoosterConstants::REWARD_BOOSTERS_MULTIPLY
             ? $controlCentreFactor * $boosterFactor
             : $controlCentreFactor + ($boosterFactor - 1);

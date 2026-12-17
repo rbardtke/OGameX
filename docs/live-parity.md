@@ -538,9 +538,10 @@ Live items, 7, 30 or 90 days, bought with Dark Matter. OGameX stores the active 
 | Orion Ship Booster | number of reward ships + 10% … 40% | all seven steps |
 
 Known prices: Anomaly Computer Gold 30 days 1,000,000 DM; Lithium Production Epic ×2 7 days 250,000 DM; Resource
-Booster +40% 90 days 2,000,000 DM; Ship Booster +40% 30 days 450,000 DM. Assumed: the reward boosters multiply the
-Control Centre bonus (one constant to switch to adding), the Lithium item leaves storage capacity and claim costs
-alone, and a second item of an active kind is refused unless it is the same item, which extends it.
+Booster +40% 90 days 2,000,000 DM; Ship Booster +40% 30 days 450,000 DM. Live adds the reward booster's percent to
+the Control Centre bonus (an overview shows 112% + 40% = 152%; `REWARD_BOOSTERS_MULTIPLY` switches to multiplying).
+Assumed: the Ship Booster adds to the Recovery Centre bonus the same way, the Lithium item leaves storage capacity and
+claim costs alone, and a second item of an active kind is refused unless it is the same item, which extends it.
 
 ### Slices
 

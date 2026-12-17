@@ -12,10 +12,10 @@ namespace OGame\GameConstants;
  * - Orion Resource Booster: the metal, crystal and deuterium received as Orion rewards +10% to +40%.
  * - Orion Ship Booster: the number of ships received as Orion rewards +10% to +40%.
  *
- * Unknown, so assumed: how the reward boosters stack with the Control Centre bonus (see
- * REWARD_BOOSTERS_MULTIPLY), that the Lithium booster leaves storage capacity and claim costs
- * alone, and that a second booster of a kind already active is refused unless it is the same
- * item, which extends it.
+ * The Resource Booster adds its percent to the Control Centre bonus (live, see REWARD_BOOSTERS_MULTIPLY).
+ * Unknown, so assumed: that the Ship Booster adds to the Recovery Centre bonus the same way, that the
+ * Lithium booster leaves storage capacity and claim costs alone, and that a second booster of a kind
+ * already active is refused unless it is the same item, which extends it.
  */
 final class OrionBoosterConstants
 {
@@ -39,10 +39,11 @@ final class OrionBoosterConstants
     public const array REWARD_BOOSTER_PERCENTS = [10, 15, 20, 25, 30, 35, 40];
 
     /**
-     * Assumed: a reward booster multiplies the Control Centre bonus (1.64 × 1.4) rather than adding to it
-     * (1.64 + 0.4). The item text says the rewards "you receive" are increased.
+     * Live: a reward booster adds its percent to the Control Centre bonus (1.64 + 0.4) rather than
+     * multiplying it (1.64 × 1.4); an overview shows 112% + 40% = 152%. Kept as a switch in case live
+     * changes the rule. The Ship Booster is assumed to add to the Recovery Centre bonus the same way.
      */
-    public const bool REWARD_BOOSTERS_MULTIPLY = true;
+    public const bool REWARD_BOOSTERS_MULTIPLY = false;
 
     /**
      * Fixed items: key => kind and effect. The reward boosters are added by items().

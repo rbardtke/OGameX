@@ -85,7 +85,17 @@ class OrionBoosterTest extends IsolatedAccountTestCase
     }
 
     /**
-     * Orion Resource Booster +40%: a wave pays 40% more metal, crystal and deuterium, and the listed rewards show it.
+     * Live: a reward booster adds its percent to the Control Centre bonus instead of multiplying it.
+     */
+    public function testRewardBoostersAddToTheControlCentreBonus(): void
+    {
+        $this->assertEqualsWithDelta(2.04, OrionBoosterService::combine(1.64, 1.4), 1e-12);
+        $this->assertEqualsWithDelta(1.52, OrionBoosterService::combine(1.12, 1.4), 1e-12);
+        $this->assertEqualsWithDelta(1.64, OrionBoosterService::combine(1.64, 1.0), 1e-12);
+    }
+
+    /**
+     * Orion Resource Booster +40% (no Control Centre here, so the bonus is the full 40%): a wave pays 40% more metal, crystal and deuterium, and the listed rewards show it.
      */
     public function testResourceBoosterRaisesWhatAWavePays(): void
     {
