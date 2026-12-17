@@ -518,6 +518,7 @@ class OrionController extends OGameController
         $rows = [];
         foreach (OrionConstants::CONTROL_CENTRE_UNLOCK_MISSION_LEVEL as $machineName => $unlockLevel) {
             $object = ObjectService::getObjectByMachineName($machineName);
+            $price = ObjectService::getObjectPrice($machineName, $planet);
             $rows[] = [
                 'id' => $object->id,
                 'title' => $object->title,
@@ -527,7 +528,8 @@ class OrionController extends OGameController
                 'unlock_level' => $unlockLevel,
                 'unlocked' => $this->controlCentreService->isUnlocked($player->getUser(), $machineName),
                 'can_build' => $planet->isPlanet() && ObjectService::objectRequirementsMet($machineName, $planet),
-                'price' => ObjectService::getObjectPrice($machineName, $planet),
+                'affordable' => $planet->hasResources($price),
+                'price' => $price,
             ];
         }
 

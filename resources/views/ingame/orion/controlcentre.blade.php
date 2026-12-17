@@ -1,12 +1,10 @@
 {{-- Control Centre tab: bonus totals with each planet's part, the current planet's buildings and its building queue. --}}
 <style>
-    #orioncomponent .ccTiles { display: flex; flex-wrap: wrap; gap: 8px; padding: 6px 4px 10px; }
-    #orioncomponent .ccTile { width: 100px; height: 100px; position: relative; background: #12171c url('/img/icons/e38c3b3157594e2be6f1fd7145391a.jpg') no-repeat; border-radius: 4px; box-sizing: border-box; padding: 4px; text-align: right; text-shadow: 1px 1px 1px #000, -1px -1px 1px #000; }
-    #orioncomponent .ccTile .name { display: block; padding-left: 26px; font-size: 10px; color: #fff; line-height: 11px; word-wrap: break-word; }
-    #orioncomponent .ccTile .level { background: rgba(0, 0, 0, .6); padding: 0 3px; border-radius: 2px; }
-    #orioncomponent .ccTile .level { position: absolute; right: 5px; bottom: 4px; font-size: 13px; color: #e5a300; }
-    #orioncomponent .ccTile .ccUpgrade { position: absolute; left: 4px; top: 4px; }
-    #orioncomponent .ccTile .ccLocked { position: absolute; left: 4px; bottom: 4px; right: 30px; text-align: left; font-size: 9px; color: #d43635; line-height: 10px; }
+    #orioncomponent .ccTiles { display: flex; flex-wrap: wrap; gap: 7px; padding: 6px 10px 10px; }
+    #orioncomponent .ccTile .ccIcon { background: #0d1014 url('/img/icons/e38c3b3157594e2be6f1fd7145391a.jpg') no-repeat; background-size: 2000px 3000px; }
+    #orioncomponent .ccTile .ccName { position: absolute; top: 0; right: 0; max-width: 74px; padding: 2px 4px; background: rgba(0, 0, 0, .6); border-bottom-left-radius: 5px; color: #fff; font-size: 10px; line-height: 11px; text-align: right; word-wrap: break-word; z-index: 2; }
+    #orioncomponent .ccTile .ccLocked { position: absolute; left: 0; right: 0; bottom: 16px; padding: 1px 4px; background: rgba(0, 0, 0, .7); color: #d43635; font-size: 9px; line-height: 10px; z-index: 3; }
+    #orioncomponent .ccTile form { margin: 0; }
 </style>
 
 <div class="lfsettingsContentWrapper">
@@ -64,20 +62,23 @@
         </bonus-item-heading>
         <div class="ccTiles">
             @foreach ($control_centre_rows as $row)
-                <div class="ccTile tooltipHTML" data-technology="{{ $row['id'] }}"
-                     style="background-position: -{{ ($row['id'] - 4001) * 100 }}px -{{ $row['unlocked'] ? 4680 : 4880 }}px;"
+                @php($ccStatus = !$row['unlocked'] ? 'off' : ($row['can_build'] && $row['affordable'] ? 'on' : 'disabled'))
+                <div class="technology ccTile tooltipHTML" data-technology="{{ $row['id'] }}" data-status="{{ $ccStatus }}"
                      title="{{ $row['title'] }}|{{ $row['description'] }}<br><br>{{ __('t_orion.control_centre_cost') }}: {{ \OGame\Facades\AppUtil::formatNumberShort($row['price']->metal->get()) }} / {{ \OGame\Facades\AppUtil::formatNumberShort($row['price']->crystal->get()) }} / {{ \OGame\Facades\AppUtil::formatNumberShort($row['price']->deuterium->get()) }}<br>{{ __('t_orion.control_centre_total') }}: {{ $row['summed_level'] }}">
-                    <span class="name">{{ $row['title'] }}</span>
-                    @if (!$row['unlocked'])
-                        <span class="ccLocked">{{ __('t_orion.control_centre_unlock', ['level' => $row['unlock_level']]) }}</span>
-                    @elseif ($row['can_build'])
-                        <form method="POST" action="{{ route('orion.controlcentre.build') }}" class="ccUpgrade">
-                            {{ csrf_field() }}
-                            <input type="hidden" name="technologyId" value="{{ $row['id'] }}">
-                            <button type="submit" class="orionPlus" title="{{ __('t_orion.upgrade') }}">+</button>
-                        </form>
-                    @endif
-                    <span class="level">{{ $row['level'] }}</span>
+                    <span class="icon medium ccIcon" style="background-position: -{{ ($row['id'] - 4001) * 100 }}px -2240px;">
+                        @if ($ccStatus === 'on')
+                            <form method="POST" action="{{ route('orion.controlcentre.build') }}">
+                                {{ csrf_field() }}
+                                <input type="hidden" name="technologyId" value="{{ $row['id'] }}">
+                                <button type="submit" class="upgrade" title="{{ __('t_orion.upgrade') }}"></button>
+                            </form>
+                        @endif
+                        <span class="ccName">{{ $row['title'] }}</span>
+                        @if (!$row['unlocked'])
+                            <span class="ccLocked">{{ __('t_orion.control_centre_unlock', ['level' => $row['unlock_level']]) }}</span>
+                        @endif
+                        <span class="level">{{ $row['level'] }}</span>
+                    </span>
                 </div>
             @endforeach
         </div>
