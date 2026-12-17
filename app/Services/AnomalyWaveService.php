@@ -293,6 +293,16 @@ class AnomalyWaveService
 
         $scanner = resolve(AnomalyScannerService::class);
         $wave->reward_ships = $scanner->getWaveShipRewards($npcFleet['units'], $scanner->getShipRewardShare($anomaly->user_id, $scanner->getWaveShipShare($npcFleet, (float)$anomaly->ship_share)));
+        if (OrionConstants::OFFER_TYPES[$anomaly->type]['lifeform'] ?? false) {
+            // Lifeform Rescue: every won wave pays lifeform experience, an artefact wave also artefacts.
+            $generator = resolve(AnomalyOfferGenerator::class);
+            $xp = $scanner->getLifeformXpRange($anomaly->user_id, $anomaly->level, $anomaly->stars);
+            $wave->reward_lifeform_xp = $generator->pickAmount($xp['min'], $xp['max']);
+            if ($npcFleet['artefacts'] ?? false) {
+                $artefacts = $scanner->getLifeformArtefactRange($anomaly->user_id, $anomaly->level);
+                $wave->reward_artefacts = $generator->pickAmount($artefacts['min'], $artefacts['max']);
+            }
+        }
         $wave->paid = true;
     }
 
@@ -306,10 +316,11 @@ class AnomalyWaveService
         $resourceWaves = [];
         $flagged = false;
         foreach (AnomalyWave::where('anomaly_id', $anomaly->id)->orderBy('wave')->get() as $each) {
-            if (isset($each->npc_fleet['ships'])) {
+            if (isset($each->npc_fleet['ships']) || isset($each->npc_fleet['artefacts'])) {
                 $flagged = true;
             }
-            if (!($each->npc_fleet['ships'] ?? false)) {
+            // Lifeform Rescue: an artefact wave pays artefacts instead of resources.
+            if (!($each->npc_fleet['ships'] ?? false) && !($each->npc_fleet['artefacts'] ?? false)) {
                 $resourceWaves[] = $each->wave;
             }
         }

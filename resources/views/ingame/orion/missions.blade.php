@@ -223,6 +223,10 @@
                         @if ($mission['rewards']->crystal->get() > 0) &nbsp; {{ __('t_orion.crystal') }} ≈{{ $fmt($mission['rewards']->crystal->get()) }} @endif
                         @if ($mission['rewards']->deuterium->get() > 0) &nbsp; {{ __('t_orion.deuterium') }} ≈{{ $fmt($mission['rewards']->deuterium->get()) }} @endif
                         @if ($mission['ships'] !== null) &nbsp; {{ __('t_orion.random_ships', ['min' => $fmt($mission['ships']['min']), 'max' => $fmt($mission['ships']['max'])]) }} @endif
+                        @if ($mission['lifeform'] !== null)
+                            &nbsp; {{ __('t_orion.lifeform_experience_range', ['min' => $fmt($mission['lifeform']['xp']['min']), 'max' => $fmt($mission['lifeform']['xp']['max'])]) }}
+                            @if ($mission['lifeform']['artefacts'] !== null) &nbsp; {{ __('t_orion.artefacts_range', ['min' => $fmt($mission['lifeform']['artefacts']['min']), 'max' => $fmt($mission['lifeform']['artefacts']['max'])]) }}@endif
+                        @endif
                     </div>
                 </div>
             </div>
@@ -271,6 +275,8 @@
                                     @foreach ($wave->reward_ships ?? [] as $machineName => $amount)
                                         {{ \OGame\Services\ObjectService::getUnitObjectByMachineName($machineName)->title }} {{ $fmt($amount) }}
                                     @endforeach
+                                    @if ($wave->reward_lifeform_xp > 0){{ __('t_orion.lifeform_experience') }} {{ $fmt($wave->reward_lifeform_xp) }} @endif
+                                    @if ($wave->reward_artefacts > 0){{ __('t_orion.artefacts') }} {{ $fmt($wave->reward_artefacts) }}@endif
                                 @endif
                             </td>
                         </tr>
@@ -285,6 +291,12 @@
                         $ships = [];
                         foreach ($wave->reward_ships ?? [] as $machineName => $amount) {
                             $ships[\OGame\Services\ObjectService::getUnitObjectByMachineName($machineName)->title] = (int)$amount;
+                        }
+                        if ($wave->reward_lifeform_xp > 0) {
+                            $ships[__('t_orion.lifeform_experience')] = (int)$wave->reward_lifeform_xp;
+                        }
+                        if ($wave->reward_artefacts > 0) {
+                            $ships[__('t_orion.artefacts')] = (int)$wave->reward_artefacts;
                         }
                         $collectWaves[] = ['metal' => (int)$wave->metal, 'crystal' => (int)$wave->crystal, 'deuterium' => (int)$wave->deuterium, 'ships' => $ships];
                     }

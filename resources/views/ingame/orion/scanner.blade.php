@@ -112,6 +112,10 @@
                                 @if ($row['rewards']->crystal->get() > 0) &nbsp; {{ __('t_orion.crystal') }} ≈{{ \OGame\Facades\AppUtil::formatNumber($row['rewards']->crystal->get()) }}@endif
                                 @if ($row['rewards']->deuterium->get() > 0) &nbsp; {{ __('t_orion.deuterium') }} ≈{{ \OGame\Facades\AppUtil::formatNumber($row['rewards']->deuterium->get()) }}@endif
                                 @if ($row['ships'] !== null) &nbsp; {{ __('t_orion.random_ships', ['min' => \OGame\Facades\AppUtil::formatNumber($row['ships']['min']), 'max' => \OGame\Facades\AppUtil::formatNumber($row['ships']['max'])]) }}@endif
+                                @if ($row['lifeform'] !== null)
+                                    &nbsp; {{ __('t_orion.lifeform_experience_range', ['min' => \OGame\Facades\AppUtil::formatNumber($row['lifeform']['xp']['min']), 'max' => \OGame\Facades\AppUtil::formatNumber($row['lifeform']['xp']['max'])]) }}
+                                    @if ($row['lifeform']['artefacts'] !== null) &nbsp; {{ __('t_orion.artefacts_range', ['min' => \OGame\Facades\AppUtil::formatNumber($row['lifeform']['artefacts']['min']), 'max' => \OGame\Facades\AppUtil::formatNumber($row['lifeform']['artefacts']['max'])]) }}@endif
+                                @endif
                             </td>
                         </tr>
                     </table>

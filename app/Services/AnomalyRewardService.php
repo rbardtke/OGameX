@@ -154,11 +154,14 @@ class AnomalyRewardService
             $chosen = $collectable->take($waves);
             $resources = new Resources(0, 0, 0, 0);
             $ships = [];
+            $lifeform = ['xp' => 0, 'artefacts' => 0];
             foreach ($chosen as $wave) {
                 $resources->add($wave->getRewards());
                 foreach ($wave->reward_ships ?? [] as $machineName => $amount) {
                     $ships[$machineName] = ($ships[$machineName] ?? 0) + (int)$amount;
                 }
+                $lifeform['xp'] += (int)$wave->reward_lifeform_xp;
+                $lifeform['artefacts'] += (int)$wave->reward_artefacts;
             }
 
             // Locks the user row; throws when the Lithium is short, which rolls everything back.
@@ -166,7 +169,7 @@ class AnomalyRewardService
 
             AnomalyWave::whereIn('id', $chosen->pluck('id'))->update(['collected' => true]);
 
-            return $this->createTransport($player, $anomaly, $resources, $ships, $now);
+            return $this->createTransport($player, $anomaly, $resources, $ships, $now, $lifeform);
         });
 
         return $transport;
@@ -177,8 +180,9 @@ class AnomalyRewardService
      */
     /**
      * @param array<string, int> $ships Reward ships, carried apart from the transport's Large Cargos.
+     * @param array{xp: int, artefacts: int} $lifeform Lifeform Rescue's lifeform experience and artefacts.
      */
-    private function createTransport(PlayerService $player, Anomaly $anomaly, Resources $resources, array $ships, int $now): FleetMission
+    private function createTransport(PlayerService $player, Anomaly $anomaly, Resources $resources, array $ships, int $now, array $lifeform = ['xp' => 0, 'artefacts' => 0]): FleetMission
     {
         $destination = $this->getReceivingPlanet($player, $anomaly);
         $coordinate = $destination->getPlanetCoordinates();
@@ -200,11 +204,13 @@ class AnomalyRewardService
         $mission->time_departure = $now;
         $mission->time_arrival = $now + OrionConstants::REWARD_DELIVERY_SECONDS;
         // A transport of reward ships only still comes as one Large Cargo (assumed: live always shows the carrier).
-        $mission->large_cargo = max($ships === [] ? 0 : 1, $this->getTransportLargeCargos($resources));
+        $mission->large_cargo = max($ships === [] && $lifeform['xp'] + $lifeform['artefacts'] === 0 ? 0 : 1, $this->getTransportLargeCargos($resources));
         $mission->metal = (int)$resources->metal->get();
         $mission->crystal = (int)$resources->crystal->get();
         $mission->deuterium = (int)$resources->deuterium->get();
         $mission->anomaly_reward_ships = $ships === [] ? null : $ships;
+        $mission->anomaly_reward_lifeform_xp = $lifeform['xp'] > 0 ? $lifeform['xp'] : null;
+        $mission->anomaly_reward_artefacts = $lifeform['artefacts'] > 0 ? $lifeform['artefacts'] : null;
         $mission->save();
 
         return $mission;

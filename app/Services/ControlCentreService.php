@@ -135,6 +135,15 @@ class ControlCentreService
     }
 
     /**
+     * Multiplier for lifeform experience and artefacts from Lifeform Rescue: 1 + 0.2% × summed Anomaly Analysis
+     * Centre levels (4005; live: logged ranges of accounts with 0, 124 and 153 summed levels).
+     */
+    public function getLifeformRewardFactor(int $userId): float
+    {
+        return 1 + OrionConstants::CONTROL_CENTRE_DEFAULT_BONUS_PER_LEVEL * $this->getSummedLevel($userId, 'anomaly_analysis_centre');
+    }
+
+    /**
      * Multiplier on the resources a scanner needs per Lithium: 1 − 0.05% × summed Catalytic Convertor
      * levels (4007), never below 0. Live for food conversion; assumed for metal, crystal and deuterium.
      *

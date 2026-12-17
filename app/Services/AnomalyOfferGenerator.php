@@ -257,6 +257,32 @@ class AnomalyOfferGenerator
         return $flags;
     }
 
+    /**
+     * Which waves of a Lifeform Rescue offer pay artefacts instead of resources, keyed from 1: each wave that pays no
+     * ships does with LIFEFORM_RESCUE_ARTEFACT_WAVE_CHANCE.
+     *
+     * @param array<int, bool> $shipWaves Waves that pay ships (empty: none).
+     * @return array<int, bool>
+     */
+    public function pickArtefactWaves(int $waves, array $shipWaves): array
+    {
+        $flags = [];
+        for ($wave = 1; $wave <= $waves; $wave++) {
+            $flags[$wave] = !($shipWaves[$wave] ?? false)
+                && $this->random->getFloat(0, 1) < OrionConstants::LIFEFORM_RESCUE_ARTEFACT_WAVE_CHANCE;
+        }
+
+        return $flags;
+    }
+
+    /**
+     * A uniform whole number from $min to $max.
+     */
+    public function pickAmount(int $min, int $max): int
+    {
+        return $this->random->getInt(min($min, $max), max($min, $max));
+    }
+
     public function pickStars(): int
     {
         return $this->random->getInt(self::STARS_MIN, self::STARS_MAX);

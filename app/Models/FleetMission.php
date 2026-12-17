@@ -21,6 +21,8 @@ use Illuminate\Support\Carbon;
  * @property int|null $union_slot
  * @property int|null $anomaly_id
  * @property array<string, int>|null $anomaly_reward_ships
+ * @property int|null $anomaly_reward_lifeform_xp
+ * @property int|null $anomaly_reward_artefacts
  * @property bool $discovery_bonus
  * @property int $time_departure
  * @property int $time_arrival

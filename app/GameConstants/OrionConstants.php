@@ -233,10 +233,10 @@ final class OrionConstants
      *   Cloud Nebula (players); every other type is combat (players).
      * - Assumed: Resource: X pays all of one resource (from the name); every other type with resources uses the
      *   Valuable Delivery split.
-     * - Not built: Lifeform Rescue's artefacts and lifeform experience and the Special Merchant's premium items
-     *   (OGameX has neither); they pay resources and ships like the other combat types.
+     * - Live: Lifeform Rescue's waves also pay lifeform experience and artefacts (LIFEFORM_RESCUE_*). Not built: the
+     *   Special Merchant's premium items; it pays resources and ships like the other combat types.
      *
-     * @var array<string, array{name: string, factor: float|null, shares: array<string, float>, combat: bool, fleet: string|null}>
+     * @var array<string, array{name: string, factor: float|null, shares: array<string, float>, combat: bool, fleet: string|null, lifeform?: bool}>
      */
     public const array OFFER_TYPES = [
         'delivery_metal' => [
@@ -413,8 +413,33 @@ final class OrionConstants
             'shares' => ['metal' => 0.375, 'crystal' => 0.3325, 'deuterium' => 0.2925],
             'combat' => true,
             'fleet' => 'alien',
+            'lifeform' => true,
         ],
     ];
+
+    /**
+     * Lifeform Rescue (live, 58 logged scans and 48 waves of three accounts): every won wave pays lifeform experience,
+     * a random amount from 1 to 10 times level × stars × the Anomaly Analysis Centre factor (shown as the sum over all
+     * waves); some waves that would pay resources pay artefacts instead, a random amount from 0.1 to 1 times level ×
+     * the same factor. Uniform draws are assumed.
+     */
+    public const int LIFEFORM_RESCUE_XP_PER_LEVEL_AND_STAR = 10;
+
+    /**
+     * See LIFEFORM_RESCUE_XP_PER_LEVEL_AND_STAR: the most artefacts an artefact wave pays per mission level.
+     */
+    public const int LIFEFORM_RESCUE_ARTEFACTS_PER_LEVEL = 1;
+
+    /**
+     * The lowest draw of either, as a share of the highest (live: every listed range is 1 : 10).
+     */
+    public const float LIFEFORM_RESCUE_MIN_SHARE = 0.1;
+
+    /**
+     * Chance that a Lifeform Rescue wave that would pay resources pays artefacts (live: 13 of the 32 logged waves that
+     * paid no ships).
+     */
+    public const float LIFEFORM_RESCUE_ARTEFACT_WAVE_CHANCE = 0.4;
 
     /**
      * Share of every ship type of a combat wave that the wave pays, before the Intergalactic Recovery

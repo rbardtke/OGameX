@@ -332,6 +332,13 @@ return [
     'combat' => 'Combat',
     // TODO: verify against original OGame text
     'random_ships' => 'Random Ships :min – :max',
+    'lifeform_experience_range' => 'Lifeform Experience :min – :max',
+    'artefacts_range' => 'Artefacts :min – :max',
+    'lifeform_experience' => 'Lifeform Experience',
+    'artefacts' => 'Artefacts',
+    // Not live text: the reward message's lines for Lifeform Rescue.
+    'lifeform_experience_line' => 'Lifeform Experience (:species): :xp',
+    'artefacts_line' => 'Artefacts: :amount',
     // TODO: verify against original OGame text
     'wave_not_destroyed' => 'Wave not destroyed',
     // TODO: verify against original OGame text

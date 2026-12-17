@@ -4,6 +4,7 @@ namespace OGame\GameMissions;
 
 use OGame\Enums\FleetMissionStatus;
 use OGame\Enums\FleetSpeedType;
+use OGame\Enums\LifeformSpecies;
 use OGame\Facades\AppUtil;
 use OGame\GameConstants\OrionConstants;
 use OGame\GameMessages\AnomalyRewardArrived;
@@ -14,6 +15,8 @@ use OGame\Models\Anomaly;
 use OGame\Models\Enums\PlanetType;
 use OGame\Models\FleetMission;
 use OGame\Models\Planet\Coordinate;
+use OGame\Services\ArtefactShopService;
+use OGame\Services\LifeformService;
 use OGame\Services\ObjectService;
 use OGame\Services\PlanetService;
 use RuntimeException;
@@ -76,6 +79,32 @@ class AnomalyRewardDeliveryMission extends GameMission
             $destination->addUnits($ships);
         }
 
+        // Lifeform Rescue: the artefacts (up to the artefact cap) and the lifeform experience, which goes to the
+        // receiving body's lifeform, else the player's first planet with one (assumed).
+        $lines = $this->formatRewardShips($ships);
+        $xp = (int)($mission->anomaly_reward_lifeform_xp ?? 0);
+        if ($xp > 0) {
+            $lifeforms = resolve(LifeformService::class);
+            $species = $lifeforms->getSpecies($destination);
+            if ($species === LifeformSpecies::None) {
+                foreach ($player->planets->allPlanets() as $planet) {
+                    $species = $lifeforms->getSpecies($planet);
+                    if ($species !== LifeformSpecies::None) {
+                        break;
+                    }
+                }
+            }
+            if ($species !== LifeformSpecies::None) {
+                $lifeforms->addXp($player, $species, $xp);
+                $lines .= "\n" . __('t_orion.lifeform_experience_line', ['species' => $species->getName(), 'xp' => AppUtil::formatNumber($xp)]);
+            }
+        }
+        $artefacts = (int)($mission->anomaly_reward_artefacts ?? 0);
+        if ($artefacts > 0) {
+            $added = resolve(ArtefactShopService::class)->addArtefacts($player->getId(), $artefacts);
+            $lines .= "\n" . __('t_orion.artefacts_line', ['amount' => AppUtil::formatNumber($added)]);
+        }
+
         $anomaly = $mission->anomaly_id !== null ? Anomaly::find($mission->anomaly_id) : null;
         $anomalyCoordinates = $anomaly !== null
             ? $anomaly->getCoordinate()->asString()
@@ -87,7 +116,7 @@ class AnomalyRewardDeliveryMission extends GameMission
             'metal' => (string)(int)$mission->metal,
             'crystal' => (string)(int)$mission->crystal,
             'deuterium' => (string)(int)$mission->deuterium,
-            'ships' => $this->formatRewardShips($ships),
+            'ships' => $lines,
         ]);
 
         $mission->processed = 1;

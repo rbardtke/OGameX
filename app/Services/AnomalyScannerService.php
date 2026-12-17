@@ -257,6 +257,56 @@ class AnomalyScannerService
     }
 
     /**
+     * Lifeform experience and artefacts a Lifeform Rescue offer can pay, as shown: the sums of the lowest and the
+     * highest draw over its waves (experience) and its artefact waves; null for other types.
+     *
+     * @param array<int, array<string, mixed>> $waveFleets
+     * @return array{xp: array{min: int, max: int}, artefacts: array{min: int, max: int}|null}|null
+     */
+    public function getShownLifeformRewards(int $userId, string $type, int $level, int $stars, int $waves, array $waveFleets): array|null
+    {
+        if (!(OrionConstants::OFFER_TYPES[$type]['lifeform'] ?? false)) {
+            return null;
+        }
+        $xp = $this->getLifeformXpRange($userId, $level, $stars);
+        $artefactWaves = count(array_filter($waveFleets, fn (array $fleet): bool => (bool)($fleet['artefacts'] ?? false)));
+        $artefacts = $this->getLifeformArtefactRange($userId, $level);
+
+        return [
+            'xp' => ['min' => $xp['min'] * $waves, 'max' => $xp['max'] * $waves],
+            'artefacts' => $artefactWaves > 0 ? ['min' => $artefacts['min'] * $artefactWaves, 'max' => $artefacts['max'] * $artefactWaves] : null,
+        ];
+    }
+
+    /**
+     * Lifeform experience one Lifeform Rescue wave pays: from 1 to 10 times level × stars × the Anomaly Analysis Centre
+     * factor.
+     *
+     * @return array{min: int, max: int}
+     */
+    public function getLifeformXpRange(int $userId, int $level, int $stars): array
+    {
+        $max = (int)floor(OrionConstants::LIFEFORM_RESCUE_XP_PER_LEVEL_AND_STAR * $level * $stars
+            * resolve(ControlCentreService::class)->getLifeformRewardFactor($userId));
+
+        return ['min' => (int)floor($max * OrionConstants::LIFEFORM_RESCUE_MIN_SHARE), 'max' => $max];
+    }
+
+    /**
+     * Artefacts one artefact wave of a Lifeform Rescue pays: from 0.1 to 1 times level × the Anomaly Analysis Centre
+     * factor.
+     *
+     * @return array{min: int, max: int}
+     */
+    public function getLifeformArtefactRange(int $userId, int $level): array
+    {
+        $max = (int)floor(OrionConstants::LIFEFORM_RESCUE_ARTEFACTS_PER_LEVEL * $level
+            * resolve(ControlCentreService::class)->getLifeformRewardFactor($userId));
+
+        return ['min' => (int)floor($max * OrionConstants::LIFEFORM_RESCUE_MIN_SHARE), 'max' => $max];
+    }
+
+    /**
      * The possible rewards of an offer: the reward value split into metal, crystal and deuterium by
      * the type's shares, each rounded down. Live for Delivery: Metal and Delivery: Crystal; one offer
      * for Valuable Delivery.
@@ -499,6 +549,13 @@ class AnomalyScannerService
             $mixed = $shipShare > 0 && $shipShare < 1;
             $shipWaves = $mixed ? $this->generator->pickShipWaves($waves) : [];
             $notResources = $mixed ? count(array_filter($shipWaves)) / $waves : $shipShare;
+            // Lifeform Rescue: some waves that would pay resources pay artefacts instead.
+            $artefactWaves = (OrionConstants::OFFER_TYPES[$type]['lifeform'] ?? false) && $shipShare < 1
+                ? $this->generator->pickArtefactWaves($waves, $shipWaves) : [];
+            if (in_array(true, $artefactWaves, true)) {
+                $shipWaves = $shipWaves === [] ? array_fill(1, $waves, false) : $shipWaves;
+                $notResources = (count(array_filter($shipWaves)) + count(array_filter($artefactWaves))) / $waves;
+            }
             $rewards = $this->getPossibleRewards($claimCost, $waves, $type, $pvp, $general, $notResources);
             $fleets = null;
             if ($combat) {
@@ -512,6 +569,9 @@ class AnomalyScannerService
                 );
                 foreach ($shipWaves as $wave => $ships) {
                     $fleets[$wave]['ships'] = $ships;
+                }
+                foreach ($artefactWaves as $wave => $artefacts) {
+                    $fleets[$wave]['artefacts'] = $artefacts;
                 }
             }
 

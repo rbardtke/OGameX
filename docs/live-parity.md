@@ -66,9 +66,13 @@ Done, with tests using the live numbers:
   (Fighter Patrol fighters only, Pirate Hideout with defences, every other type one general pool; Deathstars round
   up). Waves attack the holders through the normal battle engine at a planet-less site; losses are permanent with
   debris at the anomaly, of which the holders' Reapers take 25% at once (live); rewards and reward ships fly home
-  to the body the fleet was sent from. Not done: espionage on anomalies (live hides unspied waves), Lifeform Rescue's
-  artefacts and lifeform experience and the Special Merchant's premium items (OGameX has neither; they pay
-  resources and ships), attacks on PvP holders, takeover, reward interception,
+  to the body the fleet was sent from. Lifeform Rescue (from 58 logged scans and 48 logged waves of three accounts):
+  every won wave pays lifeform experience, 1 to 10 × level × stars, and about 40% of the waves that pay no ships pay
+  artefacts, 0.1 to 1 × level, instead of resources; both × (1 + 0.2% × summed Anomaly Analysis Centre levels).
+  The offer lists the sums over its waves (live format "Lifeform Experience a – b", "Artefacts a – b"). Assumed:
+  uniform draws; the experience goes to the receiving body's lifeform (else the first planet with one); artefacts
+  follow the artefact cap. Not done: espionage on anomalies (live hides unspied waves), the Special Merchant's
+  premium items (it pays resources and ships), attacks on PvP holders, takeover, reward interception,
   co-op, Lithium Discovery, mission-14 button on the fleet dispatch page.
 - §10: alliance classes. Selection on the alliance page (first free, then 500,000 Dark Matter, 5-minute cooldown:
   wiki), Traders (+5% production and energy on the Geologist base, reproduces a live resource settings page; +10%

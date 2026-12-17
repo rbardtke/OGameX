@@ -23,8 +23,10 @@ use Illuminate\Support\Carbon;
  * @property int $metal
  * @property int $crystal
  * @property int $deuterium
- * @property array{units: array<string, int>, weapon: int, shield: int, armor: int, ships?: bool}|null $npc_fleet
+ * @property array{units: array<string, int>, weapon: int, shield: int, armor: int, ships?: bool, artefacts?: bool}|null $npc_fleet
  * @property array<string, int>|null $reward_ships
+ * @property int $reward_lifeform_xp
+ * @property int $reward_artefacts
  * @property int|null $battle_report_id
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
