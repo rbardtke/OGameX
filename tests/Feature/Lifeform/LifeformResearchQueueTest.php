@@ -111,7 +111,7 @@ class LifeformResearchQueueTest extends IsolatedAccountTestCase
 
     public function testPickedResearchOfAnotherSpeciesCanBeQueued(): void
     {
-        resolve(LifeformService::class)->pickResearch($this->planetService, 1, 13201);
+        resolve(LifeformService::class)->placeResearch($this->planetService, 1, 13201);
 
         $this->queue->add($this->planetService, 13201);
 
@@ -123,6 +123,6 @@ class LifeformResearchQueueTest extends IsolatedAccountTestCase
         $this->queue->add($this->planetService, 12201);
 
         $this->expectException(Exception::class);
-        resolve(LifeformService::class)->pickResearch($this->planetService, 1, 13201);
+        resolve(LifeformService::class)->placeResearch($this->planetService, 1, 13201);
     }
 }

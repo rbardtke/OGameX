@@ -224,7 +224,7 @@ class LifeformProductionTest extends IsolatedAccountTestCase
         [$basic, $base] = $this->metalBase($planet);
         $this->assertEqualsWithDelta($basic + $base, $planet->getMetalProductionPerHour(), 1e-6);
 
-        $this->lifeformService->pickResearch($this->planet($this->second()->getPlanetId()), 6, 13206);
+        $this->lifeformService->placeResearch($this->planet($this->second()->getPlanetId()), 6, 13206);
 
         $row = Planet::find($this->planetService->getPlanetId());
         $this->assertNotNull($row);

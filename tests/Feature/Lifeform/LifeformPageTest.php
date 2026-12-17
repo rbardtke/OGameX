@@ -91,6 +91,13 @@ class LifeformPageTest extends IsolatedAccountTestCase
         resolve(SettingsService::class)->set('lifeforms_enabled', 1);
         resolve(SettingsService::class)->set('lifeform_population_required', 0);
         $this->planetService->setLifeformSpecies(LifeformSpecies::Rocktal);
+        // Mechas discovered, artefacts for the pick, tier 1 reset.
+        $user = $this->planetService->getPlayer()?->getUser();
+        $this->assertNotNull($user);
+        $user->lifeforms_discovered = [LifeformSpecies::Rocktal->value, LifeformSpecies::Mechas->value];
+        $user->artefacts = 1000;
+        $user->save();
+        $this->post('/lifeform/reset-tier', ['_token' => csrf_token(), 'tier' => 1, 'return' => 'research'])->assertSessionMissing('error');
 
         $this->post('/lifeform/pick-research', ['_token' => csrf_token(), 'slot' => 1, 'object_id' => 13201, 'return' => 'research'])
             ->assertRedirect(route('lifeform.research'))

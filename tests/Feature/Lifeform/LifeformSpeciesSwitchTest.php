@@ -43,7 +43,7 @@ class LifeformSpeciesSwitchTest extends IsolatedAccountTestCase
         $this->lifeformService->switchSpecies($this->planetService, LifeformSpecies::Rocktal);
         $this->planetService->setLifeformLevel(12106, 12);
         $this->planetService->setLifeformLevel(12207, 8);
-        $this->lifeformService->pickResearch($this->planetService, 2, 13202);
+        $this->lifeformService->placeResearch($this->planetService, 2, 13202);
 
         $this->lifeformService->switchSpecies($this->planetService, LifeformSpecies::Mechas);
 
@@ -53,7 +53,7 @@ class LifeformSpeciesSwitchTest extends IsolatedAccountTestCase
         $this->assertSame(0, $this->lifeformService->getResearchLevel($this->planetService, 12207));
         // The Mecha slot set is its own: slot 2 holds the Mecha research by default.
         $this->assertSame(13202, $this->lifeformService->getSlotPick($this->planetService, LifeformSpecies::Mechas, 2));
-        $this->lifeformService->pickResearch($this->planetService, 2, 11202);
+        $this->lifeformService->placeResearch($this->planetService, 2, 11202);
 
         // Switching back restores the Rock'tal set and makes its levels count again.
         $this->lifeformService->switchSpecies($this->planetService, LifeformSpecies::Rocktal);

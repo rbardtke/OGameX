@@ -87,7 +87,7 @@ class LifeformTechBoostTest extends IsolatedAccountTestCase
         $this->planetService->setLifeformLevel(14107, 4);
         $this->planetService->setLifeformLevel(14212, 10);
         $this->planetService->setLifeformLevel(13206, 10);
-        $this->lifeformService->pickResearch($this->planetService, 6, 13206);
+        $this->lifeformService->placeResearch($this->planetService, 6, 13206);
 
         $this->assertEqualsWithDelta(0.00606 + 0.006, $this->lifeformService->sumResearchEffect($this->player(), LifeformEffectType::DeuteriumProduction), 1e-15);
         $this->assertSame(0.0, $this->lifeformService->techBoost($this->planetService, ObjectService::getLifeformResearchObjectById(13206)));

@@ -21,6 +21,11 @@ return [
         'research_not_in_slot' => 'This research is not in one of the planet\'s research slots.',
         'wrong_slot'    => 'This research does not fit this slot.',
         'slot_busy'     => 'The research in this slot is in the research queue.',
+        'slot_not_empty' => 'Single technologies cannot be changed. Reset the tier to choose again.',
+        'species_not_discovered' => 'You have not discovered this lifeform yet.',
+        'not_enough_artefacts' => 'You do not have enough artefacts.',
+        'nothing_to_reset' => 'No tech to reset.',
+        'nothing_to_restore' => 'There is no previous choice to restore.',
         'xp_out_of_range' => 'The experience level must be between 0 and :max.',
         'vacation_mode' => 'You cannot do this while in vacation mode.',
         // TODO: verify against original OGame text
@@ -68,8 +73,18 @@ return [
         'population_required' => 'Population required',
         // TODO: verify against original OGame text
         'reset_tier'         => 'Reset Tier :tier',
+        // Live: artefacts_collected, select_technology, no_tech_to_reset; the rest written to fit.
+        'artefacts_collected' => 'Artefacts collected: :amount/:cap',
+        'select_technology'  => 'Select technology for the slot: :slot',
+        'no_tech_to_reset'   => 'No tech to reset.',
+        'reset_tier_confirm' => 'Reset this tier? Its technologies have to be chosen again; the levels are kept. You can restore the previous choice within 60 minutes.',
+        'restore_tier'       => 'Restore previous choice',
+        'free'               => 'free',
+        'artefacts_cost'     => ':amount artefacts',
+        'choose'             => 'Choose',
+        'random_technology'  => 'Random technology of a discovered lifeform',
         // TODO: verify against original OGame text
-        'research_slot_hint' => 'Click a research to see its costs or to put another lifeform\'s research into its slot.',
+        'research_slot_hint' => 'Click a research to see its costs. To choose other technologies, reset their tier.',
     ],
 
     // All Lifeform Player Bonuses page (texts from a live screenshot).

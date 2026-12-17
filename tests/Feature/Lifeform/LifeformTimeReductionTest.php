@@ -84,7 +84,7 @@ class LifeformTimeReductionTest extends IsolatedAccountTestCase
         $this->planetService->setLifeformSpecies(LifeformSpecies::Rocktal);
         $this->planetService->setLifeformLevel(12103, 10);
         $this->planetService->setLifeformLevel(11217, 20);
-        $this->lifeformService->pickResearch($this->planetService, 17, 11217);
+        $this->lifeformService->placeResearch($this->planetService, 17, 11217);
         $this->lifeformService->setXpLevel($this->player(), LifeformSpecies::Rocktal, 50);
 
         $planet = $this->planet();
@@ -111,7 +111,7 @@ class LifeformTimeReductionTest extends IsolatedAccountTestCase
         $this->planetService->setLifeformSpecies(LifeformSpecies::Rocktal);
         $this->planetService->setLifeformLevel(12209, 10);
         $this->planetService->setLifeformLevel(11217, 20);
-        $this->lifeformService->pickResearch($this->planetService, 17, 11217);
+        $this->lifeformService->placeResearch($this->planetService, 17, 11217);
 
         $planet = $this->planet();
         $this->assertEqualsWithDelta(0.07, $this->lifeformService->getResearchTimeReduction($planet->getPlayer() ?? $this->player(), 122), 1e-15);

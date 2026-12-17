@@ -93,7 +93,7 @@ class LifeformResearchSlotTest extends IsolatedAccountTestCase
     {
         $this->planetService->setLifeformSpecies(LifeformSpecies::Rocktal);
 
-        $this->lifeformService->pickResearch($this->planetService, 1, 13201);
+        $this->lifeformService->placeResearch($this->planetService, 1, 13201);
 
         $this->assertSame(13201, $this->lifeformService->getSlotPick($this->planetService, LifeformSpecies::Rocktal, 1));
         // Other species' slot sets are untouched.
@@ -114,7 +114,7 @@ class LifeformResearchSlotTest extends IsolatedAccountTestCase
         $this->assertSame(4, $this->lifeformService->getResearchLevel($this->planetService, 12201));
         $this->assertSame(0, $this->lifeformService->getResearchLevel($this->planetService, 13201));
 
-        $this->lifeformService->pickResearch($this->planetService, 1, 13201);
+        $this->lifeformService->placeResearch($this->planetService, 1, 13201);
 
         $this->assertSame(0, $this->lifeformService->getResearchLevel($this->planetService, 12201));
         $this->assertSame(4, $this->lifeformService->getResearchLevel($this->planetService, 12201, false));

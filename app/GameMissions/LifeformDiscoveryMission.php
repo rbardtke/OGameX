@@ -88,7 +88,7 @@ class LifeformDiscoveryMission extends GameMission
         $species = $all[random_int(0, count($all) - 1)];
         $user = User::query()->whereKey($player->getId())->lockForUpdate()->firstOrFail();
         $user->lifeform_discoveries = (int)$user->lifeform_discoveries + 1;
-        $known = $this->knownSpecies($player, $user);
+        $known = resolve(LifeformService::class)->discoveredSpecies($player);
         if (!in_array($species->value, $known, true)) {
             $known[] = $species->value;
             $user->lifeforms_discovered = $known;
@@ -101,31 +101,6 @@ class LifeformDiscoveryMission extends GameMission
         resolve(LifeformService::class)->addXp($player, $species, $xp);
 
         return ['outcome' => 'xp', 'lifeform' => $species->getName(), 'xp' => number_format($xp, 0, ',', ',')];
-    }
-
-    /**
-     * Species the player knows. Until tracked: the species of their planets and those with experience.
-     *
-     * @return array<int, int>
-     */
-    private function knownSpecies(PlayerService $player, User $user): array
-    {
-        if (is_array($user->lifeforms_discovered)) {
-            return array_values(array_map('intval', $user->lifeforms_discovered));
-        }
-        $known = [];
-        foreach ($player->planets->allPlanets() as $planet) {
-            if ($planet->getLifeformSpecies() !== LifeformSpecies::None) {
-                $known[] = $planet->getLifeformSpecies()->value;
-            }
-        }
-        foreach (LifeformSpecies::playable() as $species) {
-            if ($player->getLifeformXpLevel($species) > 0) {
-                $known[] = $species->value;
-            }
-        }
-
-        return array_values(array_unique($known));
     }
 
     /**

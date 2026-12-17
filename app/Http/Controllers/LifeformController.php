@@ -11,6 +11,7 @@ use OGame\Enums\LifeformQueueKind;
 use OGame\Enums\LifeformSpecies;
 use OGame\GameObjects\Models\Abstracts\LifeformObject;
 use OGame\Models\Resources;
+use OGame\Services\ArtefactShopService;
 use OGame\Services\LifeformPopulationService;
 use OGame\Services\LifeformQueueService;
 use OGame\Services\LifeformService;
@@ -90,7 +91,27 @@ class LifeformController extends OGameController
         $populationService = resolve(LifeformPopulationService::class);
         $tierPopulations = $populationService->getTierPopulations($planet);
         if ($species !== LifeformSpecies::None) {
+            $known = $this->lifeformService->discoveredSpecies($player);
             foreach ($this->lifeformService->getSlotPicks($planet, $species) as $slot => $objectId) {
+                $tier = LifeformSpecies::tierOfSlot($slot);
+                if ($objectId === 0) {
+                    // An empty slot (its tier was reset): choose what goes in.
+                    $choices = [];
+                    foreach (LifeformSpecies::playable() as $optionSpecies) {
+                        if ($optionSpecies !== $species && !in_array($optionSpecies->value, $known, true)) {
+                            continue;
+                        }
+                        $option = ObjectService::getLifeformResearchObjectById($optionSpecies->researchId($slot));
+                        $choices[] = [
+                            'object' => $option,
+                            'level' => $planet->getLifeformLevel($option->id),
+                            'artefacts' => $optionSpecies === $species ? 0 : LifeformService::ARTEFACT_PICK_PRICES[$tier],
+                        ];
+                    }
+                    $tiers[$tier][] = ['slot' => $slot, 'tier' => $tier, 'empty' => true, 'choices' => $choices,
+                        'population_required' => LifeformPopulationService::SLOT_POPULATION[$slot]];
+                    continue;
+                }
                 $object = ObjectService::getLifeformResearchObjectById($objectId);
                 $level = $planet->getLifeformLevel($objectId);
                 $next = max($level, $queuedObjectIds[$objectId] ?? 0) + 1;
@@ -99,8 +120,8 @@ class LifeformController extends OGameController
                     $option = ObjectService::getLifeformResearchObjectById($optionSpecies->researchId($slot));
                     $options[] = ['object' => $option, 'level' => $planet->getLifeformLevel($option->id)];
                 }
-                $tier = LifeformSpecies::tierOfSlot($slot);
                 $tiers[$tier][] = [
+                    'empty' => false,
                     'slot' => $slot,
                     'tier' => $tier,
                     'object' => $object,
@@ -130,6 +151,9 @@ class LifeformController extends OGameController
             'tierPopulations' => $tierPopulations,
             'populationRequired' => resolve(SettingsService::class)->lifeformPopulationRequired(),
             'researchQueue' => $queues[LifeformQueueKind::Research->value],
+            'artefacts' => (int)$player->getUser()->artefacts,
+            'artefactCap' => resolve(ArtefactShopService::class)->config()['cap'],
+            'canRestore' => $species === LifeformSpecies::None ? [] : array_map(fn (int $t): bool => $this->lifeformService->canRestoreTier($planet, $t), [1 => 1, 2 => 2, 3 => 3]),
         ]);
     }
 
@@ -269,7 +293,7 @@ class LifeformController extends OGameController
     }
 
     /**
-     * Put a research into a research slot of the current planet.
+     * Fill an empty research slot: a chosen research (own species free, others for artefacts) or a random one.
      *
      * @param Request $request
      * @param PlayerService $player
@@ -279,15 +303,15 @@ class LifeformController extends OGameController
     {
         $request->validate([
             'slot' => 'required|integer|between:1,18',
-            'object_id' => 'required|integer|between:11201,14218',
+            'object_id' => 'nullable|integer|between:11201,14218',
         ]);
+        $objectId = $request->input('random') ? null : (int)$request->input('object_id');
 
-        return $this->run(fn () => $this->lifeformService->pickResearch($player->planets->current(), (int)$request->input('slot'), (int)$request->input('object_id')));
+        return $this->run(fn () => $this->lifeformService->pickResearch($player->planets->current(), (int)$request->input('slot'), $objectId));
     }
 
     /**
-     * Reset a research tier of the current planet: its six slots go back to the planet species' own research (the
-     * levels are kept). Live charges artefacts for picks of other species; OGameX has no artefacts, so this is free.
+     * Reset a research tier of the current planet (live): its slots are emptied and picked again, levels are kept.
      *
      * @param Request $request
      * @param PlayerService $player
@@ -296,21 +320,12 @@ class LifeformController extends OGameController
     public function resetTier(Request $request, PlayerService $player): RedirectResponse
     {
         $request->validate(['tier' => 'required|integer|between:1,3']);
+        $tier = (int)$request->input('tier');
+        $planet = $player->planets->current();
 
-        return $this->run(function () use ($request, $player) {
-            $planet = $player->planets->current();
-            $species = $this->lifeformService->getSpecies($planet);
-            if ($species === LifeformSpecies::None) {
-                return;
-            }
-
-            $tier = (int)$request->input('tier');
-            for ($slot = ($tier - 1) * 6 + 1; $slot <= $tier * 6; $slot++) {
-                if ($this->lifeformService->getSlotPick($planet, $species, $slot) !== $species->researchId($slot)) {
-                    $this->lifeformService->pickResearch($planet, $slot, $species->researchId($slot));
-                }
-            }
-        });
+        return $this->run(fn () => $request->input('restore')
+            ? $this->lifeformService->restoreTier($planet, $tier)
+            : $this->lifeformService->resetTier($planet, $tier));
     }
 
     /**

@@ -310,7 +310,7 @@ class PlanetService
 
     /**
      * Explicit lifeform research slot picks of this planet, per species: species value => slot => research id.
-     * Slots without a pick hold the species' own research (see LifeformService::getSlotPick()).
+     * Slots without a pick hold the species' own research (see LifeformService::getSlotPick()); 0 is an empty slot.
      *
      * @return array<int, array<int, int>>
      */
@@ -325,6 +325,15 @@ class PlanetService
         }
 
         return $this->lifeformResearchSlots;
+    }
+
+    /**
+     * Forget the cached slot picks (after they were changed directly in the database).
+     */
+    public function forgetLifeformResearchSlotPicks(): void
+    {
+        $this->lifeformResearchSlots = null;
+        $this->player->forgetLifeformResearchWeights();
     }
 
     /**

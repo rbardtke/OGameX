@@ -603,6 +603,12 @@ claim costs alone, and a second item of an active kind is refused unless it is t
   discovery missions a day (they add up) with a higher artefact chance, used before the regular ones; once the event
   ends they are regular missions again. The chance is not published: admin setting, 50% by default (regular 25%);
   the other outcomes share the rest in their usual proportions.
+- **Lifeform research slots** (Lifeforms FAQ). Single slots cannot be swapped: Reset Tier empties the tier's six slots
+  (levels are kept, the research is inactive until chosen again), and each empty slot is filled with the planet
+  species' own research (free), a discovered species' research (200 / 400 / 600 artefacts by tier) or a random
+  discovered species' research. The previous choice can be restored for 60 minutes. The research page shows
+  "Artefacts collected: X/3,600". Not while research of the tier is queued. Assumed: the random pick is free. Not
+  built: the cooldown for the next free reset (its length and cost are not published), so resets are always free.
 - **Galaxy system actions.** Discoveries sends Exploration Ships to every position of the system that can take one,
   until the fleet slots are used up. System Phalanx (Researchers alliance class, live item text): from the current
   moon's Sensor Phalanx, the system within its range, 40,000 deuterium; shows the fleet movements at the system's

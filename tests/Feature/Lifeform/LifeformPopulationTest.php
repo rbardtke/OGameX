@@ -176,7 +176,7 @@ class LifeformPopulationTest extends IsolatedAccountTestCase
     public function testResearchPageShowsTierPopulationsAndResets(): void
     {
         $this->planetService->setLifeformSpecies(LifeformSpecies::Rocktal);
-        resolve(LifeformService::class)->pickResearch($this->planet(), 1, 13201);
+        resolve(LifeformService::class)->placeResearch($this->planet(), 1, 13201);
 
         $this->get('/lifeform/research')->assertStatus(200)
             ->assertSee('26,725,323,543')
@@ -187,6 +187,10 @@ class LifeformPopulationTest extends IsolatedAccountTestCase
         $this->post('/lifeform/reset-tier', ['_token' => csrf_token(), 'tier' => 1, 'return' => 'research'])
             ->assertRedirect(route('lifeform.research'))
             ->assertSessionMissing('error');
-        $this->assertSame(12201, resolve(LifeformService::class)->getSlotPick($this->planet(), LifeformSpecies::Rocktal, 1));
+        // Live: the tier's slots are emptied (levels kept) and chosen again; the old choice can be restored.
+        $this->assertSame(0, resolve(LifeformService::class)->getSlotPick($this->planet(), LifeformSpecies::Rocktal, 1));
+        $this->post('/lifeform/reset-tier', ['_token' => csrf_token(), 'tier' => 1, 'restore' => 1, 'return' => 'research'])
+            ->assertSessionMissing('error');
+        $this->assertSame(13201, resolve(LifeformService::class)->getSlotPick($this->planet(), LifeformSpecies::Rocktal, 1));
     }
 }

@@ -17,6 +17,7 @@ use OGame\Models\Planet;
 use OGame\Models\PlanetLifeformLevel;
 use OGame\Models\PlanetLifeformResearchSlot;
 use OGame\Models\Resources;
+use OGame\Models\User;
 use OGame\Models\UserLifeformXp;
 
 /**
@@ -33,6 +34,16 @@ class LifeformService
     /**
      * Highest lifeform XP level that counts (live).
      */
+    /**
+     * Artefacts to choose another discovered species' research for a slot, by tier. Live (Lifeforms FAQ).
+     *
+     * @var array<int, int>
+     */
+    public const array ARTEFACT_PICK_PRICES = [1 => 200, 2 => 400, 3 => 600];
+
+    /** A reset tier's previous picks can be restored for this long. Live (Lifeforms FAQ): 60 minutes. */
+    public const int RESTORE_SECONDS = 3600;
+
     public const XP_MAX_LEVEL = 100;
 
     /**
@@ -448,6 +459,10 @@ class LifeformService
             if (!$populationService->isSlotPopulated($tiers, $slot)) {
                 continue;
             }
+            if ($objectId === 0) {
+                // An empty slot (its tier was reset) has no research.
+                continue;
+            }
             $levels[$objectId] = $planet->getLifeformLevel($objectId);
         }
 
@@ -473,66 +488,232 @@ class LifeformService
     }
 
     /**
-     * Put a research into a slot of the planet's active species' slot set. Free in this sandbox: any species'
-     * research for that slot number, no population or artefact gating, all three tiers open. The research it
-     * replaces keeps its level (inactive).
+     * Put a research into an empty slot (live: slots are filled after their tier was reset; single slots cannot be
+     * swapped). The planet species' own research is free; another discovered species' research costs 200 / 400 / 600
+     * artefacts (tier 1 / 2 / 3). With $object_id null a random research of a discovered species is drawn, free
+     * (assumed: live does not say what the gamble costs).
      *
-     * @param PlanetService $planet
-     * @param int $slot 1-18
-     * @param int $object_id Research id whose slot number is $slot.
-     * @return void
-     * @throws Exception When the pick is not allowed (message is user facing).
+     * @throws Exception
      */
-    public function pickResearch(PlanetService $planet, int $slot, int $object_id): void
+    public function pickResearch(PlanetService $planet, int $slot, int|null $object_id): void
     {
-        $object = ObjectService::getLifeformResearchObjectById($object_id);
-        if ($object->getSlot() !== $slot) {
+        if ($object_id !== null && ObjectService::getLifeformResearchObjectById($object_id)->getSlot() !== $slot) {
             throw new Exception(__('t_lifeforms.error.wrong_slot'));
         }
 
-        DB::transaction(function () use ($planet, $slot, $object) {
+        DB::transaction(function () use ($planet, $slot, $object_id) {
             $this->lockPlanet($planet);
-
-            if (!$this->isEnabled()) {
-                throw new Exception(__('t_lifeforms.error.disabled'));
+            $species = $this->checkCanChangeSlots($planet);
+            if ($this->getSlotPick($planet, $species, $slot) !== 0) {
+                throw new Exception(__('t_lifeforms.error.slot_not_empty'));
             }
-
-            if ($planet->getPlayer()?->isInVacationMode()) {
-                throw new Exception(__('t_lifeforms.error.vacation_mode'));
-            }
-
-            $species = $this->getSpecies($planet);
-            if ($species === LifeformSpecies::None) {
+            $player = $planet->getPlayer();
+            if ($player === null) {
                 throw new Exception(__('t_lifeforms.error.no_species'));
             }
+            $known = $this->discoveredSpecies($player);
 
-            // The research of this slot must not be queued while it is swapped out.
-            $current = $this->getSlotPick($planet, $species, $slot);
-            $queued = LifeformQueue::where([
-                ['planet_id', $planet->getPlanetId()],
-                ['kind', LifeformQueueKind::Research->value],
-                ['object_id', $current],
-                ['processed', 0],
-                ['canceled', 0],
-            ])->exists();
-            if ($queued && $current !== $object->id) {
-                throw new Exception(__('t_lifeforms.error.slot_busy'));
+            if ($object_id === null) {
+                $candidates = array_values(array_filter(LifeformSpecies::playable(), fn (LifeformSpecies $s): bool => in_array($s->value, $known, true)));
+                $object_id = $candidates[random_int(0, count($candidates) - 1)]->researchId($slot);
+            } else {
+                $object = ObjectService::getLifeformResearchObjectById($object_id);
+                if ($object->species !== $species) {
+                    if (!in_array($object->species->value, $known, true)) {
+                        throw new Exception(__('t_lifeforms.error.species_not_discovered'));
+                    }
+                    $price = self::ARTEFACT_PICK_PRICES[LifeformSpecies::tierOfSlot($slot)];
+                    $user = User::query()->whereKey($player->getId())->lockForUpdate()->firstOrFail();
+                    if ((int)$user->artefacts < $price) {
+                        throw new Exception(__('t_lifeforms.error.not_enough_artefacts'));
+                    }
+                    $user->artefacts = (int)$user->artefacts - $price;
+                    $user->save();
+                }
             }
 
-            if ($current === $object->id) {
+            $planet->setLifeformResearchSlotPick($species, $slot, $object_id);
+            $this->refreshAfterSlotChange($planet);
+        });
+    }
+
+    /**
+     * Put a research into a slot directly, without the reset/choice rules or costs (setup for tests and admin tools).
+     * Not while the slot's current research is queued.
+     *
+     * @throws Exception
+     */
+    public function placeResearch(PlanetService $planet, int $slot, int $object_id): void
+    {
+        if (ObjectService::getLifeformResearchObjectById($object_id)->getSlot() !== $slot) {
+            throw new Exception(__('t_lifeforms.error.wrong_slot'));
+        }
+        DB::transaction(function () use ($planet, $slot, $object_id) {
+            $this->lockPlanet($planet);
+            $species = $this->checkCanChangeSlots($planet);
+            $current = $this->getSlotPick($planet, $species, $slot);
+            if ($current === $object_id) {
                 return;
             }
-
-            $planet->setLifeformResearchSlotPick($species, $slot, $object->id);
-
-            // The slot set is empire-wide: production changes on every planet of the player.
-            $player = $planet->getPlayer();
-            if ($player !== null) {
-                $now = (int)Date::now()->timestamp;
-                $this->refreshPlanetProduction($planet, $now);
-                $this->refreshEmpireProduction($player, $now, $planet->getPlanetId());
+            $queued = LifeformQueue::where('planet_id', $planet->getPlanetId())->where('kind', LifeformQueueKind::Research->value)
+                ->where('object_id', $current)->where('processed', 0)->where('canceled', 0)->exists();
+            if ($queued) {
+                throw new Exception(__('t_lifeforms.error.slot_busy'));
             }
+            $planet->setLifeformResearchSlotPick($species, $slot, $object_id);
+            $this->refreshAfterSlotChange($planet);
         });
+    }
+
+    /**
+     * Reset a research tier (live): its six slots are emptied and picked again; the research levels are kept. The
+     * previous picks can be restored for an hour. Not while research of the tier is queued.
+     *
+     * @throws Exception
+     */
+    public function resetTier(PlanetService $planet, int $tier): void
+    {
+        DB::transaction(function () use ($planet, $tier) {
+            $this->lockPlanet($planet);
+            $species = $this->checkCanChangeSlots($planet);
+            $slots = $this->tierSlots($tier);
+            $picks = [];
+            foreach ($slots as $slot) {
+                $picks[$slot] = $this->getSlotPick($planet, $species, $slot);
+            }
+            if (array_filter($picks) === []) {
+                throw new Exception(__('t_lifeforms.error.nothing_to_reset'));
+            }
+            $queued = LifeformQueue::where('planet_id', $planet->getPlanetId())->where('kind', LifeformQueueKind::Research->value)
+                ->whereIn('object_id', array_values(array_filter($picks)))->where('processed', 0)->where('canceled', 0)->exists();
+            if ($queued) {
+                throw new Exception(__('t_lifeforms.error.slot_busy'));
+            }
+            $now = (int)Date::now()->timestamp;
+            foreach ($picks as $slot => $objectId) {
+                if ($objectId === 0) {
+                    continue;
+                }
+                PlanetLifeformResearchSlot::updateOrCreate(
+                    ['planet_id' => $planet->getPlanetId(), 'species' => $species->value, 'slot' => $slot],
+                    ['object_id' => 0, 'previous_object_id' => $objectId, 'reset_at' => $now]
+                );
+            }
+            $planet->forgetLifeformResearchSlotPicks();
+            $this->refreshAfterSlotChange($planet);
+        });
+    }
+
+    /**
+     * Whether a tier was reset less than an hour ago and its previous picks can be restored.
+     */
+    public function canRestoreTier(PlanetService $planet, int $tier): bool
+    {
+        $since = (int)Date::now()->timestamp - self::RESTORE_SECONDS;
+
+        return PlanetLifeformResearchSlot::query()->where('planet_id', $planet->getPlanetId())->where('species', $this->getSpecies($planet)->value)
+            ->whereIn('slot', $this->tierSlots($tier))->whereNotNull('previous_object_id')->where('reset_at', '>', $since)->exists();
+    }
+
+    /**
+     * Restore a tier's picks from before its reset (within an hour, live). Artefacts paid since are not refunded.
+     *
+     * @throws Exception
+     */
+    public function restoreTier(PlanetService $planet, int $tier): void
+    {
+        DB::transaction(function () use ($planet, $tier) {
+            $this->lockPlanet($planet);
+            $species = $this->checkCanChangeSlots($planet);
+            if (!$this->canRestoreTier($planet, $tier)) {
+                throw new Exception(__('t_lifeforms.error.nothing_to_restore'));
+            }
+            $rows = PlanetLifeformResearchSlot::query()->where('planet_id', $planet->getPlanetId())->where('species', $species->value)
+                ->whereIn('slot', $this->tierSlots($tier))->get();
+            $queued = LifeformQueue::where('planet_id', $planet->getPlanetId())->where('kind', LifeformQueueKind::Research->value)
+                ->whereIn('object_id', $rows->pluck('object_id')->filter()->all())->where('processed', 0)->where('canceled', 0)->exists();
+            if ($queued) {
+                throw new Exception(__('t_lifeforms.error.slot_busy'));
+            }
+            foreach ($rows as $row) {
+                if ($row->previous_object_id !== null) {
+                    $row->object_id = (int)$row->previous_object_id;
+                }
+                $row->previous_object_id = null;
+                $row->reset_at = null;
+                $row->save();
+            }
+            $planet->forgetLifeformResearchSlotPicks();
+            $this->refreshAfterSlotChange($planet);
+        });
+    }
+
+    /**
+     * Species the player has discovered. Until discoveries are tracked: the species of their planets and those they
+     * have experience with.
+     *
+     * @return array<int, int>
+     */
+    public function discoveredSpecies(PlayerService $player): array
+    {
+        $user = $player->getUser();
+        if (is_array($user->lifeforms_discovered)) {
+            return array_values(array_map('intval', $user->lifeforms_discovered));
+        }
+        $known = [];
+        foreach ($player->planets->allPlanets() as $planet) {
+            if ($planet->getLifeformSpecies() !== LifeformSpecies::None) {
+                $known[] = $planet->getLifeformSpecies()->value;
+            }
+        }
+        foreach (LifeformSpecies::playable() as $species) {
+            if ($player->getLifeformXpLevel($species) > 0) {
+                $known[] = $species->value;
+            }
+        }
+
+        return array_values(array_unique($known));
+    }
+
+    /**
+     * @return array<int, int>
+     */
+    private function tierSlots(int $tier): array
+    {
+        return range(($tier - 1) * 6 + 1, $tier * 6);
+    }
+
+    /**
+     * @throws Exception
+     */
+    private function checkCanChangeSlots(PlanetService $planet): LifeformSpecies
+    {
+        if (!$this->isEnabled()) {
+            throw new Exception(__('t_lifeforms.error.disabled'));
+        }
+        if ($planet->getPlayer()?->isInVacationMode()) {
+            throw new Exception(__('t_lifeforms.error.vacation_mode'));
+        }
+        $species = $this->getSpecies($planet);
+        if ($species === LifeformSpecies::None) {
+            throw new Exception(__('t_lifeforms.error.no_species'));
+        }
+
+        return $species;
+    }
+
+    /**
+     * The slot set is empire-wide: production changes on every planet of the player.
+     */
+    private function refreshAfterSlotChange(PlanetService $planet): void
+    {
+        $player = $planet->getPlayer();
+        if ($player !== null) {
+            $player->forgetLifeformResearchWeights();
+            $now = (int)Date::now()->timestamp;
+            $this->refreshPlanetProduction($planet, $now);
+            $this->refreshEmpireProduction($player, $now, $planet->getPlanetId());
+        }
     }
 
     /**

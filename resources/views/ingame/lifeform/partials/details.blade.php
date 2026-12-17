@@ -13,18 +13,6 @@
                     &middot; <span class="overmark">{{ __('t_lifeforms.page.inactive') }}</span>
                 @endif
             </p>
-            <form method="POST" action="{{ route('lifeform.pickresearch') }}" style="margin-bottom: 6px;">
-                @csrf
-                <input type="hidden" name="return" value="research">
-                <input type="hidden" name="slot" value="{{ $row['slot'] }}">
-                <select name="object_id" onchange="this.form.submit()">
-                    @foreach ($row['options'] as $option)
-                        <option value="{{ $option['object']->id }}" @if ($option['object']->id === $row['object']->id) selected @endif>
-                            {{ $option['object']->title }} ({{ $option['object']->species->getName() }}, {{ $option['level'] }})
-                        </option>
-                    @endforeach
-                </select>
-            </form>
         @endif
         <table class="list" cellpadding="0" cellspacing="0" style="width: 100%;">
             <tr>
