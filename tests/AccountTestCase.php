@@ -64,12 +64,23 @@ abstract class AccountTestCase extends TestCase
     protected Carbon $defaultTestTime;
 
     /**
+     * Universe settings before the test (key => value).
+     *
+     * @var array<string, string>
+     */
+    private array $settingsSnapshot = [];
+
+    /**
      * Set up common test components.
      * @throws BindingResolutionException
      */
     protected function setUp(): void
     {
         parent::setUp();
+
+        // Remember the universe settings so tearDown() can put them back: tests that change a setting must not
+        // change it for the tests that run after them in the same database.
+        $this->settingsSnapshot = DB::table('settings')->pluck('value', 'key')->all();
 
         // Set default test time to 2024-01-01 00:00:00 to ensure all tests have the same starting point.
         $this->travelTo(Date::create(2024, 1, 1, 0, 0, 0));
@@ -98,6 +109,34 @@ abstract class AccountTestCase extends TestCase
 
         // Create a new user and login so we can access ingame features.
         $this->createAndLoginUser();
+    }
+
+    /**
+     * Put back the universe settings as they were before this test (see setUp()). The planet assignment counters
+     * are kept, so the next test's players still get fresh positions.
+     */
+    protected function tearDown(): void
+    {
+        $keep = ['last_assigned_galaxy', 'last_assigned_system'];
+        $current = DB::table('settings')->pluck('value', 'key')->all();
+        foreach ($current as $key => $value) {
+            if (in_array($key, $keep, true)) {
+                continue;
+            }
+            if (!array_key_exists($key, $this->settingsSnapshot)) {
+                DB::table('settings')->where('key', $key)->delete();
+            } elseif ($this->settingsSnapshot[$key] !== $value) {
+                DB::table('settings')->where('key', $key)->update(['value' => $this->settingsSnapshot[$key]]);
+            }
+        }
+        foreach ($this->settingsSnapshot as $key => $value) {
+            if (!array_key_exists($key, $current) && !in_array($key, $keep, true)) {
+                DB::table('settings')->insert(['key' => $key, 'value' => $value]);
+            }
+        }
+        $this->app->forgetInstance(SettingsService::class);
+
+        parent::tearDown();
     }
 
     /**

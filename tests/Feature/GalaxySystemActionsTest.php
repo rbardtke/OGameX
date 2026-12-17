@@ -13,13 +13,13 @@ use OGame\Services\AllianceService;
 use OGame\Services\DiscoveryService;
 use OGame\Services\ObjectService;
 use OGame\Services\PhalanxService;
-use Tests\AccountTestCase;
+use Tests\IsolatedAccountTestCase;
 
 /**
  * The galaxy header's system actions: Discoveries (whole system), System Phalanx (Researchers), System Espionage
  * (Warriors).
  */
-class GalaxySystemActionsTest extends AccountTestCase
+class GalaxySystemActionsTest extends IsolatedAccountTestCase
 {
     private function selectAllianceClass(AllianceClass $class): void
     {

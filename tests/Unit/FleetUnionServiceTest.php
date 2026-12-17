@@ -28,6 +28,18 @@ class FleetUnionServiceTest extends TestCase
         DB::beginTransaction();
     }
 
+    /**
+     * A system number no planet uses, so the test's planets never collide with planets left by other tests.
+     */
+    private function freeSystem(): int
+    {
+        do {
+            $system = random_int(100000, 999999);
+        } while (Planet::query()->where('galaxy', 1)->where('system', $system)->exists());
+
+        return $system;
+    }
+
     protected function tearDown(): void
     {
         // Rollback transaction to clean up test data
@@ -106,6 +118,7 @@ class FleetUnionServiceTest extends TestCase
      */
     public function testAllianceMembersCanJoinUnion(): void
     {
+        $system = $this->freeSystem();
         // Create two users
         $user1 = User::factory()->create();
         $user2 = User::factory()->create();
@@ -114,13 +127,13 @@ class FleetUnionServiceTest extends TestCase
         $planet1 = Planet::factory()->create([
             'user_id' => $user1->id,
             'galaxy' => 1,
-            'system' => 10,
+            'system' => $system,
             'planet' => 1,
         ]);
         $planet2 = Planet::factory()->create([
             'user_id' => $user2->id,
             'galaxy' => 1,
-            'system' => 10,
+            'system' => $system,
             'planet' => 2,
         ]);
 
@@ -188,6 +201,7 @@ class FleetUnionServiceTest extends TestCase
      */
     public function testBuddiesCanJoinUnion(): void
     {
+        $system = $this->freeSystem();
         // Create two users
         $user1 = User::factory()->create();
         $user2 = User::factory()->create();
@@ -196,13 +210,13 @@ class FleetUnionServiceTest extends TestCase
         $planet1 = Planet::factory()->create([
             'user_id' => $user1->id,
             'galaxy' => 1,
-            'system' => 20,
+            'system' => $system,
             'planet' => 1,
         ]);
         $planet2 = Planet::factory()->create([
             'user_id' => $user2->id,
             'galaxy' => 1,
-            'system' => 20,
+            'system' => $system,
             'planet' => 2,
         ]);
 
@@ -261,6 +275,7 @@ class FleetUnionServiceTest extends TestCase
      */
     public function testNonAffiliatedPlayersCannotJoinUnion(): void
     {
+        $system = $this->freeSystem();
         // Create two users with NO relationship
         $user1 = User::factory()->create();
         $user2 = User::factory()->create();
@@ -269,13 +284,13 @@ class FleetUnionServiceTest extends TestCase
         $planet1 = Planet::factory()->create([
             'user_id' => $user1->id,
             'galaxy' => 1,
-            'system' => 30,
+            'system' => $system,
             'planet' => 1,
         ]);
         $planet2 = Planet::factory()->create([
             'user_id' => $user2->id,
             'galaxy' => 1,
-            'system' => 30,
+            'system' => $system,
             'planet' => 2,
         ]);
 
@@ -324,12 +339,13 @@ class FleetUnionServiceTest extends TestCase
      */
     public function testMaxFleetsLimitEnforced(): void
     {
+        $system = $this->freeSystem();
         // Create user and alliance
         $user1 = User::factory()->create();
         $planet1 = Planet::factory()->create([
             'user_id' => $user1->id,
             'galaxy' => 1,
-            'system' => 40,
+            'system' => $system,
             'planet' => 1,
         ]);
 
