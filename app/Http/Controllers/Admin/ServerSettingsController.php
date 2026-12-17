@@ -95,6 +95,7 @@ class ServerSettingsController extends OGameController
             'combat_debris_field_limit' => $settingsService->combatDebrisFieldLimit(),
             'lifeforms_enabled' => $settingsService->lifeformsEnabled(),
             'lifeform_population_required' => $settingsService->lifeformPopulationRequired(),
+            'lifeform_reset_dark_matter' => $settingsService->lifeformResetDarkMatter(),
         ]);
     }
 
@@ -196,6 +197,7 @@ class ServerSettingsController extends OGameController
         }
         $settingsService->set('lifeforms_enabled', request('lifeforms_enabled', 0));
         $settingsService->set('lifeform_population_required', request('lifeform_population_required', 0));
+        $settingsService->set('lifeform_reset_dark_matter', (string)max(0, (int)request('lifeform_reset_dark_matter', 0)));
 
         // Clear highscore cache when admin visibility setting changes
         $this->clearHighscoreCache();

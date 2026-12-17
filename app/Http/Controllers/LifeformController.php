@@ -154,6 +154,9 @@ class LifeformController extends OGameController
             'artefacts' => (int)$player->getUser()->artefacts,
             'artefactCap' => resolve(ArtefactShopService::class)->config()['cap'],
             'canRestore' => $species === LifeformSpecies::None ? [] : array_map(fn (int $t): bool => $this->lifeformService->canRestoreTier($planet, $t), [1 => 1, 2 => 2, 3 => 3]),
+            'freeResetIn' => $species === LifeformSpecies::None ? [] : array_map(fn (int $t): int => max(0, $this->lifeformService->freeResetAt($planet, $t) - (int)Date::now()->timestamp), [1 => 1, 2 => 2, 3 => 3]),
+            'resetPrice' => resolve(SettingsService::class)->lifeformResetDarkMatter(),
+            'darkMatter' => (int)$player->getUser()->dark_matter,
         ]);
     }
 
@@ -325,7 +328,7 @@ class LifeformController extends OGameController
 
         return $this->run(fn () => $request->input('restore')
             ? $this->lifeformService->restoreTier($planet, $tier)
-            : $this->lifeformService->resetTier($planet, $tier));
+            : $this->lifeformService->resetTier($planet, $tier, (bool)$request->input('paid')));
     }
 
     /**

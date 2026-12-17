@@ -5,6 +5,7 @@ namespace OGame\Services;
 use Exception;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use OGame\Enums\DarkMatterTransactionType;
 use OGame\Enums\LifeformQueueKind;
 use OGame\Enums\LifeformSpecies;
 use OGame\GameObjects\Models\Abstracts\LifeformObject;
@@ -16,6 +17,7 @@ use OGame\Models\LifeformQueue;
 use OGame\Models\Planet;
 use OGame\Models\PlanetLifeformLevel;
 use OGame\Models\PlanetLifeformResearchSlot;
+use OGame\Models\PlanetLifeformTierCooldown;
 use OGame\Models\Resources;
 use OGame\Models\User;
 use OGame\Models\UserLifeformXp;
@@ -43,6 +45,14 @@ class LifeformService
 
     /** A reset tier's previous picks can be restored for this long. Live (Lifeforms FAQ): 60 minutes. */
     public const int RESTORE_SECONDS = 3600;
+
+    /**
+     * Cooldown of the next free reset per technology that was in the tier, by tier. Live: the cooldown depends on the
+     * number of active techs; the hours are from a 2022 forum post.
+     *
+     * @var array<int, int>
+     */
+    public const array RESET_COOLDOWN_PER_TECH = [1 => 8 * 3600, 2 => 16 * 3600, 3 => 24 * 3600];
 
     public const XP_MAX_LEVEL = 100;
 
@@ -454,13 +464,21 @@ class LifeformService
         $populationService = resolve(LifeformPopulationService::class);
         $tiers = $populationService->getTierPopulations($planet);
         $levels = [];
-        foreach ($this->getSlotPicks($planet, $this->getSpecies($planet)) as $slot => $objectId) {
+        $picks = $this->getSlotPicks($planet, $this->getSpecies($planet));
+        // Live: while a tier has an empty slot (after a reset), the tiers after it give no bonuses.
+        $firstOpenTier = 4;
+        foreach ($picks as $slot => $objectId) {
+            if ($objectId === 0) {
+                $firstOpenTier = min($firstOpenTier, LifeformSpecies::tierOfSlot($slot));
+            }
+        }
+        foreach ($picks as $slot => $objectId) {
             // A slot without the population of its tier is deactivated (its level is kept).
             if (!$populationService->isSlotPopulated($tiers, $slot)) {
                 continue;
             }
-            if ($objectId === 0) {
-                // An empty slot (its tier was reset) has no research.
+            if ($objectId === 0 || LifeformSpecies::tierOfSlot($slot) > $firstOpenTier) {
+                // An empty slot (its tier was reset) has no research; later tiers wait for it.
                 continue;
             }
             $levels[$objectId] = $planet->getLifeformLevel($objectId);
@@ -566,30 +584,76 @@ class LifeformService
     }
 
     /**
-     * Reset a research tier (live): its six slots are emptied and picked again; the research levels are kept. The
-     * previous picks can be restored for an hour. Not while research of the tier is queued.
+     * Reset a research tier (live): its six slots are emptied and picked again; the research levels are kept and research
+     * of the tier in progress is cancelled (resources returned). The previous picks can be restored for an hour.
+     * A free reset starts a cooldown for the next free one (8 / 16 / 24 hours per technology that was in the tier); a
+     * paid reset (Dark Matter, admin setting) works at any time and starts none.
      *
      * @throws Exception
      */
-    public function resetTier(PlanetService $planet, int $tier): void
+    public function resetTier(PlanetService $planet, int $tier, bool $paid = false): void
     {
-        DB::transaction(function () use ($planet, $tier) {
+        $species = $this->getSpecies($planet);
+        $now = (int)Date::now()->timestamp;
+        $price = resolve(SettingsService::class)->lifeformResetDarkMatter();
+        // Without a running cooldown every reset is free.
+        $paid = $paid && $this->freeResetAt($planet, $tier) > $now;
+        if (!$paid && $this->freeResetAt($planet, $tier) > $now) {
+            throw new Exception(__('t_lifeforms.error.reset_cooldown'));
+        }
+        if ($paid && $price <= 0) {
+            throw new Exception(__('t_lifeforms.error.reset_paid_unavailable'));
+        }
+        $picks = [];
+        foreach ($this->tierSlots($tier) as $slot) {
+            $picks[$slot] = $species === LifeformSpecies::None ? 0 : $this->getSlotPick($planet, $species, $slot);
+        }
+        if (array_filter($picks) === []) {
+            throw new Exception(__('t_lifeforms.error.nothing_to_reset'));
+        }
+        if ($paid && (int)($planet->getPlayer()?->getUser()->dark_matter ?? 0) < $price) {
+            throw new Exception(__('t_lifeforms.error.reset_dark_matter'));
+        }
+
+        // Research of the tier in progress or queued is cancelled; its resources are returned.
+        $queueService = resolve(LifeformQueueService::class);
+        foreach (LifeformQueue::where('planet_id', $planet->getPlanetId())->where('kind', LifeformQueueKind::Research->value)
+            ->whereIn('object_id', array_values(array_filter($picks)))->where('processed', 0)->where('canceled', 0)
+            ->orderBy('object_level_target')->get() as $item) {
+            $queueService->cancel($planet, (int)$item->id);
+        }
+
+        DB::transaction(function () use ($planet, $tier, $paid, $price, $now) {
             $this->lockPlanet($planet);
             $species = $this->checkCanChangeSlots($planet);
-            $slots = $this->tierSlots($tier);
             $picks = [];
-            foreach ($slots as $slot) {
+            foreach ($this->tierSlots($tier) as $slot) {
                 $picks[$slot] = $this->getSlotPick($planet, $species, $slot);
             }
             if (array_filter($picks) === []) {
                 throw new Exception(__('t_lifeforms.error.nothing_to_reset'));
             }
-            $queued = LifeformQueue::where('planet_id', $planet->getPlanetId())->where('kind', LifeformQueueKind::Research->value)
-                ->whereIn('object_id', array_values(array_filter($picks)))->where('processed', 0)->where('canceled', 0)->exists();
-            if ($queued) {
-                throw new Exception(__('t_lifeforms.error.slot_busy'));
+            if ($paid) {
+                $player = $planet->getPlayer();
+                if ($player === null) {
+                    throw new Exception(__('t_lifeforms.error.no_species'));
+                }
+                try {
+                    resolve(DarkMatterService::class)->debit($player->getUser(), $price, DarkMatterTransactionType::LIFEFORM_RESET->value, 'Lifeform research tier ' . $tier . ' reset');
+                } catch (Exception) {
+                    throw new Exception(__('t_lifeforms.error.reset_dark_matter'));
+                }
+                PlanetLifeformTierCooldown::query()->where('planet_id', $planet->getPlanetId())->where('species', $species->value)
+                    ->where('tier', $tier)->update(['previous_free_reset_at' => null]);
+            } else {
+                PlanetLifeformTierCooldown::updateOrCreate(
+                    ['planet_id' => $planet->getPlanetId(), 'species' => $species->value, 'tier' => $tier],
+                    [
+                        'free_reset_at' => $now + count(array_filter($picks)) * self::RESET_COOLDOWN_PER_TECH[$tier],
+                        'previous_free_reset_at' => $this->freeResetAt($planet, $tier),
+                    ]
+                );
             }
-            $now = (int)Date::now()->timestamp;
             foreach ($picks as $slot => $objectId) {
                 if ($objectId === 0) {
                     continue;
@@ -602,6 +666,15 @@ class LifeformService
             $planet->forgetLifeformResearchSlotPicks();
             $this->refreshAfterSlotChange($planet);
         });
+    }
+
+    /**
+     * When the next free reset of a tier is possible (0: now).
+     */
+    public function freeResetAt(PlanetService $planet, int $tier): int
+    {
+        return (int)(PlanetLifeformTierCooldown::query()->where('planet_id', $planet->getPlanetId())
+            ->where('species', $this->getSpecies($planet)->value)->where('tier', $tier)->value('free_reset_at') ?? 0);
     }
 
     /**
@@ -642,6 +715,14 @@ class LifeformService
                 $row->previous_object_id = null;
                 $row->reset_at = null;
                 $row->save();
+            }
+            // Undoing a free reset also undoes the cooldown it started (assumed).
+            $cooldown = PlanetLifeformTierCooldown::query()->where('planet_id', $planet->getPlanetId())
+                ->where('species', $species->value)->where('tier', $tier)->first();
+            if ($cooldown !== null && $cooldown->previous_free_reset_at !== null) {
+                $cooldown->free_reset_at = (int)$cooldown->previous_free_reset_at;
+                $cooldown->previous_free_reset_at = null;
+                $cooldown->save();
             }
             $planet->forgetLifeformResearchSlotPicks();
             $this->refreshAfterSlotChange($planet);

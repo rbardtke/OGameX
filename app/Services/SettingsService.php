@@ -946,6 +946,17 @@ class SettingsService
     }
 
     /**
+     * Dark Matter price of resetting a lifeform research tier during its free-reset cooldown; 0 turns it off. OGame
+     * does not publish the price.
+     *
+     * @return int
+     */
+    public function lifeformResetDarkMatter(): int
+    {
+        return max(0, (int)$this->get('lifeform_reset_dark_matter', 0));
+    }
+
+    /**
      * Whether lifeform research needs the population of its tier (live OGame: each research slot has a population
      * threshold; below it the research is deactivated). On by default.
      *

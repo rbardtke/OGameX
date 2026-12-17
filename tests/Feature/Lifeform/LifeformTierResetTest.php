@@ -5,7 +5,10 @@ namespace Tests\Feature\Lifeform;
 use Exception;
 use Illuminate\Support\Facades\Date;
 use OGame\Enums\LifeformSpecies;
+use OGame\Models\LifeformQueue;
+use OGame\Models\Resources;
 use OGame\Models\User;
+use OGame\Services\LifeformQueueService;
 use OGame\Services\LifeformService;
 use OGame\Services\SettingsService;
 use Tests\IsolatedAccountTestCase;
@@ -63,9 +66,17 @@ class LifeformTierResetTest extends IsolatedAccountTestCase
         $this->assertSame(0, $this->lifeforms->getResearchLevel($this->planetService, 12201));
         $this->assertSame(7, $this->planetService->getLifeformLevel(12201));
 
-        // Own species: free; level comes back.
+        // Live: while tier 1 has an empty slot, tier 2 gives no bonus.
+        $this->planetService->setLifeformLevel(12207, 3);
+        $this->assertSame(0, $this->lifeforms->getResearchLevel($this->planetService, 12207));
+
+        // Own species: free; level comes back. Tier 2 works again once tier 1 is full.
         $this->lifeforms->pickResearch($this->planetService, 1, 12201);
         $this->assertSame(7, $this->lifeforms->getResearchLevel($this->planetService, 12201));
+        foreach (range(2, 6) as $slot) {
+            $this->lifeforms->pickResearch($this->planetService, $slot, 12200 + $slot);
+        }
+        $this->assertSame(3, $this->lifeforms->getResearchLevel($this->planetService, 12207));
     }
 
     /**
@@ -122,6 +133,85 @@ class LifeformTierResetTest extends IsolatedAccountTestCase
 
         $this->expectException(Exception::class);
         $this->lifeforms->resetTier($this->planetService, 1);
+    }
+
+    /**
+     * A free reset blocks the next free one for 8 / 16 / 24 hours per selected technology; a Dark Matter reset (admin
+     * price) works during the cooldown and starts none; restoring undoes the cooldown.
+     */
+    public function testFreeResetCooldownAndPaidReset(): void
+    {
+        resolve(SettingsService::class)->set('lifeform_reset_dark_matter', 5000);
+        $this->setUser(['dark_matter' => 6000]);
+        $start = (int)Date::now()->timestamp;
+        $this->lifeforms->resetTier($this->planetService, 1);
+        $this->assertSame($start + 6 * 8 * 3600, $this->lifeforms->freeResetAt($this->planetService, 1));
+
+        // Restoring undoes the cooldown.
+        $this->lifeforms->restoreTier($this->planetService, 1);
+        $this->assertSame(0, $this->lifeforms->freeResetAt($this->planetService, 1));
+
+        // Free reset again, refill two slots; a second free reset is refused, the paid one works.
+        $this->lifeforms->resetTier($this->planetService, 1);
+        $this->lifeforms->pickResearch($this->planetService, 1, 12201);
+        $this->lifeforms->pickResearch($this->planetService, 2, 12202);
+        try {
+            $this->lifeforms->resetTier($this->planetService, 1);
+            $this->fail('A free reset during the cooldown must be refused.');
+        } catch (Exception $e) {
+            $this->assertSame(__('t_lifeforms.error.reset_cooldown'), $e->getMessage());
+        }
+        $this->lifeforms->resetTier($this->planetService, 1, true);
+        $this->assertSame(1000, (int)$this->user()->dark_matter);
+        $this->assertSame(0, $this->lifeforms->getSlotPick($this->planetService, LifeformSpecies::Rocktal, 1));
+        $this->assertSame($start + 6 * 8 * 3600, $this->lifeforms->freeResetAt($this->planetService, 1));
+
+        // Not enough Dark Matter for another paid reset.
+        $this->lifeforms->pickResearch($this->planetService, 1, 12201);
+        try {
+            $this->lifeforms->resetTier($this->planetService, 1, true);
+            $this->fail('A paid reset without enough Dark Matter must be refused.');
+        } catch (Exception $e) {
+            $this->assertSame(__('t_lifeforms.error.reset_dark_matter'), $e->getMessage());
+        }
+
+        // After the cooldown the reset is free again; tier 2 counts 16 hours per technology.
+        $this->travelTo(Date::createFromTimestamp($start + 6 * 8 * 3600 + 1));
+        $this->lifeforms->resetTier($this->planetService, 1);
+        $this->assertSame(1000, (int)$this->user()->dark_matter);
+        $now = (int)Date::now()->timestamp;
+        $this->lifeforms->resetTier($this->planetService, 2);
+        $this->assertSame($now + 6 * 16 * 3600, $this->lifeforms->freeResetAt($this->planetService, 2));
+    }
+
+    /**
+     * Without an admin price there is no paid reset.
+     */
+    public function testNoPaidResetWithoutPrice(): void
+    {
+        resolve(SettingsService::class)->set('lifeform_reset_dark_matter', 0);
+        $this->lifeforms->resetTier($this->planetService, 1);
+        $this->lifeforms->pickResearch($this->planetService, 1, 12201);
+        $this->expectExceptionMessage(__('t_lifeforms.error.reset_paid_unavailable'));
+        $this->lifeforms->resetTier($this->planetService, 1, true);
+    }
+
+    /**
+     * Research of the tier in progress is cancelled by a reset and its resources returned.
+     */
+    public function testResetCancelsTierResearch(): void
+    {
+        $this->planetService->addResources(new Resources(10000000, 10000000, 10000000, 0));
+        $this->planetService->setLifeformLevel(12101, 1);
+        $this->planetService->setLifeformLevel(12103, 1);
+        resolve(LifeformQueueService::class)->add($this->planetService, 12201);
+        $queue = fn (): int => LifeformQueue::query()->where('planet_id', $this->planetService->getPlanetId())->where('object_id', 12201)
+            ->where('canceled', 0)->where('processed', 0)->count();
+        $this->assertSame(1, $queue());
+        $metal = $this->planetService->metal()->get();
+        $this->lifeforms->resetTier($this->planetService, 1);
+        $this->assertSame(0, $queue());
+        $this->assertGreaterThan($metal, $this->planetService->metal()->get());
     }
 
     /**

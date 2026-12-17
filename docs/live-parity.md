@@ -607,8 +607,12 @@ claim costs alone, and a second item of an active kind is refused unless it is t
   (levels are kept, the research is inactive until chosen again), and each empty slot is filled with the planet
   species' own research (free), a discovered species' research (200 / 400 / 600 artefacts by tier) or a random
   discovered species' research. The previous choice can be restored for 60 minutes. The research page shows
-  "Artefacts collected: X/3,600". Not while research of the tier is queued. Assumed: the random pick is free. Not
-  built: the cooldown for the next free reset (its length and cost are not published), so resets are always free.
+  "Artefacts collected: X/3,600". A reset cancels the tier's research in progress (resources returned); while a tier
+  has an empty slot, the tiers after it give no bonuses (both from a community wiki). A free reset blocks the next
+  free one for 8 / 16 / 24 hours per selected technology (tier 1 / 2 / 3; a 2022 forum post, the current FAQ only
+  says it depends on the number of active techs); during that cooldown a reset costs Dark Matter and starts no
+  cooldown. Assumed: the random pick is free; restoring a reset also undoes the cooldown it started; the Dark Matter
+  price is not published, so it is an admin setting (Server settings → "Tier reset price", 0 = off, the default).
 - **Galaxy system actions.** Discoveries sends Exploration Ships to every position of the system that can take one,
   until the fleet slots are used up. System Phalanx (Researchers alliance class, live item text): from the current
   moon's Sensor Phalanx, the system within its range, 40,000 deuterium; shows the fleet movements at the system's

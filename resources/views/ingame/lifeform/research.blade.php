@@ -63,8 +63,19 @@
                                 @csrf
                                 <input type="hidden" name="return" value="research">
                                 <input type="hidden" name="tier" value="{{ $tier }}">
-                                <button type="submit" class="btn_blue tooltip" @unless ($resettable) disabled title="{{ __('t_lifeforms.page.no_tech_to_reset') }}" @endunless
-                                        onclick="return confirm(@json(__('t_lifeforms.page.reset_tier_confirm')));">{{ __('t_lifeforms.page.reset_tier', ['tier' => $tier]) }}</button>
+                                @php $cooldown = $freeResetIn[$tier] ?? 0; @endphp
+                                @if ($cooldown > 0)
+                                    <button type="submit" name="paid" value="1" class="btn_blue tooltip"
+                                            @if (!$resettable || $resetPrice <= 0 || $darkMatter < $resetPrice) disabled @endif
+                                            title="{{ !$resettable ? __('t_lifeforms.page.no_tech_to_reset') : ($resetPrice > 0 && $darkMatter < $resetPrice ? __('t_lifeforms.error.reset_dark_matter') : __('t_lifeforms.page.free_reset_in', ['time' => \OGame\Facades\AppUtil::formatTimeDuration($cooldown)])) }}"
+                                            onclick="return confirm(@json(__('t_lifeforms.page.reset_tier_confirm')));">{{ $resetPrice > 0 ? __('t_lifeforms.page.reset_tier_paid', ['tier' => $tier, 'price' => \OGame\Facades\AppUtil::formatNumber($resetPrice)]) : __('t_lifeforms.page.reset_tier', ['tier' => $tier]) }}</button>
+                                    <div class="smallFont" style="margin-top: 4px;">{{ __('t_lifeforms.page.free_reset_in', ['time' => \OGame\Facades\AppUtil::formatTimeDuration($cooldown)]) }}</div>
+                                @else
+                                    <button type="submit" class="btn_blue tooltip"
+                                            title="{{ $resettable ? __('t_lifeforms.page.reset_cooldown_hint', ['hours' => \OGame\Services\LifeformService::RESET_COOLDOWN_PER_TECH[$tier] / 3600]) : __('t_lifeforms.page.no_tech_to_reset') }}"
+                                            @unless ($resettable) disabled @endunless
+                                            onclick="return confirm(@json(__('t_lifeforms.page.reset_tier_confirm')));">{{ __('t_lifeforms.page.reset_tier', ['tier' => $tier]) }}</button>
+                                @endif
                                 @if ($canRestore[$tier] ?? false)
                                     <button type="submit" name="restore" value="1" class="btn_blue">{{ __('t_lifeforms.page.restore_tier') }}</button>
                                 @endif

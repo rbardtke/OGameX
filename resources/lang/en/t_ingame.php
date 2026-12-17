@@ -1715,6 +1715,8 @@ return [
         'lifeforms_enabled'            => 'Lifeforms enabled:',
         'lifeforms_enabled_desc'       => 'When enabled, every planet can pick a lifeform species and build lifeform buildings and research. Disabled by default.',
         'lifeform_population_required'  => 'Research needs population',
+        'lifeform_reset_dark_matter'    => 'Tier reset price (Dark Matter)',
+        'lifeform_reset_dark_matter_desc' => 'Dark Matter price of resetting a lifeform research tier during its free-reset cooldown (a paid reset starts no cooldown). 0 turns the paid reset off. OGame does not publish this price.',
         'lifeform_population_required_desc' => 'When enabled, a lifeform research is only active while the planet has the population its slot needs (tier 1, 2 or 3), as in OGame. When disabled, every slot is always active.',
         'moon_chance'                  => 'Maximum moon chance:',
         'orion_enabled'                => 'Orion (Interstellar Anomaly Scanner):',

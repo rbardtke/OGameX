@@ -601,6 +601,13 @@
                                 </div>
                                 <div class="smallFont">{{ __('t_ingame.admin.lifeform_population_required_desc') }}</div>
                             </div>
+                            <div class="fieldwrapper">
+                                <label class="styled textBeefy">{{ __('t_ingame.admin.lifeform_reset_dark_matter') }}</label>
+                                <div class="thefield">
+                                    <input type="text" pattern="[0-9]*" class="textInput w100 textCenter textBeefy" value="{{ $lifeform_reset_dark_matter }}" size="8" maxlength="12" name="lifeform_reset_dark_matter">
+                                </div>
+                                <div class="smallFont">{{ __('t_ingame.admin.lifeform_reset_dark_matter_desc') }}</div>
+                            </div>
                         </div>
 
                         <p class="box_highlight textCenter no_buddies">{{ __('t_ingame.admin.section_galaxy') }}</p>
