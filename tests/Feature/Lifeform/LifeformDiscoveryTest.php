@@ -1,0 +1,173 @@
+<?php
+
+namespace Tests\Feature\Lifeform;
+
+use Illuminate\Support\Facades\Date;
+use OGame\Enums\LifeformSpecies;
+use OGame\GameConstants\DiscoveryConstants;
+use OGame\Models\FleetMission;
+use OGame\Models\Message;
+use OGame\Models\Planet\Coordinate;
+use OGame\Models\PlanetLifeformLevel;
+use OGame\Models\Resources;
+use OGame\Models\User;
+use OGame\Models\UserLifeformXp;
+use OGame\Services\DiscoveryService;
+use OGame\Services\FleetMissionService;
+use OGame\Services\LifeformService;
+use OGame\Services\PlayerService;
+use RuntimeException;
+use Tests\IsolatedAccountTestCase;
+
+/**
+ * Lifeform discovery missions: sending from the galaxy view, limits, outcomes and lifeform experience.
+ */
+class LifeformDiscoveryTest extends IsolatedAccountTestCase
+{
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->travelTo(Date::create(2030, 1, 15, 12, 0, 0, 'UTC'));
+    }
+
+    protected function tearDown(): void
+    {
+        $this->travelTo(null);
+        parent::tearDown();
+    }
+
+    private function player(): PlayerService
+    {
+        $player = $this->planetService->getPlayer();
+        $this->assertNotNull($player);
+
+        return $player;
+    }
+
+    private function unlock(): void
+    {
+        PlanetLifeformLevel::query()->create(['planet_id' => $this->planetService->getPlanetId(), 'object_id' => DiscoveryConstants::ENVOYS_ID, 'level' => 1]);
+        $this->playerSetResearchLevel('computer_technology', 60);
+        $this->planetAddResources(new Resources(10_000_000, 10_000_000, 10_000_000, 0));
+        $this->planetService->reloadPlanet();
+    }
+
+    private function target(int $system, int $position = 8): Coordinate
+    {
+        return new Coordinate($this->planetService->getPlanetCoordinates()->galaxy, $system, $position);
+    }
+
+    /**
+     * Without Intergalactic Envoys nothing can be sent.
+     */
+    public function testLockedWithoutEnvoys(): void
+    {
+        $status = resolve(DiscoveryService::class)->status($this->player(), $this->planetService, $this->target(10));
+        $this->assertSame(__('t_ingame.galaxy.discovery_locked'), $status);
+    }
+
+    /**
+     * Sending costs 5,000 / 1,000 / 500, counts one mission and blocks the same position; flight time follows the
+     * fleet formula.
+     */
+    public function testSendCostsAndBlocksThePosition(): void
+    {
+        $this->unlock();
+        $discovery = resolve(DiscoveryService::class);
+        $metal = $this->planetService->metal()->get();
+        $mission = $discovery->send($this->player(), $this->planetService, $this->target(10));
+
+        $this->planetService->reloadPlanet();
+        $this->assertEqualsWithDelta($metal - 5000, $this->planetService->metal()->get(), 1);
+        $this->assertSame(DiscoveryConstants::MISSION_TYPE, $mission->mission_type);
+        $this->assertGreaterThan($mission->time_departure, $mission->time_arrival);
+        $this->assertSame(1, (int)User::query()->findOrFail($this->currentUserId)->discovery_missions_sent);
+        $this->assertSame(__('t_ingame.galaxy.discovery_underway'), $discovery->status($this->player(), $this->planetService, $this->target(10)));
+
+        // The flight shows in the event list and fleet movement (it carries no ships).
+        $this->get('/ajax/fleet/eventlist/fetch')->assertStatus(200)->assertSee('Lifeform Discovery');
+        $this->get('/ajax/fleet/eventbox/fetch')->assertStatus(200);
+        $this->get('/fleet/movement')->assertStatus(200);
+        $this->get('/overview')->assertStatus(200);
+
+        $this->expectException(RuntimeException::class);
+        $discovery->send($this->player(), $this->planetService, $this->target(10));
+    }
+
+    /**
+     * Many missions: lost ships never come back, the others do; reported artefacts add up to the player's artefacts;
+     * every lifeform find is counted for the highscore. Afterwards the positions are on a week's cooldown.
+     */
+    public function testOutcomesAreConsistent(): void
+    {
+        $this->unlock();
+        $discovery = resolve(DiscoveryService::class);
+        $missions = [];
+        for ($i = 0; $i < 40; $i++) {
+            $missions[] = $discovery->send($this->player(), $this->planetService, $this->target(20 + $i % 10, 1 + intdiv($i, 10)));
+        }
+        $this->travel(2)->days();
+        $service = resolve(FleetMissionService::class, ['player' => $this->player()]);
+        foreach ($missions as $mission) {
+            $service->updateMission($mission);
+        }
+
+        $messages = Message::query()->where('user_id', $this->currentUserId)->where('key', 'lifeform_discovery')->get();
+        $this->assertCount(40, $messages);
+        $artefacts = 0;
+        $lifeforms = 0;
+        $lost = 0;
+        foreach ($messages as $message) {
+            $outcome = $message->params['outcome'];
+            $this->assertContains($outcome, ['nothing', 'artefacts', 'artefacts_full', 'lifeform', 'xp', 'lost']);
+            $artefacts += $outcome === 'artefacts' ? (int)$message->params['artefacts'] : 0;
+            $lifeforms += in_array($outcome, ['lifeform', 'xp'], true) ? 1 : 0;
+            $lost += $outcome === 'lost' ? 1 : 0;
+        }
+        $user = User::query()->findOrFail($this->currentUserId);
+        $this->assertSame($artefacts, (int)$user->artefacts);
+        $this->assertSame($lifeforms, (int)$user->lifeform_discoveries);
+        $returns = FleetMission::query()->whereIn('parent_id', array_map(fn ($m) => $m->id, $missions))->count();
+        $this->assertSame(40 - $lost, $returns);
+        $this->assertSame(__('t_ingame.galaxy.discovery_cooldown'), $discovery->status($this->player(), $this->planetService, $this->target(20, 1)));
+    }
+
+    /**
+     * Experience: level L to L+1 needs 900 × (L+1).
+     */
+    public function testExperienceLevels(): void
+    {
+        $lifeforms = resolve(LifeformService::class);
+        $this->assertSame(1, $lifeforms->addXp($this->player(), LifeformSpecies::Kaelesh, 900));
+        $this->assertSame(0, $lifeforms->addXp($this->player(), LifeformSpecies::Kaelesh, 1799));
+        $this->assertSame(1, $lifeforms->addXp($this->player(), LifeformSpecies::Kaelesh, 1));
+        $row = UserLifeformXp::query()->where('user_id', $this->currentUserId)->where('species', LifeformSpecies::Kaelesh->value)->firstOrFail();
+        $this->assertSame(2, (int)$row->level);
+        $this->assertSame(0, (int)$row->xp);
+        $this->assertSame(2, $this->player()->getLifeformXpLevel(LifeformSpecies::Kaelesh));
+    }
+
+    /**
+     * The galaxy view offers the mission per position and the endpoint sends it.
+     */
+    public function testGalaxyEndpoints(): void
+    {
+        $this->unlock();
+        $coordinates = $this->planetService->getPlanetCoordinates();
+        $response = $this->post('/ajax/galaxy', ['galaxy' => $coordinates->galaxy, 'system' => 30]);
+        $response->assertStatus(200);
+        /** @var array<int, array<string, mixed>> $rows */
+        $rows = (array)$response->json('system.galaxyContent');
+        $row = array_values(array_filter($rows, fn (array $r): bool => $r['position'] === 8))[0];
+        /** @var array<int, array<string, mixed>> $missions */
+        $missions = $row['availableMissions'];
+        $mission = array_values(array_filter($missions, fn (array $m): bool => $m['missionType'] === DiscoveryConstants::MISSION_TYPE))[0];
+        $this->assertTrue($mission['canSend']);
+
+        $this->post('/ajax/galaxy/discover', ['galaxy' => $coordinates->galaxy, 'system' => 30, 'position' => 8])
+            ->assertStatus(200)->assertJsonPath('response.success', true)->assertJsonPath('response.coordinates.position', 8);
+        $this->post('/ajax/galaxy/discover-system', ['galaxy' => $coordinates->galaxy, 'system' => 31])
+            ->assertStatus(200)->assertJsonPath('response.success', true)->assertJsonPath('response.shipsSent', 15);
+        $this->get('/galaxy')->assertStatus(200)->assertSee('Discoveries: 16/');
+    }
+}

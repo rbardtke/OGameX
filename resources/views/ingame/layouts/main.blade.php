@@ -921,6 +921,8 @@
                     'activateItem'         => ['upgradeItemQuestion' => __('t_ingame.layout.js_activate_item_question'), 'upgradeItemQuestionHeader' => __('t_ingame.layout.js_activate_item_header')],
                 ]) !!};
                 var constants = {
+                    "discover": 18,
+                    "lifeformEnabled": true,
                     "espionage": 6,
                     "missleattack": 10,
                     "language": "en",

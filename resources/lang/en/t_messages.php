@@ -102,6 +102,28 @@ Metal: :metal Crystal: :crystal Deuterium: :deuterium',
 
     // Orion: "Anomaly reward arrived" (Fleet Command), one message per collection. The first sentence and
     // "Reward Received" are live (one message); the resource lines are a plain functional layout.
+    // Lifeform discovery missions. Wording of artefacts, lifeform, xp and lost from a community proposal (not verified
+    // against live); nothing, artefacts_full and the subject are written to fit.
+    'lifeform_discovery' => [
+        'from' => 'Fleet Command',
+        'subject' => 'Discovery mission result',
+        'size' => [
+            'small' => 'small',
+            'medium' => 'medium',
+            'large' => 'large',
+        ],
+        'body' => [
+            'nothing' => 'The Exploration Ship found nothing of interest at the coordinates :coordinates.',
+            'artefacts' => 'The Exploration Ship has found a :size number of artefacts.
+
+Artefacts found: :artefacts',
+            'artefacts_full' => 'The Exploration Ship found artefacts at the coordinates :coordinates, but your artefact storage is full.',
+            'lifeform' => 'The lifeform :lifeform was discovered at the coordinates :coordinates and added to the Lifeforms menu.',
+            'xp' => 'We already knew about this lifeform. However, our envoys were able to improve our knowledge about them by :xp XP.',
+            'lost' => 'The exploration fleet flew into an ambush laid by a belligerent alien species and was lost.',
+        ],
+    ],
+
     'anomaly_reward_arrived' => [
         'from' => 'Fleet Command',
         'subject' => 'Anomaly reward arrived',

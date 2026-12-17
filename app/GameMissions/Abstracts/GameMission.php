@@ -406,8 +406,9 @@ abstract class GameMission
         if (empty($mission->parent_id)) {
             // Target planet was relocated — return fleet (or cancel if no return trip).
             // Only applies to mission types that normally target an existing planet/moon.
-            // Colonize (7), recycle (8), anomaly encounter (14) and expedition (15) legitimately have null planet_id_to.
-            if ($mission->planet_id_to === null && !in_array($mission->mission_type, [7, 8, 14, 15], true)) {
+            // Colonize (7), recycle (8), anomaly encounter (14), expedition (15) and lifeform discovery (18) legitimately
+            // have null planet_id_to.
+            if ($mission->planet_id_to === null && !in_array($mission->mission_type, [7, 8, 14, 15, 18], true)) {
                 $mission->processed = 1;
                 $mission->save();
                 if (static::$hasReturnMission) {

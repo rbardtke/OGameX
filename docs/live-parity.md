@@ -583,12 +583,23 @@ claim costs alone, and a second item of an active kind is refused unless it is t
 - **Artefact Shop** (`ArtefactShopService`, `/artefact-shop`, set up under Admin → Artefact Shop). Live: during an
   event, one item per reward tier is bought with artefacts and the player moves on to the next tier; with the
   Commanding Staff each tier's bonus item is free. The live event's eight tiers (235 … 1,880 artefacts) are the
-  default setup and its 32 reward items are in the catalogue (own references, not sold for Dark Matter). Assumed: tier n
-  opens on day n of the event; artefacts are capped (3,600 by default) and Artefact Packages add up to the cap; a new
-  event start resets everyone's progress. Not built: artefacts from discovery missions (OGameX has none; admins give
-  artefacts), discovery bonus missions, reward items expiring after a week, the Lifeform Experience and Robotics
-  Factory+ items (refused on activation). New item effects: Expedition Turbo (expedition delays −75%), packages with
+  default setup and its 32 reward items are in the catalogue (own references, not sold for Dark Matter). Live: no
+  artefacts are added at or above the cap (3,600), but one find may pass it. Assumed: tier n opens on day n of the event;
+  Artefact Packages follow the same cap rule; a new event start resets everyone's progress. Not built: discovery bonus
+  missions, reward items expiring after a week, the Lifeform Experience and Robotics Factory+ items (refused on
+  activation). New item effects: Expedition Turbo (expedition delays −75%), packages with
   named hours, KRAKEN / NEWTRON (Lifeforms) on the lifeform building and research queues.
+- **Lifeform discovery missions** (mission 18, `DiscoveryService`, `LifeformDiscoveryMission`; the DNA icon and "send to
+  the whole system" of the galaxy view). Live: needs Intergalactic Envoys on any planet; 5,000 metal, 1,000 crystal,
+  500 deuterium and a fleet slot; positions 1–15; 50 missions a day that accumulate; once a week per position;
+  outcomes nothing / artefacts / lifeform (a new species, or XP for a known one) / ship lost; lifeform level L to L+1
+  needs 900 × (L+1) XP. From one detailed community measurement (not official): chances 60 / 25 / 10 / 5 %, artefact
+  finds small 79.5 % (1–19), medium 20 % (19–181), large 0.5 % (181–1,819), XP 1,000–10,000, speed 10,000 + 2,000 per
+  Impulse Drive level (Envoys shorten the flight). Assumed: the allowance counts from the account's creation; the
+  ship flies back after its find and is used up; discoveries cannot be recalled; a player knows the species of their
+  planets and those with experience until a discovery is tracked. The lifeform discovery highscore counts lifeform
+  finds. Message texts for artefacts, lifeform, experience and loss follow a community proposal, the others are
+  written to fit. Not built: event bonus missions.
 - **Shop** (`ItemPurchaseService`): every catalogue item with a live Dark Matter price can be bought, or bought and
   activated at once (nothing is paid when it cannot act). The list is grouped by OGameX's own categories, not live's.
 - **Activation** (`ItemActivationService`, Shop → Inventory; `php artisan ogamex:dev:give-item` puts items in an

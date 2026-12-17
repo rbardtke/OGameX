@@ -11,6 +11,7 @@ use OGame\GameMissions\ColonisationMission;
 use OGame\GameMissions\DeploymentMission;
 use OGame\GameMissions\EspionageMission;
 use OGame\GameMissions\ExpeditionMission;
+use OGame\GameMissions\LifeformDiscoveryMission;
 use OGame\GameMissions\MissileMission;
 use OGame\GameMissions\MoonDestructionMission;
 use OGame\GameMissions\RecycleMission;
@@ -53,6 +54,7 @@ class GameMissionFactory
             10 => resolve(MissileMission::class),
             14 => resolve(AnomalyEncounterMission::class),
             15 => resolve(ExpeditionMission::class),
+            18 => resolve(LifeformDiscoveryMission::class),
             20 => resolve(AnomalyRewardDeliveryMission::class),
         ];
     }
@@ -77,6 +79,7 @@ class GameMissionFactory
             10 => resolve(MissileMission::class, $dependencies),
             14 => resolve(AnomalyEncounterMission::class, $dependencies),
             15 => resolve(ExpeditionMission::class, $dependencies),
+            18 => resolve(LifeformDiscoveryMission::class, $dependencies),
             20 => resolve(AnomalyRewardDeliveryMission::class, $dependencies),
             default => throw new RuntimeException('Mission not found: ' . $missionId),
         };

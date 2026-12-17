@@ -11,6 +11,7 @@ use Log;
 use OGame\Enums\AllianceClass;
 use OGame\Facades\AppUtil;
 use OGame\Factories\PlanetServiceFactory;
+use OGame\GameConstants\DiscoveryConstants;
 use OGame\GameConstants\OrionConstants;
 use OGame\Models\Alliance;
 use OGame\Models\Anomaly;
@@ -26,11 +27,13 @@ use OGame\Services\BuddyService;
 use OGame\Services\CharacterClassService;
 use OGame\Services\CoordinateDistanceCalculator;
 use OGame\Services\DebrisFieldService;
+use OGame\Services\DiscoveryService;
 use OGame\Services\PhalanxService;
 use OGame\Services\PlanetMoveService;
 use OGame\Services\PlanetService;
 use OGame\Services\PlayerService;
 use OGame\Services\SettingsService;
+use RuntimeException;
 
 class GalaxyController extends OGameController
 {
@@ -85,6 +88,7 @@ class GalaxyController extends OGameController
             'recycler_count' => $planet->getObjectAmount('recycler'),
             'interplanetary_missiles_count' => $planet->getObjectAmount('interplanetary_missile'),
             'used_slots' => $player->getFleetSlotsInUse(),
+            'discovery_counter' => app(DiscoveryService::class)->counter($player->getUser()),
             'max_slots' => $player->getFleetSlotsMax(),
             'max_galaxies' => $settingsService->numberOfGalaxies(),
             'max_systems' => $settingsService->numberOfSystems(),
@@ -134,6 +138,21 @@ class GalaxyController extends OGameController
                 $galaxy_rows[] = $this->createEmptySpaceRow($galaxy, $system, $i);
             }
         }
+
+        // Lifeform discovery (mission 18) for every position 1-15.
+        $discovery = app(DiscoveryService::class);
+        $from = $player->planets->current();
+        $counter = $discovery->counter($player->getUser());
+        foreach ($galaxy_rows as &$row) {
+            $status = $discovery->status($player, $from, new Coordinate($galaxy, $system, (int)$row['position']));
+            $row['availableMissions'][] = [
+                'missionType' => DiscoveryConstants::MISSION_TYPE,
+                'canSend' => $status,
+                'link' => route('galaxy.discover'),
+                'discoveryCount' => $counter,
+            ];
+        }
+        unset($row);
 
         // Add position 16 (expedition position) with debris field if Discoverer class
         $characterClassService = app(CharacterClassService::class);
@@ -464,7 +483,7 @@ class GalaxyController extends OGameController
             'phalanxInactiveReason' => $phalanx_inactive_reason,
             'canSendProbes' => $canEspionage,
             'canWrite' => false,
-            'discoveryUnlocked' => __('t_galaxy.discovery.locked'),
+            'discoveryUnlocked' => app(DiscoveryService::class)->unlocked($this->playerService) ? true : (string)__('t_galaxy.discovery.locked'),
             'missileAttackLink' => $missileAttackLink,
         ];
     }
@@ -762,7 +781,7 @@ class GalaxyController extends OGameController
         return response()->json([
             'components' => [],
             'filterSettings' => [],
-            'lifeformEnabled' => false,
+            'lifeformEnabled' => true,
             'newAjaxToken' => csrf_token(),
             'reservedPositions' => $this->getReservedPositions($galaxy, $system),
             'success' => true,
@@ -774,7 +793,7 @@ class GalaxyController extends OGameController
                 'canColonize' => $player->getResearchLevel('astrophysics') > 0,
                 'canExpedition' => true,
                 'canFly' => $usedFleetSlots < $maximumFleetSlots,
-                'canSendSystemDiscovery' => true,
+                'canSendSystemDiscovery' => app(DiscoveryService::class)->unlocked($player),
                 'canSwitchGalaxy' => true,
                 'canSystemEspionage' => false,
                 'canSystemPhalanx' => $can_system_phalanx,
@@ -1175,5 +1194,75 @@ class GalaxyController extends OGameController
     {
         // Same galaxy only, with system wrap-around.
         return resolve(CoordinateDistanceCalculator::class)->getMissileSystemDistance($from, $to);
+    }
+
+    /**
+     * Send an Exploration Ship to one position (the DNA icon of the galaxy view).
+     */
+    public function discover(Request $request, PlayerService $player, DiscoveryService $discovery): JsonResponse
+    {
+        $target = new Coordinate((int)$request->input('galaxy'), (int)$request->input('system'), (int)$request->input('position'));
+        $from = $player->planets->current();
+        try {
+            $discovery->send($player, $from, $target);
+            $success = true;
+            $message = __('t_ingame.galaxy.discovery_success');
+        } catch (RuntimeException $e) {
+            $success = false;
+            $message = $e->getMessage();
+        }
+
+        return response()->json([
+            'response' => [
+                'success' => $success,
+                'message' => $message,
+                'coordinates' => ['galaxy' => $target->galaxy, 'system' => $target->system, 'position' => $target->position],
+                'discovery' => $this->discoveryInfo($player, $discovery, $from, $target),
+            ],
+            'newAjaxToken' => csrf_token(),
+        ]);
+    }
+
+    /**
+     * Send Exploration Ships to every possible position of a system.
+     */
+    public function discoverSystem(Request $request, PlayerService $player, DiscoveryService $discovery): JsonResponse
+    {
+        $galaxy = (int)$request->input('galaxy');
+        $system = (int)$request->input('system');
+        $from = $player->planets->current();
+        $sent = $discovery->unlocked($player) ? $discovery->sendSystem($player, $from, $galaxy, $system) : [];
+
+        return response()->json([
+            'response' => [
+                'success' => $sent !== [],
+                'message' => $sent !== [] ? __('t_ingame.galaxy.discovery_success') : __('t_ingame.galaxy.discovery_unavailable'),
+                'shipsSent' => count($sent),
+                'sentToCoordinates' => array_map(fn (int $p): array => ['galaxy' => $galaxy, 'system' => $system, 'position' => $p], $sent),
+                'discovery' => $this->discoveryInfo($player, $discovery, $from, new Coordinate($galaxy, $system, 1)),
+            ],
+            'newAjaxToken' => csrf_token(),
+        ]);
+    }
+
+    /**
+     * @return array{canSendDiscovery: true|string, discoveryCount: string, galaxyHeader: array{LOCA_GALAXY_LIFEFORM_DISCOVERY_COUNT: string}}
+     */
+    private function discoveryInfo(PlayerService $player, DiscoveryService $discovery, PlanetService $from, Coordinate $target): array
+    {
+        $user = $player->getUser()->fresh() ?? $player->getUser();
+        $allowance = $discovery->allowance($user);
+        // Whether another position could still be explored (the target itself is then on cooldown).
+        $canSend = match (true) {
+            $allowance['used'] >= $allowance['total'] => (string)__('t_ingame.galaxy.discovery_none_left'),
+            $player->getFleetSlotsInUse() >= $player->getFleetSlotsMax() => (string)__('t_ingame.galaxy.discovery_fleet_slots'),
+            default => true,
+        };
+
+        return [
+            'canSendDiscovery' => $canSend,
+            'discoveryCount' => $discovery->counter($user),
+            'galaxyHeader' => ['LOCA_GALAXY_LIFEFORM_DISCOVERY_COUNT' => __('t_ingame.galaxy.discoveries') . ': ' . $allowance['used'] . '/' . $allowance['total']],
+        ];
     }
 }

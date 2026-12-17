@@ -53,7 +53,7 @@ return [
         'error_claimed' => 'You have already taken this item.',
         'error_no_event' => 'There is no Artefact Shop event at the moment.',
         'error_locked' => 'This reward tier is not open yet.',
-        'admin_intro' => 'Set the event time, the artefact cap and the reward tiers. A new start time begins a new event: everyone starts again at tier 1. Players get artefacts from admins and from Artefact Packages (OGameX has no discovery missions).',
+        'admin_intro' => 'Set the event time, the artefact cap and the reward tiers. A new start time begins a new event: everyone starts again at tier 1. Players get artefacts from discovery missions, Artefact Packages and admins.',
         'admin_start' => 'Event start',
         'admin_end' => 'Event end',
         'admin_cap' => 'Artefact cap',

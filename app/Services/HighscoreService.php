@@ -306,14 +306,14 @@ class HighscoreService
     }
 
     /**
-     * Get player lifeform discovery score. Always 0: lifeform discovery missions are not implemented.
+     * Get player lifeform discovery score: the lifeforms found on discovery missions (new species and experience).
      *
      * @param PlayerService $player
      * @return int
      */
     public function getPlayerScoreLifeformDiscovery(PlayerService $player): int
     {
-        return 0;
+        return (int)$player->getUser()->lifeform_discoveries;
     }
 
     /**

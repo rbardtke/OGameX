@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Date;
 use OGame\Enums\FleetSpeedType;
 use OGame\Factories\GameMissionFactory;
 use OGame\Factories\PlanetServiceFactory;
+use OGame\GameConstants\DiscoveryConstants;
 use OGame\GameConstants\OrionConstants;
 use OGame\GameMessages\AcsDefendArrivalHost;
 use OGame\GameMessages\AcsDefendArrivalSender;
@@ -690,6 +691,11 @@ class FleetMissionService
 
         // The Anomaly Reward Delivery (Orion) is an NPC transport and cannot be recalled.
         if ($mission->mission_type === OrionConstants::MISSION_ANOMALY_REWARD_DELIVERY) {
+            return;
+        }
+
+        // Discovery missions (Exploration Ships) cannot be recalled (assumed).
+        if ($mission->mission_type === DiscoveryConstants::MISSION_TYPE) {
             return;
         }
 

@@ -6,9 +6,8 @@ namespace OGame\GameConstants;
  * Artefact Shop (live, December 2026): during an event, players buy one item per reward tier with artefacts and move on
  * to the next tier; with the Commanding Staff they also take the tier's bonus item for free.
  *
- * Assumed: tier n opens on day n of the event (the live page numbers the tiers by event day); artefacts are capped.
- * Not built: artefacts from discovery missions (OGameX has none; admins grant artefacts), and items from the shop
- * expiring a week after they were taken.
+ * Assumed: tier n opens on day n of the event (the live page numbers the tiers by event day).
+ * Not built: the discovery bonus missions of events, and items from the shop expiring a week after they were taken.
  */
 final class ArtefactShopConstants
 {

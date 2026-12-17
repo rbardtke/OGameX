@@ -42,6 +42,9 @@ use Spatie\Permission\Traits\HasRoles;
  * @property int|null $planet_current
  * @property int $dark_matter
  * @property int $artefacts
+ * @property int $discovery_missions_sent
+ * @property int $lifeform_discoveries
+ * @property array<int, int>|null $lifeforms_discovered
  * @property int $lithium
  * @property int $orion_max_completed_mission_level
  * @property int $tactical_retreat_ratio
@@ -144,6 +147,7 @@ class User extends Authenticatable
      */
     protected $casts = [
         'vacation_mode' => 'boolean',
+        'lifeforms_discovered' => 'array',
         'vacation_mode_activated_at' => 'datetime',
         'vacation_mode_until' => 'datetime',
         'dark_matter_last_regen' => 'datetime',

@@ -14,10 +14,11 @@ use Illuminate\Support\Carbon;
  * @property int $user_id
  * @property int $species
  * @property int $level
+ * @property int $xp
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-#[Fillable(['user_id', 'species', 'level'])]
+#[Fillable(['user_id', 'species', 'level', 'xp'])]
 #[Table(name: 'user_lifeform_xp')]
 class UserLifeformXp extends Model
 {

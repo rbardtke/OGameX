@@ -507,6 +507,11 @@ return [
         'discovery_locked'             => 'You haven\'t unlocked the research to discover new lifeforms yet.',
         'discovery_title'              => 'Exploration Ship',
         'discovery_question'           => 'Do you want to dispatch an exploration ship to this planet?<br/>Metal: 5000 Crystal: 1000 Deuterium: 500',
+        // Live: discovery_fleet_slots; the rest written to fit.
+        'discovery_fleet_slots'        => 'Maximum number of fleets reached.',
+        'discovery_none_left'          => 'You have no discovery missions left.',
+        'discovery_cooldown'           => 'This location was explored less than a week ago.',
+        'discovery_resources'          => 'There are not enough resources on this planet.',
 
         // Phalanx result dialog (JS strings inside Blade-rendered script block)
         'sensor_report'                => 'sensor report',

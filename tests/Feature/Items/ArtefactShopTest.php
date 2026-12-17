@@ -136,7 +136,7 @@ class ArtefactShopTest extends IsolatedAccountTestCase
     }
 
     /**
-     * Artefact Packages add artefacts up to the cap.
+     * Artefact Packages add artefacts: nothing once at the cap, but one package may pass it (live).
      */
     public function testArtefactPackageRespectsTheCap(): void
     {
@@ -145,7 +145,10 @@ class ArtefactShopTest extends IsolatedAccountTestCase
         $package = ArtefactShopConstants::DEFAULT_TIERS[3]['bonus']['ref']; // Artefact Package (2,000)
         resolve(ItemService::class)->add($this->currentUserId, $package);
         resolve(ItemActivationService::class)->activate($this->player(), $this->planetService, $package);
-        $this->assertSame(3600, resolve(ArtefactShopService::class)->artefacts($this->currentUserId));
+        $this->assertSame(5000, resolve(ArtefactShopService::class)->artefacts($this->currentUserId));
+        resolve(ItemService::class)->add($this->currentUserId, $package);
+        resolve(ItemActivationService::class)->activate($this->player(), $this->planetService, $package);
+        $this->assertSame(5000, resolve(ArtefactShopService::class)->artefacts($this->currentUserId));
     }
 
     /**

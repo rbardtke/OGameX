@@ -77,13 +77,14 @@ class ArtefactShopService
     }
 
     /**
-     * Add artefacts up to the cap; returns how many were added.
+     * Add artefacts; returns how many were added. Live: nothing is added once the player is at the cap, but a single
+     * find may pass it (3,565 + 500 = 4,065).
      */
     public function addArtefacts(int $userId, int $amount): int
     {
         return DB::transaction(function () use ($userId, $amount): int {
             $user = User::query()->whereKey($userId)->lockForUpdate()->firstOrFail();
-            $added = max(0, min($amount, $this->config()['cap'] - (int)$user->artefacts));
+            $added = (int)$user->artefacts >= $this->config()['cap'] ? 0 : max(0, $amount);
             $user->artefacts = (int)$user->artefacts + $added;
             $user->save();
 

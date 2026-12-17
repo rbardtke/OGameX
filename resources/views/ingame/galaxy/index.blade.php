@@ -171,7 +171,8 @@
             var loca = @json($locaData);
             var shipsendingDone = 1;
             var premiumLink = "#?page=premium&openDetail=3";
-            var sendDiscoverSystemUrl = "";
+            var sendDiscoverSystemUrl = "{{ route('galaxy.discover-system') }}";
+            var showDiscoveryWarning = true;
             var missleAttackLink = "{{ route('galaxy.missile-attack.overlay') }}?width=669&height=250";
             var canSwitchGalaxy = true;
             var notEnoughDeuteriumMessage = @json(__('t_ingame.galaxy.deut_needed_relocate'));
@@ -327,7 +328,7 @@
                                 {{ __('t_ingame.galaxy.used_slots') }}:<span id="slotUsed">0</span>/<span id="slotValue">0</span>
                             </div>
                             <div id="galaxyHeaderDiscoveryCount">
-                                {{ __('t_ingame.galaxy.discoveries') }}: 0/3950
+                                {{ __('t_ingame.galaxy.discoveries') }}: {{ trim($discovery_counter, '()') }}
                             </div>
                         </div>
 

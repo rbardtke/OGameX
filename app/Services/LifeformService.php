@@ -17,6 +17,7 @@ use OGame\Models\Planet;
 use OGame\Models\PlanetLifeformLevel;
 use OGame\Models\PlanetLifeformResearchSlot;
 use OGame\Models\Resources;
+use OGame\Models\UserLifeformXp;
 
 /**
  * Lifeform rules and queries: universe flag, species per planet, lifeform building and research levels.
@@ -587,6 +588,37 @@ class LifeformService
 
         // XP scales lifeform research on every planet of that species: recalculate production empire-wide.
         $this->refreshEmpireProduction($player, (int)Date::now()->timestamp);
+    }
+
+    /**
+     * Add experience to a species: level L to L+1 needs 900 × (L+1) XP (live), up to the maximum level. Returns the
+     * levels gained.
+     */
+    public function addXp(PlayerService $player, LifeformSpecies $species, int $xp): int
+    {
+        if ($species === LifeformSpecies::None || $xp <= 0) {
+            return 0;
+        }
+        $row = UserLifeformXp::query()->firstOrCreate(['user_id' => $player->getId(), 'species' => $species->value], ['level' => 0, 'xp' => 0]);
+        $level = (int)$row->level;
+        $points = (int)$row->xp + $xp;
+        $gained = 0;
+        while ($level < self::XP_MAX_LEVEL && $points >= 900 * ($level + 1)) {
+            $points -= 900 * ($level + 1);
+            $level++;
+            $gained++;
+        }
+        $row->xp = $level >= self::XP_MAX_LEVEL ? 0 : $points;
+        if ($gained > 0) {
+            $row->level = $level;
+            $row->save();
+            $player->setLifeformXpLevel($species, $level);
+            $this->refreshEmpireProduction($player, (int)Date::now()->timestamp);
+        } else {
+            $row->save();
+        }
+
+        return $gained;
     }
 
     /**
