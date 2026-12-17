@@ -133,7 +133,8 @@ class AuctionService
 
     /**
      * Raise the player's bid in the running auction by the resources given (planet or moon id => metal/crystal/
-     * deuterium). The new total must reach the minimum bid. The resources are gone whatever the outcome.
+     * deuterium, and "honor" => honour points). The new total must reach the minimum bid. What is bid is gone whatever
+     * the outcome.
      *
      * @param array<mixed> $sources
      */
@@ -141,12 +142,13 @@ class AuctionService
     {
         $now ??= (int)Date::now()->timestamp;
         $perBody = $this->paymentService->sanitize($player, $sources);
-        $value = $this->paymentService->value($perBody);
+        $honour = $this->paymentService->honour($sources);
+        $value = $this->paymentService->value($perBody) + $honour * AuctionConstants::HONOUR_VALUE;
         if ($value <= 0) {
             throw new RuntimeException(__('t_merchant.auction.error_no_resources'));
         }
 
-        return DB::transaction(function () use ($player, $perBody, $value, $now): Auction {
+        return DB::transaction(function () use ($player, $perBody, $honour, $value, $now): Auction {
             $auction = Auction::query()->whereNull('finished_at')->where('starts_at', '<=', $now)->where('ends_at', '>', $now)
                 ->lockForUpdate()->first();
             if ($auction === null) {
@@ -160,6 +162,7 @@ class AuctionService
                 throw new RuntimeException(__('t_merchant.auction.error_bid_too_low'));
             }
             $this->paymentService->deduct($player, $perBody);
+            $this->paymentService->deductHonour($userId, $honour);
             $bid->sum = $total;
             $bid->save();
             $auction->sum = $total;

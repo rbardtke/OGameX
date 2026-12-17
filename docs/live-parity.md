@@ -572,14 +572,16 @@ claim costs alone, and a second item of an active kind is refused unless it is t
   never refunded; the highest bid wins the item. The admin server settings list which items can come up; by default the
   ones seen in live auctions (one-week metal, crystal, deuterium and energy boosters of every quality; KRAKEN, DETROID,
   NEWTRON). Assumed: rarity weights 8 / 5 / 3 / 1 (common … epic; live says only that better items are rarer).
-  Differs: honour points cannot be bid (OGameX has none), the page polls every 10 s instead of a socket, and no
-  outbid/win messages are sent.
+  Honour points can be bid too (100 each). Differs: the page polls every 10 s instead of a socket, and no outbid/win
+  messages are sent.
 - **Import / Export** (`ImportExportService`, `/merchant/import-export`). Live: one container a day of known quality and
   unknown contents for resources (same values); after paying it can be exchanged for another container of the same
   quality at most twice for 500 / 1,500 / 4,500 / 13,500 Dark Matter, then taken. Assumed: one container per player,
   reset at 00:00 server time, prices per quality (35–60k, 130–165k, 170–450k, 800–850k), contents from the
   Auctioneer's item list; a bought container not taken goes into the inventory the next day.
 - Item images: OGameX ships none of these item images; the pages show a framed title instead.
+- Texts not verified against live (written to fit): the container titles for uncommon and epic quality, "show less", and
+  the error messages of both traders (live texts not found). The other texts are live's.
 
 ---
 

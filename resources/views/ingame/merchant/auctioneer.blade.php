@@ -161,14 +161,14 @@
         }
 
         $(function () {
-            payment = new TraderPayment($('.js_traderPayment'), @json($bodies), @json($values), deficit, refresh);
+            payment = new TraderPayment($('.js_traderPayment'), @json($bodies), {{ $honour }}, @json($values), deficit, refresh);
             applyState(state);
             setInterval(tick, 1000);
             setInterval(function () {
                 $.getJSON('{{ route('merchant.auctioneer.state') }}', function (r) {
-                    var was = state.auctionId;
+                    var wasId = state.auctionId, wasRunning = state.running;
                     applyState(r.state);
-                    if (was !== r.state.auctionId || (!r.state.running && state.running)) { location.reload(); }
+                    if (wasId !== r.state.auctionId || (wasRunning && !r.state.running)) { location.reload(); }
                 });
             }, 10000);
             $('.js_pay').on('click', function () {
@@ -176,7 +176,7 @@
                 $(this).addClass('disabled');
                 $.post('{{ route('merchant.auctioneer.bid') }}', $.extend({_token: '{{ csrf_token() }}'}, payment.payload()), function (r) {
                     fadeBox(r.message, r.error);
-                    payment.setBodies(r.bodies);
+                    payment.setBodies(r.bodies, r.honour);
                     applyState(r.state);
                     if (typeof getAjaxResourcebox === 'function') { getAjaxResourcebox(); }
                 }, 'json');

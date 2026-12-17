@@ -3,6 +3,7 @@
 namespace OGame\Services;
 
 use Exception;
+use Illuminate\Support\Facades\DB;
 use OGame\GameConstants\AuctionConstants;
 use OGame\Models\Resources;
 use RuntimeException;
@@ -40,6 +41,30 @@ class TraderPaymentService
         }
 
         return $result;
+    }
+
+    /**
+     * Honour points offered with the payment (the "honor" entry of the submitted amounts).
+     *
+     * @param array<mixed> $sources
+     */
+    public function honour(array $sources): int
+    {
+        return max(0, (int)($sources['honor'] ?? 0));
+    }
+
+    /**
+     * Take honour points from the player; throws when they have fewer. Call inside the payment's transaction.
+     */
+    public function deductHonour(int $userId, int $honour): void
+    {
+        if ($honour <= 0) {
+            return;
+        }
+        $affected = DB::table('users')->where('id', $userId)->where('honour_points', '>=', $honour)->decrement('honour_points', $honour);
+        if ($affected === 0) {
+            throw new RuntimeException(__('t_merchant.trader.error_not_enough_honour'));
+        }
     }
 
     /**

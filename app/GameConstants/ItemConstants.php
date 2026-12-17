@@ -298,7 +298,9 @@ final class ItemConstants
         'e3f29e479c8ce90001dd08f56b6cca9106b89e15' => ['type' => 'orion_ship_booster_40', 'rarity' => 'rare', 'duration' => 2592000, 'price' => 450000, 'image' => 'c657a528baa60de6519dacf76bb53c10231586c9.png', 'image_fallback' => 'ef00720b16986765f5d8ed3948c0722b5b4df5b4.png'],
         '569094f1bbbebcef2ce034f13980836d36cecc46' => ['type' => 'orion_ship_booster_40', 'rarity' => 'uncommon', 'duration' => 604800, 'price' => 127500, 'image' => '3f1e17a6c09c61947e3baa50a8556431f8c0d64c.png', 'image_fallback' => '1199a7c6d779bfbe3670dd11de09eeabe2e5337e.png'],
         '51326ee0ccf9bc273b8a4eb50f8edd3e6d18e6eb' => ['type' => 'orion_ship_booster_40', 'rarity' => 'epic', 'duration' => 7776000, 'price' => 1000000, 'image' => '2a588c1f2fd1d035fcee49e561c69ee2e281e604.png', 'image_fallback' => 'bc01414bbed40fdf821dac033b6c49b71dba0037.png'],
-        // Not in the live shop list; seen in live auctions (price null: never sold for Dark Matter).
+        // Not in the live shop list: Bronze boosters, KRAKEN, DETROID and NEWTRON as seen in live auctions (NEWTRON Gold
+        // from OGameX's shop list). Price null: no Dark Matter price shown. The DETROID Silver and NEWTRON Gold texts
+        // follow the other tiers' wording.
         'de922af379061263a56d7204d1c395cefcfb7d75' => ['type' => 'bronze_metal_booster', 'rarity' => 'common', 'duration' => 604800, 'price' => null, 'image' => 'cea22d098a0b48c8960101e05c0bd2a7fadc72c5.png', 'image_fallback' => 'cea22d098a0b48c8960101e05c0bd2a7fadc72c5.png'],
         '3c9f85221807b8d593fa5276cdf7af9913c4a35d' => ['type' => 'bronze_crystal_booster', 'rarity' => 'common', 'duration' => 604800, 'price' => null, 'image' => '286f3eaf6072f55d8858514b159d1df5f16a5654.png', 'image_fallback' => '286f3eaf6072f55d8858514b159d1df5f16a5654.png'],
         'd9fa5f359e80ff4f4c97545d07c66dbadab1d1be' => ['type' => 'bronze_deuterium_booster', 'rarity' => 'common', 'duration' => 604800, 'price' => null, 'image' => 'f0e514af79d0808e334e9b6b695bf864b861bdfa.png', 'image_fallback' => 'f0e514af79d0808e334e9b6b695bf864b861bdfa.png'],

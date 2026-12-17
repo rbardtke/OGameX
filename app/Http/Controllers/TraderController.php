@@ -4,6 +4,7 @@ namespace OGame\Http\Controllers;
 
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 use OGame\GameConstants\AuctionConstants;
 use OGame\Models\ImportExportOffer;
@@ -27,7 +28,8 @@ class TraderController extends OGameController
             'state' => $auctionService->state($player->getId()),
             'history' => $auctionService->history($player->getId()),
             'bodies' => $this->bodies($player),
-            'values' => AuctionConstants::RESOURCE_VALUES,
+            'values' => AuctionConstants::RESOURCE_VALUES + ['honor' => AuctionConstants::HONOUR_VALUE],
+            'honour' => $this->honour($player),
             'playerId' => $player->getId(),
         ]);
     }
@@ -45,10 +47,10 @@ class TraderController extends OGameController
         try {
             $auctionService->bid($player, (array)$request->input('bid', []));
         } catch (RuntimeException $e) {
-            return response()->json(['error' => true, 'message' => $e->getMessage(), 'state' => $auctionService->state($player->getId()), 'bodies' => $this->bodies($player)]);
+            return response()->json(['error' => true, 'message' => $e->getMessage(), 'state' => $auctionService->state($player->getId()), 'bodies' => $this->bodies($player), 'honour' => $this->honour($player)]);
         }
 
-        return response()->json(['error' => false, 'message' => __('t_merchant.auction.bid_accepted'), 'state' => $auctionService->state($player->getId()), 'bodies' => $this->bodies($player)]);
+        return response()->json(['error' => false, 'message' => __('t_merchant.auction.bid_accepted'), 'state' => $auctionService->state($player->getId()), 'bodies' => $this->bodies($player), 'honour' => $this->honour($player)]);
     }
 
     public function importExport(PlayerService $player, ImportExportService $importExportService, ItemService $itemService): View
@@ -59,7 +61,8 @@ class TraderController extends OGameController
         return view('ingame.merchant.import-export')->with([
             'offer' => $this->offerView($offer, $importExportService, $itemService, $player->getId()),
             'bodies' => $this->bodies($player),
-            'values' => AuctionConstants::RESOURCE_VALUES,
+            'values' => AuctionConstants::RESOURCE_VALUES + ['honor' => AuctionConstants::HONOUR_VALUE],
+            'honour' => $this->honour($player),
         ]);
     }
 
@@ -91,6 +94,7 @@ class TraderController extends OGameController
             'message' => $message,
             'offer' => $this->offerView($offer, $importExportService, $itemService, $player->getId()),
             'bodies' => $this->bodies($player),
+            'honour' => $this->honour($player),
             'darkMatter' => (int)($player->getUser()->fresh()->dark_matter ?? 0),
         ]);
     }
@@ -115,6 +119,11 @@ class TraderController extends OGameController
             'exchangeCost' => $importExportService->exchangeCost($offer),
             'item' => $item,
         ];
+    }
+
+    private function honour(PlayerService $player): int
+    {
+        return max(0, (int)(DB::table('users')->where('id', $player->getId())->value('honour_points') ?? 0));
     }
 
     /**

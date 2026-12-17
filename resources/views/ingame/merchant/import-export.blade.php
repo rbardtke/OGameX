@@ -119,7 +119,7 @@
                 if (r.message) { fadeBox(r.message, r.error); }
                 if (!r.error) {
                     offer = r.offer;
-                    payment.setBodies(r.bodies);
+                    payment.setBodies(r.bodies, r.honour);
                     show();
                     if (typeof getAjaxResourcebox === 'function') { getAjaxResourcebox(); }
                 }
@@ -127,7 +127,7 @@
         }
 
         $(function () {
-            payment = new TraderPayment($('.js_traderPayment'), @json($bodies), @json($values), price, refresh);
+            payment = new TraderPayment($('.js_traderPayment'), @json($bodies), {{ $honour }}, @json($values), price, refresh);
             show();
             $('.js_pay').on('click', function () { if (!$(this).hasClass('disabled')) { send('trade', payment.payload()); } });
             $('.js_change').on('click', function () { send('bargain'); });

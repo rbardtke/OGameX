@@ -71,8 +71,8 @@ class ImportExportService
     }
 
     /**
-     * Buy the container with the resources given (planet or moon id => metal/crystal/deuterium); only what the price
-     * needs is taken. Its contents are then known.
+     * Buy the container with the resources given (planet or moon id => metal/crystal/deuterium, "honor" => honour
+     * points); only what the price needs is taken. Its contents are then known.
      *
      * @param array<mixed> $sources
      */
@@ -80,17 +80,22 @@ class ImportExportService
     {
         $offer = $this->offer($player->getId(), $now);
         $perBody = $this->paymentService->sanitize($player, $sources);
+        $honour = $this->paymentService->honour($sources);
 
-        return DB::transaction(function () use ($player, $offer, $perBody, $now): ImportExportOffer {
+        return DB::transaction(function () use ($player, $offer, $perBody, $honour, $now): ImportExportOffer {
             $offer = ImportExportOffer::query()->whereKey($offer->id)->lockForUpdate()->firstOrFail();
             if ($offer->bought_at !== null) {
                 throw new RuntimeException(__('t_merchant.import.no_offer'));
             }
-            $payment = $this->paymentService->capToValue($perBody, $offer->price);
-            if ($this->paymentService->value($payment) < $offer->price) {
+            // Honour points first, then metal, crystal and deuterium, only as much as the price needs.
+            $honour = min($honour, (int)ceil($offer->price / AuctionConstants::HONOUR_VALUE));
+            $rest = max(0, $offer->price - $honour * AuctionConstants::HONOUR_VALUE);
+            $payment = $this->paymentService->capToValue($perBody, $rest);
+            if ($this->paymentService->value($payment) < $rest) {
                 throw new RuntimeException(__('t_merchant.import.error_not_enough'));
             }
             $this->paymentService->deduct($player, $payment);
+            $this->paymentService->deductHonour($player->getId(), $honour);
             $offer->item_ref = $this->pickItem($offer->rarity, null);
             $offer->bought_at = $now ?? (int)Date::now()->timestamp;
             $offer->save();

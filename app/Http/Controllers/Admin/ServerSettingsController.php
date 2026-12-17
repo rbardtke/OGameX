@@ -127,9 +127,8 @@ class ServerSettingsController extends OGameController
         $settingsService->set('orion_lithium_per_dark_matter', max(1, (int)request('orion_lithium_per_dark_matter', 546)));
         $settingsService->set('orion_chaos_mission_factor', (int)request('orion_chaos_mission_factor', 32) === 25 ? 25 : 32);
         if (request()->has('auction_items_present')) {
-            $allowed = array_filter((array)request('auction_items', []), 'is_string');
-            $excluded = array_values(array_diff(array_keys(ItemConstants::ITEMS), $allowed));
-            $settingsService->set('auction_excluded_items', (string)json_encode($excluded));
+            $allowed = array_values(array_intersect(array_keys(ItemConstants::ITEMS), array_filter((array)request('auction_items', []), 'is_string')));
+            $settingsService->set('auction_items', (string)json_encode($allowed));
         }
         $settingsService->set('debris_field_from_ships', request('debris_field_from_ships'));
         $settingsService->set('debris_field_from_defense', request('debris_field_from_defense'));
@@ -229,7 +228,7 @@ class ServerSettingsController extends OGameController
      */
     private function auctionItemRows(SettingsService $settingsService): array
     {
-        $excluded = array_flip($settingsService->auctionExcludedItems());
+        $allowed = array_flip($settingsService->auctionItemPool());
         $rows = [];
         foreach (ItemConstants::ITEMS as $ref => $item) {
             $rows[$item['type']]['title'] = __('t_items.' . $item['type'] . '.title');
@@ -237,7 +236,7 @@ class ServerSettingsController extends OGameController
                 'ref' => $ref,
                 'duration' => $item['duration'] === null ? __('t_ingame.admin.auction_item_permanent') : ($item['duration'] === 0 ? __('t_ingame.admin.auction_item_instant') : AppUtil::formatTimeDuration($item['duration'])),
                 'rarity' => $item['rarity'],
-                'allowed' => !isset($excluded[$ref]),
+                'allowed' => isset($allowed[$ref]),
             ];
         }
         foreach ($rows as &$row) {

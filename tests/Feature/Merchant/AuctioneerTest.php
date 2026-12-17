@@ -4,8 +4,8 @@ namespace Tests\Feature\Merchant;
 
 use DOMDocument;
 use Illuminate\Support\Facades\Date;
+use Illuminate\Support\Facades\DB;
 use OGame\GameConstants\AuctionConstants;
-use OGame\GameConstants\ItemConstants;
 use OGame\Models\Auction;
 use OGame\Models\AuctionBid;
 use OGame\Models\Resources;
@@ -117,6 +117,25 @@ class AuctioneerTest extends IsolatedAccountTestCase
     }
 
     /**
+     * Honour points count 100 each and are taken from the player; more than they hold is refused.
+     */
+    public function testHonourPointsCanBeBid(): void
+    {
+        $service = resolve(AuctionService::class);
+        $service->sync($this->at(6, 10));
+        DB::table('users')->where('id', $this->currentUserId)->update(['honour_points' => 25]);
+
+        try {
+            $service->bid($this->player(), ['honor' => 26], $this->at(6, 11));
+            $this->fail('More honour points than held must be refused.');
+        } catch (RuntimeException) {
+        }
+        $auction = $service->bid($this->player(), ['honor' => 12], $this->at(6, 11));
+        $this->assertSame(1200, $auction->sum);
+        $this->assertSame(13, (int)DB::table('users')->where('id', $this->currentUserId)->value('honour_points'));
+    }
+
+    /**
      * A bid with more resources than the planet holds is refused and takes nothing.
      */
     public function testBidBeyondThePlanetsResourcesIsRefused(): void
@@ -164,15 +183,14 @@ class AuctioneerTest extends IsolatedAccountTestCase
     public function testAdminListLimitsTheItems(): void
     {
         $only = 'c2bad58fcec374d709099d11d0549e59ea7e233e';
-        $excluded = array_values(array_diff(array_keys(ItemConstants::ITEMS), [$only]));
-        resolve(SettingsService::class)->set('auction_excluded_items', (string)json_encode($excluded));
+        resolve(SettingsService::class)->set('auction_items', (string)json_encode([$only]));
 
         $service = resolve(AuctionService::class);
         $service->sync($this->at(6, 10));
         $this->assertSame($only, $service->running($this->at(6, 10))?->item_ref);
 
         // By default the pool is the live auction items.
-        resolve(SettingsService::class)->set('auction_excluded_items', '');
+        resolve(SettingsService::class)->set('auction_items', '');
         $this->assertEqualsCanonicalizing(AuctionConstants::DEFAULT_POOL, resolve(SettingsService::class)->auctionItemPool());
     }
 
@@ -223,5 +241,7 @@ class AuctioneerTest extends IsolatedAccountTestCase
         $this->post('/admin/server-settings', $form)->assertRedirect();
 
         $this->assertEqualsCanonicalizing($allowed, resolve(SettingsService::class)->auctionItemPool());
+        $stored = json_decode((string)DB::table('settings')->where('key', 'auction_items')->value('value'), true);
+        $this->assertEqualsCanonicalizing($allowed, $stored);
     }
 }

@@ -15,7 +15,7 @@ namespace OGame\GameConstants;
  *   bids). After paying, the contents can be exchanged for another container of the same quality, at most twice, for
  *   500 / 1,500 / 4,500 / 13,500 Dark Matter (common / uncommon / rare / epic), then taken into the inventory.
  *
- * Not built: honour points as payment (OGameX has none) and in-game messages.
+ * Honour points can be paid as well, 100 each. Not built: in-game messages.
  * Assumed (not found): the rarity weights of auctions and containers, the container prices, the daily reset at 00:00
  * server time and the Import / Export item pool (the Auctioneer's).
  */
@@ -27,6 +27,9 @@ final class AuctionConstants
      * @var array{metal: float, crystal: float, deuterium: float}
      */
     public const array RESOURCE_VALUES = ['metal' => 1.0, 'crystal' => 1.5, 'deuterium' => 3.0];
+
+    /** Value of one honour point in a bid or payment. Live. */
+    public const int HONOUR_VALUE = 100;
 
     /** A bid must top the current one by this much; also the first minimum bid. Live. */
     public const int BID_STEP = 1000;

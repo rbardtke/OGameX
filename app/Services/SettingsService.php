@@ -274,27 +274,18 @@ class SettingsService
     }
 
     /**
-     * Item references the Auctioneer never offers (admin setting). Unset: every item outside AuctionConstants::DEFAULT_POOL.
-     *
-     * @return array<int, string>
-     */
-    public function auctionExcludedItems(): array
-    {
-        $default = array_values(array_diff(array_keys(ItemConstants::ITEMS), AuctionConstants::DEFAULT_POOL));
-        $raw = $this->get('auction_excluded_items', '');
-        $refs = $raw === '' ? null : json_decode($raw, true);
-
-        return is_array($refs) ? array_values(array_filter($refs, 'is_string')) : $default;
-    }
-
-    /**
-     * Item references the Auctioneer can offer: the catalogue without the excluded items.
+     * Item references the Auctioneer can offer (admin setting). Unset: AuctionConstants::DEFAULT_POOL. Unknown references
+     * are dropped.
      *
      * @return array<int, string>
      */
     public function auctionItemPool(): array
     {
-        return array_values(array_diff(array_keys(ItemConstants::ITEMS), $this->auctionExcludedItems()));
+        $raw = $this->get('auction_items', '');
+        $refs = $raw === '' ? null : json_decode($raw, true);
+        $refs = is_array($refs) ? array_filter($refs, 'is_string') : AuctionConstants::DEFAULT_POOL;
+
+        return array_values(array_intersect(array_keys(ItemConstants::ITEMS), $refs));
     }
 
     /**
