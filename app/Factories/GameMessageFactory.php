@@ -35,6 +35,7 @@ use OGame\GameMessages\FleetDeployment;
 use OGame\GameMessages\FleetDeploymentWithResources;
 use OGame\GameMessages\FleetLostContact;
 use OGame\GameMessages\FleetUnionInvite;
+use OGame\GameMessages\LifeformDiscoveryReport;
 use OGame\GameMessages\LifeformQueueCanceled;
 use OGame\GameMessages\MissileAttackReport;
 use OGame\GameMessages\MissileDefenseReport;
@@ -66,6 +67,7 @@ class GameMessageFactory
      */
     private static array $gameMessageClasses = [
         'welcome_message' => WelcomeMessage::class,
+        'lifeform_discovery' => LifeformDiscoveryReport::class,
         'return_of_fleet_with_resources' => ReturnOfFleetWithResources::class,
         'return_of_fleet' => ReturnOfFleet::class,
         'transport_arrived' => TransportArrived::class,

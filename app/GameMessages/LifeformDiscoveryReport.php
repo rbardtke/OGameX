@@ -14,7 +14,8 @@ class LifeformDiscoveryReport extends GameMessage
         $this->key = 'lifeform_discovery';
         $this->params = ['outcome', 'coordinates', 'artefacts', 'size', 'lifeform', 'xp'];
         $this->tab = 'fleets';
-        $this->subtab = 'other';
+        // Live shows discovery reports with the expedition reports (assumed from players' reports).
+        $this->subtab = 'expeditions';
     }
 
     protected function checkParams(array $params): array

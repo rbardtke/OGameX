@@ -41,7 +41,8 @@ class MessagesTest extends MoonTestCase
             // - espionage_report as it requires special handling and is tested separately by testEspionageReport().
             // - battle_report as it requires special handling and is tested separately by testBattleReport().
             // - expedition game messages as they require special handling and are tested separately by testExpeditionGameMessageTranslationVariations().
-            if ($gameMessage->getKey() === 'espionage_report' || $gameMessage->getKey() === 'battle_report' || $gameMessage instanceof ExpeditionGameMessage) {
+            // - lifeform_discovery has one body per outcome and is tested by LifeformDiscoveryTest::testReportBodies().
+            if ($gameMessage->getKey() === 'espionage_report' || $gameMessage->getKey() === 'battle_report' || $gameMessage->getKey() === 'lifeform_discovery' || $gameMessage instanceof ExpeditionGameMessage) {
                 continue;
             }
 

@@ -6,6 +6,7 @@ use Illuminate\Support\Facades\Date;
 use OGame\Enums\LifeformSpecies;
 use OGame\GameConstants\ArtefactShopConstants;
 use OGame\GameConstants\DiscoveryConstants;
+use OGame\GameMessages\LifeformDiscoveryReport;
 use OGame\Models\FleetMission;
 use OGame\Models\Message;
 use OGame\Models\Planet\Coordinate;
@@ -116,12 +117,17 @@ class LifeformDiscoveryTest extends IsolatedAccountTestCase
 
         $messages = Message::query()->where('user_id', $this->currentUserId)->where('key', 'lifeform_discovery')->get();
         $this->assertCount(40, $messages);
+
+        // The reports are listed under Fleets -> Expeditions.
+        $this->get('/ajax/messages?tab=fleets&subtab=expeditions')->assertStatus(200)->assertSee(__('t_messages.lifeform_discovery.subject'));
         $artefacts = 0;
         $lifeforms = 0;
         $lost = 0;
         foreach ($messages as $message) {
             $outcome = $message->params['outcome'];
             $this->assertContains($outcome, ['nothing', 'artefacts', 'artefacts_full', 'lifeform', 'xp', 'lost']);
+            // Experience is reported as experience, a new species without it.
+            $this->assertSame($outcome === 'xp', ($message->params['xp'] ?? '') !== '', 'outcome ' . $outcome);
             $artefacts += $outcome === 'artefacts' ? (int)$message->params['artefacts'] : 0;
             $lifeforms += in_array($outcome, ['lifeform', 'xp'], true) ? 1 : 0;
             $lost += $outcome === 'lost' ? 1 : 0;
@@ -173,6 +179,24 @@ class LifeformDiscoveryTest extends IsolatedAccountTestCase
         $this->assertSame(0, $shop->bonusMissionsLeft($user->fresh() ?? $user));
         $this->player()->getUser()->refresh();
         $this->assertSame(__('t_ingame.galaxy.discovery_none_left'), $discovery->status($this->player(), $this->planetService, $this->target(60)));
+    }
+
+    /**
+     * Every outcome has a report body with its values filled in.
+     */
+    public function testReportBodies(): void
+    {
+        $params = ['coordinates' => '[coordinates]1:2:3[/coordinates]', 'artefacts' => '42', 'size' => 'medium', 'lifeform' => 'Kaelesh', 'xp' => '4,869'];
+        $expect = ['nothing' => '1:2:3', 'artefacts' => '42', 'artefacts_full' => 'full', 'lifeform' => 'Kaelesh', 'xp' => '4,869', 'lost' => 'ambush'];
+        foreach ($expect as $outcome => $text) {
+            $message = new Message();
+            $message->key = 'lifeform_discovery';
+            $message->params = ['outcome' => $outcome] + $params;
+            $report = resolve(LifeformDiscoveryReport::class, ['message' => $message]);
+            $this->assertStringContainsString($text, $report->getBody(), $outcome);
+            $this->assertStringNotContainsString('t_messages', $report->getBody(), $outcome);
+            $this->assertNotEmpty($report->getSubject());
+        }
     }
 
     /**

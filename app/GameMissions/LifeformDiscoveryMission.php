@@ -58,7 +58,7 @@ class LifeformDiscoveryMission extends GameMission
                     ? $params + ['artefacts' => (string)$added, 'size' => $size]
                     : ['outcome' => 'artefacts_full', 'coordinates' => $params['coordinates']];
             } elseif ($outcome === 'lifeform') {
-                $params += $this->findLifeform($player);
+                $params = array_merge($params, $this->findLifeform($player));
             }
             if ($outcome !== 'lost') {
                 $this->startDiscoveryReturn($mission);

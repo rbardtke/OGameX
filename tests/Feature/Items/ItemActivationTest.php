@@ -184,6 +184,8 @@ class ItemActivationTest extends IsolatedAccountTestCase
         $this->get('/merchant/scrap')->assertStatus(200)->assertSee('81%');
         $this->post('/merchant/scrap/bargain')->assertStatus(400);
         $this->assertSame(81, cache()->get('scrap_merchant_' . $this->planetService->getPlanetId())['offer_percentage']);
+        // The cache is shared by parallel test processes whose planet ids overlap.
+        cache()->forget('scrap_merchant_' . $this->planetService->getPlanetId());
     }
 
     /**
