@@ -8,6 +8,7 @@ use OGame\Enums\DarkMatterTransactionType;
 use OGame\Models\FleetMission;
 use OGame\Models\Planet;
 use OGame\Models\User;
+use RuntimeException;
 
 /**
  * Class CharacterClassService.
@@ -203,6 +204,27 @@ class CharacterClassService
 
         // Reset crawler overload if switching away from Collector
         // Non-Collector classes can only use up to 100% (value 10)
+        if ($newClass !== CharacterClass::COLLECTOR) {
+            $this->resetCrawlerOverload($user);
+        }
+    }
+
+    /**
+     * Change to a class with a class item: no Dark Matter is paid and the free first selection is kept.
+     *
+     * @throws RuntimeException When the class is already active or fleets are on their way.
+     */
+    public function selectClassByItem(User $user, CharacterClass $newClass): void
+    {
+        if ($user->character_class === $newClass->value) {
+            throw new RuntimeException(__('t_items.activation.error_class_active'));
+        }
+        if ($this->hasActiveFleetMissions($user)) {
+            throw new RuntimeException(__('t_items.activation.error_class_fleets'));
+        }
+        $user->character_class = $newClass->value;
+        $user->character_class_changed_at = now();
+        $user->save();
         if ($newClass !== CharacterClass::COLLECTOR) {
             $this->resetCrawlerOverload($user);
         }

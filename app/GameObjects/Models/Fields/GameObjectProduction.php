@@ -11,6 +11,7 @@ use OGame\Models\{
 use OGame\Services\{
     AllianceClassService,
     CharacterClassService,
+    ItemActivationService,
     LifeformService,
     PlanetService,
     PlayerService,
@@ -175,11 +176,11 @@ class GameObjectProduction
     /**
      * Energy production bonus shares by source.
      *
-     * @return array{engineer: float, character_class: float, commanding_staff: float, alliance_class: float, lifeform_buildings: float, lifeform_research: float}
+     * @return array{engineer: float, character_class: float, commanding_staff: float, alliance_class: float, lifeform_buildings: float, lifeform_research: float, items: float}
      */
     private function getEnergyBonusShares(): array
     {
-        $shares = ['engineer' => 0.0, 'character_class' => 0.0, 'commanding_staff' => 0.0, 'alliance_class' => 0.0, 'lifeform_buildings' => 0.0, 'lifeform_research' => 0.0];
+        $shares = ['engineer' => 0.0, 'character_class' => 0.0, 'commanding_staff' => 0.0, 'alliance_class' => 0.0, 'lifeform_buildings' => 0.0, 'lifeform_research' => 0.0, 'items' => 0.0];
 
         if ($this->playerService->hasEngineer()) {
             $shares['engineer'] = 0.1;
@@ -204,6 +205,9 @@ class GameObjectProduction
         // +0.25% per level (empire-wide research). Confidence: live.
         $shares['lifeform_buildings'] = $this->getLifeformService()->sumBuildingEffect($this->planetService, LifeformEffectType::EnergyProduction);
         $shares['lifeform_research'] = $this->getLifeformService()->sumResearchEffect($this->playerService, LifeformEffectType::EnergyProduction);
+
+        // Energy Booster on this planet (assumed to join the same sum as the other energy bonuses).
+        $shares['items'] = resolve(ItemActivationService::class)->energyShare($this->playerService->getId(), $this->planetService->getPlanetId(), $this->playerService->getReferenceTime());
 
         return $shares;
     }
@@ -642,8 +646,19 @@ class GameObjectProduction
      */
     private function calculateItems(ProductionIndex $productionIndex): void
     {
-        // TODO: when items are added into the game
-        //   - do items affect officer bonuses? or any other bonuses?
+        // Metal, crystal, deuterium and resource boosters on this planet join the additive bonus sum (live).
+        $items = resolve(ItemActivationService::class);
+        $userId = $this->playerService->getId();
+        $planetId = $this->planetService->getPlanetId();
+        $time = $this->playerService->getReferenceTime();
+        $this->setResourceBonus(
+            $productionIndex,
+            $productionIndex->items,
+            $items->productionShare($userId, $planetId, 'metal', $time),
+            $items->productionShare($userId, $planetId, 'crystal', $time),
+            $items->productionShare($userId, $planetId, 'deuterium', $time)
+        );
+        $this->setEnergyBonus($productionIndex, $productionIndex->items, $this->getEnergyBonusShares()['items']);
     }
 
     /**

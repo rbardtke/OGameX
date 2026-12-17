@@ -2,7 +2,17 @@
 
 namespace OGame\Http\Controllers;
 
+use Exception;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Date;
 use Illuminate\View\View;
+use OGame\Facades\AppUtil;
+use OGame\Models\OrionBooster;
+use OGame\Services\ItemActivationService;
+use OGame\Services\ItemService;
+use OGame\Services\PlayerService;
+use RuntimeException;
 
 class ShopController extends OGameController
 {
@@ -11,13 +21,90 @@ class ShopController extends OGameController
      *
      * @return View
      */
-    public function index(): View
+    public function index(PlayerService $player, ItemService $itemService, ItemActivationService $activationService): View
     {
         $this->setBodyId('shop');
 
         return view('ingame.shop.index', [
             'shopItems' => $this->getShopItems(),
+            'inventory' => $this->inventory($player, $itemService, $activationService),
+            'activeItems' => $this->activeItems($player, $itemService, $activationService),
         ]);
+    }
+
+    /**
+     * Activate an item from the inventory on the current planet or moon.
+     */
+    public function activate(Request $request, PlayerService $player, ItemActivationService $activationService): JsonResponse
+    {
+        try {
+            $message = $activationService->activate($player, $player->planets->current(), (string)$request->input('ref'));
+        } catch (RuntimeException $e) {
+            return response()->json(['error' => true, 'message' => $e->getMessage()]);
+        }
+
+        return response()->json(['error' => false, 'message' => $message]);
+    }
+
+    /**
+     * Items the player holds, with whether they can be activated on the current planet or moon.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function inventory(PlayerService $player, ItemService $itemService, ItemActivationService $activationService): array
+    {
+        $images = array_column($this->getShopItems(), 'image_hash', 'ref');
+        $body = $player->planets->current();
+        $rows = [];
+        foreach ($itemService->inventory($player->getId()) as $ref => $amount) {
+            if (!$itemService->exists($ref)) {
+                continue;
+            }
+            $item = $itemService->get($ref);
+            $rows[] = $item + [
+                'amount' => $amount,
+                'tooltip' => $itemService->tooltip($ref, $amount),
+                'image_url' => isset($images[$ref]) ? '/img/icons/' . $images[$ref] . '-100x.png' : null,
+                'refusal' => $activationService->refusal($ref, $body),
+            ];
+        }
+
+        return $rows;
+    }
+
+    /**
+     * Running timed items (boosters, slots, Orion items) with their time left.
+     *
+     * @return array<int, array{title: string, time_left: string, where: string|null}>
+     */
+    private function activeItems(PlayerService $player, ItemService $itemService, ItemActivationService $activationService): array
+    {
+        $now = (int)Date::now()->timestamp;
+        $rows = [];
+        foreach ($activationService->running($player->getId()) as $activation) {
+            $where = null;
+            if ($activation->planet_id !== null) {
+                try {
+                    $where = $player->planets->getById($activation->planet_id)->getPlanetName();
+                } catch (Exception) {
+                    $where = null;
+                }
+            }
+            $rows[] = [
+                'title' => $itemService->exists($activation->item_ref) ? $itemService->get($activation->item_ref)['title'] : $activation->item_ref,
+                'time_left' => AppUtil::formatTimeDuration(max(0, (int)$activation->expires_at - $now)),
+                'where' => $where,
+            ];
+        }
+        foreach (OrionBooster::query()->where('user_id', $player->getId())->where('expires_at', '>', $now)->get() as $booster) {
+            $rows[] = [
+                'title' => __('t_items.' . $booster->item . '.title'),
+                'time_left' => AppUtil::formatTimeDuration($booster->expires_at - $now),
+                'where' => null,
+            ];
+        }
+
+        return $rows;
     }
 
     /**

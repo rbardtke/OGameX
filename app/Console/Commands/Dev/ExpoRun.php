@@ -21,6 +21,7 @@ use OGame\Models\User;
 use OGame\Services\CharacterClassService;
 use OGame\Services\ExpeditionFindService;
 use OGame\Services\FleetMissionService;
+use OGame\Services\ItemActivationService;
 use OGame\Services\LifeformService;
 use OGame\Services\LithiumConversionService;
 use OGame\Services\ObjectService;
@@ -101,6 +102,13 @@ class ExpoRun extends Command
             }
             if ((float)$this->option('find-bonus') !== 0.0) {
                 $settings->set('expedition_reward_multiplier_resources', (string)($settings->expeditionRewardMultiplierResources() * (1 + (float)$this->option('find-bonus'))));
+            }
+            // Activated items count in the missions themselves; options on top would count them twice.
+            $items = resolve(ItemActivationService::class);
+            $itemBooster = $items->accountValue($this->userId, 'expedition_resource_booster');
+            $itemSlots = $items->accountValue($this->userId, 'expedition_slots');
+            if ($itemBooster > 0 || $itemSlots > 0) {
+                $this->warn(sprintf('Active items already add +%d%% expedition resources and +%d expedition slots; --find-bonus and --extra-slots come on top.', $itemBooster, $itemSlots));
             }
             $darkMatterBefore = (int)User::where('id', $this->userId)->value('dark_matter');
             $maxMessageId = (int)DB::table('messages')->max('id');

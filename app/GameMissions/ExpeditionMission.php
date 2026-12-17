@@ -41,6 +41,7 @@ use OGame\Services\DarkMatterService;
 use OGame\Services\DebrisFieldService;
 use OGame\Services\ExpeditionFindService;
 use OGame\Services\HonourService;
+use OGame\Services\ItemActivationService;
 use OGame\Services\LifeformService;
 use OGame\Services\MerchantService;
 use OGame\Services\NPCFleetGeneratorService;
@@ -969,6 +970,9 @@ class ExpeditionMission extends GameMission
         if ($fleetUnits->getAmountByMachineName('pathfinder') > 0) {
             $factor *= ExpeditionFindService::PATHFINDER_FIND_MULTIPLIER;
         }
+
+        // Expedition Resource Booster item: +X% expedition resources (assumed to multiply the find).
+        $factor *= 1 + resolve(ItemActivationService::class)->accountValue($mission->user_id, 'expedition_resource_booster') / 100;
 
         // Apply resource rewards multiplier
         $factor *= $this->settings->expeditionRewardMultiplierResources();

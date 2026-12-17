@@ -11,6 +11,7 @@ use OGame\Factories\PlanetServiceFactory;
 use OGame\Factories\PlayerServiceFactory;
 use OGame\Models\User;
 use OGame\Observers\UserObserver;
+use OGame\Services\ItemActivationService;
 use OGame\Services\SettingsService;
 
 class AppServiceProvider extends ServiceProvider
@@ -58,6 +59,9 @@ class AppServiceProvider extends ServiceProvider
                 $app->make(PlayerServiceFactory::class)
             );
         });
+
+        // Caches the player's activated items for one request or queued job.
+        $this->app->scoped(ItemActivationService::class);
 
         $this->app->singleton(ExceptionHandler::class, Handler::class);
     }

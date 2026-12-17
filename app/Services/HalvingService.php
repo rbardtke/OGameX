@@ -469,49 +469,10 @@ class HalvingService
                 $lockedUser->dark_matter
             );
 
-            // Calculate time_per_unit from original order values
-            $timePerUnit = (int)$queueItem->time_duration / (int)$queueItem->object_amount;
-
             // Time reduction: 50% of original duration, capped at remaining time
-            $halfDuration = intdiv((int)$queueItem->time_duration, 2);
-            $timeReduction = min($halfDuration, $remainingTime);
-
-            // Units to award instantly: units that correspond to the removed time
-            $unitsToAward = (int)floor($timeReduction / $timePerUnit);
-
-            // Award units instantly to the planet
-            if ($unitsToAward > 0) {
-                $planet->addUnit($object->machine_name, $unitsToAward);
-            }
-
-            // Capture original time_end to know which subsequent items are chained to this one
-            // and need to be updated as well.
-            $originalTimeEnd = (int)$queueItem->time_end;
-
-            // Shift time_start and time_end back equally to preserve time_per_unit rate.
-            // Reset time_progress to now so the processing loop does not double-count.
-            $queueItem->time_start = (int)$queueItem->time_start - $timeReduction;
-            $queueItem->time_end = $originalTimeEnd - $timeReduction;
-            $queueItem->object_amount_progress = (int)$queueItem->object_amount_progress + $unitsToAward;
-            $queueItem->time_progress = $currentTime;
             $queueItem->dm_halved = 1;
-
-            $newTimeEnd = (int)$queueItem->time_end;
-            $newRemainingTime = $newTimeEnd - $currentTime;
-
-            // If fully awarded, mark as processed
-            if ($queueItem->object_amount_progress >= (int)$queueItem->object_amount) {
-                $queueItem->processed = 1;
-                $queueItem->time_end = $currentTime;
-                $newTimeEnd = $currentTime;
-                $newRemainingTime = 0;
-            }
-
-            $queueItem->save();
-
-            // Update any other queued items for this planet to advance their time_start and time_end
-            // equally as well to prevent gaps in the queue.
-            $this->updateFutureQueueItems($planet->getPlanetId(), $originalTimeEnd, $newTimeEnd);
+            $newTimeEnd = $this->shortenUnitItem($queueItem, intdiv((int)$queueItem->time_duration, 2), $planet, $object->machine_name, $currentTime);
+            $newRemainingTime = max(0, $newTimeEnd - $currentTime);
 
             return [
                 'success' => true,
@@ -691,6 +652,58 @@ class HalvingService
         }
 
         return $this->calculateHalvingCost($remainingTime, 'research');
+    }
+
+    /**
+     * Shorten a unit queue item by up to $reduction seconds (capped at its remaining time): the units built in the
+     * removed time are added to the planet at once, the item and the items queued after it move forward. Saves the
+     * item; call inside a transaction with the item locked.
+     *
+     * @return int The item's new time_end.
+     */
+    public function shortenUnitItem(UnitQueue $queueItem, int $reduction, PlanetService $planet, string $machineName, int $currentTime): int
+    {
+        $remainingTime = (int)$queueItem->time_end - $currentTime;
+
+        // Calculate time_per_unit from original order values
+        $timePerUnit = (int)$queueItem->time_duration / (int)$queueItem->object_amount;
+        $timeReduction = max(0, min($reduction, $remainingTime));
+
+        // Units to award instantly: units that correspond to the removed time
+        $unitsToAward = (int)floor($timeReduction / $timePerUnit);
+
+        // Award units instantly to the planet
+        if ($unitsToAward > 0) {
+            $planet->addUnit($machineName, $unitsToAward);
+        }
+
+        // Capture original time_end to know which subsequent items are chained to this one
+        // and need to be updated as well.
+        $originalTimeEnd = (int)$queueItem->time_end;
+
+        // Shift time_start and time_end back equally to preserve time_per_unit rate.
+        // Reset time_progress to now so the processing loop does not double-count.
+        $queueItem->time_start = (int)$queueItem->time_start - $timeReduction;
+        $queueItem->time_end = $originalTimeEnd - $timeReduction;
+        $queueItem->object_amount_progress = (int)$queueItem->object_amount_progress + $unitsToAward;
+        $queueItem->time_progress = $currentTime;
+
+        $newTimeEnd = (int)$queueItem->time_end;
+
+        // If fully awarded, mark as processed
+        if ($queueItem->object_amount_progress >= (int)$queueItem->object_amount) {
+            $queueItem->processed = 1;
+            $queueItem->time_end = $currentTime;
+            $newTimeEnd = $currentTime;
+        }
+
+        $queueItem->save();
+
+        // Update any other queued items for this planet to advance their time_start and time_end
+        // equally as well to prevent gaps in the queue.
+        $this->updateFutureQueueItems($planet->getPlanetId(), $originalTimeEnd, $newTimeEnd);
+
+        return $newTimeEnd;
     }
 
     /**

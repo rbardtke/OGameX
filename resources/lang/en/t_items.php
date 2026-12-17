@@ -11,6 +11,28 @@ return [
     'price_dark_matter' => ':price Dark Matter',
     'in_inventory' => 'In Inventory: :amount',
 
+    // Activation. Live texts: error_planet, error_no_building, error_no_shipyard, error_no_research; the rest are
+    // written to fit (live texts not found).
+    'activation' => [
+        'activate' => 'Activate',
+        'activated' => ':item has been activated.',
+        'error_unknown' => 'This item does not exist.',
+        'error_none' => 'You do not have this item.',
+        'error_planet' => 'You cannot activate this item on a planet!',
+        'error_moon' => 'You cannot activate this item on a moon!',
+        'error_not_built' => 'This item cannot be activated in this universe.',
+        'error_other_active' => 'An item of this kind is already active.',
+        'error_no_building' => 'There is no facility currently being built whose construction time can be shortened.',
+        'error_no_shipyard' => 'There is no spaceship currently being built whose construction time can be shortened.',
+        'error_no_research' => 'There is no research in progress at the moment.',
+        'error_class_active' => 'This class is already selected.',
+        'error_class_fleets' => 'Cannot change character class while fleet missions are active. Please wait for all fleets to return.',
+        'inventory_empty' => 'Your inventory is empty.',
+        'active_items' => 'Active items',
+        'time_left' => ':time left',
+        'on_body' => 'on :name',
+    ],
+
     'complete_resource_package' => [
         'title' => 'Complete Resource Package',
         'description' => 'Upon activation you receive a daily production of all resources.',

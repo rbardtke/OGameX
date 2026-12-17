@@ -558,7 +558,7 @@ claim costs alone, and a second item of an active kind is refused unless it is t
 
 | Item | Content | Confidence | Size |
 |---|---|---|---|
-| Items and boosters | item catalogue and inventory exist (below); activating items does not: resource/energy boosters, expedition slot items, expedition resource booster etc. have no effect yet, and the shop is still a static list | live (stacking), values partly wiki | M |
+| Items and boosters | catalogue, inventory and activation exist (below); the shop still sells only its static list | live (stacking), values partly wiki | M |
 | Alliance classes | Trader (+5% production and energy, +10% SC/LC speed), Warrior (+1 combat level), Researcher; OGameX has a view only (`app/Http/Controllers/AllianceController.php:385`) | wiki / sim | M |
 
 ### Item catalogue, Auctioneer and Import / Export (December 2026)
@@ -580,6 +580,20 @@ claim costs alone, and a second item of an active kind is refused unless it is t
   reset at 00:00 server time, prices per quality (35–60k, 130–165k, 170–450k, 800–850k), contents from the
   Auctioneer's item list; a bought container not taken goes into the inventory the next day.
 - Item images: OGameX ships none of these item images; the pages show a framed title instead.
+- **Activation** (`ItemActivationService`, Shop → Inventory; `php artisan ogamex:dev:give-item` puts items in an
+  inventory). Items act on the current planet or moon, or on the account:
+  - metal, crystal, deuterium and resource boosters and energy boosters: their percentage joins the planet's
+    production bonuses for the item's time (the accrual is split at the expiry, as for officers);
+  - fleet and expedition slots: extra slots; Expedition Resource Booster: expedition resource finds × (1 + %);
+  - Orion items start the Orion booster; class items change the class without Dark Matter;
+  - packages add a day of the planet's production; Planet / Moon Fields add fields (Moon Fields only on a moon);
+  - KRAKEN shortens the building under construction, NEWTRON the research in progress, DETROID the current shipyard
+    order (units for the removed time are delivered, later orders move up);
+  - Scrap Merchant Offer sets the planet's scrap offer.
+  Live: the same item while it runs extends it; moon-only items are refused on planets. Assumed: another item of the
+  same kind is refused while one runs; the boosters add to the other bonuses; the expedition booster multiplies the
+  find. Not built (refused): M.O.O.N.S., avatars, the Expedition Computer and alliance class items. The refusal texts for
+  planets, buildings, shipyard and research are live's, the others are written to fit.
 - Texts not verified against live (written to fit): the container titles for uncommon and epic quality, "show less", and
   the error messages of both traders (live texts not found). The other texts are live's.
 

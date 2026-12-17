@@ -1,0 +1,334 @@
+<?php
+
+namespace OGame\Services;
+
+use Illuminate\Support\Facades\Date;
+use Illuminate\Support\Facades\DB;
+use OGame\Enums\CharacterClass;
+use OGame\GameConstants\ItemConstants;
+use OGame\Models\BuildingQueue;
+use OGame\Models\ItemActivation;
+use OGame\Models\ResearchQueue;
+use OGame\Models\Resources;
+use OGame\Models\UnitQueue;
+use OGame\Models\User;
+use OGame\Models\UserItem;
+use RuntimeException;
+
+/**
+ * Activating items from the inventory, and the lasting effects of activated items.
+ *
+ * Live: items act on the planet or moon they are activated on (boosters, fields, packages, time reductions) or on the
+ * account (slots, expedition booster, Orion items, class items). Activating the same item while it runs extends it.
+ * Assumed: another item of the same kind (e.g. a Gold Metal Booster while a Silver one runs) is refused until the first
+ * ends; a booster's percentage joins the other production bonuses (additive).
+ * Not built (refused with a message): M.O.O.N.S., avatars, the Expedition Computer and alliance class items.
+ */
+class ItemActivationService
+{
+    /**
+     * Activations by user id. The service is a scoped binding, so this lives for one request or queued job.
+     *
+     * @var array<int, array<int, ItemActivation>>
+     */
+    private array $cache = [];
+
+    /** Categories that last for the item's duration, by kind. */
+    private const array TIMED = ['production_booster', 'energy_booster', 'expedition_slots', 'fleet_slots', 'expedition_resource_booster'];
+
+    /** Categories activated on the account rather than the planet or moon. */
+    private const array ACCOUNT = ['expedition_slots', 'fleet_slots', 'expedition_resource_booster'];
+
+    public function __construct(
+        private ItemService $itemService,
+        private OrionBoosterService $orionBoosterService,
+        private HalvingService $halvingService,
+        private CharacterClassService $characterClassService,
+    ) {
+    }
+
+    /**
+     * Activate one item from the player's inventory on a planet or moon. Nothing is used up when the item cannot act.
+     *
+     * @return string The message to show.
+     */
+    public function activate(PlayerService $player, PlanetService $body, string $ref): string
+    {
+        if (!$this->itemService->exists($ref)) {
+            throw new RuntimeException(__('t_items.activation.error_unknown'));
+        }
+        $reason = $this->refusal($ref, $body);
+        if ($reason !== null) {
+            throw new RuntimeException($reason);
+        }
+
+        $body->updateResources();
+        $message = DB::transaction(function () use ($player, $body, $ref): string {
+            $row = UserItem::query()->where('user_id', $player->getId())->where('item_ref', $ref)->lockForUpdate()->first();
+            if ($row === null || $row->amount < 1) {
+                throw new RuntimeException(__('t_items.activation.error_none'));
+            }
+            $message = $this->apply($player, $body, $ref);
+            $row->amount--;
+            $row->save();
+
+            return $message;
+        });
+        $this->cache = [];
+        if (in_array(ItemConstants::TYPES[ItemConstants::ITEMS[$ref]['type']]['category'], ['production_booster', 'energy_booster'], true)) {
+            $body->updateResourceProductionStats();
+        }
+
+        return $message;
+    }
+
+    /**
+     * Why the item cannot be activated on this body (null: it can). Checks that need no lock.
+     */
+    public function refusal(string $ref, PlanetService $body): string|null
+    {
+        $category = ItemConstants::TYPES[ItemConstants::ITEMS[$ref]['type']]['category'];
+
+        $key = match ($category) {
+            'avatar', 'moons', 'expedition_computer', 'alliance_class' => 'error_not_built',
+            'moon_fields' => $body->isMoon() ? null : 'error_planet',
+            'planet_fields', 'production_booster', 'energy_booster', 'resource_package' => $body->isMoon() ? 'error_moon' : null,
+            default => null,
+        };
+
+        return $key === null ? null : (string)__('t_items.activation.' . $key);
+    }
+
+    /**
+     * Production bonus share (0.4 = +40%) of active boosters on a planet for one resource, at a time.
+     */
+    public function productionShare(int $userId, int $planetId, string $resource, int $time): float
+    {
+        $share = 0.0;
+        foreach ($this->activeAt($userId, $time) as $activation) {
+            if ($activation->planet_id === $planetId && ($activation->kind === 'production_booster:' . $resource || $activation->kind === 'production_booster:all')) {
+                $share += $this->value($activation->item_ref) / 100;
+            }
+        }
+
+        return $share;
+    }
+
+    /**
+     * Energy production bonus share of an active Energy Booster on a planet, at a time.
+     */
+    public function energyShare(int $userId, int $planetId, int $time): float
+    {
+        $share = 0.0;
+        foreach ($this->activeAt($userId, $time) as $activation) {
+            if ($activation->planet_id === $planetId && $activation->kind === 'energy_booster:energy') {
+                $share += $this->value($activation->item_ref) / 100;
+            }
+        }
+
+        return $share;
+    }
+
+    /**
+     * Extra slots or percent of an active account item of a kind ('fleet_slots', 'expedition_slots',
+     * 'expedition_resource_booster'), at a time (now by default).
+     */
+    public function accountValue(int $userId, string $category, int|null $time = null): int
+    {
+        $value = 0;
+        foreach ($this->activeAt($userId, $time ?? (int)Date::now()->timestamp) as $activation) {
+            if ($activation->planet_id === null && $activation->kind === $category . ':') {
+                $value += $this->value($activation->item_ref);
+            }
+        }
+
+        return $value;
+    }
+
+    /**
+     * Expiry times of the player's items between two times (to split resource accrual there), ascending.
+     *
+     * @return array<int, int>
+     */
+    public function expiriesBetween(int $userId, int $from, int $to): array
+    {
+        $times = [];
+        foreach ($this->activations($userId) as $activation) {
+            if ($activation->expires_at !== null && $activation->expires_at > $from && $activation->expires_at < $to) {
+                $times[] = $activation->expires_at;
+            }
+        }
+        $times = array_values(array_unique($times));
+        sort($times);
+
+        return $times;
+    }
+
+    /**
+     * The player's running timed items, for the inventory page.
+     *
+     * @return array<int, ItemActivation>
+     */
+    public function running(int $userId): array
+    {
+        $now = (int)Date::now()->timestamp;
+
+        return array_values(array_filter($this->activeAt($userId, $now), fn (ItemActivation $a): bool => $a->expires_at !== null));
+    }
+
+    private function apply(PlayerService $player, PlanetService $body, string $ref): string
+    {
+        $item = ItemConstants::ITEMS[$ref];
+        $type = ItemConstants::TYPES[$item['type']];
+        $now = (int)Date::now()->timestamp;
+        $title = __('t_items.' . $item['type'] . '.title');
+        $done = __('t_items.activation.activated', ['item' => $title]);
+
+        if (in_array($type['category'], self::TIMED, true)) {
+            $this->startTimed($player->getId(), in_array($type['category'], self::ACCOUNT, true) ? null : $body->getPlanetId(), $ref, $type['category'] . ':' . ($type['resource'] ?? ''), (int)$item['duration'], $now);
+
+            return $done;
+        }
+
+        switch ($type['category']) {
+            case 'orion_resource_booster':
+            case 'orion_ship_booster':
+            case 'anomaly_computer':
+            case 'lithium_production':
+                $this->orionBoosterService->activate($player->getId(), $item['type'], intdiv((int)$item['duration'], 86400));
+
+                return $done;
+            case 'resource_package':
+                $hours = 24;
+                $resource = $type['resource'];
+                $body->addResources(new Resources(
+                    in_array($resource, ['metal', 'all'], true) ? $body->getMetalProductionPerHour() * $hours : 0,
+                    in_array($resource, ['crystal', 'all'], true) ? $body->getCrystalProductionPerHour() * $hours : 0,
+                    in_array($resource, ['deuterium', 'all'], true) ? $body->getDeuteriumProductionPerHour() * $hours : 0,
+                    0
+                ));
+
+                return $done;
+            case 'planet_fields':
+            case 'moon_fields':
+                DB::table('planets')->where('id', $body->getPlanetId())->increment('item_fields', (int)$type['value']);
+                $body->reloadPlanet();
+
+                return $done;
+            case 'scrap_merchant_offer':
+                $key = 'scrap_merchant_' . $body->getPlanetId();
+                $session = cache()->get($key, ['offer_percentage' => 35, 'bargain_count' => 0]);
+                $session['offer_percentage'] = (int)$type['value'];
+                cache()->forever($key, $session);
+
+                return $done;
+            case 'time_reduction':
+                $this->reduceTime($player, $body, (string)$type['resource'], (int)$type['value'], $now);
+
+                return $done;
+            case 'character_class':
+                $class = match ((string)$type['resource']) {
+                    'collector' => CharacterClass::COLLECTOR,
+                    'general' => CharacterClass::GENERAL,
+                    default => CharacterClass::DISCOVERER,
+                };
+                $user = User::query()->whereKey($player->getId())->lockForUpdate()->firstOrFail();
+                $this->characterClassService->selectClassByItem($user, $class);
+
+                return $done;
+        }
+
+        throw new RuntimeException(__('t_items.activation.error_not_built'));
+    }
+
+    private function startTimed(int $userId, int|null $planetId, string $ref, string $kind, int $duration, int $now): void
+    {
+        $running = ItemActivation::query()->where('user_id', $userId)->where('kind', $kind)
+            ->where(fn ($q) => $planetId === null ? $q->whereNull('planet_id') : $q->where('planet_id', $planetId))
+            ->where('expires_at', '>', $now)->lockForUpdate()->first();
+        if ($running !== null) {
+            if ($running->item_ref !== $ref) {
+                throw new RuntimeException(__('t_items.activation.error_other_active'));
+            }
+            $running->expires_at = (int)$running->expires_at + $duration;
+            $running->save();
+
+            return;
+        }
+        ItemActivation::query()->create([
+            'user_id' => $userId,
+            'planet_id' => $planetId,
+            'item_ref' => $ref,
+            'kind' => $kind,
+            'activated_at' => $now,
+            'expires_at' => $now + $duration,
+        ]);
+    }
+
+    private function reduceTime(PlayerService $player, PlanetService $body, string $queue, int $seconds, int $now): void
+    {
+        if ($queue === 'building') {
+            $item = BuildingQueue::query()->where('planet_id', $body->getPlanetId())->where('processed', 0)->where('canceled', 0)
+                ->where('building', 1)->where('time_end', '>', $now)->lockForUpdate()->first();
+            if ($item === null) {
+                throw new RuntimeException(__('t_items.activation.error_no_building'));
+            }
+            $item->time_end = max($now, (int)$item->time_end - $seconds);
+            $item->save();
+
+            return;
+        }
+        if ($queue === 'research') {
+            $items = ResearchQueue::query()->whereIn('planet_id', $player->planets->allIds())->where('processed', 0)->where('canceled', 0)
+                ->where('building', 1)->where('time_end', '>', $now)->lockForUpdate()->get();
+            if ($items->isEmpty()) {
+                throw new RuntimeException(__('t_items.activation.error_no_research'));
+            }
+            foreach ($items as $item) {
+                $item->time_end = max($now, (int)$item->time_end - $seconds);
+                $item->save();
+            }
+
+            return;
+        }
+        $item = UnitQueue::query()->where('planet_id', $body->getPlanetId())->where('processed', 0)->where('time_start', '<=', $now)
+            ->where('time_end', '>', $now)->orderBy('time_start')->lockForUpdate()->first();
+        if ($item === null) {
+            throw new RuntimeException(__('t_items.activation.error_no_shipyard'));
+        }
+        $machineName = ObjectService::getUnitObjectById($item->object_id)->machine_name;
+        $this->halvingService->shortenUnitItem($item, $seconds, $body, $machineName, $now);
+    }
+
+    private function value(string $ref): int
+    {
+        return (int)(ItemConstants::TYPES[ItemConstants::ITEMS[$ref]['type']]['value'] ?? 0);
+    }
+
+    /**
+     * @return array<int, ItemActivation>
+     */
+    private function activeAt(int $userId, int $time): array
+    {
+        return array_values(array_filter(
+            $this->activations($userId),
+            fn (ItemActivation $a): bool => $a->activated_at <= $time && ($a->expires_at === null || $a->expires_at > $time)
+        ));
+    }
+
+    /**
+     * @return array<int, ItemActivation>
+     */
+    private function activations(int $userId): array
+    {
+        return $this->cache[$userId] ??= ItemActivation::query()->where('user_id', $userId)->get()->all();
+    }
+
+    /**
+     * Forget cached activations (after changes made outside this service).
+     */
+    public function flush(): void
+    {
+        $this->cache = [];
+    }
+}

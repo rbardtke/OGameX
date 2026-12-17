@@ -665,7 +665,10 @@ class PlayerService
         $user = $this->getUser();
         $fleet_slots_bonus = $characterClassService->getAdditionalFleetSlots($user);
 
-        return $fleet_slots_from_research + $fleet_slots_bonus;
+        // Fleet Slots item.
+        $item_slots = resolve(ItemActivationService::class)->accountValue($this->getId(), 'fleet_slots');
+
+        return $fleet_slots_from_research + $fleet_slots_bonus + $item_slots;
     }
 
     /**
@@ -713,7 +716,10 @@ class PlayerService
         // Admiral: +1 expedition slot (wiki).
         $admiral_slots = $this->hasAdmiral() ? self::ADMIRAL_EXPEDITION_SLOTS : 0;
 
-        return (int)($expedition_slots_from_research + $bonus_slots + $expedition_slots_bonus + $admiral_slots);
+        // Expedition Slots item.
+        $item_slots = resolve(ItemActivationService::class)->accountValue($this->getId(), 'expedition_slots');
+
+        return (int)($expedition_slots_from_research + $bonus_slots + $expedition_slots_bonus + $admiral_slots + $item_slots);
     }
 
     /**
@@ -1061,6 +1067,14 @@ class PlayerService
     }
 
     /**
+     * The time officers and items are evaluated at: now, or the moment set while resources are accrued in segments.
+     */
+    public function getReferenceTime(): int
+    {
+        return $this->officerReferenceTime ?? (int)Date::now()->timestamp;
+    }
+
+    /**
      * Evaluate officers as of the given timestamp instead of now (null resets to now). Used to recalculate
      * production at the moment an officer expired while resources are accrued in segments.
      */
@@ -1082,6 +1096,11 @@ class PlayerService
             if ($until !== null && $until->timestamp > $from && $until->timestamp < $to) {
                 $expiries[] = (int)$until->timestamp;
             }
+        }
+
+        // Items (boosters) that run out inside the interval split the accrual too.
+        foreach (resolve(ItemActivationService::class)->expiriesBetween($this->getId(), $from, $to) as $expiry) {
+            $expiries[] = $expiry;
         }
 
         $expiries = array_values(array_unique($expiries));

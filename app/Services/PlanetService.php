@@ -701,6 +701,9 @@ class PlanetService
             $extra_fields += $this->planet->lunar_base * 3;
         }
 
+        // Planet Fields and Moon Fields items.
+        $extra_fields += (int)($this->planet->item_fields ?? 0);
+
         return $extra_fields + $this->planet->field_max;
     }
 
