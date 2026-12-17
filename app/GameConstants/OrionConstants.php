@@ -56,6 +56,11 @@ final class OrionConstants
     public const int CONTROL_CENTRE_BUILD_TIME_SECONDS = 1;
 
     /**
+     * Levels the "+10" button on a Control Centre tile builds in one go. Live.
+     */
+    public const int CONTROL_CENTRE_MULTI_BUILD_LEVELS = 10;
+
+    /**
      * Metal Recycling Unit (4003): +0.2% metal rewards per level, summed over all planets. Players.
      */
     public const float METAL_RECYCLING_UNIT_BONUS_PER_LEVEL = 0.002;

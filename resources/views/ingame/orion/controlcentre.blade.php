@@ -72,6 +72,14 @@
                                 <input type="hidden" name="technologyId" value="{{ $row['id'] }}">
                                 <button type="submit" class="upgrade" title="{{ __('t_orion.upgrade') }}"></button>
                             </form>
+                            @if ($row['multi_affordable'])
+                                <form method="POST" action="{{ route('orion.controlcentre.build') }}">
+                                    {{ csrf_field() }}
+                                    <input type="hidden" name="technologyId" value="{{ $row['id'] }}">
+                                    <input type="hidden" name="levels" value="{{ \OGame\GameConstants\OrionConstants::CONTROL_CENTRE_MULTI_BUILD_LEVELS }}">
+                                    <button type="submit" class="buildmulti" title="{{ __('t_orion.upgrade') }} +{{ \OGame\GameConstants\OrionConstants::CONTROL_CENTRE_MULTI_BUILD_LEVELS }}">+{{ \OGame\GameConstants\OrionConstants::CONTROL_CENTRE_MULTI_BUILD_LEVELS }}</button>
+                                </form>
+                            @endif
                         @endif
                         <span class="ccName">{{ $row['title'] }}</span>
                         @if (!$row['unlocked'])

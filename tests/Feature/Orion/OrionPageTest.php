@@ -8,6 +8,7 @@ use OGame\Models\Enums\ResourceType;
 use OGame\Models\Planet;
 use OGame\Models\Resources;
 use OGame\Models\User;
+use OGame\Services\ControlCentreService;
 use OGame\Services\SettingsService;
 use Tests\IsolatedAccountTestCase;
 
@@ -121,5 +122,36 @@ class OrionPageTest extends IsolatedAccountTestCase
         // Only Control Centre buildings can be queued here.
         $this->post('/orion/control-centre/build', ['_token' => csrf_token(), 'technologyId' => 1]);
         $this->assertFalse(BuildingQueue::where('planet_id', $this->planetService->getPlanetId())->where('object_id', 1)->exists());
+    }
+
+    /**
+     * The "+10" button builds ten Control Centre levels in one queue entry that pays all ten up front.
+     */
+    public function test_build_ten_control_centre_levels(): void
+    {
+        resolve(SettingsService::class)->set('orion_enabled', 1);
+        User::where('id', $this->currentUserId)->update(['orion_max_completed_mission_level' => 300]);
+        $this->planetAddResources(new Resources(50000000, 50000000, 50000000, 0));
+        $price = resolve(ControlCentreService::class)->getLevelsPrice($this->planetService, 'high_pressure_deuterium_tanks', 10);
+        $metalBefore = $this->planetService->metal()->get();
+
+        $this->post('/orion/control-centre/build', ['_token' => csrf_token(), 'technologyId' => 4006, 'levels' => 10])
+            ->assertRedirect(route('orion.index'));
+
+        $item = BuildingQueue::where('planet_id', $this->planetService->getPlanetId())->where('object_id', 4006)->firstOrFail();
+        $this->assertSame(10, $item->object_level_target);
+        $this->assertSame(10, $item->time_duration);
+        $this->assertEquals($price->metal->get(), $item->metal);
+        $this->planetService->reloadPlanet();
+        $this->assertEqualsWithDelta($metalBefore - $price->metal->get(), $this->planetService->metal()->get(), 1000);
+
+        // A second "+10" waits for an empty queue.
+        $this->post('/orion/control-centre/build', ['_token' => csrf_token(), 'technologyId' => 4006, 'levels' => 10]);
+        $this->assertSame(1, BuildingQueue::where('planet_id', $this->planetService->getPlanetId())->where('object_id', 4006)->count());
+
+        $this->travel(11)->seconds();
+        $this->get('/orion');
+        $this->planetService->reloadPlanet();
+        $this->assertSame(10, $this->planetService->getObjectLevel('high_pressure_deuterium_tanks'));
     }
 }

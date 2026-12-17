@@ -183,7 +183,11 @@ class OrionController extends OGameController
                 throw new Exception('Not a Control Centre building.');
             }
 
-            $queue->add($player->planets->current(), $object->id);
+            if ((int)$request->input('levels', 1) === OrionConstants::CONTROL_CENTRE_MULTI_BUILD_LEVELS) {
+                $this->controlCentreService->buildLevels($player->planets->current(), $object->id, OrionConstants::CONTROL_CENTRE_MULTI_BUILD_LEVELS);
+            } else {
+                $queue->add($player->planets->current(), $object->id);
+            }
         } catch (Exception $e) {
             return redirect()->route('orion.index')->with('error', $e->getMessage());
         }
@@ -529,6 +533,7 @@ class OrionController extends OGameController
                 'unlocked' => $this->controlCentreService->isUnlocked($player->getUser(), $machineName),
                 'can_build' => $planet->isPlanet() && ObjectService::objectRequirementsMet($machineName, $planet),
                 'affordable' => $planet->hasResources($price),
+                'multi_affordable' => $planet->hasResources($this->controlCentreService->getLevelsPrice($planet, $machineName, OrionConstants::CONTROL_CENTRE_MULTI_BUILD_LEVELS)),
                 'price' => $price,
             ];
         }

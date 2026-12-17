@@ -2,9 +2,15 @@
 
 namespace OGame\Services;
 
+use Exception;
+use Illuminate\Support\Facades\Date;
+use Illuminate\Support\Facades\DB;
 use OGame\GameConstants\OrionConstants;
+use OGame\Models\BuildingQueue;
 use OGame\Models\Planet;
+use OGame\Models\Resources;
 use OGame\Models\User;
+use RuntimeException;
 
 /**
  * Class ControlCentreService.
@@ -164,5 +170,87 @@ class ControlCentreService
     public function getConversionFeeFactorForLevels(int $summedLevels): float
     {
         return max(0.0, 1 - OrionConstants::CATALYTIC_CONVERTOR_FEE_CUT_PER_LEVEL * $summedLevels);
+    }
+
+    /**
+     * Summed price of the next $levels levels of a Control Centre building on a planet, with the planet's
+     * lifeform cost reduction.
+     *
+     * @param PlanetService $planet
+     * @param string $machine_name
+     * @param int $levels
+     * @return Resources
+     * @throws Exception
+     */
+    public function getLevelsPrice(PlanetService $planet, string $machine_name, int $levels): Resources
+    {
+        $object = ObjectService::getObjectByMachineName($machine_name);
+        $reduction = resolve(LifeformService::class)->getCostReduction($planet, $object->id);
+        $current = $planet->getObjectLevel($machine_name);
+        $total = new Resources(0, 0, 0, 0);
+        for ($level = $current + 1; $level <= $current + $levels; $level++) {
+            $total->add($object->price->forLevel($level, $reduction));
+        }
+
+        return $total;
+    }
+
+    /**
+     * Builds $levels levels of a Control Centre building at once (the "+10" button): one building queue
+     * entry that pays all levels up front and raises the level by $levels after $levels × the build time
+     * of one level. Needs an empty building queue on the planet.
+     *
+     * @param PlanetService $planet
+     * @param int $object_id
+     * @param int $levels
+     * @throws Exception
+     */
+    public function buildLevels(PlanetService $planet, int $object_id, int $levels): void
+    {
+        $object = ObjectService::getObjectById($object_id);
+        if (!ObjectService::isControlCentreObject($object->machine_name)) {
+            throw new Exception('Not a Control Centre building.');
+        }
+        $player = $planet->getPlayer();
+        if ($player === null || !$planet->isPlanet()) {
+            throw new Exception('This building can not be built on this planet type (planet or moon specific).');
+        }
+        if (!$this->isUnlocked($player->getUser(), $object->machine_name)) {
+            throw new Exception('Requirements not met to build this object.');
+        }
+        if (!ObjectService::objectRequirementsMet($object->machine_name, $planet)) {
+            throw new Exception('Requirements not met to build this object.');
+        }
+
+        DB::transaction(function () use ($planet, $object, $levels): void {
+            Planet::where('id', $planet->getPlanetId())->lockForUpdate()->first();
+            $busy = BuildingQueue::where('planet_id', $planet->getPlanetId())
+                ->where('processed', 0)->where('canceled', 0)->exists();
+            if ($busy) {
+                throw new Exception('Maximum number of items already in queue.');
+            }
+
+            $price = $this->getLevelsPrice($planet, $object->machine_name, $levels);
+            try {
+                $planet->deductResources($price);
+            } catch (RuntimeException) {
+                throw new Exception('Not enough resources.');
+            }
+
+            $start = (int)Date::now()->timestamp;
+            $queue = new BuildingQueue();
+            $queue->planet_id = $planet->getPlanetId();
+            $queue->object_id = $object->id;
+            $queue->object_level_target = $planet->getObjectLevel($object->machine_name) + $levels;
+            $queue->is_downgrade = false;
+            $queue->building = 1;
+            $queue->time_start = $start;
+            $queue->time_duration = $levels * OrionConstants::CONTROL_CENTRE_BUILD_TIME_SECONDS;
+            $queue->time_end = $start + $queue->time_duration;
+            $queue->metal = $price->metal->get();
+            $queue->crystal = $price->crystal->get();
+            $queue->deuterium = $price->deuterium->get();
+            $queue->save();
+        });
     }
 }
