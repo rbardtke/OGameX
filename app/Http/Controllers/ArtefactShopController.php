@@ -18,7 +18,7 @@ class ArtefactShopController extends OGameController
     {
         $this->setBodyId('artifactshop');
 
-        return view('ingame.artefactshop.index')->with(['state' => $shop->state($player)]);
+        return view('ingame.artefactshop.index')->with(['state' => $shop->state($player), 'bonusPerDay' => $shop->config()['bonus_per_day']]);
     }
 
     /**

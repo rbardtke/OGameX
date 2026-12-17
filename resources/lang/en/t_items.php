@@ -28,11 +28,14 @@ return [
         'group_avatars' => 'Avatars',
     ],
 
-    // Artefact Shop. Live: title, artefacts, event_duration, tier_rewards, buy_with_artefacts, bonus_header, info,
-    // info_staff, tooltip; the rest is written to fit.
+    // Artefact Shop. Live: title, artefacts, discoveries, discoveries_bonus, bonus_tooltip, event_duration, tier_rewards,
+    // buy_with_artefacts, bonus_header, info, info_staff, tooltip; the rest is written to fit.
     'artefact_shop' => [
         'title' => 'Artefact Shop',
         'artefacts' => 'Artefacts: :amount/:cap',
+        'discoveries' => 'Discoveries : :used/:total',
+        'discoveries_bonus' => 'Discoveries with Bonus: :amount',
+        'bonus_tooltip' => 'Bonus Missions | Each player receives :amount discovery missions per day which provide an increased chance of finding artefacts.</br></br>The bonus missions only provide a higher chance during the event, and revert to regular missions once the event ends.',
         'event_duration' => 'Event Duration',
         'tier' => 'Tier :tier',
         'tier_rewards' => 'Tier :tier Rewards',
@@ -57,6 +60,9 @@ return [
         'admin_start' => 'Event start',
         'admin_end' => 'Event end',
         'admin_cap' => 'Artefact cap',
+        'admin_bonus_per_day' => 'Discovery bonus missions per day',
+        'admin_bonus_chance' => 'Artefact chance of bonus missions (%)',
+        'admin_bonus_chance_desc' => 'Regular discovery missions find artefacts 25% of the time. Live gives bonus missions an increased chance without saying how much; 50 is a guess.',
         'admin_price' => 'Price (artefacts)',
         'admin_item' => 'Item :n',
         'admin_bonus' => 'Bonus item (Commanding Staff)',

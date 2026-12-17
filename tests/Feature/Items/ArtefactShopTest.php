@@ -166,7 +166,7 @@ class ArtefactShopTest extends IsolatedAccountTestCase
             $this->fail('Not authenticated.');
         }
         $user->assignRole('admin');
-        $this->get('/admin/artefact-shop')->assertStatus(200)->assertSee('name="tiers[0][price]"', false);
+        $this->get('/admin/artefact-shop')->assertStatus(200)->assertSee('name="tiers[0][price]"', false)->assertSee('name="bonus_artefact_chance"', false);
         $this->post('/admin/artefact-shop', [
             'start' => '2030-01-20T10:00', 'end' => '2030-01-28T10:00', 'cap' => 5000,
             'tiers' => [['price' => 100, 'items' => [['ref' => ArtefactShopConstants::DEFAULT_TIERS[0]['items'][0]['ref'], 'amount' => 4]], 'bonus' => ['ref' => '']]],

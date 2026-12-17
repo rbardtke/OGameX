@@ -31,6 +31,11 @@
             <div id="header_text"><h2>{{ __('t_items.artefact_shop.title') }}</h2></div>
         </div>
         <div class="as_info">
+            <div>
+                <span class="tooltipHTML js_hideTipOnMobile" data-tooltip-title="{{ __('t_items.artefact_shop.bonus_tooltip', ['amount' => $bonusPerDay]) }}">🛈</span>
+                {{ __('t_items.artefact_shop.discoveries', ['used' => number_format($state['discoveries']['used'], 0, ',', ','), 'total' => number_format($state['discoveries']['total'], 0, ',', ',')]) }}<br>
+                <span style="color: #d43635;">{{ __('t_items.artefact_shop.discoveries_bonus', ['amount' => number_format($state['bonus_left'], 0, ',', ',')]) }}</span>
+            </div>
             <div>{{ __('t_items.artefact_shop.artefacts', ['amount' => number_format($state['artefacts'], 0, ',', ','), 'cap' => number_format($state['cap'], 0, ',', ',')]) }}</div>
             <div>{{ __('t_items.artefact_shop.event_duration') }}<br><span class="js_eventTime" data-seconds="{{ $state['remaining'] }}"></span></div>
         </div>

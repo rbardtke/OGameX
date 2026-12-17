@@ -585,8 +585,8 @@ claim costs alone, and a second item of an active kind is refused unless it is t
   Commanding Staff each tier's bonus item is free. The live event's eight tiers (235 … 1,880 artefacts) are the
   default setup and its 32 reward items are in the catalogue (own references, not sold for Dark Matter). Live: no
   artefacts are added at or above the cap (3,600), but one find may pass it. Assumed: tier n opens on day n of the event;
-  Artefact Packages follow the same cap rule; a new event start resets everyone's progress. Not built: discovery bonus
-  missions, reward items expiring after a week, the Lifeform Experience and Robotics Factory+ items (refused on
+  Artefact Packages follow the same cap rule; a new event start resets everyone's progress. Not built: reward items
+  expiring after a week, the Lifeform Experience and Robotics Factory+ items (refused on
   activation). New item effects: Expedition Turbo (expedition delays −75%), packages with
   named hours, KRAKEN / NEWTRON (Lifeforms) on the lifeform building and research queues.
 - **Lifeform discovery missions** (mission 18, `DiscoveryService`, `LifeformDiscoveryMission`; the DNA icon and "send to
@@ -599,7 +599,10 @@ claim costs alone, and a second item of an active kind is refused unless it is t
   ship flies back after its find and is used up; discoveries cannot be recalled; a player knows the species of their
   planets and those with experience until a discovery is tracked. The lifeform discovery highscore counts lifeform
   finds. Message texts for artefacts, lifeform, experience and loss follow a community proposal, the others are
-  written to fit. Not built: event bonus missions.
+  written to fit. Event bonus missions (live tooltip): while an Artefact Shop event runs, each player gets 100
+  discovery missions a day (they add up) with a higher artefact chance, used before the regular ones; once the event
+  ends they are regular missions again. The chance is not published: admin setting, 50% by default (regular 25%);
+  the other outcomes share the rest in their usual proportions.
 - **Shop** (`ItemPurchaseService`): every catalogue item with a live Dark Matter price can be bought, or bought and
   activated at once (nothing is paid when it cannot act). The list is grouped by OGameX's own categories, not live's.
 - **Activation** (`ItemActivationService`, Shop → Inventory; `php artisan ogamex:dev:give-item` puts items in an

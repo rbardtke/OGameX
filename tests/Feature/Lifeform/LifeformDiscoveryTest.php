@@ -4,6 +4,7 @@ namespace Tests\Feature\Lifeform;
 
 use Illuminate\Support\Facades\Date;
 use OGame\Enums\LifeformSpecies;
+use OGame\GameConstants\ArtefactShopConstants;
 use OGame\GameConstants\DiscoveryConstants;
 use OGame\Models\FleetMission;
 use OGame\Models\Message;
@@ -12,6 +13,7 @@ use OGame\Models\PlanetLifeformLevel;
 use OGame\Models\Resources;
 use OGame\Models\User;
 use OGame\Models\UserLifeformXp;
+use OGame\Services\ArtefactShopService;
 use OGame\Services\DiscoveryService;
 use OGame\Services\FleetMissionService;
 use OGame\Services\LifeformService;
@@ -130,6 +132,47 @@ class LifeformDiscoveryTest extends IsolatedAccountTestCase
         $returns = FleetMission::query()->whereIn('parent_id', array_map(fn ($m) => $m->id, $missions))->count();
         $this->assertSame(40 - $lost, $returns);
         $this->assertSame(__('t_ingame.galaxy.discovery_cooldown'), $discovery->status($this->player(), $this->planetService, $this->target(20, 1)));
+    }
+
+    /**
+     * During an Artefact Shop event bonus missions (100 a day) are used first, also when the regular allowance is used
+     * up; with the bonus artefact chance at 100% every bonus mission arriving during the event finds artefacts.
+     */
+    public function testEventBonusMissions(): void
+    {
+        $this->unlock();
+        $now = (int)Date::now()->timestamp;
+        $shop = resolve(ArtefactShopService::class);
+        $shop->saveConfig(['start' => $now - 3600, 'end' => $now + 5 * 86400, 'cap' => 1_000_000, 'tiers' => ArtefactShopConstants::DEFAULT_TIERS, 'bonus_per_day' => 100, 'bonus_artefact_chance' => 100]);
+        $user = User::query()->findOrFail($this->currentUserId);
+        $user->discovery_missions_sent = 10_000_000;
+        $user->save();
+        $this->assertSame(100, $shop->bonusMissionsLeft($user));
+
+        $discovery = resolve(DiscoveryService::class);
+        $missions = [];
+        for ($i = 0; $i < 10; $i++) {
+            $missions[] = $discovery->send($this->player(), $this->planetService, $this->target(40 + $i));
+        }
+        $user->refresh();
+        $this->assertSame(10_000_000, (int)$user->discovery_missions_sent);
+        $this->assertSame(90, $shop->bonusMissionsLeft($user));
+        $this->assertTrue($missions[0]->discovery_bonus);
+
+        $this->travel(1)->days();
+        $service = resolve(FleetMissionService::class, ['player' => $this->player()]);
+        foreach ($missions as $mission) {
+            $service->updateMission($mission);
+        }
+        $outcomes = Message::query()->where('user_id', $this->currentUserId)->where('key', 'lifeform_discovery')->get()->map(fn (Message $m): string => $m->params['outcome'])->all();
+        $this->assertSame(array_fill(0, 10, 'artefacts'), $outcomes);
+        $this->assertSame(190, $shop->bonusMissionsLeft($user->fresh() ?? $user));
+
+        // After the event: no bonus missions, and the regular allowance is used up.
+        $this->travel(5)->days();
+        $this->assertSame(0, $shop->bonusMissionsLeft($user->fresh() ?? $user));
+        $this->player()->getUser()->refresh();
+        $this->assertSame(__('t_ingame.galaxy.discovery_none_left'), $discovery->status($this->player(), $this->planetService, $this->target(60)));
     }
 
     /**

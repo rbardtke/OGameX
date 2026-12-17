@@ -45,6 +45,8 @@ use Spatie\Permission\Traits\HasRoles;
  * @property int $discovery_missions_sent
  * @property int $lifeform_discoveries
  * @property array<int, int>|null $lifeforms_discovered
+ * @property int $discovery_bonus_event_id
+ * @property int $discovery_bonus_used
  * @property int $lithium
  * @property int $orion_max_completed_mission_level
  * @property int $tactical_retreat_ratio

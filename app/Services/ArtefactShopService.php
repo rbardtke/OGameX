@@ -25,13 +25,15 @@ class ArtefactShopService
     /**
      * The shop's setup: event id (claims belong to one event), start and end (null: no event), artefact cap and tiers.
      *
-     * @return array{event_id: int, start: int|null, end: int|null, cap: int, tiers: array<int, array{price: int, items: array<int, array{ref: string, amount: int}>, bonus: array{ref: string, amount: int}|null}>}
+     * @return array{event_id: int, start: int|null, end: int|null, cap: int, bonus_per_day: int, bonus_artefact_chance: int, tiers: array<int, array{price: int, items: array<int, array{ref: string, amount: int}>, bonus: array{ref: string, amount: int}|null}>}
      */
     public function config(): array
     {
         $raw = $this->settingsService->get('artefact_shop', '');
         $config = $raw === '' ? null : json_decode($raw, true);
-        $default = ['event_id' => 1, 'start' => null, 'end' => null, 'cap' => ArtefactShopConstants::DEFAULT_ARTEFACT_CAP, 'tiers' => ArtefactShopConstants::DEFAULT_TIERS];
+        $default = ['event_id' => 1, 'start' => null, 'end' => null, 'cap' => ArtefactShopConstants::DEFAULT_ARTEFACT_CAP,
+            'bonus_per_day' => ArtefactShopConstants::DEFAULT_BONUS_MISSIONS_PER_DAY, 'bonus_artefact_chance' => ArtefactShopConstants::DEFAULT_BONUS_ARTEFACT_CHANCE,
+            'tiers' => ArtefactShopConstants::DEFAULT_TIERS];
         if (!is_array($config)) {
             return $default;
         }
@@ -41,6 +43,8 @@ class ArtefactShopService
             'start' => isset($config['start']) ? (int)$config['start'] : null,
             'end' => isset($config['end']) ? (int)$config['end'] : null,
             'cap' => max(0, (int)($config['cap'] ?? ArtefactShopConstants::DEFAULT_ARTEFACT_CAP)),
+            'bonus_per_day' => max(0, (int)($config['bonus_per_day'] ?? ArtefactShopConstants::DEFAULT_BONUS_MISSIONS_PER_DAY)),
+            'bonus_artefact_chance' => min(100, max(0, (int)($config['bonus_artefact_chance'] ?? ArtefactShopConstants::DEFAULT_BONUS_ARTEFACT_CHANCE))),
             'tiers' => $this->cleanTiers(is_array($config['tiers'] ?? null) ? $config['tiers'] : []),
         ];
     }
@@ -48,7 +52,7 @@ class ArtefactShopService
     /**
      * Store a new setup. A changed start begins a new event, so everyone starts again at tier 1.
      *
-     * @param array{start: int|null, end: int|null, cap: int, tiers: array<mixed>} $setup
+     * @param array{start: int|null, end: int|null, cap: int, tiers: array<mixed>, bonus_per_day?: int, bonus_artefact_chance?: int} $setup
      */
     public function saveConfig(array $setup): void
     {
@@ -59,6 +63,8 @@ class ArtefactShopService
             'start' => $setup['start'],
             'end' => $setup['end'],
             'cap' => max(0, $setup['cap']),
+            'bonus_per_day' => max(0, $setup['bonus_per_day'] ?? $current['bonus_per_day']),
+            'bonus_artefact_chance' => min(100, max(0, $setup['bonus_artefact_chance'] ?? $current['bonus_artefact_chance'])),
             'tiers' => $this->cleanTiers($setup['tiers']),
         ]));
     }
@@ -90,6 +96,36 @@ class ArtefactShopService
 
             return $added;
         });
+    }
+
+    /**
+     * Discovery bonus missions the player has left in the running event: 100 a day of the event (they add up), less
+     * the ones used. None without an event.
+     */
+    public function bonusMissionsLeft(User $user, int|null $now = null): int
+    {
+        $now ??= (int)Date::now()->timestamp;
+        $config = $this->config();
+        if (!$this->isActive($now)) {
+            return 0;
+        }
+        $days = intdiv($now - (int)$config['start'], 86400) + 1;
+        $used = (int)$user->discovery_bonus_event_id === $config['event_id'] ? (int)$user->discovery_bonus_used : 0;
+
+        return max(0, $days * $config['bonus_per_day'] - $used);
+    }
+
+    /**
+     * Use one bonus mission (the user row must be locked by the caller).
+     */
+    public function useBonusMission(User $user): void
+    {
+        $eventId = $this->config()['event_id'];
+        if ((int)$user->discovery_bonus_event_id !== $eventId) {
+            $user->discovery_bonus_event_id = $eventId;
+            $user->discovery_bonus_used = 0;
+        }
+        $user->discovery_bonus_used = (int)$user->discovery_bonus_used + 1;
     }
 
     /**
@@ -218,7 +254,12 @@ class ArtefactShopService
             ];
         }
 
+        $user = User::query()->findOrFail($player->getId());
+        $allowance = resolve(DiscoveryService::class)->allowance($user, $now);
+
         return [
+            'discoveries' => $allowance,
+            'bonus_left' => $this->bonusMissionsLeft($user, $now),
             'active' => $this->isActive($now),
             'remaining' => $config['end'] === null ? 0 : max(0, $config['end'] - $now),
             'artefacts' => $this->artefacts($player->getId()),

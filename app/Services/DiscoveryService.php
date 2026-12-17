@@ -78,7 +78,7 @@ class DiscoveryService
             return (int)$recent->time_arrival > $now ? __('t_ingame.galaxy.discovery_underway') : __('t_ingame.galaxy.discovery_cooldown');
         }
         $allowance = $this->allowance($player->getUser(), $now);
-        if ($allowance['used'] >= $allowance['total']) {
+        if ($allowance['used'] >= $allowance['total'] && resolve(ArtefactShopService::class)->bonusMissionsLeft($player->getUser(), $now) === 0) {
             return __('t_ingame.galaxy.discovery_none_left');
         }
         if ($player->getFleetSlotsInUse() >= $player->getFleetSlotsMax()) {
@@ -104,14 +104,21 @@ class DiscoveryService
 
         return DB::transaction(function () use ($player, $from, $target, $now): FleetMission {
             $user = User::query()->whereKey($player->getId())->lockForUpdate()->firstOrFail();
+            // During an Artefact Shop event the bonus missions are used first.
+            $shop = resolve(ArtefactShopService::class);
+            $bonus = $shop->bonusMissionsLeft($user, $now) > 0;
             $allowance = $this->allowance($user, $now);
-            if ($allowance['used'] >= $allowance['total']) {
+            if (!$bonus && $allowance['used'] >= $allowance['total']) {
                 throw new RuntimeException(__('t_ingame.galaxy.discovery_none_left'));
             }
             if (!$from->deductResourcesAtomic($this->cost())) {
                 throw new RuntimeException(__('t_ingame.galaxy.discovery_resources'));
             }
-            $user->discovery_missions_sent = (int)$user->discovery_missions_sent + 1;
+            if ($bonus) {
+                $shop->useBonusMission($user);
+            } else {
+                $user->discovery_missions_sent = (int)$user->discovery_missions_sent + 1;
+            }
             $user->save();
 
             $targetPlanet = Planet::query()->where('galaxy', $target->galaxy)->where('system', $target->system)->where('planet', $target->position)
@@ -131,6 +138,7 @@ class DiscoveryService
             $mission->position_to = $target->position;
             $mission->time_departure = $now;
             $mission->time_arrival = $now + $this->duration($player, $from, $target);
+            $mission->discovery_bonus = $bonus;
             $mission->save();
 
             return $mission;

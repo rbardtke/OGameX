@@ -41,7 +41,7 @@ class LifeformDiscoveryMission extends GameMission
     {
         $player = $this->playerServiceFactory->make($mission->user_id, true);
         $coordinates = '[coordinates]' . $mission->galaxy_to . ':' . $mission->system_to . ':' . $mission->position_to . '[/coordinates]';
-        $outcome = $this->weighted(DiscoveryConstants::OUTCOMES);
+        $outcome = $this->weighted($this->outcomeWeights($mission));
         $params = ['outcome' => $outcome, 'coordinates' => $coordinates];
 
         DB::transaction(function () use ($mission, $player, $outcome, &$params): void {
@@ -150,6 +150,28 @@ class LifeformDiscoveryMission extends GameMission
         $return->time_departure = $parent->time_arrival;
         $return->time_arrival = $parent->time_arrival + ($parent->time_arrival - $parent->time_departure);
         $return->save();
+    }
+
+    /**
+     * The outcome chances: regular, or for an event bonus mission arriving while the event runs the higher artefact
+     * chance, the other outcomes sharing the rest in their usual proportions.
+     *
+     * @return array<string, float>
+     */
+    private function outcomeWeights(FleetMission $mission): array
+    {
+        $weights = array_map('floatval', DiscoveryConstants::OUTCOMES);
+        $shop = resolve(ArtefactShopService::class);
+        if (!$mission->discovery_bonus || !$shop->isActive((int)$mission->time_arrival)) {
+            return $weights;
+        }
+        $artefacts = (float)$shop->config()['bonus_artefact_chance'];
+        $others = array_sum($weights) - $weights['artefacts'];
+        foreach ($weights as $key => $weight) {
+            $weights[$key] = $key === 'artefacts' ? $artefacts : $weight / $others * (100 - $artefacts);
+        }
+
+        return $weights;
     }
 
     /**

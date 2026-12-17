@@ -41,6 +41,15 @@
                                 <label class="styled textBeefy">{{ __('t_items.artefact_shop.admin_cap') }}</label>
                                 <div class="thefield"><input type="text" class="textInput w100 textCenter" name="cap" value="{{ $config['cap'] }}"></div>
                             </div>
+                            <div class="fieldwrapper">
+                                <label class="styled textBeefy">{{ __('t_items.artefact_shop.admin_bonus_per_day') }}</label>
+                                <div class="thefield"><input type="text" class="textInput w100 textCenter" name="bonus_per_day" value="{{ $config['bonus_per_day'] }}"></div>
+                            </div>
+                            <div class="fieldwrapper">
+                                <label class="styled textBeefy">{{ __('t_items.artefact_shop.admin_bonus_chance') }}</label>
+                                <div class="thefield"><input type="text" class="textInput w100 textCenter" name="bonus_artefact_chance" value="{{ $config['bonus_artefact_chance'] }}"></div>
+                                <div class="smallFont">{{ __('t_items.artefact_shop.admin_bonus_chance_desc') }}</div>
+                            </div>
                         </div>
 
                         @for ($t = 0; $t < $tierCount; $t++)

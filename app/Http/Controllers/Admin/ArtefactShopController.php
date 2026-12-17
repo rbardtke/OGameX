@@ -74,6 +74,8 @@ class ArtefactShopController extends OGameController
             'start' => $this->timestamp($request->input('start')),
             'end' => $this->timestamp($request->input('end')),
             'cap' => (int)$request->input('cap', ArtefactShopConstants::DEFAULT_ARTEFACT_CAP),
+            'bonus_per_day' => (int)$request->input('bonus_per_day', ArtefactShopConstants::DEFAULT_BONUS_MISSIONS_PER_DAY),
+            'bonus_artefact_chance' => (int)$request->input('bonus_artefact_chance', ArtefactShopConstants::DEFAULT_BONUS_ARTEFACT_CHANCE),
             'tiers' => $tiers,
         ]);
 

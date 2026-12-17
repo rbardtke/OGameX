@@ -7,10 +7,21 @@ namespace OGame\GameConstants;
  * to the next tier; with the Commanding Staff they also take the tier's bonus item for free.
  *
  * Assumed: tier n opens on day n of the event (the live page numbers the tiers by event day).
- * Not built: the discovery bonus missions of events, and items from the shop expiring a week after they were taken.
+ * Live: during the event each player gets 100 discovery bonus missions a day with a higher artefact chance; they turn
+ * into regular missions when the event ends.
+ * Not built: items from the shop expiring a week after they were taken.
  */
 final class ArtefactShopConstants
 {
+    /** Discovery bonus missions per event day. Live (event tooltip): 100. */
+    public const int DEFAULT_BONUS_MISSIONS_PER_DAY = 100;
+
+    /**
+     * Artefact chance (percent) of a bonus mission while the event runs. Assumed: live says only "an increased chance";
+     * regular missions have 25%.
+     */
+    public const int DEFAULT_BONUS_ARTEFACT_CHANCE = 50;
+
     /** Artefact cap. Live page: 3,600. */
     public const int DEFAULT_ARTEFACT_CAP = 3600;
 
