@@ -101,6 +101,9 @@ class ItemPurchaseTest extends IsolatedAccountTestCase
         $response = $this->get('/shop');
         $response->assertSee('Resources (2)', false);
         $response->assertSee('Construction (1)', false);
+        $response->assertSee('Special offers (<span class="amount">0</span>)', false);
+        $response->assertSee('Booster (30 Days) (<span class="amount">24</span>)', false);
+        $response->assertSee('Buy for:', false);
         $response->assertSee('all (3)', false);
         $response->assertSee('Booster (90 Days) (0)', false);
         $response->assertSee('js_inventorySlider_all', false);

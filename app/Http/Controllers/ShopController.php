@@ -63,7 +63,7 @@ class ShopController extends OGameController
     private function shopGroups(PlayerService $player, ItemService $itemService, ItemActivationService $activationService): array
     {
         $groups = [];
-        foreach (['time_limited', 'class_selection', 'construction', 'resources', 'booster_30', 'booster_90', 'profile', 'all'] as $key) {
+        foreach (['special_offers', 'class_selection', 'construction', 'resources', 'booster_30', 'booster_90', 'profile', 'all'] as $key) {
             $groups[$key] = ['label' => (string)__('t_items.inventory_group.' . $key), 'items' => []];
         }
         $images = array_column($this->getShopItems(), 'image_hash', 'ref');
@@ -81,8 +81,9 @@ class ShopController extends OGameController
                 'image_url' => isset($images[$ref]) ? '/img/icons/' . $images[$ref] . '-100x.png' : null,
                 'affordable' => $darkMatter >= $item['price'],
                 'refusal' => $activationService->refusal($ref, $body),
-                'duration_label' => $item['duration'] === null ? __('t_items.duration_permanent') : ($item['duration'] === 0 ? __('t_items.duration_now') : AppUtil::formatTimeDuration($item['duration'])),
-                'tile_images' => ["url('/img/item-images/" . $item['image'] . "')", "url('/img/item-images/" . $item['image_fallback'] . "')"],
+                'duration_label' => $this->durationLabel($item['duration']),
+                'tile_images' => $this->tileImages($item, $images),
+                'amount' => $amount,
             ];
             $groups['all']['items'][] = $row;
             $group = $this->inventoryGroupOf($item);
@@ -117,6 +118,7 @@ class ShopController extends OGameController
     {
         $images = array_column($this->getShopItems(), 'image_hash', 'ref');
         $body = $player->planets->current();
+        $darkMatter = (int)$player->getUser()->dark_matter;
         $rows = [];
         foreach ($itemService->inventory($player->getId()) as $ref => $amount) {
             if (!$itemService->exists($ref)) {
@@ -127,8 +129,10 @@ class ShopController extends OGameController
                 'amount' => $amount,
                 'tooltip' => $itemService->tooltip($ref, $amount),
                 'image_url' => isset($images[$ref]) ? '/img/icons/' . $images[$ref] . '-100x.png' : null,
-                'tile_images' => ["url('/img/item-images/" . $item['image'] . "')", "url('/img/item-images/" . $item['image_fallback'] . "')"],
+                'tile_images' => $this->tileImages($item, $images),
                 'inventory_group' => $this->inventoryGroupOf($item),
+                'affordable' => $item['price'] !== null && $darkMatter >= $item['price'],
+                'duration_label' => $this->durationLabel($item['duration']),
                 'refusal' => $activationService->refusal($ref, $body),
             ];
         }
@@ -137,25 +141,58 @@ class ShopController extends OGameController
     }
 
     /**
-     * The inventory category of an item, as live lists them: 30- and 90-day items under their booster
-     * category, the rest by kind. Items of no live category (fleet, expedition and Orion items) appear
-     * only under "all".
+     * The picture layers of an item tile. Speed-up items have only small catalogue pictures; their full-size
+     * shop picture is used instead.
+     *
+     * @param array{ref: string, image: string, image_fallback: string} $item
+     * @param array<string, string> $images
+     * @return array<int, string>
+     */
+    private function tileImages(array $item, array $images): array
+    {
+        if (isset($images[$item['ref']])) {
+            return ["url('/img/item-images/" . $images[$item['ref']] . ".png')"];
+        }
+
+        return ["url('/img/item-images/" . $item['image'] . "')", "url('/img/item-images/" . $item['image_fallback'] . "')"];
+    }
+
+    /**
+     * An item's duration as the shop shows it: "now", "Permanent" or a time.
+     */
+    private function durationLabel(int|null $duration): string
+    {
+        if ($duration === null) {
+            return (string)__('t_items.duration_permanent');
+        }
+
+        return $duration === 0 ? (string)__('t_items.duration_now') : AppUtil::formatTimeDuration($duration);
+    }
+
+    /**
+     * The category of an item in the shop and the inventory. Live's counts (Booster (30 Days) 24 = the 30-day
+     * production, energy and expedition resource boosters; every item in exactly one category) fix the
+     * booster split; where slots, computers, Orion and merchant items go is inferred from the totals.
      *
      * @param array{category: string, duration: int|null} $item
      */
     private function inventoryGroupOf(array $item): string|null
     {
-        if ($item['duration'] === 30 * 86400) {
+        $booster = in_array($item['category'], ['production_booster', 'energy_booster', 'expedition_resource_booster'], true);
+        if ($booster && $item['duration'] === 30 * 86400) {
             return 'booster_30';
         }
-        if ($item['duration'] === 90 * 86400) {
+        if ($booster && $item['duration'] === 90 * 86400) {
             return 'booster_90';
         }
 
         return match ($item['category']) {
             'character_class', 'alliance_class' => 'class_selection',
-            'time_reduction', 'planet_fields', 'moon_fields', 'moons', 'robotics_factory_plus' => 'construction',
-            'production_booster', 'energy_booster', 'resource_package' => 'resources',
+            'time_reduction', 'planet_fields', 'moon_fields', 'moons', 'robotics_factory_plus',
+            'fleet_slots', 'expedition_slots', 'expedition_computer', 'anomaly_computer', 'expedition_turbo' => 'construction',
+            'production_booster', 'energy_booster', 'resource_package', 'expedition_resource_booster',
+            'orion_resource_booster', 'orion_ship_booster', 'lithium_production', 'scrap_merchant_offer',
+            'lifeform_experience', 'artefact_package' => 'resources',
             'avatar' => 'profile',
             default => null,
         };

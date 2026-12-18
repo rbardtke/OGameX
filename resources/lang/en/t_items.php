@@ -15,6 +15,7 @@ return [
     'shop' => [
         'buy' => 'Buy',
         'buy_activate' => 'Buy & Activate',
+        'buy_for' => 'Buy for:',
         'not_enough_dark_matter' => 'There is not enough dark matter available',
         'bought' => 'You have bought :item.',
         'error_dark_matter' => 'There is not enough dark matter available',
@@ -30,6 +31,7 @@ return [
 
     // Inventory categories. Live: all labels.
     'inventory_group' => [
+        'special_offers' => 'Special offers',
         'time_limited' => 'Time-Limited Items',
         'class_selection' => 'Class Selection',
         'construction' => 'Construction',

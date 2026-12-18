@@ -103,18 +103,7 @@
                     {{-- Details of each item the shop sells, shown in the header when its tile is clicked. --}}
                     <div style="display: none;">
                         @foreach ($shopGroups['all']['items'] as $item)
-                            <div class="js_itemDetailTemplate" data-kind="shop" data-ref="{{ $item['ref'] }}">
-                                <div id="itemDetails">
-                                    <a href="javascript:void(0);" class="close_details js_closeItemDetails">✖</a>
-                                    <div class="itemPic" style="background-image: {{ implode(', ', $item['tile_images']) }};"></div>
-                                    <h2>{{ $item['title'] }}</h2>
-                                    <div class="itemText">{!! explode('|', $item['tooltip'], 2)[1] ?? '' !!}</div>
-                                    <div class="itemActions">
-                                        <a href="javascript:void(0);" class="inv_activate js_buyItem {{ $item['affordable'] ? '' : 'disabled tooltip' }}" data-ref="{{ $item['ref'] }}" data-activate="0" @unless ($item['affordable']) data-tooltip-title="{{ __('t_items.shop.not_enough_dark_matter') }}" @endunless>{{ __('t_items.shop.buy') }}</a>
-                                        <a href="javascript:void(0);" class="inv_activate js_buyItem {{ $item['affordable'] && $item['refusal'] === null ? '' : 'disabled tooltip' }}" data-ref="{{ $item['ref'] }}" data-activate="1" @if (!$item['affordable'] || $item['refusal'] !== null) data-tooltip-title="{{ $item['refusal'] ?? __('t_items.shop.not_enough_dark_matter') }}" @endif style="margin-left: 3px;">{{ __('t_items.shop.buy_activate') }}</a>
-                                    </div>
-                                </div>
-                            </div>
+                            @include('ingame.shop.partials.item-details', ['item' => $item, 'kind' => 'shop'])
                         @endforeach
                     </div>
 
@@ -122,14 +111,20 @@
                         #itemBox .itemGroupSlider { position: relative; }
                         #itemBox ul.itemSlider .item_img { float: left; margin: 0 6px 6px 0; }
                         #js_inventorySliderBox .inventoryEmpty { padding: 10px; }
-                        #itemDetails { padding: 10px 14px; color: #fff; }
-                        #itemDetails .itemPic { float: left; width: 100px; height: 100px; margin: 0 12px 6px 0; background-size: 100px 100px; background-repeat: no-repeat; }
-                        #itemDetails h2 { font: bold 16px/20px Verdana, Arial, Helvetica, sans-serif; margin: 0 0 6px; }
-                        #itemDetails .itemText { font-size: 11px; line-height: 14px; color: #d8d8d8; }
-                        #itemDetails .itemActions { clear: both; padding-top: 8px; }
-                        #itemDetails .inv_activate { padding: 4px 14px; border: 1px solid #3f6b2a; background: #2f5a1a; color: #fff; border-radius: 3px; font-size: 12px; }
-                        #itemDetails .inv_activate.disabled { background: #2a2f35; border-color: #3a4048; color: #7c8288; cursor: default; }
-                        #itemDetails .close_details { position: absolute; right: 8px; top: 6px; color: #fff; text-decoration: none; }
+                        #detail #itemDetails #pic { background-size: 200px 200px; background-repeat: no-repeat; margin: 2px 0 0 2px; }
+                        #detail #itemDetails #content { position: relative; width: 446px; padding-top: 4px; }
+                        #detail #itemDetails #content h2 { margin-left: 22px; }
+                        #detail #itemDetails #content .level { margin-right: 32px; }
+                        #detail #itemDetails .close_details { position: absolute; right: 6px; top: 4px; }
+                        #detail #itemDetails #wrapper { margin-top: 26px; padding-right: 170px; }
+                        #detail #itemDetails #features { position: absolute; right: 8px; top: 30px; width: 150px; margin: 0; }
+                        #detail #itemDetails #features .build-it_wrap { position: static; float: none; display: block; height: auto; margin: 0 0 8px; }
+                        #detail #itemDetails #features a.build-it, #detail #itemDetails #features a.build-it_disabled { float: none; margin: 0 auto; }
+                        #detail #itemDetails #features a.activateItem { margin-top: 0; }
+                        #detail #itemDetails #features a.build-it span, #detail #itemDetails #features a.build-it_disabled span { font-size: 12px; line-height: 15px; }
+                        #detail #itemDetails .itemDuration { color: #6f9fc8; font-weight: bold; margin: 0; }
+                        #detail #itemDetails .itemHelp { clear: both; position: absolute; left: 4px; top: 206px; width: 640px; color: #6f9fc8; font-size: 9px; font-weight: bold; line-height: 12px; }
+                        #detail #itemDetails .itemHelpIcon { display: inline-block; width: 16px; height: 16px; margin-right: 6px; background: #1f3050; border: 1px solid #000; color: #fff; text-align: center; font-size: 11px; line-height: 16px; vertical-align: middle; }
                     </style>
                     <div id="js_inventorySliderBox" class="inventory_slider" style="display:none;">
                         @if (count($inventory) === 0)
@@ -166,17 +161,7 @@
                     {{-- Details of each held item, shown in the header when its tile is clicked. --}}
                     <div style="display: none;">
                         @foreach ($inventory as $item)
-                            <div class="js_itemDetailTemplate" data-kind="inventory" data-ref="{{ $item['ref'] }}">
-                                <div id="itemDetails">
-                                    <a href="javascript:void(0);" class="close_details js_closeItemDetails">✖</a>
-                                    <div class="itemPic" style="background-image: {{ implode(', ', $item['tile_images']) }};"></div>
-                                    <h2>{{ $item['title'] }}</h2>
-                                    <div class="itemText">{!! explode('|', $item['tooltip'], 2)[1] ?? '' !!}</div>
-                                    <div class="itemActions">
-                                        <a href="javascript:void(0);" class="inv_activate js_activateItem {{ $item['refusal'] ? 'disabled tooltip' : '' }}" data-ref="{{ $item['ref'] }}" @if ($item['refusal']) data-tooltip-title="{{ $item['refusal'] }}" @endif>{{ __('t_items.activation.activate') }}</a>
-                                    </div>
-                                </div>
-                            </div>
+                            @include('ingame.shop.partials.item-details', ['item' => $item, 'kind' => 'inventory'])
                         @endforeach
                     </div>
                     @if (count($activeItems) > 0)
@@ -233,7 +218,7 @@
                                 initItemSlider('js_shopSlider_' + $(this).data('group'));
                             });
                             $(document).on('click', '.js_buyItem', function () {
-                                if ($(this).hasClass('disabled')) { return; }
+                                if ($(this).hasClass('disabled') || $(this).hasClass('build-it_disabled')) { return; }
                                 var activate = $(this).data('activate');
                                 $.post('{{ route('shop.buy') }}', {_token: '{{ csrf_token() }}', ref: $(this).data('ref'), activate: activate}, function (r) {
                                     fadeBox(r.message, r.error);
@@ -241,7 +226,7 @@
                                 }, 'json');
                             });
                             $(document).on('click', '.js_activateItem', function () {
-                                if ($(this).hasClass('disabled')) { return; }
+                                if ($(this).hasClass('disabled') || $(this).hasClass('build-it_disabled')) { return; }
                                 $.post('{{ route('shop.activate') }}', {_token: '{{ csrf_token() }}', ref: $(this).data('ref')}, function (r) {
                                     fadeBox(r.message, r.error);
                                     if (!r.error) { setTimeout(function () { location.hash = 'inventory'; location.reload(); }, 800); }
