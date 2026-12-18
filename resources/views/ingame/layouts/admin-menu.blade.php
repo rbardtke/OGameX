@@ -42,17 +42,18 @@
             margin-top: 8px;
             padding: 0;
             float: right;
+            white-space: nowrap;
         }
 
         #adminbar ul li {
             display: inline;
-            margin-right: 10px;
+            margin-right: 4px;
         }
 
         #adminbar ul li a {
             color: #fff;
             background-color: #333;
-            padding: 3px 10px;
+            padding: 3px 7px;
             text-decoration: none;
             border-radius: 3px;
             font-size: 11px;
