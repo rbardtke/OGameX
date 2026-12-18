@@ -57,6 +57,7 @@ class LifeformController extends OGameController
                     'refusal' => $this->getRefusal($planet, $object, $price),
                     'duration' => $this->lifeformService->getBuildingConstructionTime($planet, $object->id, $next),
                     'energy' => $object->getEnergyConsumption($level),
+                    'multi' => $queues[LifeformQueueKind::Building->value] === [] && $planet->hasResources($this->queueService->getLevelsCost($planet, $object->id, LifeformQueueService::MULTI_BUILD_LEVELS)['price']),
                 ];
             }
         }
@@ -277,6 +278,10 @@ class LifeformController extends OGameController
     public function addBuildRequest(Request $request, PlayerService $player): RedirectResponse
     {
         $request->validate(['object_id' => 'required|integer|between:11101,14218']);
+
+        if ((int)$request->input('levels', 1) === LifeformQueueService::MULTI_BUILD_LEVELS) {
+            return $this->run(fn () => $this->queueService->addLevels($player->planets->current(), (int)$request->input('object_id'), LifeformQueueService::MULTI_BUILD_LEVELS));
+        }
 
         return $this->run(fn () => $this->queueService->add($player->planets->current(), (int)$request->input('object_id')));
     }

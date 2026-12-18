@@ -137,6 +137,77 @@ class LifeformQueueService
     }
 
     /**
+     * Levels the "+10" button on a lifeform building tile builds in one go.
+     */
+    public const int MULTI_BUILD_LEVELS = 10;
+
+    /**
+     * The summed price and construction time of the next $levels levels of a lifeform building.
+     *
+     * @return array{price: Resources, duration: int}
+     */
+    public function getLevelsCost(PlanetService $planet, int $object_id, int $levels): array
+    {
+        $level = $planet->getLifeformLevel($object_id);
+        $price = new Resources(0, 0, 0, 0);
+        $duration = 0;
+        for ($target = $level + 1; $target <= $level + $levels; $target++) {
+            $price->add($this->lifeformService->getPrice($planet, $object_id, $target));
+            $duration += $this->lifeformService->getBuildingConstructionTime($planet, $object_id, $target);
+        }
+
+        return ['price' => $price, 'duration' => $duration];
+    }
+
+    /**
+     * Builds $levels levels of a lifeform building at once (the "+10" button): one queue entry that pays all levels
+     * up front and raises the level by $levels after the summed construction time. Needs an empty building queue.
+     *
+     * @throws Exception When it cannot be built (message is user facing).
+     */
+    public function addLevels(PlanetService $planet, int $object_id, int $levels): void
+    {
+        $object = ObjectService::getLifeformObjectById($object_id);
+        if (self::kindOfObject($object_id) !== LifeformQueueKind::Building) {
+            throw new Exception(__('t_lifeforms.error.queue_full'));
+        }
+
+        DB::transaction(function () use ($planet, $object, $levels) {
+            $this->lifeformService->lockPlanet($planet);
+
+            $error = $this->lifeformService->getQueueError($planet, $object);
+            if ($error !== null) {
+                throw new Exception($error);
+            }
+            if ($this->retrieveQueueItems($planet, LifeformQueueKind::Building)->count() > 0) {
+                throw new Exception(__('t_lifeforms.error.queue_full'));
+            }
+
+            $cost = $this->getLevelsCost($planet, $object->id, $levels);
+            try {
+                $planet->deductResources($cost['price']);
+            } catch (RuntimeException) {
+                throw new Exception(__('t_lifeforms.error.not_enough_resources'));
+            }
+
+            $start = (int)Date::now()->timestamp;
+            $item = new LifeformQueue();
+            $item->planet_id = $planet->getPlanetId();
+            $item->kind = LifeformQueueKind::Building;
+            $item->object_id = $object->id;
+            $item->object_level_target = $planet->getLifeformLevel($object->id) + $levels;
+            $item->time_duration = $cost['duration'];
+            $item->time_start = $start;
+            $item->time_end = $start + $cost['duration'];
+            $item->building = 1;
+            $item->metal = $cost['price']->metal->get();
+            $item->crystal = $cost['price']->crystal->get();
+            $item->deuterium = $cost['price']->deuterium->get();
+            $item->save();
+        });
+    }
+
+    /**
      * Start the next waiting item of a lifeform queue if nothing is in progress there.
      *
      * Items that can no longer be built (wrong target level, species or slot changed, not enough resources)

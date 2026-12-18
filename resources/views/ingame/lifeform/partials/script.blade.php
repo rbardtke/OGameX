@@ -2,6 +2,7 @@
     @csrf
     <input type="hidden" name="return" value="{{ $returnTo ?? 'buildings' }}">
     <input type="hidden" name="object_id" value="">
+    <input type="hidden" name="levels" value="1">
 </form>
 <script type="text/javascript">
     $(function () {
@@ -26,6 +27,7 @@
             e.stopPropagation();
             var form = $('#lfUpgradeForm');
             form.find('input[name="object_id"]').val($(this).data('object-id'));
+            form.find('input[name="levels"]').val($(this).data('levels') || 1);
             form.submit();
         });
     });

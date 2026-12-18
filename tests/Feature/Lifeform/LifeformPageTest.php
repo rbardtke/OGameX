@@ -117,4 +117,38 @@ class LifeformPageTest extends IsolatedAccountTestCase
         $this->post('/lifeform/xp', ['_token' => csrf_token(), 'species' => 2, 'level' => 50])->assertStatus(403);
         $this->get('/lifeform/settings')->assertStatus(200)->assertSee('lifeformXp')->assertDontSee(route('lifeform.xp'));
     }
+
+    /**
+     * The "+10" button builds ten levels of a lifeform building in one queue entry: all ten paid up front, the
+     * summed construction time, level +10 when it ends; it needs an empty building queue.
+     */
+    public function testBuildTenLevels(): void
+    {
+        resolve(SettingsService::class)->set('lifeforms_enabled', 1);
+        resolve(SettingsService::class)->set('lifeform_population_required', 0);
+        $this->planetService->setLifeformSpecies(LifeformSpecies::Rocktal);
+        $this->planetAddResources(new Resources(100000000, 100000000, 100000000, 0));
+        $queue = resolve(LifeformQueueService::class);
+        $cost = $queue->getLevelsCost($this->planetService, 12101, 10);
+
+        $this->get('/lifeform')->assertStatus(200)->assertSee('data-levels="10"', false);
+        $this->post('/lifeform/add-buildrequest', ['_token' => csrf_token(), 'object_id' => 12101, 'levels' => 10])
+            ->assertRedirect(route('lifeform.index'))
+            ->assertSessionMissing('error');
+
+        $item = $queue->getCurrentItem($this->planetService, LifeformQueueKind::Building);
+        $this->assertNotNull($item);
+        $this->assertSame(10, $item->object_level_target);
+        $this->assertSame($cost['duration'], $item->time_duration);
+        $this->assertEquals($cost['price']->metal->get(), $item->metal);
+
+        // A second "+10" waits for an empty queue.
+        $this->post('/lifeform/add-buildrequest', ['_token' => csrf_token(), 'object_id' => 12101, 'levels' => 10])
+            ->assertSessionHas('error');
+
+        $this->travel($cost['duration'] + 1)->seconds();
+        $this->get('/lifeform')->assertStatus(200);
+        $this->planetService->reloadPlanet();
+        $this->assertSame(10, $this->planetService->getLifeformLevel(12101));
+    }
 }
