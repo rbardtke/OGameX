@@ -3,6 +3,7 @@
 namespace OGame\Http\Controllers;
 
 use Exception;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Date;
@@ -193,6 +194,62 @@ class OrionController extends OGameController
         }
 
         return redirect()->route('orion.index')->with('status', __('t_ingame.buildings.building_started'));
+    }
+
+    /**
+     * Details panel of a Control Centre building (the standard technology details), opened by a click on its tile.
+     *
+     * @param Request $request
+     * @param PlayerService $player
+     * @return JsonResponse
+     * @throws Exception
+     */
+    public function controlCentreAjax(Request $request, PlayerService $player): JsonResponse
+    {
+        $object = ObjectService::getObjectById((int)$request->input('technology'));
+        if (!$this->settingsService->orionEnabled() || !ObjectService::isControlCentreObject($object->machine_name)) {
+            return response()->json(['status' => 'failure', 'errors' => ['errorCode' => 0, 'errorMessage' => 'Not a Control Centre building.']]);
+        }
+
+        return resolve(FacilitiesController::class)->ajax($request, $player);
+    }
+
+    /**
+     * Upgrade of a Control Centre building from its details panel (the "Improve" button).
+     *
+     * @param Request $request
+     * @param PlayerService $player
+     * @param BuildingQueueService $queue
+     * @return JsonResponse
+     */
+    public function controlCentreBuildRequest(Request $request, PlayerService $player, BuildingQueueService $queue): JsonResponse
+    {
+        $fail = fn (string $message): JsonResponse => response()->json([
+            'status' => 'failure',
+            'errors' => [['message' => $message]],
+            'newAjaxToken' => csrf_token(),
+        ]);
+        if (!$this->settingsService->orionEnabled()) {
+            return $fail('Orion is not enabled.');
+        }
+        if ($player->isInVacationMode()) {
+            return $fail(__('t_ingame.buildings.vacation_mode_error'));
+        }
+
+        try {
+            $object = ObjectService::getObjectById((int)$request->input('technologyId'));
+            if (!ObjectService::isControlCentreObject($object->machine_name) || (int)$request->input('mode', 1) !== 1) {
+                throw new Exception('Not a Control Centre building.');
+            }
+            $queue->add($player->planets->current(), $object->id);
+        } catch (Exception $e) {
+            return $fail($e->getMessage());
+        }
+
+        return response()->json([
+            'status' => 'success',
+            'message' => __('t_ingame.buildings.building_started'),
+        ]);
     }
 
     /**

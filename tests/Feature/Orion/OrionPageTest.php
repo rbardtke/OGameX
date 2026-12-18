@@ -154,4 +154,30 @@ class OrionPageTest extends IsolatedAccountTestCase
         $this->planetService->reloadPlanet();
         $this->assertSame(10, $this->planetService->getObjectLevel('high_pressure_deuterium_tanks'));
     }
+
+    /**
+     * A click on a Control Centre tile opens the standard details panel; its "Improve" queues one level.
+     * Other objects, and tearing down, are refused here.
+     */
+    public function test_control_centre_details_panel_and_improve(): void
+    {
+        resolve(SettingsService::class)->set('orion_enabled', 1);
+        User::where('id', $this->currentUserId)->update(['orion_max_completed_mission_level' => 300]);
+        $this->planetAddResources(new Resources(500000, 500000, 500000, 0));
+
+        $this->get('/ajax/orion/control-centre?technology=4006')
+            ->assertJsonPath('target', 'technologydetails')
+            ->assertSee('High-Pressure Deuterium Tanks');
+        $this->get('/ajax/orion/control-centre?technology=1')->assertJsonPath('status', 'failure');
+
+        $this->post('/orion/control-centre/build-request', ['_token' => csrf_token(), 'technologyId' => 1])
+            ->assertJsonPath('status', 'failure');
+        $this->post('/orion/control-centre/build-request', ['_token' => csrf_token(), 'technologyId' => 4006, 'mode' => 3])
+            ->assertJsonPath('status', 'failure');
+        $this->assertFalse(BuildingQueue::where('planet_id', $this->planetService->getPlanetId())->exists());
+
+        $this->post('/orion/control-centre/build-request', ['_token' => csrf_token(), 'technologyId' => 4006])
+            ->assertJsonPath('status', 'success');
+        $this->assertSame(1, BuildingQueue::where('planet_id', $this->planetService->getPlanetId())->where('object_id', 4006)->value('object_level_target'));
+    }
 }

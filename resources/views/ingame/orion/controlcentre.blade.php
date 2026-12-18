@@ -5,9 +5,30 @@
     #orioncomponent .ccTile .ccName { position: absolute; top: 0; right: 0; max-width: 74px; padding: 2px 4px; background: rgba(0, 0, 0, .6); border-bottom-left-radius: 5px; color: #fff; font-size: 10px; line-height: 11px; text-align: right; word-wrap: break-word; z-index: 2; }
     #orioncomponent .ccTile .ccLocked { position: absolute; left: 0; right: 0; bottom: 16px; padding: 1px 4px; background: rgba(0, 0, 0, .7); color: #d43635; font-size: 9px; line-height: 10px; z-index: 3; }
     #orioncomponent .ccTile form { margin: 0; }
+    #orioncomponent .ccDetailsHost { position: relative; }
+    #orioncomponent #technologydetails .sprite.sprite_large { background-image: url('/img/icons/e38c3b3157594e2be6f1fd7145391a.jpg'); background-size: 4000px 6000px; }
+    #orioncomponent #technologydetails .sprite.sprite_large.intergalacticRecoveryCentre { background-position: -0px -4480px; }
+    #orioncomponent #technologydetails .sprite.sprite_large.lithiumElectrolysisLab { background-position: -200px -4480px; }
+    #orioncomponent #technologydetails .sprite.sprite_large.metalRecyclingUnit { background-position: -400px -4480px; }
+    #orioncomponent #technologydetails .sprite.sprite_large.crystalFinishingStation { background-position: -600px -4480px; }
+    #orioncomponent #technologydetails .sprite.sprite_large.anomalyAnalysisCentre { background-position: -800px -4480px; }
+    #orioncomponent #technologydetails .sprite.sprite_large.highPressureDeuteriumTanks { background-position: -1000px -4480px; }
+    #orioncomponent #technologydetails .sprite.sprite_large.catalyticConvertor { background-position: -1200px -4480px; }
+    #orioncomponent .ccDetailsHost header[data-anchor] { display: block; height: 0; margin: 0; padding: 0; }
+    #orioncomponent .ccDetailsHost #technologydetails_wrapper { left: 0; width: 100%; }
+    #orioncomponent .ccDetailsHost:has(#technologydetails_wrapper.slide-up) { height: 300px; margin-bottom: 6px; }
+    #orioncomponent .ccDetailsHost:has(#technologydetails_wrapper.slide-up) + .ccIntro { display: none; }
 </style>
 
-<div class="lfsettingsContentWrapper">
+{{-- Details panel of a building, opened by a click on its tile (the standard technology details). --}}
+<div class="ccDetailsHost">
+    <header data-anchor="technologyDetails" data-technologydetails-size="large"></header>
+    <div id="technologydetails_wrapper">
+        <div id="technologydetails_content"></div>
+    </div>
+</div>
+
+<div class="lfsettingsContentWrapper ccIntro">
     <bonus-items-holder>
         <bonus-item-heading>
             <span></span>
@@ -63,21 +84,21 @@
         <div class="ccTiles">
             @foreach ($control_centre_rows as $row)
                 @php($ccStatus = !$row['unlocked'] ? 'off' : ($row['can_build'] && $row['affordable'] ? 'on' : 'disabled'))
-                <div class="technology ccTile tooltipHTML" data-technology="{{ $row['id'] }}" data-status="{{ $ccStatus }}"
+                <div class="technology ccTile hasDetails tooltipHTML" data-technology="{{ $row['id'] }}" data-status="{{ $ccStatus }}"
                      title="{{ $row['title'] }}|{{ $row['description'] }}<br><br>{{ __('t_orion.control_centre_cost') }}: {{ \OGame\Facades\AppUtil::formatNumberShort($row['price']->metal->get()) }} / {{ \OGame\Facades\AppUtil::formatNumberShort($row['price']->crystal->get()) }} / {{ \OGame\Facades\AppUtil::formatNumberShort($row['price']->deuterium->get()) }}<br>{{ __('t_orion.control_centre_total') }}: {{ $row['summed_level'] }}">
                     <span class="icon medium ccIcon" style="background-position: -{{ ($row['id'] - 4001) * 100 }}px -2240px;">
                         @if ($ccStatus === 'on')
                             <form method="POST" action="{{ route('orion.controlcentre.build') }}">
                                 {{ csrf_field() }}
                                 <input type="hidden" name="technologyId" value="{{ $row['id'] }}">
-                                <button type="submit" class="upgrade" title="{{ __('t_orion.upgrade') }}"></button>
+                                <button type="submit" class="upgrade" onclick="event.stopPropagation();" title="{{ __('t_orion.upgrade') }}"></button>
                             </form>
                             @if ($row['multi_affordable'])
                                 <form method="POST" action="{{ route('orion.controlcentre.build') }}">
                                     {{ csrf_field() }}
                                     <input type="hidden" name="technologyId" value="{{ $row['id'] }}">
                                     <input type="hidden" name="levels" value="{{ \OGame\GameConstants\OrionConstants::CONTROL_CENTRE_MULTI_BUILD_LEVELS }}">
-                                    <button type="submit" class="buildmulti" title="{{ __('t_orion.upgrade') }} +{{ \OGame\GameConstants\OrionConstants::CONTROL_CENTRE_MULTI_BUILD_LEVELS }}">+{{ \OGame\GameConstants\OrionConstants::CONTROL_CENTRE_MULTI_BUILD_LEVELS }}</button>
+                                    <button type="submit" class="buildmulti" onclick="event.stopPropagation();" title="{{ __('t_orion.upgrade') }} +{{ \OGame\GameConstants\OrionConstants::CONTROL_CENTRE_MULTI_BUILD_LEVELS }}">+{{ \OGame\GameConstants\OrionConstants::CONTROL_CENTRE_MULTI_BUILD_LEVELS }}</button>
                                 </form>
                             @endif
                         @endif
@@ -102,3 +123,25 @@
     </div>
     <div class="footer"></div>
 </div>
+
+<script type="text/javascript">
+    var scheduleBuildListEntryUrl = '{{ route('orion.controlcentre.buildrequest') }}';
+    var planetMoveInProgress = false;
+    var LOCA_ERROR_INQUIRY_NOT_WORKED_TRYAGAIN = @json(__('t_ingame.buildings.last_inquiry_error'));
+    (function () {
+        var technologyDetails = new TechnologyDetails({
+            technologyDetailsEndpoint: '{{ route('orion.controlcentre.ajax') }}',
+            selectCharacterClassEndpoint: '',
+            deselectCharacterClassEndpoint: '',
+            loca: {!! json_encode([
+                'LOCA_ALL_NOTICE' => __('t_ingame.buildings.loca_notice'),
+                'LOCA_ALL_NETWORK_ATTENTION' => __('t_ingame.shared.caution'),
+                'locaDemolishStructureQuestion' => __('t_ingame.buildings.loca_demolish'),
+                'LOCA_ALL_YES' => __('t_ingame.shared.yes'),
+                'LOCA_ALL_NO' => __('t_ingame.shared.no'),
+                'LOCA_LIFEFORM_BONUS_CAP_REACHED_WARNING' => __('t_ingame.buildings.loca_lifeform_cap'),
+            ]) !!}
+        });
+        technologyDetails.init();
+    })();
+</script>

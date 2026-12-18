@@ -1178,8 +1178,8 @@ class ObjectService
         try {
             $object = self::getObjectByMachineName($machine_name);
 
-            // Only buildings and stations can be downgraded
-            if ($object->type !== GameObjectType::Building && $object->type !== GameObjectType::Station) {
+            // Only buildings and stations can be downgraded; Control Centre buildings cannot be torn down.
+            if (($object->type !== GameObjectType::Building && $object->type !== GameObjectType::Station) || self::isControlCentreObject($machine_name)) {
                 return false;
             }
 
