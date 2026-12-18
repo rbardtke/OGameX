@@ -7,6 +7,7 @@ use OGame\Http\Controllers\Admin\FleetTimingController;
 use OGame\Http\Controllers\Admin\RulesController as AdminRulesController;
 use OGame\Http\Controllers\Admin\ServerAdministrationController;
 use OGame\Http\Controllers\Admin\ServerSettingsController as AdminServerSettingsController;
+use OGame\Http\Controllers\Admin\ShopCategoriesController as AdminShopCategoriesController;
 use OGame\Http\Controllers\AllianceController;
 use OGame\Http\Controllers\AllianceDepotController;
 use OGame\Http\Controllers\ArtefactShopController;
@@ -312,6 +313,8 @@ Route::middleware(['auth', 'globalgame', 'locale', 'admin'])->group(function () 
     Route::get('/admin/artefact-shop', [AdminArtefactShopController::class, 'index'])->name('admin.artefactshop.index');
     Route::post('/admin/artefact-shop', [AdminArtefactShopController::class, 'update'])->name('admin.artefactshop.update');
     Route::post('/admin/artefact-shop/grant', [AdminArtefactShopController::class, 'grant'])->name('admin.artefactshop.grant');
+    Route::get('/admin/shop-categories', [AdminShopCategoriesController::class, 'index'])->name('admin.shopcategories.index');
+    Route::post('/admin/shop-categories', [AdminShopCategoriesController::class, 'update'])->name('admin.shopcategories.update');
 
     // Rules
     Route::get('/admin/rules', [AdminRulesController::class, 'index'])->name('admin.rules.index');

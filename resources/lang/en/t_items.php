@@ -29,6 +29,35 @@ return [
         'group_avatars' => 'Avatars',
     ],
 
+    // Admin page for the shop and inventory categories (not in live; written to fit).
+    'shop_categories' => [
+        'admin_title' => 'Shop Categories',
+        'admin_intro' => 'Categories of the shop and the inventory, in order. Rename a category by giving it a label, choose where it shows, add your own, and move items to another category. Items shown green have been moved from their live category.',
+        'admin_categories' => 'Categories',
+        'admin_order' => 'Order',
+        'admin_key' => 'Key',
+        'admin_label' => 'Label',
+        'admin_in_shop' => 'Shop',
+        'admin_in_inventory' => 'Inventory',
+        'admin_delete' => 'Delete',
+        'admin_new' => 'New',
+        'admin_key_hint' => 'from the label',
+        'admin_all_note' => '"all" is always shown last on both tabs and lists every item.',
+        'admin_items' => 'Items',
+        'admin_filter' => 'Filter items',
+        'admin_item' => 'Item',
+        'admin_duration' => 'Duration',
+        'admin_price' => 'Price',
+        'admin_category' => 'Category',
+        'admin_only_all' => '(only under all)',
+        'admin_save' => 'Save',
+        'admin_reset' => 'Reset to live',
+        'admin_reset_confirm' => 'Reset all categories and item places to live?',
+        'admin_reset_done' => 'Categories reset to live.',
+        'admin_saved' => 'Categories saved.',
+        'admin_bad_key' => 'The new category needs a key of letters, digits and underscores that is not used yet.',
+    ],
+
     // Inventory categories. Live: all labels.
     'inventory_group' => [
         'special_offers' => 'Special offers',

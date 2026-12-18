@@ -14,6 +14,7 @@ use OGame\Services\ItemActivationService;
 use OGame\Services\ItemPurchaseService;
 use OGame\Services\ItemService;
 use OGame\Services\PlayerService;
+use OGame\Services\ShopCategoryService;
 use RuntimeException;
 
 class ShopController extends OGameController
@@ -23,14 +24,14 @@ class ShopController extends OGameController
      *
      * @return View
      */
-    public function index(PlayerService $player, ItemService $itemService, ItemActivationService $activationService): View
+    public function index(PlayerService $player, ItemService $itemService, ItemActivationService $activationService, ShopCategoryService $categories): View
     {
         $this->setBodyId('shop');
 
         return view('ingame.shop.index', [
-            'shopGroups' => $this->shopGroups($player, $itemService, $activationService),
-            'inventory' => $inventory = $this->inventory($player, $itemService, $activationService),
-            'inventoryGroups' => $this->inventoryGroups($inventory),
+            'shopGroups' => $this->shopGroups($player, $itemService, $activationService, $categories),
+            'inventory' => $inventory = $this->inventory($player, $itemService, $activationService, $categories),
+            'inventoryGroups' => $this->inventoryGroups($inventory, $categories),
             'activeItems' => $this->activeItems($player, $itemService, $activationService),
         ]);
     }
@@ -60,11 +61,11 @@ class ShopController extends OGameController
      *
      * @return array<string, array{label: string, items: array<int, array<string, mixed>>}>
      */
-    private function shopGroups(PlayerService $player, ItemService $itemService, ItemActivationService $activationService): array
+    private function shopGroups(PlayerService $player, ItemService $itemService, ItemActivationService $activationService, ShopCategoryService $categories): array
     {
         $groups = [];
-        foreach (['special_offers', 'class_selection', 'construction', 'resources', 'booster_30', 'booster_90', 'profile', 'all'] as $key) {
-            $groups[$key] = ['label' => (string)__('t_items.inventory_group.' . $key), 'items' => []];
+        foreach ($categories->categoriesFor('shop') as $key => $label) {
+            $groups[$key] = ['label' => $label, 'items' => []];
         }
         $images = array_column($this->getShopItems(), 'image_hash', 'ref');
         $darkMatter = (int)$player->getUser()->dark_matter;
@@ -85,10 +86,10 @@ class ShopController extends OGameController
                 'tile_images' => $this->tileImages($item, $images),
                 'amount' => $amount,
             ];
-            $groups['all']['items'][] = $row;
-            $group = $this->inventoryGroupOf($item);
-            if ($group !== null && isset($groups[$group])) {
-                $groups[$group]['items'][] = $row;
+            foreach (['all', $categories->categoryOf($item)] as $group) {
+                if ($group !== null && isset($groups[$group])) {
+                    $groups[$group]['items'][] = $row;
+                }
             }
         }
 
@@ -114,7 +115,7 @@ class ShopController extends OGameController
      *
      * @return array<int, array<string, mixed>>
      */
-    private function inventory(PlayerService $player, ItemService $itemService, ItemActivationService $activationService): array
+    private function inventory(PlayerService $player, ItemService $itemService, ItemActivationService $activationService, ShopCategoryService $categories): array
     {
         $images = array_column($this->getShopItems(), 'image_hash', 'ref');
         $body = $player->planets->current();
@@ -130,7 +131,7 @@ class ShopController extends OGameController
                 'tooltip' => $itemService->tooltip($ref, $amount),
                 'image_url' => isset($images[$ref]) ? '/img/icons/' . $images[$ref] . '-100x.png' : null,
                 'tile_images' => $this->tileImages($item, $images),
-                'inventory_group' => $this->inventoryGroupOf($item),
+                'inventory_group' => $categories->categoryOf($item),
                 'affordable' => $item['price'] !== null && $darkMatter >= $item['price'],
                 'duration_label' => $this->durationLabel($item['duration']),
                 'refusal' => $activationService->refusal($ref, $body),
@@ -170,51 +171,22 @@ class ShopController extends OGameController
     }
 
     /**
-     * The category of an item in the shop and the inventory. Live's counts (Booster (30 Days) 24 = the 30-day
-     * production, energy and expedition resource boosters; every item in exactly one category) fix the
-     * booster split; where slots, computers, Orion and merchant items go is inferred from the totals.
-     *
-     * @param array{category: string, duration: int|null} $item
-     */
-    private function inventoryGroupOf(array $item): string|null
-    {
-        $booster = in_array($item['category'], ['production_booster', 'energy_booster', 'expedition_resource_booster'], true);
-        if ($booster && $item['duration'] === 30 * 86400) {
-            return 'booster_30';
-        }
-        if ($booster && $item['duration'] === 90 * 86400) {
-            return 'booster_90';
-        }
-
-        return match ($item['category']) {
-            'character_class', 'alliance_class' => 'class_selection',
-            'time_reduction', 'planet_fields', 'moon_fields', 'moons', 'robotics_factory_plus',
-            'fleet_slots', 'expedition_slots', 'expedition_computer', 'anomaly_computer', 'expedition_turbo' => 'construction',
-            'production_booster', 'energy_booster', 'resource_package', 'expedition_resource_booster',
-            'orion_resource_booster', 'orion_ship_booster', 'lithium_production', 'scrap_merchant_offer',
-            'lifeform_experience', 'artefact_package' => 'resources',
-            'avatar' => 'profile',
-            default => null,
-        };
-    }
-
-    /**
-     * The inventory categories in live's order, each with the item amount it holds.
+     * The inventory's categories in order, each with the item amount it holds.
      *
      * @param array<int, array<string, mixed>> $inventory
      * @return array<string, array{label: string, amount: int}>
      */
-    private function inventoryGroups(array $inventory): array
+    private function inventoryGroups(array $inventory, ShopCategoryService $categories): array
     {
         $groups = [];
-        foreach (['time_limited', 'class_selection', 'construction', 'resources', 'booster_30', 'booster_90', 'profile', 'all'] as $key) {
-            $groups[$key] = ['label' => (string)__('t_items.inventory_group.' . $key), 'amount' => 0];
+        foreach ($categories->categoriesFor('inventory') as $key => $label) {
+            $groups[$key] = ['label' => $label, 'amount' => 0];
         }
         foreach ($inventory as $row) {
-            $groups['all']['amount'] += (int)$row['amount'];
-            $group = $row['inventory_group'];
-            if (is_string($group) && isset($groups[$group])) {
-                $groups[$group]['amount'] += (int)$row['amount'];
+            foreach (['all', $row['inventory_group']] as $group) {
+                if (is_string($group) && isset($groups[$group])) {
+                    $groups[$group]['amount'] += (int)$row['amount'];
+                }
             }
         }
 
