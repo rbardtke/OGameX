@@ -56,22 +56,15 @@ class ShopController extends OGameController
     }
 
     /**
-     * The catalogue items the shop sells, grouped for the category list.
+     * The catalogue items the shop sells, grouped in live's categories (the same as the inventory's).
      *
      * @return array<string, array{label: string, items: array<int, array<string, mixed>>}>
      */
     private function shopGroups(PlayerService $player, ItemService $itemService, ItemActivationService $activationService): array
     {
-        $groupOf = [
-            'production_booster' => 'resources', 'energy_booster' => 'resources', 'resource_package' => 'resources',
-            'time_reduction' => 'construction', 'planet_fields' => 'construction', 'moon_fields' => 'construction', 'moons' => 'construction',
-            'fleet_slots' => 'fleet', 'expedition_slots' => 'fleet', 'expedition_resource_booster' => 'fleet', 'expedition_computer' => 'fleet', 'scrap_merchant_offer' => 'fleet',
-            'orion_resource_booster' => 'orion', 'orion_ship_booster' => 'orion', 'anomaly_computer' => 'orion', 'lithium_production' => 'orion',
-            'character_class' => 'classes', 'alliance_class' => 'classes', 'avatar' => 'avatars',
-        ];
         $groups = [];
-        foreach (['all', 'resources', 'construction', 'fleet', 'orion', 'classes', 'avatars'] as $key) {
-            $groups[$key] = ['label' => __('t_items.shop.group_' . $key), 'items' => []];
+        foreach (['time_limited', 'class_selection', 'construction', 'resources', 'booster_30', 'booster_90', 'profile', 'all'] as $key) {
+            $groups[$key] = ['label' => (string)__('t_items.inventory_group.' . $key), 'items' => []];
         }
         $images = array_column($this->getShopItems(), 'image_hash', 'ref');
         $darkMatter = (int)$player->getUser()->dark_matter;
@@ -89,12 +82,16 @@ class ShopController extends OGameController
                 'affordable' => $darkMatter >= $item['price'],
                 'refusal' => $activationService->refusal($ref, $body),
                 'duration_label' => $item['duration'] === null ? __('t_items.duration_permanent') : ($item['duration'] === 0 ? __('t_items.duration_now') : AppUtil::formatTimeDuration($item['duration'])),
+                'tile_images' => ["url('/img/item-images/" . $item['image'] . "')", "url('/img/item-images/" . $item['image_fallback'] . "')"],
             ];
             $groups['all']['items'][] = $row;
-            $groups[$groupOf[$item['category']] ?? 'all']['items'][] = $row;
+            $group = $this->inventoryGroupOf($item);
+            if ($group !== null && isset($groups[$group])) {
+                $groups[$group]['items'][] = $row;
+            }
         }
 
-        return array_filter($groups, fn (array $group): bool => $group['items'] !== []);
+        return $groups;
     }
 
     /**

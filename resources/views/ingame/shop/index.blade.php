@@ -45,8 +45,8 @@
                     <div class="aside">
                         <ul class="listfilter border5px categoryFilter">
                             @foreach ($shopGroups as $key => $group)
-                                <li class="border5px inShop {{ $loop->first ? 'active' : '' }}">
-                                    <a href="javascript:void(0);" class="js_shopGroup {{ $loop->first ? 'active' : '' }}" data-group="{{ $key }}">
+                                <li class="border5px inShop {{ $key === 'all' ? 'active' : '' }}">
+                                    <a href="javascript:void(0);" class="js_shopGroup {{ $key === 'all' ? 'active' : '' }}" data-group="{{ $key }}">
                                         <span>{{ $group['label'] }} (<span class="amount">{{ count($group['items']) }}</span>)</span>
                                     </a>
                                 </li>
@@ -72,40 +72,55 @@
                     </div>
 
 
-                    <div id="js_shopSliderBox" class="shop_slider shop_list">
+                    <div id="js_shopSliderBox" class="shop_slider">
                         @foreach ($shopGroups as $key => $group)
-                            <div class="js_shopGroupList" data-group="{{ $key }}" style="{{ $loop->first ? '' : 'display: none;' }}">
-                                @foreach ($group['items'] as $item)
-                                    <div class="inv_row">
-                                        <div class="inv_img r_{{ $item['rarity'] }}" @if ($item['image_url']) style="background-image: url({{ $item['image_url'] }});" @endif></div>
-                                        <div class="inv_text">
-                                            <span class="inv_title tooltipHTML js_hideTipOnMobile" data-tooltip-title="{{ $item['tooltip'] }}">{{ $item['title'] }}</span>
-                                            <br>{{ $item['duration_label'] }} · {{ number_format($item['price'], 0, ',', ',') }} {{ __('t_ingame.shop.dm_abbreviation') }}
-                                        </div>
+                            <div class="itemGroupSlider js_shopGroupList" data-group="{{ $key }}" style="width: 405px; height: 360px; {{ $key === 'all' ? '' : 'display: none;' }}">
+                                @if (count($group['items']) > 0)
+                                    <ul id="js_shopSlider_{{ $key }}" class="itemSlider">
+                                        @foreach (array_chunk($group['items'], 9) as $page)
+                                            <li>
+                                                @foreach ($page as $item)
+                                                    <div class="item_img r_{{ $item['rarity'] }}" style="background-image: {{ implode(', ', $item['tile_images']) }};">
+                                                        <div class="item_img_box">
+                                                            <div class="activation {{ $item['affordable'] ? 'enabled' : 'disabled' }}"></div>
+                                                            <a href="javascript:void(0);" tabindex="1" class="detail_button tooltipHTML js_hideTipOnMobile js_itemTile" data-kind="shop" ref="{{ $item['ref'] }}" data-tooltip-title="{{ $item['tooltip'] }}">
+                                                                <span class="ecke"><span class="level price">{{ \OGame\Facades\AppUtil::formatNumberShort($item['price']) }} {{ __('t_ingame.shop.dm_abbreviation') }}</span></span>
+                                                            </a>
+                                                        </div>
+                                                    </div>
+                                                @endforeach
+                                                @for ($i = count($page); $i < 9; $i++)
+                                                    <div class="item_img"><div class="empty border5px"></div></div>
+                                                @endfor
+                                            </li>
+                                        @endforeach
+                                    </ul>
+                                @endif
+                            </div>
+                        @endforeach
+                    </div>
+
+                    {{-- Details of each item the shop sells, shown in the header when its tile is clicked. --}}
+                    <div style="display: none;">
+                        @foreach ($shopGroups['all']['items'] as $item)
+                            <div class="js_itemDetailTemplate" data-kind="shop" data-ref="{{ $item['ref'] }}">
+                                <div id="itemDetails">
+                                    <a href="javascript:void(0);" class="close_details js_closeItemDetails">✖</a>
+                                    <div class="itemPic" style="background-image: {{ implode(', ', $item['tile_images']) }};"></div>
+                                    <h2>{{ $item['title'] }}</h2>
+                                    <div class="itemText">{!! explode('|', $item['tooltip'], 2)[1] ?? '' !!}</div>
+                                    <div class="itemActions">
                                         <a href="javascript:void(0);" class="inv_activate js_buyItem {{ $item['affordable'] ? '' : 'disabled tooltip' }}" data-ref="{{ $item['ref'] }}" data-activate="0" @unless ($item['affordable']) data-tooltip-title="{{ __('t_items.shop.not_enough_dark_matter') }}" @endunless>{{ __('t_items.shop.buy') }}</a>
                                         <a href="javascript:void(0);" class="inv_activate js_buyItem {{ $item['affordable'] && $item['refusal'] === null ? '' : 'disabled tooltip' }}" data-ref="{{ $item['ref'] }}" data-activate="1" @if (!$item['affordable'] || $item['refusal'] !== null) data-tooltip-title="{{ $item['refusal'] ?? __('t_items.shop.not_enough_dark_matter') }}" @endif style="margin-left: 3px;">{{ __('t_items.shop.buy_activate') }}</a>
                                     </div>
-                                @endforeach
+                                </div>
                             </div>
                         @endforeach
                     </div>
 
                     <style>
-                        #js_shopSliderBox.shop_list { padding: 6px; max-height: 340px; overflow-y: auto; }
-                        #js_shopSliderBox .inv_row { display: flex; align-items: center; padding: 4px; border-bottom: 1px solid #1e2328; }
-                        #js_shopSliderBox .inv_img { width: 40px; height: 40px; flex: 0 0 40px; background-size: cover; border: 2px solid #8b7355; margin-right: 8px; }
-                        #js_shopSliderBox .inv_img.r_uncommon { border-color: #c0c0c0; }
-                        #js_shopSliderBox .inv_img.r_rare { border-color: #d4af37; }
-                        #js_shopSliderBox .inv_img.r_epic { border-color: #a335ee; }
-                        #js_shopSliderBox .inv_text { flex: 1 1 auto; font-size: 11px; line-height: 14px; }
-                        #js_shopSliderBox .inv_title { font-weight: bold; color: #fff; }
-                        #js_shopSliderBox .inv_activate { flex: 0 0 auto; padding: 3px 8px; border: 1px solid #3f6b2a; background: #2f5a1a; color: #fff; border-radius: 3px; font-size: 11px; }
-                        #js_shopSliderBox .inv_activate.disabled { background: #2a2f35; border-color: #3a4048; color: #7c8288; cursor: default; }
-                        #js_shopSliderBox .inv_active { margin-top: 8px; font-size: 11px; }
-                    </style>
-                    <style>
-                        #js_inventorySliderBox .inventoryGroupSlider { position: relative; }
-                        #js_inventorySliderBox ul.inventorySlider .item_img { float: left; margin: 0 6px 6px 0; }
+                        #itemBox .itemGroupSlider { position: relative; }
+                        #itemBox ul.itemSlider .item_img { float: left; margin: 0 6px 6px 0; }
                         #js_inventorySliderBox .inventoryEmpty { padding: 10px; }
                         #itemDetails { padding: 10px 14px; color: #fff; }
                         #itemDetails .itemPic { float: left; width: 100px; height: 100px; margin: 0 12px 6px 0; background-size: 100px 100px; background-repeat: no-repeat; }
@@ -122,16 +137,16 @@
                         @endif
                         @foreach ($inventoryGroups as $key => $group)
                             @php($groupItems = array_values(array_filter($inventory, fn ($row) => $key === 'all' || $row['inventory_group'] === $key)))
-                            <div class="inventoryGroupSlider" data-group="{{ $key }}" style="width: 405px; height: 360px; {{ $key === 'all' ? '' : 'display: none;' }}">
+                            <div class="itemGroupSlider inventoryGroupSlider" data-group="{{ $key }}" style="width: 405px; height: 360px; {{ $key === 'all' ? '' : 'display: none;' }}">
                                 @if (count($groupItems) > 0)
-                                    <ul id="js_inventorySlider_{{ $key }}" class="inventorySlider">
+                                    <ul id="js_inventorySlider_{{ $key }}" class="itemSlider">
                                         @foreach (array_chunk($groupItems, 9) as $page)
                                             <li>
                                                 @foreach ($page as $item)
                                                     <div class="item_img r_{{ $item['rarity'] }}" style="background-image: {{ implode(', ', $item['tile_images']) }};">
                                                         <div class="item_img_box">
                                                             <div class="activation {{ $item['refusal'] ? 'disabled' : 'enabled' }}"></div>
-                                                            <a href="javascript:void(0);" tabindex="1" class="detail_button tooltipHTML js_hideTipOnMobile js_inventoryItem" ref="{{ $item['ref'] }}" data-tooltip-title="{{ $item['tooltip'] }}">
+                                                            <a href="javascript:void(0);" tabindex="1" class="detail_button tooltipHTML js_hideTipOnMobile js_itemTile" data-kind="inventory" ref="{{ $item['ref'] }}" data-tooltip-title="{{ $item['tooltip'] }}">
                                                                 <span class="ecke"><span class="level amount">{{ \OGame\Facades\AppUtil::formatNumberShort($item['amount']) }}</span></span>
                                                             </a>
                                                         </div>
@@ -151,7 +166,7 @@
                     {{-- Details of each held item, shown in the header when its tile is clicked. --}}
                     <div style="display: none;">
                         @foreach ($inventory as $item)
-                            <div class="js_itemDetailTemplate" data-ref="{{ $item['ref'] }}">
+                            <div class="js_itemDetailTemplate" data-kind="inventory" data-ref="{{ $item['ref'] }}">
                                 <div id="itemDetails">
                                     <a href="javascript:void(0);" class="close_details js_closeItemDetails">✖</a>
                                     <div class="itemPic" style="background-image: {{ implode(', ', $item['tile_images']) }};"></div>
@@ -179,14 +194,15 @@
                             $('#buttonz .to_inventory').on('click', function () {
                                 $(this).addClass('active'); $('#buttonz .to_shop').removeClass('active');
                                 $('#js_shopSliderBox, .categoryFilter').hide(); $('#js_inventorySliderBox, .inventoryFilter').show();
-                                initInventorySlider($('.js_inventoryGroup.active').data('group'));
+                                initItemSlider('js_inventorySlider_' + $('.js_inventoryGroup.active').data('group'));
                             });
                             $('#buttonz .to_shop').on('click', function () {
                                 $(this).addClass('active'); $('#buttonz .to_inventory').removeClass('active');
                                 $('#js_inventorySliderBox, .inventoryFilter').hide(); $('#js_shopSliderBox, .categoryFilter').show();
+                                initItemSlider('js_shopSlider_' + $('.js_shopGroup.active').data('group'));
                             });
-                            function initInventorySlider(group) {
-                                var $ul = $('#js_inventorySlider_' + group);
+                            function initItemSlider(id) {
+                                var $ul = $('#' + id);
                                 if ($ul.length && !$ul.data('AnythingSlider')) {
                                     $ul.anythingSlider({startStopped: true, buildStartStop: false, expand: true, theme: 'default', infiniteSlides: false, autoPlay: false, resizeContents: true, stopAtEnd: true, hashTags: false, buildNavigation: $ul.children('li').length > 1});
                                 }
@@ -195,27 +211,28 @@
                                 $('.js_inventoryGroup').removeClass('active').parent().removeClass('active');
                                 $(this).addClass('active').parent().addClass('active');
                                 $('.inventoryGroupSlider').hide().filter('[data-group="' + $(this).data('group') + '"]').show();
-                                initInventorySlider($(this).data('group'));
+                                initItemSlider('js_inventorySlider_' + $(this).data('group'));
                             });
-                            $(document).on('click', '.js_inventoryItem', function () {
-                                var html = $('.js_itemDetailTemplate[data-ref="' + $(this).attr('ref') + '"]').html();
+                            $(document).on('click', '.js_itemTile', function () {
+                                var html = $('.js_itemDetailTemplate[data-kind="' + $(this).data('kind') + '"][data-ref="' + $(this).attr('ref') + '"]').html();
                                 $('#header_text').hide();
                                 $('#detail').html(html).show();
-                                $('.js_inventoryItem').removeClass('active');
+                                $('.js_itemTile').removeClass('active');
                                 $(this).addClass('active');
                             });
                             $(document).on('click', '.js_closeItemDetails', function () {
                                 $('#detail').hide().empty();
                                 $('#header_text').show();
-                                $('.js_inventoryItem').removeClass('active');
+                                $('.js_itemTile').removeClass('active');
                             });
-                            if (location.hash === '#inventory' || location.hash === '#page=inventory') { $('#buttonz .to_inventory').trigger('click'); }
+                            if (location.hash === '#inventory' || location.hash === '#page=inventory') { $('#buttonz .to_inventory').trigger('click'); } else { initItemSlider('js_shopSlider_all'); }
                             $('.js_shopGroup').on('click', function () {
                                 $('.js_shopGroup').removeClass('active').parent().removeClass('active');
                                 $(this).addClass('active').parent().addClass('active');
                                 $('.js_shopGroupList').hide().filter('[data-group="' + $(this).data('group') + '"]').show();
+                                initItemSlider('js_shopSlider_' + $(this).data('group'));
                             });
-                            $('.js_buyItem').on('click', function () {
+                            $(document).on('click', '.js_buyItem', function () {
                                 if ($(this).hasClass('disabled')) { return; }
                                 var activate = $(this).data('activate');
                                 $.post('{{ route('shop.buy') }}', {_token: '{{ csrf_token() }}', ref: $(this).data('ref'), activate: activate}, function (r) {

@@ -105,5 +105,9 @@ class ItemPurchaseTest extends IsolatedAccountTestCase
         $response->assertSee('Booster (90 Days) (0)', false);
         $response->assertSee('js_inventorySlider_all', false);
         $response->assertSee('ref="' . self::PLATINUM_METAL_1W . '"', false);
+
+        // The shop lists what it sells in the same categories, as tiles with their price.
+        $response->assertSee('js_shopSlider_all', false);
+        $response->assertSee('30K DM', false);
     }
 }
