@@ -23,9 +23,9 @@
         @if ($row['refusal'] === null)
             <button class="upgrade js_lf_upgrade" type="button" data-object-id="{{ $row['object']->id }}"
                     title="{{ $kind === 'building' ? __('t_lifeforms.page.improve') : __('t_lifeforms.page.research_button') }} {{ $row['object']->title }} {{ __('t_lifeforms.page.level') }} {{ $row['next_level'] }}"></button>
-            @if ($kind === 'building' && ($row['multi'] ?? false))
+            @if (($row['multi'] ?? false) && !($row['inactive'] ?? false))
                 <button class="buildmulti js_lf_upgrade" type="button" data-object-id="{{ $row['object']->id }}" data-levels="{{ \OGame\Services\LifeformQueueService::MULTI_BUILD_LEVELS }}"
-                        title="{{ __('t_lifeforms.page.improve') }} {{ $row['object']->title }} +{{ \OGame\Services\LifeformQueueService::MULTI_BUILD_LEVELS }}">+{{ \OGame\Services\LifeformQueueService::MULTI_BUILD_LEVELS }}</button>
+                        title="{{ $kind === 'building' ? __('t_lifeforms.page.improve') : __('t_lifeforms.page.research_button') }} {{ $row['object']->title }} +{{ \OGame\Services\LifeformQueueService::MULTI_BUILD_LEVELS }}">+{{ \OGame\Services\LifeformQueueService::MULTI_BUILD_LEVELS }}</button>
             @endif
         @endif
         @if ($row['queued'])

@@ -138,6 +138,7 @@ class LifeformController extends OGameController
                     'refusal' => $this->getRefusal($planet, $object, $price),
                     'duration' => $this->lifeformService->getResearchTime($planet, $objectId, $next),
                     'options' => $options,
+                    'multi' => $queues[LifeformQueueKind::Research->value] === [] && $planet->hasResources($this->queueService->getLevelsCost($planet, $objectId, LifeformQueueService::MULTI_BUILD_LEVELS)['price']),
                 ];
             }
         }

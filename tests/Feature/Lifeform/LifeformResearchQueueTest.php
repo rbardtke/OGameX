@@ -125,4 +125,27 @@ class LifeformResearchQueueTest extends IsolatedAccountTestCase
         $this->expectException(Exception::class);
         resolve(LifeformService::class)->placeResearch($this->planetService, 1, 13201);
     }
+
+    /**
+     * "+10" on a lifeform research: one research queue entry for ten levels, summed price and research time, level
+     * +10 when it ends; the building queue stays free.
+     */
+    public function testResearchTenLevels(): void
+    {
+        $cost = $this->queue->getLevelsCost($this->planetService, 12201, 10);
+        $this->assertGreaterThan($this->queue->getLevelsCost($this->planetService, 12201, 1)['duration'], $cost['duration']);
+
+        $this->post('/lifeform/add-buildrequest', ['_token' => csrf_token(), 'object_id' => 12201, 'levels' => 10, 'return' => 'research'])
+            ->assertSessionMissing('error');
+        $item = $this->queue->getCurrentItem($this->planetService, LifeformQueueKind::Research);
+        $this->assertNotNull($item);
+        $this->assertSame(10, $item->object_level_target);
+        $this->assertSame($cost['duration'], $item->time_duration);
+        $this->assertNull($this->queue->getCurrentItem($this->planetService, LifeformQueueKind::Building));
+
+        $this->travel($cost['duration'] + 1)->seconds();
+        $this->get('/lifeform/research')->assertStatus(200);
+        $this->planetService->reloadPlanet();
+        $this->assertSame(10, $this->planetService->getLifeformLevel(12201));
+    }
 }

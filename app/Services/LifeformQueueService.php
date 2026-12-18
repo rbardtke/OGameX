@@ -137,12 +137,13 @@ class LifeformQueueService
     }
 
     /**
-     * Levels the "+10" button on a lifeform building tile builds in one go.
+     * Levels the "+10" button on a lifeform building or research tile adds in one go.
      */
     public const int MULTI_BUILD_LEVELS = 10;
 
     /**
-     * The summed price and construction time of the next $levels levels of a lifeform building.
+     * The summed price and construction or research time of the next $levels levels of a lifeform building or
+     * research.
      *
      * @return array{price: Resources, duration: int}
      */
@@ -153,33 +154,34 @@ class LifeformQueueService
         $duration = 0;
         for ($target = $level + 1; $target <= $level + $levels; $target++) {
             $price->add($this->lifeformService->getPrice($planet, $object_id, $target));
-            $duration += $this->lifeformService->getBuildingConstructionTime($planet, $object_id, $target);
+            $duration += self::kindOfObject($object_id) === LifeformQueueKind::Building
+                ? $this->lifeformService->getBuildingConstructionTime($planet, $object_id, $target)
+                : $this->lifeformService->getResearchTime($planet, $object_id, $target);
         }
 
         return ['price' => $price, 'duration' => $duration];
     }
 
     /**
-     * Builds $levels levels of a lifeform building at once (the "+10" button): one queue entry that pays all levels
-     * up front and raises the level by $levels after the summed construction time. Needs an empty building queue.
+     * Builds or researches $levels levels of a lifeform building or research at once (the "+10" button): one queue
+     * entry that pays all levels up front and raises the level by $levels after the summed time. Needs an empty
+     * queue of its kind.
      *
      * @throws Exception When it cannot be built (message is user facing).
      */
     public function addLevels(PlanetService $planet, int $object_id, int $levels): void
     {
         $object = ObjectService::getLifeformObjectById($object_id);
-        if (self::kindOfObject($object_id) !== LifeformQueueKind::Building) {
-            throw new Exception(__('t_lifeforms.error.queue_full'));
-        }
+        $kind = self::kindOfObject($object_id);
 
-        DB::transaction(function () use ($planet, $object, $levels) {
+        DB::transaction(function () use ($planet, $object, $levels, $kind) {
             $this->lifeformService->lockPlanet($planet);
 
             $error = $this->lifeformService->getQueueError($planet, $object);
             if ($error !== null) {
                 throw new Exception($error);
             }
-            if ($this->retrieveQueueItems($planet, LifeformQueueKind::Building)->count() > 0) {
+            if ($this->retrieveQueueItems($planet, $kind)->count() > 0) {
                 throw new Exception(__('t_lifeforms.error.queue_full'));
             }
 
@@ -193,7 +195,7 @@ class LifeformQueueService
             $start = (int)Date::now()->timestamp;
             $item = new LifeformQueue();
             $item->planet_id = $planet->getPlanetId();
-            $item->kind = LifeformQueueKind::Building;
+            $item->kind = $kind;
             $item->object_id = $object->id;
             $item->object_level_target = $planet->getLifeformLevel($object->id) + $levels;
             $item->time_duration = $cost['duration'];
