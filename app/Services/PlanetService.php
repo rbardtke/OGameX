@@ -1005,19 +1005,19 @@ class PlanetService
      * @return int
      * @throws Exception
      */
-    public function getBuildingConstructionTime(string $machine_name): int
+    public function getBuildingConstructionTime(string $machine_name, int|null $level = null): int
     {
         // Orion Control Centre levels always build in 1 second (live).
         if (ObjectService::isControlCentreObject($machine_name)) {
             return OrionConstants::CONTROL_CENTRE_BUILD_TIME_SECONDS;
         }
 
-        $current_level = $this->getObjectLevel($machine_name);
-        $next_level = $current_level + 1;
+        // $level: the level to build (default the next one).
+        $next_level = $level ?? $this->getObjectLevel($machine_name) + 1;
         // Build time comes from the full price: a lifeform cost discount (Mineral Research Centre) does not shorten
         // it. Not checked in game (one public library says it does, a public calculator says it does not); the
         // full price is kept until a live timer settles it. Confidence: unverified.
-        $price = ObjectService::getObjectFullPrice($machine_name, $this);
+        $price = $level === null ? ObjectService::getObjectFullPrice($machine_name, $this) : ObjectService::getObjectRawPrice($machine_name, $level);
 
         $robotfactory_level = $this->getObjectLevel('robot_factory');
         $nanitefactory_level = $this->getObjectLevel('nano_factory');
@@ -1219,11 +1219,12 @@ class PlanetService
      * @return float
      * @throws Exception
      */
-    public function getTechnologyResearchTime(string $machine_name): float
+    public function getTechnologyResearchTime(string $machine_name, int|null $level = null): float
     {
         // Research time comes from the full price: the Improved Stellarator's plasma discount does not shorten it
-        // (not checked in game, see getBuildingConstructionTime()). Confidence: unverified.
-        $price = ObjectService::getObjectFullPrice($machine_name, $this);
+        // (not checked in game, see getBuildingConstructionTime()). Confidence: unverified. $level: the level to
+        // research (default the next one).
+        $price = $level === null ? ObjectService::getObjectFullPrice($machine_name, $this) : ObjectService::getObjectRawPrice($machine_name, $level);
         $research_lab_level = $this->getResearchNetworkLabLevel($machine_name);
 
         // Research speed is = (economy x research speed).

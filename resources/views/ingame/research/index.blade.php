@@ -117,4 +117,5 @@
     </div>
     {{-- openTech querystring parameter handling --}}
     @include ('ingame.shared.technology.open-tech', ['open_tech_id' => $open_tech_id])
+    @include('ingame.shared.buildings.multi-build-script')
 @endsection

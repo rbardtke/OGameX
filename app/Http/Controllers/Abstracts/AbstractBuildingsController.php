@@ -110,6 +110,10 @@ abstract class AbstractBuildingsController extends OGameController
                     $view_model->is_downgrade = $build_active->is_downgrade;
                 }
                 $view_model->research_in_progress = $research_in_progress;
+                // "+5": with an empty queue, when the planet can pay the next level (a click builds as many as it can pay, up to 5).
+                $view_model->multi_affordable = $enough_resources && $build_active === null && $build_queue === []
+                    && ($object->type === GameObjectType::Building || $object->type === GameObjectType::Station)
+                    && !ObjectService::isControlCentreObject($object_machine_name);
                 $view_model->ship_or_defense_in_progress = $ship_or_defense_in_progress;
 
                 // Check if this building would use the last available field or exceed field limit
@@ -263,7 +267,11 @@ abstract class AbstractBuildingsController extends OGameController
         $building_id = $request->input('technologyId');
 
         try {
-            $this->queue->add($player->planets->current(), $building_id);
+            if ((int)$request->input('levels', 1) === BuildingQueueService::MULTI_BUILD_LEVELS) {
+                $this->queue->addLevels($player->planets->current(), (int)$building_id, BuildingQueueService::MULTI_BUILD_LEVELS);
+            } else {
+                $this->queue->add($player->planets->current(), $building_id);
+            }
         } catch (Exception $e) {
             return response()->json([
                 'success' => false,

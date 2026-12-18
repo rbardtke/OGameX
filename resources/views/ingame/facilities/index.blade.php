@@ -98,6 +98,10 @@
                                         aria-label="{{ __('t_ingame.buildings.expand_button', ['title' => $building->object->title, 'level' => $building->current_level + 1]) }}" title="{{ __('t_ingame.buildings.expand_button', ['title' => $building->object->title, 'level' => $building->current_level + 1]) }}"
                                         data-technology="{{ $building->object->id }}" @if (!$building->object->consumesPlanetField) data-is-spaceprovider="1" @else data-is-spaceprovider="" @endif @if ($building->uses_last_field) data-is-last-field="1" @endif>
                                 </button>
+                                @if ($building->multi_affordable)
+                                    <button class="buildmulti tooltip js_hideTipOnMobile" type="button" data-technology="{{ $building->object->id }}" data-levels="{{ \OGame\Services\BuildingQueueService::MULTI_BUILD_LEVELS }}"
+                                            title="{{ __('t_ingame.buildings.expand_button', ['title' => $building->object->title, 'level' => $building->current_level + \OGame\Services\BuildingQueueService::MULTI_BUILD_LEVELS]) }}">+{{ \OGame\Services\BuildingQueueService::MULTI_BUILD_LEVELS }}</button>
+                                @endif
                             @endif
                             @if ($building->currently_building)
                                 <span class="targetlevel" data-value="{{ $building->target_level ?? ($building->current_level + 1) }}" data-bonus="0">{{ $building->target_level ?? ($building->current_level + 1) }}</span>
@@ -1118,4 +1122,5 @@
     </div>
     {{-- openTech querystring parameter handling --}}
     @include ('ingame.shared.technology.open-tech', ['open_tech_id' => $open_tech_id])
+    @include('ingame.shared.buildings.multi-build-script')
 @endsection

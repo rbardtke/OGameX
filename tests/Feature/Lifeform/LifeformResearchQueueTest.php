@@ -135,6 +135,7 @@ class LifeformResearchQueueTest extends IsolatedAccountTestCase
         $cost = $this->queue->getLevelsCost($this->planetService, 12201, 10);
         $this->assertGreaterThan($this->queue->getLevelsCost($this->planetService, 12201, 1)['duration'], $cost['duration']);
 
+        $this->get('/lifeform/research')->assertStatus(200)->assertSee('data-levels="5"', false)->assertSee('data-levels="10"', false);
         $this->post('/lifeform/add-buildrequest', ['_token' => csrf_token(), 'object_id' => 12201, 'levels' => 10, 'return' => 'research'])
             ->assertSessionMissing('error');
         $item = $this->queue->getCurrentItem($this->planetService, LifeformQueueKind::Research);

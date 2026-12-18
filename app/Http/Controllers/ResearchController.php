@@ -102,6 +102,8 @@ class ResearchController extends OGameController
                 $view_model->enough_resources = $enough_resources;
                 $view_model->currently_building = (!empty($research_active) && $research_active->object->machine_name === $object->machine_name);
                 $view_model->research_lab_upgrading = $research_lab_upgrading;
+                // "+5": with an empty research queue, when the planet can pay the next level (a click researches as many as it can pay, up to 5).
+                $view_model->multi_affordable = $enough_resources && $research_active === null && $research_queue === [] && !$research_lab_upgrading;
 
                 // Apply combat research bonus if applicable
                 if (in_array($object->machine_name, $combat_research)) {
@@ -181,7 +183,11 @@ class ResearchController extends OGameController
         $building_id = $request->input('technologyId');
 
         try {
-            $this->queue->add($player, $player->planets->current(), $building_id);
+            if ((int)$request->input('levels', 1) === ResearchQueueService::MULTI_RESEARCH_LEVELS) {
+                $this->queue->addLevels($player, $player->planets->current(), (int)$building_id, ResearchQueueService::MULTI_RESEARCH_LEVELS);
+            } else {
+                $this->queue->add($player, $player->planets->current(), $building_id);
+            }
         } catch (Exception $e) {
             return response()->json([
                 'success' => false,

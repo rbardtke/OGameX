@@ -5,9 +5,11 @@ namespace OGame\Services;
 use Exception;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Date;
+use Illuminate\Support\Facades\DB;
 use OGame\GameObjects\Models\Enums\GameObjectType;
 use OGame\Models\ResearchQueue;
 use OGame\Models\Resources;
+use OGame\Models\User;
 use OGame\ViewModels\Queue\ResearchQueueListViewModel;
 use OGame\ViewModels\Queue\ResearchQueueViewModel;
 use RuntimeException;
@@ -151,6 +153,116 @@ class ResearchQueueService
 
         // Set the new queue item to start (if applicable)
         $this->start($player);
+    }
+
+    /**
+     * Levels the "+5" button on a research tile researches in one go.
+     */
+    public const int MULTI_RESEARCH_LEVELS = 5;
+
+    /**
+     * The summed price and research time of the next $levels levels of a research, from a planet.
+     *
+     * @return array{price: Resources, duration: int}
+     */
+    public function getLevelsCost(PlayerService $player, PlanetService $planet, string $machine_name, int $levels): array
+    {
+        $level = $player->getResearchLevel($machine_name);
+        $price = new Resources(0, 0, 0, 0);
+        $duration = 0;
+        for ($target = $level + 1; $target <= $level + $levels; $target++) {
+            $price->add(ObjectService::getObjectPriceForLevel($machine_name, $planet, $target));
+            $duration += (int)$planet->getTechnologyResearchTime($machine_name, $target);
+        }
+
+        return ['price' => $price, 'duration' => $duration];
+    }
+
+    /**
+     * How many of the next research levels (up to $max) the planet can pay together.
+     */
+    public function affordableLevels(PlayerService $player, PlanetService $planet, string $machine_name, int $max): int
+    {
+        $level = $player->getResearchLevel($machine_name);
+        $price = new Resources(0, 0, 0, 0);
+        for ($levels = 1; $levels <= $max; $levels++) {
+            $price->add(ObjectService::getObjectPriceForLevel($machine_name, $planet, $level + $levels));
+            if (!$planet->hasResources($price)) {
+                return $levels - 1;
+            }
+        }
+
+        return $max;
+    }
+
+    /**
+     * Researches up to $levels levels at once (the "+5" button), as many as the planet can pay: one queue entry paid
+     * up front from the planet that raises the research after their summed research time. Needs an empty research
+     * queue.
+     *
+     * @throws Exception
+     */
+    public function addLevels(PlayerService $player, PlanetService $planet, int $research_object_id, int $levels): void
+    {
+        $object = ObjectService::getObjectById($research_object_id);
+        if ($object->type !== GameObjectType::Research) {
+            throw new Exception('Only research objects can be added to the research queue.');
+        }
+        if ($player->isBuildingObject('research_lab')) {
+            throw new Exception('Requirements not met to build this object.');
+        }
+
+        DB::transaction(function () use ($player, $planet, $object, $levels): void {
+            User::where('id', $player->getId())->lockForUpdate()->first();
+            if ($this->activeQueueCount($player) > 0) {
+                throw new Exception('Maximum number of items already in queue.');
+            }
+            $level = $player->getResearchLevel($object->machine_name);
+            if (!ObjectService::objectRequirementsMetWithQueue($object->machine_name, $level + 1, $planet)) {
+                throw new Exception('Requirements not met to build this object.');
+            }
+
+            // As many levels as the planet can pay, up to $levels.
+            $levels = $this->affordableLevels($player, $planet, $object->machine_name, $levels);
+            if ($levels === 0) {
+                throw new Exception('Not enough resources.');
+            }
+            $cost = $this->getLevelsCost($player, $planet, $object->machine_name, $levels);
+            try {
+                $planet->deductResources($cost['price']);
+            } catch (RuntimeException) {
+                throw new Exception('Not enough resources.');
+            }
+
+            $start = (int)Date::now()->timestamp;
+            $queue = new ResearchQueue();
+            $queue->planet_id = $planet->getPlanetId();
+            $queue->object_id = $object->id;
+            $queue->object_level_target = $level + $levels;
+            $queue->building = 1;
+            $queue->time_start = $start;
+            $queue->time_duration = $cost['duration'];
+            $queue->time_end = $start + $cost['duration'];
+            $queue->metal = $cost['price']->metal->get();
+            $queue->crystal = $cost['price']->crystal->get();
+            $queue->deuterium = $cost['price']->deuterium->get();
+            $queue->save();
+        });
+    }
+
+    /**
+     * Research queue items of the player that are waiting or running, on any planet.
+     */
+    private function activeQueueCount(PlayerService $player): int
+    {
+        return $this->model
+            ->join('planets', 'research_queues.planet_id', '=', 'planets.id')
+            ->where([
+                ['planets.user_id', $player->getId()],
+                ['processed', 0],
+                ['canceled', 0],
+            ])
+            ->count();
     }
 
     /**

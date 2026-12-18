@@ -57,7 +57,7 @@ class LifeformController extends OGameController
                     'refusal' => $this->getRefusal($planet, $object, $price),
                     'duration' => $this->lifeformService->getBuildingConstructionTime($planet, $object->id, $next),
                     'energy' => $object->getEnergyConsumption($level),
-                    'multi' => $queues[LifeformQueueKind::Building->value] === [] && $planet->hasResources($this->queueService->getLevelsCost($planet, $object->id, LifeformQueueService::MULTI_BUILD_LEVELS)['price']),
+                    'multi' => $queues[LifeformQueueKind::Building->value] === [] && $planet->hasResources($price),
                 ];
             }
         }
@@ -138,7 +138,8 @@ class LifeformController extends OGameController
                     'refusal' => $this->getRefusal($planet, $object, $price),
                     'duration' => $this->lifeformService->getResearchTime($planet, $objectId, $next),
                     'options' => $options,
-                    'multi' => $queues[LifeformQueueKind::Research->value] === [] && $planet->hasResources($this->queueService->getLevelsCost($planet, $objectId, LifeformQueueService::MULTI_BUILD_LEVELS)['price']),
+                    'multi' => $queues[LifeformQueueKind::Research->value] === [] && $planet->hasResources($price),
+                    'multi_small' => $queues[LifeformQueueKind::Research->value] === [] && $planet->hasResources($price),
                 ];
             }
         }
@@ -280,8 +281,9 @@ class LifeformController extends OGameController
     {
         $request->validate(['object_id' => 'required|integer|between:11101,14218']);
 
-        if ((int)$request->input('levels', 1) === LifeformQueueService::MULTI_BUILD_LEVELS) {
-            return $this->run(fn () => $this->queueService->addLevels($player->planets->current(), (int)$request->input('object_id'), LifeformQueueService::MULTI_BUILD_LEVELS));
+        $levels = (int)$request->input('levels', 1);
+        if ($levels === LifeformQueueService::MULTI_BUILD_LEVELS || ($levels === LifeformQueueService::SMALL_MULTI_LEVELS && LifeformQueueService::kindOfObject((int)$request->input('object_id')) === LifeformQueueKind::Research)) {
+            return $this->run(fn () => $this->queueService->addLevels($player->planets->current(), (int)$request->input('object_id'), $levels));
         }
 
         return $this->run(fn () => $this->queueService->add($player->planets->current(), (int)$request->input('object_id')));

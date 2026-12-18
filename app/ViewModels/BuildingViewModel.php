@@ -12,4 +12,5 @@ class BuildingViewModel extends QueueViewModel
     public bool $is_downgrade = false;
     public bool $uses_last_field = false;
     public bool $fields_exceeded = false;
+    public bool $multi_affordable = false;
 }

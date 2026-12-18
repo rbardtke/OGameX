@@ -794,6 +794,19 @@ class ObjectService
     }
 
     /**
+     * The cost of one given level of a building or research on a planet, with the lifeform cost discount.
+     *
+     * @throws Exception
+     */
+    public static function getObjectPriceForLevel(string $machine_name, PlanetService $planet, int $level): Resources
+    {
+        $object = self::getObjectByMachineName($machine_name);
+        $reduction = resolve(LifeformService::class)->getCostReduction($planet, $object->id);
+
+        return $object->price->forLevel($level, $reduction);
+    }
+
+    /**
      * Gets the full cost of the next level of a building or research (or of one unit), without lifeform cost
      * discounts. Build and research times are derived from this price.
      *

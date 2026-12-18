@@ -142,6 +142,11 @@ class LifeformQueueService
     public const int MULTI_BUILD_LEVELS = 10;
 
     /**
+     * Levels the "+5" button on a lifeform research tile researches in one go.
+     */
+    public const int SMALL_MULTI_LEVELS = 5;
+
+    /**
      * The summed price and construction or research time of the next $levels levels of a lifeform building or
      * research.
      *
@@ -163,9 +168,26 @@ class LifeformQueueService
     }
 
     /**
-     * Builds or researches $levels levels of a lifeform building or research at once (the "+10" button): one queue
-     * entry that pays all levels up front and raises the level by $levels after the summed time. Needs an empty
-     * queue of its kind.
+     * How many of the next levels (up to $max) of a lifeform building or research the planet can pay together.
+     */
+    public function affordableLevels(PlanetService $planet, int $object_id, int $max): int
+    {
+        $level = $planet->getLifeformLevel($object_id);
+        $price = new Resources(0, 0, 0, 0);
+        for ($levels = 1; $levels <= $max; $levels++) {
+            $price->add($this->lifeformService->getPrice($planet, $object_id, $level + $levels));
+            if (!$planet->hasResources($price)) {
+                return $levels - 1;
+            }
+        }
+
+        return $max;
+    }
+
+    /**
+     * Builds or researches up to $levels levels of a lifeform building or research at once (the "+5" and "+10"
+     * buttons), as many as the planet can pay: one queue entry that pays them up front and raises the level after
+     * their summed time. Needs an empty queue of its kind.
      *
      * @throws Exception When it cannot be built (message is user facing).
      */
@@ -185,6 +207,11 @@ class LifeformQueueService
                 throw new Exception(__('t_lifeforms.error.queue_full'));
             }
 
+            // As many levels as the planet can pay, up to $levels.
+            $levels = $this->affordableLevels($planet, $object->id, $levels);
+            if ($levels === 0) {
+                throw new Exception(__('t_lifeforms.error.not_enough_resources'));
+            }
             $cost = $this->getLevelsCost($planet, $object->id, $levels);
             try {
                 $planet->deductResources($cost['price']);

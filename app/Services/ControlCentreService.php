@@ -196,13 +196,24 @@ class ControlCentreService
     }
 
     /**
-     * Builds $levels levels of a Control Centre building at once (the "+10" button): one building queue
-     * entry that pays all levels up front and raises the level by $levels after $levels × the build time
-     * of one level. Needs an empty building queue on the planet.
+     * How many of the next levels (up to $max) the planet can pay together.
+     */
+    public function affordableLevels(PlanetService $planet, string $machine_name, int $max): int
+    {
+        for ($levels = 1; $levels <= $max; $levels++) {
+            if (!$planet->hasResources($this->getLevelsPrice($planet, $machine_name, $levels))) {
+                return $levels - 1;
+            }
+        }
+
+        return $max;
+    }
+
+    /**
+     * Builds up to $levels levels of a Control Centre building at once (the "+10" button), as many as the planet can
+     * pay: one building queue entry that pays them up front and raises the level after their summed build time.
+     * Needs an empty building queue on the planet.
      *
-     * @param PlanetService $planet
-     * @param int $object_id
-     * @param int $levels
      * @throws Exception
      */
     public function buildLevels(PlanetService $planet, int $object_id, int $levels): void
@@ -230,6 +241,11 @@ class ControlCentreService
                 throw new Exception('Maximum number of items already in queue.');
             }
 
+            // As many levels as the planet can pay, up to $levels.
+            $levels = $this->affordableLevels($planet, $object->machine_name, $levels);
+            if ($levels === 0) {
+                throw new Exception('Not enough resources.');
+            }
             $price = $this->getLevelsPrice($planet, $object->machine_name, $levels);
             try {
                 $planet->deductResources($price);

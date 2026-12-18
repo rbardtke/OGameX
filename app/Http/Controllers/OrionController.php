@@ -590,7 +590,7 @@ class OrionController extends OGameController
                 'unlocked' => $this->controlCentreService->isUnlocked($player->getUser(), $machineName),
                 'can_build' => $planet->isPlanet() && ObjectService::objectRequirementsMet($machineName, $planet),
                 'affordable' => $planet->hasResources($price),
-                'multi_affordable' => $planet->hasResources($this->controlCentreService->getLevelsPrice($planet, $machineName, OrionConstants::CONTROL_CENTRE_MULTI_BUILD_LEVELS)),
+                'multi_affordable' => $planet->hasResources($price),
                 'price' => $price,
             ];
         }

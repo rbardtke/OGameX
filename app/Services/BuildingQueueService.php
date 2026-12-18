@@ -5,8 +5,10 @@ namespace OGame\Services;
 use Exception;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Date;
+use Illuminate\Support\Facades\DB;
 use OGame\GameObjects\Models\Enums\GameObjectType;
 use OGame\Models\BuildingQueue;
+use OGame\Models\Planet;
 use OGame\Models\Resources;
 use OGame\ViewModels\Queue\BuildingQueueListViewModel;
 use OGame\ViewModels\Queue\BuildingQueueViewModel;
@@ -145,6 +147,119 @@ class BuildingQueueService
 
         // Set the new queue item to start (if applicable)
         $this->start($planet);
+    }
+
+    /**
+     * Levels the "+5" button on a building tile builds in one go.
+     */
+    public const int MULTI_BUILD_LEVELS = 5;
+
+    /**
+     * The summed price and construction time of the next $levels levels of a building on a planet.
+     *
+     * @return array{price: Resources, duration: int}
+     */
+    public function getLevelsCost(PlanetService $planet, string $machine_name, int $levels): array
+    {
+        $level = $planet->getObjectLevel($machine_name);
+        $price = new Resources(0, 0, 0, 0);
+        $duration = 0;
+        for ($target = $level + 1; $target <= $level + $levels; $target++) {
+            $price->add(ObjectService::getObjectPriceForLevel($machine_name, $planet, $target));
+            $duration += $planet->getBuildingConstructionTime($machine_name, $target);
+        }
+
+        return ['price' => $price, 'duration' => $duration];
+    }
+
+    /**
+     * How many of the next levels (up to $max) the planet can pay together.
+     */
+    public function affordableLevels(PlanetService $planet, string $machine_name, int $max): int
+    {
+        $level = $planet->getObjectLevel($machine_name);
+        $price = new Resources(0, 0, 0, 0);
+        for ($levels = 1; $levels <= $max; $levels++) {
+            $price->add(ObjectService::getObjectPriceForLevel($machine_name, $planet, $level + $levels));
+            if (!$planet->hasResources($price)) {
+                return $levels - 1;
+            }
+        }
+
+        return $max;
+    }
+
+    /**
+     * Builds up to $levels levels of a building at once (the "+5" button), as many as the planet can pay and has
+     * fields for: one queue entry that pays them up front and raises the level after their summed construction
+     * time. Needs an empty building queue.
+     *
+     * @throws Exception
+     */
+    public function addLevels(PlanetService $planet, int $building_id, int $levels): void
+    {
+        $building = ObjectService::getObjectById($building_id);
+        if ($building->type !== GameObjectType::Building && $building->type !== GameObjectType::Station) {
+            throw new Exception('Only buildings and stations can be added to the building queue.');
+        }
+        if (!ObjectService::objectValidPlanetType($building->machine_name, $planet)) {
+            throw new Exception('This building can not be built on this planet type (planet or moon specific).');
+        }
+        $player = $planet->getPlayer();
+        if ($player === null) {
+            throw new Exception('Planet has no owner.');
+        }
+        if ($building->machine_name === 'research_lab' && $player->isResearching()) {
+            throw new Exception('Requirements not met to build this object.');
+        }
+        if (in_array($building->machine_name, ['shipyard', 'nano_factory'], true) && $player->isBuildingShipsOrDefense()) {
+            throw new Exception('The Shipyard is still busy.');
+        }
+
+        DB::transaction(function () use ($planet, $building, $levels): void {
+            Planet::where('id', $planet->getPlanetId())->lockForUpdate()->first();
+            if (BuildingQueue::where('planet_id', $planet->getPlanetId())->where('processed', 0)->where('canceled', 0)->exists()) {
+                throw new Exception('Maximum number of items already in queue.');
+            }
+            $level = $planet->getObjectLevel($building->machine_name);
+            if (!ObjectService::objectRequirementsMetWithQueue($building->machine_name, $level + 1, $planet)) {
+                throw new Exception('Requirements not met to build this object.');
+            }
+            if ($building->consumesPlanetField) {
+                $levels = min($levels, $planet->getPlanetFieldMax() - $planet->getBuildingCount());
+                if ($levels < 1) {
+                    throw new Exception('Not enough fields on this planet. Upgrade your Terraformer or use a planet field item to get more fields.');
+                }
+            }
+
+            // As many levels as the planet can pay, up to $levels.
+            $levels = $this->affordableLevels($planet, $building->machine_name, $levels);
+            if ($levels === 0) {
+                throw new Exception('Not enough resources.');
+            }
+            $cost = $this->getLevelsCost($planet, $building->machine_name, $levels);
+            try {
+                $planet->deductResources($cost['price']);
+            } catch (RuntimeException) {
+                throw new Exception('Not enough resources.');
+            }
+
+            $start = (int)Date::now()->timestamp;
+            $queue = new BuildingQueue();
+            $queue->planet_id = $planet->getPlanetId();
+            $queue->object_id = $building->id;
+            $queue->object_level_target = $level + $levels;
+            $queue->is_downgrade = false;
+            $queue->building = 1;
+            $queue->time_start = $start;
+            $queue->time_duration = $cost['duration'];
+            $queue->time_end = $start + $cost['duration'];
+            $queue->metal = $cost['price']->metal->get();
+            $queue->crystal = $cost['price']->crystal->get();
+            $queue->deuterium = $cost['price']->deuterium->get();
+            $queue->save();
+            resolve(UniverseRewardsService::class)->track($planet->getPlayer()?->getId(), 'start_building', $building->machine_name);
+        });
     }
 
     /**
