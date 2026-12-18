@@ -24,9 +24,11 @@ class MultiLevelBuildTest extends IsolatedAccountTestCase
         $metal = $this->planetService->metal()->get();
 
         $this->get('/resources')->assertStatus(200)->assertSee('data-levels="5"', false);
-        $this->post('/resources/add-buildrequest', ['_token' => csrf_token(), 'technologyId' => 1, 'levels' => 5])
+        // The game's script sends the "+5" button as mode 4; it queues one entry only.
+        $this->post('/resources/add-buildrequest', ['_token' => csrf_token(), 'technologyId' => 1, 'amount' => 1, 'mode' => 4])
             ->assertJsonPath('status', 'success');
 
+        $this->assertSame(1, BuildingQueue::where('planet_id', $this->planetService->getPlanetId())->where('processed', 0)->where('canceled', 0)->count());
         $item = BuildingQueue::where('planet_id', $this->planetService->getPlanetId())->where('processed', 0)->firstOrFail();
         $this->assertSame(5, $item->object_level_target);
         $this->assertSame($cost['duration'], $item->time_duration);
@@ -52,7 +54,7 @@ class MultiLevelBuildTest extends IsolatedAccountTestCase
         $cost = resolve(ResearchQueueService::class)->getLevelsCost($player, $this->planetService, 'energy_technology', 5);
 
         $this->get('/research')->assertStatus(200)->assertSee('data-levels="5"', false);
-        $this->post('/research/add-buildrequest', ['_token' => csrf_token(), 'technologyId' => 113, 'levels' => 5])
+        $this->post('/research/add-buildrequest', ['_token' => csrf_token(), 'technologyId' => 113, 'amount' => 1, 'mode' => 4])
             ->assertJsonPath('status', 'success');
 
         $item = ResearchQueue::where('planet_id', $this->planetService->getPlanetId())->where('processed', 0)->firstOrFail();

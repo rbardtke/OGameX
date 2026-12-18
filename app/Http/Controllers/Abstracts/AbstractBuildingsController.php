@@ -267,7 +267,8 @@ abstract class AbstractBuildingsController extends OGameController
         $building_id = $request->input('technologyId');
 
         try {
-            if ((int)$request->input('levels', 1) === BuildingQueueService::MULTI_BUILD_LEVELS) {
+            // The game's script sends the "+5" button as mode 4.
+            if ((int)$mode === 4 || (int)$request->input('levels', 1) === BuildingQueueService::MULTI_BUILD_LEVELS) {
                 $this->queue->addLevels($player->planets->current(), (int)$building_id, BuildingQueueService::MULTI_BUILD_LEVELS);
             } else {
                 $this->queue->add($player->planets->current(), $building_id);

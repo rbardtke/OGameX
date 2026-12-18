@@ -183,7 +183,8 @@ class ResearchController extends OGameController
         $building_id = $request->input('technologyId');
 
         try {
-            if ((int)$request->input('levels', 1) === ResearchQueueService::MULTI_RESEARCH_LEVELS) {
+            // The game's script sends the "+5" button as mode 4.
+            if ((int)$request->input('mode', 1) === 4 || (int)$request->input('levels', 1) === ResearchQueueService::MULTI_RESEARCH_LEVELS) {
                 $this->queue->addLevels($player, $player->planets->current(), (int)$building_id, ResearchQueueService::MULTI_RESEARCH_LEVELS);
             } else {
                 $this->queue->add($player, $player->planets->current(), $building_id);
