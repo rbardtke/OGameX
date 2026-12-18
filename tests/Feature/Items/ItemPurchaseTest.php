@@ -86,4 +86,24 @@ class ItemPurchaseTest extends IsolatedAccountTestCase
         $this->post('/shop/buy', ['ref' => self::PLATINUM_METAL_1W, 'activate' => 0])->assertStatus(200)->assertJsonPath('error', false);
         $this->post('/shop/buy', ['ref' => self::PLATINUM_METAL_1W, 'activate' => 0])->assertJsonPath('error', true);
     }
+
+    /**
+     * The inventory lists live's categories with the amounts they hold, and one tile per held item.
+     */
+    public function testInventoryCategoriesAndTiles(): void
+    {
+        $this->setDarkMatter(100_000);
+        $service = resolve(ItemPurchaseService::class);
+        $service->buy($this->currentUserId, self::PLATINUM_METAL_1W);
+        $service->buy($this->currentUserId, self::PLATINUM_METAL_1W);
+        $service->buy($this->currentUserId, self::KRAKEN_GOLD);
+
+        $response = $this->get('/shop');
+        $response->assertSee('Resources (2)', false);
+        $response->assertSee('Construction (1)', false);
+        $response->assertSee('all (3)', false);
+        $response->assertSee('Booster (90 Days) (0)', false);
+        $response->assertSee('js_inventorySlider_all', false);
+        $response->assertSee('ref="' . self::PLATINUM_METAL_1W . '"', false);
+    }
 }

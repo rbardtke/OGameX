@@ -29,7 +29,8 @@ class ShopController extends OGameController
 
         return view('ingame.shop.index', [
             'shopGroups' => $this->shopGroups($player, $itemService, $activationService),
-            'inventory' => $this->inventory($player, $itemService, $activationService),
+            'inventory' => $inventory = $this->inventory($player, $itemService, $activationService),
+            'inventoryGroups' => $this->inventoryGroups($inventory),
             'activeItems' => $this->activeItems($player, $itemService, $activationService),
         ]);
     }
@@ -129,11 +130,61 @@ class ShopController extends OGameController
                 'amount' => $amount,
                 'tooltip' => $itemService->tooltip($ref, $amount),
                 'image_url' => isset($images[$ref]) ? '/img/icons/' . $images[$ref] . '-100x.png' : null,
+                'tile_images' => ["url('/img/item-images/" . $item['image'] . "')", "url('/img/item-images/" . $item['image_fallback'] . "')"],
+                'inventory_group' => $this->inventoryGroupOf($item),
                 'refusal' => $activationService->refusal($ref, $body),
             ];
         }
 
         return $rows;
+    }
+
+    /**
+     * The inventory category of an item, as live lists them: 30- and 90-day items under their booster
+     * category, the rest by kind. Items of no live category (fleet, expedition and Orion items) appear
+     * only under "all".
+     *
+     * @param array{category: string, duration: int|null} $item
+     */
+    private function inventoryGroupOf(array $item): string|null
+    {
+        if ($item['duration'] === 30 * 86400) {
+            return 'booster_30';
+        }
+        if ($item['duration'] === 90 * 86400) {
+            return 'booster_90';
+        }
+
+        return match ($item['category']) {
+            'character_class', 'alliance_class' => 'class_selection',
+            'time_reduction', 'planet_fields', 'moon_fields', 'moons', 'robotics_factory_plus' => 'construction',
+            'production_booster', 'energy_booster', 'resource_package' => 'resources',
+            'avatar' => 'profile',
+            default => null,
+        };
+    }
+
+    /**
+     * The inventory categories in live's order, each with the item amount it holds.
+     *
+     * @param array<int, array<string, mixed>> $inventory
+     * @return array<string, array{label: string, amount: int}>
+     */
+    private function inventoryGroups(array $inventory): array
+    {
+        $groups = [];
+        foreach (['time_limited', 'class_selection', 'construction', 'resources', 'booster_30', 'booster_90', 'profile', 'all'] as $key) {
+            $groups[$key] = ['label' => (string)__('t_items.inventory_group.' . $key), 'amount' => 0];
+        }
+        foreach ($inventory as $row) {
+            $groups['all']['amount'] += (int)$row['amount'];
+            $group = $row['inventory_group'];
+            if (is_string($group) && isset($groups[$group])) {
+                $groups[$group]['amount'] += (int)$row['amount'];
+            }
+        }
+
+        return $groups;
     }
 
     /**

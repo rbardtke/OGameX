@@ -28,6 +28,18 @@ return [
         'group_avatars' => 'Avatars',
     ],
 
+    // Inventory categories. Live: all labels.
+    'inventory_group' => [
+        'time_limited' => 'Time-Limited Items',
+        'class_selection' => 'Class Selection',
+        'construction' => 'Construction',
+        'resources' => 'Resources',
+        'booster_30' => 'Booster (30 Days)',
+        'booster_90' => 'Booster (90 Days)',
+        'profile' => 'Profile',
+        'all' => 'all',
+    ],
+
     // Artefact Shop. Live: title, artefacts, discoveries, discoveries_bonus, bonus_tooltip, event_duration, tier_rewards,
     // buy_with_artefacts, bonus_header, info, info_staff, tooltip; the rest is written to fit.
     'artefact_shop' => [
