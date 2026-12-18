@@ -85,7 +85,7 @@ class ShopController extends OGameController
                 'duration_label' => $this->durationLabel($item['duration']),
                 'tile_images' => $this->tileImages($item, $images),
                 'amount' => $amount,
-            ];
+            ] + $this->packageInfo($player, $ref, $activationService);
             foreach (['all', $categories->categoryOf($item)] as $group) {
                 if ($group !== null && isset($groups[$group])) {
                     $groups[$group]['items'][] = $row;
@@ -137,7 +137,7 @@ class ShopController extends OGameController
                 'affordable' => $item['price'] !== null && $darkMatter >= $item['price'],
                 'duration_label' => $this->durationLabel($item['duration']),
                 'refusal' => $activationService->refusal($ref, $body),
-            ];
+            ] + $this->packageInfo($player, $ref, $activationService);
             // Time-limited items get their own tile in Time-Limited Items; the rest stays in the item's category.
             $timeLimited = $limited[$ref]['amount'] ?? 0;
             if ($amount - $timeLimited > 0) {
@@ -166,6 +166,41 @@ class ShopController extends OGameController
     private function tileImages(array $item, array $images): array
     {
         return array_map(fn (string $path): string => "url('" . $path . "')", resolve(ItemService::class)->pictures($item['ref']));
+    }
+
+    /**
+     * For a resource package: live's line with what it gives from all planets, and whether the current planet's
+     * storage is too small for it.
+     *
+     * @return array{package_text: string|null, storage_warning: bool}
+     */
+    private function packageInfo(PlayerService $player, string $ref, ItemActivationService $activationService): array
+    {
+        $type = ItemConstants::TYPES[ItemConstants::ITEMS[$ref]['type']];
+        if ($type['category'] !== 'resource_package') {
+            return ['package_text' => null, 'storage_warning' => false];
+        }
+        $package = $activationService->packageResources($player, $ref);
+        $body = $player->planets->current();
+        $tooMuch = $package->metal->get() > $body->metalStorage()->get() - $body->metal()->get()
+            || $package->crystal->get() > $body->crystalStorage()->get() - $body->crystal()->get()
+            || $package->deuterium->get() > $body->deuteriumStorage()->get() - $body->deuterium()->get();
+        $resource = (string)$type['resource'];
+        if ($resource === 'all') {
+            $text = __('t_items.package_all', [
+                'metal' => AppUtil::formatNumber($package->metal->get()),
+                'crystal' => AppUtil::formatNumber($package->crystal->get()),
+                'deuterium' => AppUtil::formatNumber($package->deuterium->get()),
+            ]);
+        } else {
+            $amount = AppUtil::formatNumber($package->{$resource}->get());
+            $title = __('t_items.resource_' . $resource);
+            $text = $type['value'] === null
+                ? __('t_items.package_one', ['resource' => strtolower($title), 'amount' => $amount, 'resource_title' => $title])
+                : __('t_items.package_hours', ['hours' => $type['value'], 'resource' => strtolower($title), 'amount' => $amount, 'resource_title' => $title]);
+        }
+
+        return ['package_text' => (string)$text, 'storage_warning' => $tooMuch];
     }
 
     /**

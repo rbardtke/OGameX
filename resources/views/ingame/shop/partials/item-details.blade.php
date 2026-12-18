@@ -29,6 +29,12 @@
                         </div>
                     @endif
                 </div>
+                @if (($item['package_text'] ?? null) !== null)
+                    <p class="itemText">{{ $item['package_text'] }}</p>
+                    @if ($item['storage_warning'])
+                        <p class="itemWarning"><span class="itemWarningIcon">!</span>{{ __('t_items.storage_warning') }}</p>
+                    @endif
+                @endif
                 <p class="itemDuration">{{ __('t_items.duration', ['duration' => $item['duration_label']]) }}</p>
                 @if (($item['expires_in'] ?? null) !== null)
                     <p class="itemDuration">⏳ {{ __('t_items.expires_in', ['time' => $item['expires_in']]) }}</p>

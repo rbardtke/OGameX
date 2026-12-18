@@ -61,6 +61,15 @@ class ItemActivationTest extends IsolatedAccountTestCase
         return $player;
     }
 
+    /**
+     * Sets the planet's metal and marks it up to date, so no production piles up before the next step.
+     */
+    private function resetMetal(float $metal): void
+    {
+        DB::table('planets')->where('id', $this->planetService->getPlanetId())->update(['metal' => $metal, 'time_last_update' => (int)Date::now()->timestamp]);
+        $this->planetService->reloadPlanet();
+    }
+
     private function give(string $ref, int $amount = 1): void
     {
         resolve(ItemService::class)->add($this->currentUserId, $ref, $amount);
@@ -162,6 +171,7 @@ class ItemActivationTest extends IsolatedAccountTestCase
         $this->planetService->updateResourceProductionStats();
         $plain = $this->planetService->getMetalProductionPerHour();
 
+        $this->resetMetal(0);
         $this->give(self::PLATINUM_METAL_1W);
         $this->activate(self::PLATINUM_METAL_1W);
         $this->planetService->reloadPlanet();
@@ -228,21 +238,42 @@ class ItemActivationTest extends IsolatedAccountTestCase
     }
 
     /**
-     * A Metal Package adds a day of the planet's metal production.
+     * A Metal Package adds a day of the metal production of all the player's planets, onto the planet it is used
+     * on, as far as that planet's storage holds it.
      */
     public function testResourcePackage(): void
     {
         $this->planetSetObjectLevel('metal_mine', 20);
         $this->planetSetObjectLevel('solar_plant', 30);
+        $this->planetSetObjectLevel('metal_store', 20);
+        $this->planetService->updateResourceStorageStats();
         $this->planetService->updateResourceProductionStats();
-        $this->planetService->reloadPlanet();
+        $this->resetMetal(0);
         $metal = $this->planetService->metal()->get();
-        $perDay = $this->planetService->getMetalProductionPerHour() * 24;
+
+        $perDay = 0.0;
+        foreach ($this->player()->planets->all() as $planet) {
+            if ($planet->isPlanet()) {
+                $perDay += $planet->getMetalProductionPerHour() * 24;
+            }
+        }
+        $package = resolve(ItemActivationService::class)->packageResources($this->player(), self::METAL_PACKAGE);
+        $this->assertEqualsWithDelta($perDay, $package->metal->get(), 2);
+        $this->assertSame(0.0, (float)$package->crystal->get());
 
         $this->give(self::METAL_PACKAGE);
         $this->activate(self::METAL_PACKAGE);
         $this->planetService->reloadPlanet();
         $this->assertEqualsWithDelta($metal + $perDay, $this->planetService->metal()->get(), 2);
+
+        // Surpluses are lost: a nearly full storage only takes what fits.
+        $this->planetService->updateResourceStorageStats();
+        $storage = $this->planetService->metalStorage()->get();
+        $this->resetMetal($storage - 1000);
+        $this->give(self::METAL_PACKAGE);
+        $this->activate(self::METAL_PACKAGE);
+        $this->planetService->reloadPlanet();
+        $this->assertEqualsWithDelta($storage, $this->planetService->metal()->get(), 1);
     }
 
     /**
@@ -252,8 +283,10 @@ class ItemActivationTest extends IsolatedAccountTestCase
     {
         $this->planetSetObjectLevel('metal_mine', 20);
         $this->planetSetObjectLevel('solar_plant', 30);
+        $this->planetSetObjectLevel('metal_store', 20);
+        $this->planetService->updateResourceStorageStats();
         $this->planetService->updateResourceProductionStats();
-        $this->planetService->reloadPlanet();
+        $this->resetMetal(0);
         $metal = $this->planetService->metal()->get();
         $perHour = $this->planetService->getMetalProductionPerHour();
 

@@ -10,6 +10,14 @@ return [
     'price' => 'Price: :price',
     'price_dark_matter' => ':price Dark Matter',
     'in_inventory' => 'In Inventory: :amount',
+    // Resource package details. Live: package_all, storage_warning; the single-resource and hours lines are written to fit.
+    'package_all' => 'You receive a complete daily production of all resources from all your planets: :metal Metal, :crystal Crystal and :deuterium Deuterium.',
+    'package_one' => 'You receive a complete daily production of :resource from all your planets: :amount :resource_title.',
+    'package_hours' => 'You receive :hours hours of :resource production from all your planets: :amount :resource_title.',
+    'storage_warning' => 'Attention: You have insufficient storage capacity. If you activate this package, you only receive as many resources as your storage can hold. Surpluses are lost!',
+    'resource_metal' => 'Metal',
+    'resource_crystal' => 'Crystal',
+    'resource_deuterium' => 'Deuterium',
     // Live (artefact shop tooltips).
     'expires_in' => 'Expires in: :time',
 

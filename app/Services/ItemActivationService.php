@@ -185,6 +185,33 @@ class ItemActivationService
         return array_values(array_filter($this->activeAt($userId, $now), fn (ItemActivation $a): bool => $a->expires_at !== null));
     }
 
+    /**
+     * What a resource package gives: the production per hour of all the player's planets times its hours (a day
+     * unless the package names fewer), of the resource(s) it is for.
+     */
+    public function packageResources(PlayerService $player, string $ref): Resources
+    {
+        $type = ItemConstants::TYPES[ItemConstants::ITEMS[$ref]['type']];
+        $hours = (int)($type['value'] ?? 24);
+        $resource = $type['resource'];
+        $metal = $crystal = $deuterium = 0.0;
+        foreach ($player->planets->all() as $planet) {
+            if (!$planet->isPlanet()) {
+                continue;
+            }
+            $metal += $planet->getMetalProductionPerHour();
+            $crystal += $planet->getCrystalProductionPerHour();
+            $deuterium += $planet->getDeuteriumProductionPerHour();
+        }
+
+        return new Resources(
+            in_array($resource, ['metal', 'all'], true) ? (int)floor($metal * $hours) : 0,
+            in_array($resource, ['crystal', 'all'], true) ? (int)floor($crystal * $hours) : 0,
+            in_array($resource, ['deuterium', 'all'], true) ? (int)floor(max(0.0, $deuterium) * $hours) : 0,
+            0
+        );
+    }
+
     private function apply(PlayerService $player, PlanetService $body, string $ref): string
     {
         $item = ItemConstants::ITEMS[$ref];
@@ -208,13 +235,14 @@ class ItemActivationService
 
                 return $done;
             case 'resource_package':
-                // A day of production, or the hours the package names (e.g. "Metal Package (20 h)").
-                $hours = (int)($type['value'] ?? 24);
-                $resource = $type['resource'];
+                // Live: a day of the production of all the player's planets (or the hours the package names, e.g.
+                // "Metal Package (20 h)"), onto this planet; only what its storage can hold, surpluses are lost.
+                $package = $this->packageResources($player, $ref);
+                $body->updateResourceStorageStats(false);
                 $body->addResources(new Resources(
-                    in_array($resource, ['metal', 'all'], true) ? $body->getMetalProductionPerHour() * $hours : 0,
-                    in_array($resource, ['crystal', 'all'], true) ? $body->getCrystalProductionPerHour() * $hours : 0,
-                    in_array($resource, ['deuterium', 'all'], true) ? $body->getDeuteriumProductionPerHour() * $hours : 0,
+                    min($package->metal->get(), max(0, $body->metalStorage()->get() - $body->metal()->get())),
+                    min($package->crystal->get(), max(0, $body->crystalStorage()->get() - $body->crystal()->get())),
+                    min($package->deuterium->get(), max(0, $body->deuteriumStorage()->get() - $body->deuterium()->get())),
                     0
                 ));
 

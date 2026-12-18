@@ -124,6 +124,9 @@
                         #detail #itemDetails #features a.activateItem { margin-top: 0; }
                         #detail #itemDetails #features a.build-it span, #detail #itemDetails #features a.build-it_disabled span { font-size: 12px; line-height: 15px; }
                         #detail #itemDetails .itemDuration { color: #6f9fc8; font-weight: bold; margin: 0; }
+                        #detail #itemDetails p.itemText { margin: 0 0 6px; color: #848484; }
+                        #detail #itemDetails .itemWarning { margin: 0 0 6px; color: #848484; display: flex; gap: 6px; }
+                        #detail #itemDetails .itemWarningIcon { flex: 0 0 16px; height: 16px; line-height: 16px; text-align: center; background: #d29d00; color: #000; font-weight: bold; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
                         #detail #itemDetails .itemHelp { clear: both; position: absolute; left: 4px; top: 206px; width: 640px; color: #6f9fc8; font-size: 9px; font-weight: bold; line-height: 12px; }
                         #detail #itemDetails .itemHelpIcon { display: inline-block; width: 16px; height: 16px; margin-right: 6px; background: #1f3050; border: 1px solid #000; color: #fff; text-align: center; font-size: 11px; line-height: 16px; vertical-align: middle; }
                     </style>
