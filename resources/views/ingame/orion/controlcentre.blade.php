@@ -5,7 +5,11 @@
     #orioncomponent .ccTile .ccName { position: absolute; top: 0; right: 0; max-width: 74px; padding: 2px 4px; background: rgba(0, 0, 0, .6); border-bottom-left-radius: 5px; color: #fff; font-size: 10px; line-height: 11px; text-align: right; word-wrap: break-word; z-index: 2; }
     #orioncomponent .ccTile .ccLocked { position: absolute; left: 0; right: 0; bottom: 16px; padding: 1px 4px; background: rgba(0, 0, 0, .7); color: #d43635; font-size: 9px; line-height: 10px; z-index: 3; }
     #orioncomponent .ccTile form { margin: 0; }
-    #orioncomponent .ccDetailsHost { position: relative; }
+    #orioncomponent .ccDetailsHost { position: relative; width: 654px; margin: 0 auto 8px; }
+    #orioncomponent .ccHeader { display: block; position: relative; width: 654px; height: 250px; background: url('{{ asset('img/headers/controlcenter/controlcenter.jpg') }}') no-repeat; }
+    #orioncomponent .ccHeader h2 { position: absolute; left: 134px; right: 12px; top: 4px; margin: 0; padding: 3px 9px; background: linear-gradient(to right, rgba(13, 16, 20, .85), rgba(13, 16, 20, .35)); border-radius: 3px; font: bold 18px/22px Verdana, Arial, Helvetica, sans-serif; color: #fff; }
+    #orioncomponent .ccIntroText { padding: 6px 10px; min-height: 30px; background: #0d1014; color: #6f9fc8; font-size: 12px; line-height: 14px; }
+    #orioncomponent .ccDetailsHost #technologydetails_wrapper { left: 0; width: 654px; }
     #orioncomponent #technologydetails .sprite.sprite_large { background-image: url('/img/icons/e38c3b3157594e2be6f1fd7145391a.jpg'); background-size: 4000px 6000px; }
     #orioncomponent #technologydetails .sprite.sprite_large.intergalacticRecoveryCentre { background-position: -0px -4480px; }
     #orioncomponent #technologydetails .sprite.sprite_large.lithiumElectrolysisLab { background-position: -200px -4480px; }
@@ -14,32 +18,22 @@
     #orioncomponent #technologydetails .sprite.sprite_large.anomalyAnalysisCentre { background-position: -800px -4480px; }
     #orioncomponent #technologydetails .sprite.sprite_large.highPressureDeuteriumTanks { background-position: -1000px -4480px; }
     #orioncomponent #technologydetails .sprite.sprite_large.catalyticConvertor { background-position: -1200px -4480px; }
-    #orioncomponent .ccDetailsHost header[data-anchor] { display: block; height: 0; margin: 0; padding: 0; }
-    #orioncomponent .ccDetailsHost #technologydetails_wrapper { left: 0; width: 100%; }
-    #orioncomponent .ccDetailsHost:has(#technologydetails_wrapper.slide-up) { height: 300px; margin-bottom: 6px; }
-    #orioncomponent .ccDetailsHost:has(#technologydetails_wrapper.slide-up) + .ccIntro { display: none; }
 </style>
 
-{{-- Details panel of a building, opened by a click on its tile (the standard technology details). --}}
+{{-- Header with the planet's name; a click on a building tile opens its details panel over it (like live). --}}
 <div class="ccDetailsHost">
-    <header data-anchor="technologyDetails" data-technologydetails-size="large"></header>
+    <header class="ccHeader" data-anchor="technologyDetails" data-technologydetails-size="large">
+        <h2>{{ __('t_orion.cc_title', ['planet' => $current_planet_name]) }}</h2>
+    </header>
+    <div class="ccIntroText">
+        {{ __('t_orion.cc_description') }}
+        @if (!$current_planet_is_planet)
+            <br><span class="overmark">{{ __('t_orion.control_centre_moon') }}</span>
+        @endif
+    </div>
     <div id="technologydetails_wrapper">
         <div id="technologydetails_content"></div>
     </div>
-</div>
-
-<div class="lfsettingsContentWrapper ccIntro">
-    <bonus-items-holder>
-        <bonus-item-heading>
-            <span></span>
-            <span>{{ __('t_orion.cc_title', ['planet' => $current_planet_name]) }}</span>
-            <span></span>
-        </bonus-item-heading>
-        <p class="orionText">{{ __('t_orion.cc_description') }}</p>
-        @if (!$current_planet_is_planet)
-            <p class="orionText overmark">{{ __('t_orion.control_centre_moon') }}</p>
-        @endif
-    </bonus-items-holder>
 </div>
 
 {{-- Overview: bonus totals, each row opens the planets' parts --}}
