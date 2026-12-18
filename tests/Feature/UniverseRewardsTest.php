@@ -1,0 +1,162 @@
+<?php
+
+namespace Tests\Feature;
+
+use Illuminate\Support\Facades\Date;
+use OGame\Enums\Officer;
+use OGame\Models\UniverseRewardProgress;
+use OGame\Models\User;
+use OGame\Services\ItemService;
+use OGame\Services\UniverseRewardsService;
+use Tests\IsolatedAccountTestCase;
+
+/**
+ * Universe Rewards: tasks give Tritium, ranks are picked once, the Commanding Staff adds Tritium and extra rewards.
+ */
+class UniverseRewardsTest extends IsolatedAccountTestCase
+{
+    private const string KRAKEN_GOLD = '929d5e15709cc51a4500de4499e19763c879f7f7';
+    private const string COMPLETE_RESOURCE_PACKAGE_EVENT = '4760ab92b523487d064790b0b230b1d64b08096e';
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->service()->saveConfig([
+            'start' => (int)Date::now()->timestamp - 3600,
+            'end' => null,
+            'staff_bonus' => 20,
+            'tiers' => UniverseRewardsService::DEFAULT_TIERS,
+            'days' => [],
+        ]);
+    }
+
+    protected function tearDown(): void
+    {
+        $this->service()->reset();
+        parent::tearDown();
+    }
+
+    private function service(): UniverseRewardsService
+    {
+        return resolve(UniverseRewardsService::class);
+    }
+
+    private function setStaff(bool $active): void
+    {
+        $user = User::findOrFail($this->currentUserId);
+        foreach (Officer::cases() as $officer) {
+            $user->{$officer->expiryColumn()} = $active ? Date::now()->addDays(7) : null;
+        }
+        $user->save();
+    }
+
+    /**
+     * Visiting the highscore completes that task once; with the Commanding Staff a task pays 20% more.
+     */
+    public function testTasksPayTritium(): void
+    {
+        $this->setStaff(false);
+        $this->get('/highscore')->assertStatus(200);
+        $this->get('/highscore')->assertStatus(200);
+        $this->assertSame(100, $this->service()->progress($this->currentUserId)->tritium);
+
+        $this->setStaff(true);
+        $this->service()->record($this->currentUserId, 'send_message');
+        $this->assertSame(220, $this->service()->progress($this->currentUserId)->tritium);
+
+        // Counted tasks need their target and amount.
+        $this->service()->record($this->currentUserId, 'build_ships', 'light_fighter', 5000);
+        $this->service()->record($this->currentUserId, 'build_ships', 'espionage_probe', 1000);
+        $progress = $this->service()->progress($this->currentUserId);
+        $this->assertSame(220, $progress->tritium);
+        $this->assertSame(1000, $progress->tasks['d1t0']['progress'] ?? null);
+        $this->service()->record($this->currentUserId, 'build_ships', 'espionage_probe', 500);
+        $this->assertSame(340, $this->service()->progress($this->currentUserId)->tritium);
+
+        $tasks = $this->get('/universe-rewards/tasks')->assertStatus(200)->json('content.rewards');
+        $this->assertStringContainsString('You have 340', $tasks);
+        $this->assertStringContainsString('Build&nbsp;1337x&nbsp;Espionage Probe in the Shipyard', $tasks);
+        $this->assertStringContainsString('task_done.png', $tasks);
+    }
+
+    /**
+     * A rank is picked once its Tritium is reached; one reward of the choice, plus the additional rewards with the
+     * Commanding Staff (an officer, Dark Matter, a time-limited item).
+     */
+    public function testClaimRanks(): void
+    {
+        $this->setStaff(true);
+        $items = resolve(ItemService::class);
+        $user = User::findOrFail($this->currentUserId);
+        $darkMatter = (int)$user->dark_matter;
+
+        $response = $this->post('/universe-rewards/submit', ['selectedTier' => 1, 'selectedReward' => 0]);
+        $this->assertSame('failure', json_decode((string)$response->getContent(), true)['status']);
+
+        UniverseRewardProgress::query()->where('user_id', $this->currentUserId)->update(['tritium' => 2500]);
+        $this->service()->progress($this->currentUserId)->update(['tritium' => 2500]);
+
+        $this->get('/universe-rewards/rewards?tier=1')->assertStatus(200)->assertJsonPath('target', 'rewards');
+        $data = json_decode((string)$this->post('/universe-rewards/submit', ['selectedTier' => 1, 'selectedReward' => 0])->getContent(), true);
+        $this->assertSame('success', $data['status']);
+        $this->assertTrue($data['allOfficers']);
+        $this->assertSame(3, $items->count($this->currentUserId, self::KRAKEN_GOLD));
+        $user->refresh();
+        $this->assertSame($darkMatter + 14000, (int)$user->dark_matter);
+        $this->assertGreaterThan(Date::now()->addDays(9)->timestamp, $user->officer_geologist_until?->timestamp);
+
+        // Once per rank.
+        $again = json_decode((string)$this->post('/universe-rewards/submit', ['selectedTier' => 1, 'selectedReward' => 1])->getContent(), true);
+        $this->assertSame('failure', $again['status']);
+
+        // Rank 2 without the Commanding Staff: no additional rewards.
+        $this->setStaff(false);
+        $data = json_decode((string)$this->post('/universe-rewards/submit', ['selectedTier' => 2, 'selectedReward' => 0])->getContent(), true);
+        $this->assertSame('success', $data['status']);
+        $this->assertFalse($data['allOfficers']);
+        $this->assertSame(0, $items->count($this->currentUserId, self::COMPLETE_RESOURCE_PACKAGE_EVENT));
+    }
+
+    /**
+     * Time-limited items count until they expire and are used before permanent ones.
+     */
+    public function testTimeLimitedItems(): void
+    {
+        $items = resolve(ItemService::class);
+        $items->add($this->currentUserId, self::KRAKEN_GOLD, 1);
+        $items->add($this->currentUserId, self::KRAKEN_GOLD, 2, (int)Date::now()->timestamp + 86400);
+        $this->assertSame(3, $items->count($this->currentUserId, self::KRAKEN_GOLD));
+        $this->assertSame(2, $items->timeLimited($this->currentUserId)[self::KRAKEN_GOLD]['amount']);
+        $this->get('/shop')->assertSee('Time-Limited Items (2)', false)->assertSee('all (3)', false)->assertSee('data-key="' . self::KRAKEN_GOLD . '-tl"', false);
+
+        $this->assertTrue($items->takeOne($this->currentUserId, self::KRAKEN_GOLD));
+        $this->assertSame(1, $items->timeLimited($this->currentUserId)[self::KRAKEN_GOLD]['amount']);
+
+        $this->travel(2)->days();
+        $this->assertSame(1, $items->count($this->currentUserId, self::KRAKEN_GOLD));
+        $this->assertArrayNotHasKey(self::KRAKEN_GOLD, $items->timeLimited($this->currentUserId));
+    }
+
+    /**
+     * The page, the admin page and the menu entry answer while the event runs; the admin saves the setup.
+     */
+    public function testPages(): void
+    {
+        $this->get('/universe-rewards')->assertStatus(200)->assertSee('Welcome to Universe Rewards')->assertSee('Rank 7');
+        $this->get('/overview')->assertSee(route('universerewards.index'), false);
+
+        User::findOrFail($this->currentUserId)->assignRole('admin');
+        $this->get('/admin/universe-rewards')->assertStatus(200)->assertSee('name="tiers[0][threshold]"', false);
+        $this->post('/admin/universe-rewards', [
+            'start' => Date::now()->subHour()->format('Y-m-d\TH:i'),
+            'staff_bonus' => 25,
+            'tiers' => [['threshold' => 500, 'rewards' => [['reward' => 'dark_matter:', 'amount' => 1000, 'days' => '']], 'staff' => []]],
+            'days' => [1 => [['type' => 'view_highscore', 'target' => '', 'amount' => 1, 'tritium' => 50]]],
+        ])->assertRedirect(route('admin.universerewards.index'));
+        $config = $this->service()->config();
+        $this->assertSame(25, $config['staff_bonus']);
+        $this->assertSame(500, $config['tiers'][0]['threshold']);
+        $this->assertSame('dark_matter', $config['tiers'][0]['rewards'][0]['kind']);
+        $this->assertSame('view_highscore', $config['days'][1][0]['type']);
+    }
+}

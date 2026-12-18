@@ -761,6 +761,18 @@
                             </a>
                         </li>
                     @endif
+                    @if (app(\OGame\Services\UniverseRewardsService::class)->isActive())
+                        <li>
+                            <span class="menu_icon">
+                                <a href="{{ route('universerewards.index') }}" class="tooltipRight js_hideTipOnMobile" target="_self" title="{{ __('t_rewards.title') }}">
+                                    <div class="menuImage shop {{(Request::is('universe-rewards') ? 'highlighted' : '') }}"></div>
+                                </a>
+                            </span>
+                            <a class="menubutton premiumHighligt {{(Request::is('universe-rewards') ? 'selected' : '') }}" href="{{ route('universerewards.index') }}" target="_self">
+                                <span class="textlabel">{{ __('t_rewards.title') }}</span>
+                            </a>
+                        </li>
+                    @endif
                 </ul>
 
                 @if ($attackBlockActive)

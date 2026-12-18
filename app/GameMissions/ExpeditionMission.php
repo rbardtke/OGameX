@@ -51,6 +51,7 @@ use OGame\Services\ObjectService;
 use OGame\Services\PlanetService;
 use OGame\Services\PlayerService;
 use OGame\Services\SettingsService;
+use OGame\Services\UniverseRewardsService;
 use RuntimeException;
 
 class ExpeditionMission extends GameMission
@@ -169,6 +170,7 @@ class ExpeditionMission extends GameMission
         // If the mission is not processed yet, we need to process the outcome.
         // Select a random outcome based on configuration and weights
         $outcome = $this->selectRandomOutcome($mission);
+        resolve(UniverseRewardsService::class)->track($mission->user_id, 'complete_expedition');
 
         switch ($outcome) {
             case ExpeditionOutcomeType::Failed:

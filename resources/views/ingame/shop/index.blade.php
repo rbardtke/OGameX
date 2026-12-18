@@ -141,8 +141,8 @@
                                                     <div class="item_img r_{{ $item['rarity'] }}" style="background-image: {{ implode(', ', $item['tile_images']) }};">
                                                         <div class="item_img_box">
                                                             <div class="activation {{ $item['refusal'] ? 'disabled' : 'enabled' }}"></div>
-                                                            <a href="javascript:void(0);" tabindex="1" class="detail_button tooltipHTML js_hideTipOnMobile js_itemTile" data-kind="inventory" ref="{{ $item['ref'] }}" data-tooltip-title="{{ $item['tooltip'] }}">
-                                                                <span class="ecke"><span class="level amount">{{ \OGame\Facades\AppUtil::formatNumberShort($item['amount']) }}</span></span>
+                                                            <a href="javascript:void(0);" tabindex="1" class="detail_button tooltipHTML js_hideTipOnMobile js_itemTile" data-kind="inventory" data-key="{{ $item['ref'] . ($item['expires_in'] !== null ? '-tl' : '') }}" ref="{{ $item['ref'] }}" data-tooltip-title="{{ $item['tooltip'] }}">
+                                                                <span class="ecke"><span class="level amount">@if ($item['expires_in'] !== null)⏳ @endif{{ \OGame\Facades\AppUtil::formatNumberShort($item['amount']) }}</span></span>
                                                             </a>
                                                         </div>
                                                     </div>
@@ -199,7 +199,7 @@
                                 initItemSlider('js_inventorySlider_' + $(this).data('group'));
                             });
                             $(document).on('click', '.js_itemTile', function () {
-                                var html = $('.js_itemDetailTemplate[data-kind="' + $(this).data('kind') + '"][data-ref="' + $(this).attr('ref') + '"]').html();
+                                var html = $('.js_itemDetailTemplate[data-kind="' + $(this).data('kind') + '"][data-ref="' + ($(this).data('key') || $(this).attr('ref')) + '"]').html();
                                 $('#header_text').hide();
                                 $('#detail').html(html).show();
                                 $('.js_itemTile').removeClass('active');

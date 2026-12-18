@@ -84,6 +84,7 @@
                 <li><a class="{{(Request::is('admin/server-settings') ? 'active' : '') }}" href="{{ route('admin.serversettings.index') }}">Server settings</a></li>
                 <li><a class="{{(Request::is('admin/artefact-shop') ? 'active' : '') }}" href="{{ route('admin.artefactshop.index') }}">{{ __('t_items.artefact_shop.title') }}</a></li>
                 <li><a class="{{(Request::is('admin/shop-categories') ? 'active' : '') }}" href="{{ route('admin.shopcategories.index') }}">{{ __('t_items.shop_categories.admin_title') }}</a></li>
+                <li><a class="{{(Request::is('admin/universe-rewards') ? 'active' : '') }}" href="{{ route('admin.universerewards.index') }}">{{ __('t_rewards.title') }}</a></li>
                 <li><a class="{{(Request::is('admin/fleet-timing*') ? 'active' : '') }}" href="{{ route('admin.fleettiming.index') }}">Fleet Timing</a></li>
                 <li><a class="{{(Request::is('admin/rules') ? 'active' : '') }}" href="{{ route('admin.rules.index') }}">Rules & Legal</a></li>
                 <li><a class="{{(Request::is('admin/server-administration*') ? 'active' : '') }}" href="{{ route('admin.server-administration.index') }}">Server Administration</a></li>

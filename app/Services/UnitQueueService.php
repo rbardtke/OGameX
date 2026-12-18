@@ -240,6 +240,10 @@ class UnitQueueService
 
         // Save the new queue item which will automatically start it.
         $queue->save();
+
+        if ($object->type === GameObjectType::Ship) {
+            resolve(UniverseRewardsService::class)->track($planet->getPlayer()?->getId(), 'build_ships', $object->machine_name, $requested_build_amount);
+        }
     }
 
     /**

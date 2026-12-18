@@ -18,4 +18,5 @@ enum DarkMatterTransactionType: string
     case ALLIANCE_CLASS = 'alliance_class';
     case ITEM_PURCHASE = 'item_purchase';
     case LIFEFORM_RESET = 'lifeform_reset';
+    case UNIVERSE_REWARDS = 'universe_rewards';
 }

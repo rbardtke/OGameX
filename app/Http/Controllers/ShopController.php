@@ -120,22 +120,33 @@ class ShopController extends OGameController
         $images = array_column($this->getShopItems(), 'image_hash', 'ref');
         $body = $player->planets->current();
         $darkMatter = (int)$player->getUser()->dark_matter;
+        $limited = $itemService->timeLimited($player->getId());
         $rows = [];
         foreach ($itemService->inventory($player->getId()) as $ref => $amount) {
             if (!$itemService->exists($ref)) {
                 continue;
             }
             $item = $itemService->get($ref);
-            $rows[] = $item + [
-                'amount' => $amount,
+            $row = $item + [
                 'tooltip' => $itemService->tooltip($ref, $amount),
                 'image_url' => isset($images[$ref]) ? '/img/icons/' . $images[$ref] . '-100x.png' : null,
                 'tile_images' => $this->tileImages($item, $images),
-                'inventory_group' => $categories->categoryOf($item),
                 'affordable' => $item['price'] !== null && $darkMatter >= $item['price'],
                 'duration_label' => $this->durationLabel($item['duration']),
                 'refusal' => $activationService->refusal($ref, $body),
             ];
+            // Time-limited items get their own tile in Time-Limited Items; the rest stays in the item's category.
+            $timeLimited = $limited[$ref]['amount'] ?? 0;
+            if ($amount - $timeLimited > 0) {
+                $rows[] = $row + ['amount' => $amount - $timeLimited, 'inventory_group' => $categories->categoryOf($item), 'expires_in' => null];
+            }
+            if ($timeLimited > 0) {
+                $rows[] = $row + [
+                    'amount' => $timeLimited,
+                    'inventory_group' => 'time_limited',
+                    'expires_in' => AppUtil::formatTimeDuration(max(0, $limited[$ref]['expires_at'] - (int)Date::now()->timestamp)),
+                ];
+            }
         }
 
         return $rows;
@@ -151,11 +162,7 @@ class ShopController extends OGameController
      */
     private function tileImages(array $item, array $images): array
     {
-        if (isset($images[$item['ref']])) {
-            return ["url('/img/item-images/" . $images[$item['ref']] . ".png')"];
-        }
-
-        return ["url('/img/item-images/" . $item['image'] . "')", "url('/img/item-images/" . $item['image_fallback'] . "')"];
+        return array_map(fn (string $path): string => "url('" . $path . "')", resolve(ItemService::class)->pictures($item['ref']));
     }
 
     /**

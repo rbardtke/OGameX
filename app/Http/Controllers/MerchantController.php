@@ -11,6 +11,7 @@ use OGame\Services\DarkMatterService;
 use OGame\Services\MerchantService;
 use OGame\Services\ObjectService;
 use OGame\Services\PlayerService;
+use OGame\Services\UniverseRewardsService;
 
 class MerchantController extends OGameController
 {
@@ -42,6 +43,7 @@ class MerchantController extends OGameController
      */
     public function resourceMarket(Request $request, PlayerService $player): View
     {
+        resolve(UniverseRewardsService::class)->track($player->getId(), 'visit_resource_market');
         $this->setBodyId('traderOverview');
 
         $darkMatter = $player->getUser()->dark_matter;

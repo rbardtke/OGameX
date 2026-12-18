@@ -1,5 +1,5 @@
 {{-- Details of one item in the header, like live: picture, title with the amount held, duration and the buttons. --}}
-<div class="js_itemDetailTemplate" data-kind="{{ $kind }}" data-ref="{{ $item['ref'] }}">
+<div class="js_itemDetailTemplate" data-kind="{{ $kind }}" data-ref="{{ $item['ref'] . (($item['expires_in'] ?? null) !== null ? '-tl' : '') }}">
     <div id="itemDetails">
         <div id="pic" class="r_{{ $item['rarity'] }}" style="background-image: {{ implode(', ', $item['tile_images']) }};"></div>
         <div id="content">
@@ -30,6 +30,9 @@
                     @endif
                 </div>
                 <p class="itemDuration">{{ __('t_items.duration', ['duration' => $item['duration_label']]) }}</p>
+                @if (($item['expires_in'] ?? null) !== null)
+                    <p class="itemDuration">⏳ {{ __('t_items.expires_in', ['time' => $item['expires_in']]) }}</p>
+                @endif
             </div>
         </div>
         <div class="itemHelp"><span class="itemHelpIcon">?</span>{{ $item['description'] }}</div>

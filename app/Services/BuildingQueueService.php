@@ -141,6 +141,7 @@ class BuildingQueueService
 
         // Save the new queue item
         $queue->save();
+        resolve(UniverseRewardsService::class)->track($planet->getPlayer()?->getId(), 'start_building', $building->machine_name);
 
         // Set the new queue item to start (if applicable)
         $this->start($planet);

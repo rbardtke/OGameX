@@ -8,6 +8,7 @@ use OGame\Http\Controllers\Admin\RulesController as AdminRulesController;
 use OGame\Http\Controllers\Admin\ServerAdministrationController;
 use OGame\Http\Controllers\Admin\ServerSettingsController as AdminServerSettingsController;
 use OGame\Http\Controllers\Admin\ShopCategoriesController as AdminShopCategoriesController;
+use OGame\Http\Controllers\Admin\UniverseRewardsController as AdminUniverseRewardsController;
 use OGame\Http\Controllers\AllianceController;
 use OGame\Http\Controllers\AllianceDepotController;
 use OGame\Http\Controllers\ArtefactShopController;
@@ -46,6 +47,7 @@ use OGame\Http\Controllers\ShipyardController;
 use OGame\Http\Controllers\ShopController;
 use OGame\Http\Controllers\TechtreeController;
 use OGame\Http\Controllers\TraderController;
+use OGame\Http\Controllers\UniverseRewardsController;
 
 /*
 |--------------------------------------------------------------------------
@@ -278,6 +280,10 @@ Route::middleware(['auth', 'banned', 'globalgame', 'locale', 'firstlogin'])->gro
     Route::get('/buddies/online', [BuddiesController::class, 'getOnlineBuddies'])->name('buddies.online');
 
     Route::get('/rewards', [RewardsController::class, 'index'])->name('rewards.index');
+    Route::get('/universe-rewards', [UniverseRewardsController::class, 'index'])->name('universerewards.index');
+    Route::get('/universe-rewards/tasks', [UniverseRewardsController::class, 'tasks'])->name('universerewards.tasks');
+    Route::get('/universe-rewards/rewards', [UniverseRewardsController::class, 'rewards'])->name('universerewards.rewards');
+    Route::post('/universe-rewards/submit', [UniverseRewardsController::class, 'submit'])->name('universerewards.submit');
     Route::get('/planet-move', [PlanetMoveController::class, 'index'])->name('planetMove.index');
     Route::post('/ajax/planet-move', [PlanetMoveController::class, 'move'])->name('planetMove.move');
     Route::get('/ajax/planet-move/cancel', [PlanetMoveController::class, 'cancel'])->name('planetMove.cancel');
@@ -315,6 +321,8 @@ Route::middleware(['auth', 'globalgame', 'locale', 'admin'])->group(function () 
     Route::post('/admin/artefact-shop/grant', [AdminArtefactShopController::class, 'grant'])->name('admin.artefactshop.grant');
     Route::get('/admin/shop-categories', [AdminShopCategoriesController::class, 'index'])->name('admin.shopcategories.index');
     Route::post('/admin/shop-categories', [AdminShopCategoriesController::class, 'update'])->name('admin.shopcategories.update');
+    Route::get('/admin/universe-rewards', [AdminUniverseRewardsController::class, 'index'])->name('admin.universerewards.index');
+    Route::post('/admin/universe-rewards', [AdminUniverseRewardsController::class, 'update'])->name('admin.universerewards.update');
 
     // Rules
     Route::get('/admin/rules', [AdminRulesController::class, 'index'])->name('admin.rules.index');

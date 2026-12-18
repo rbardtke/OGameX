@@ -14,7 +14,6 @@ use OGame\Models\ResearchQueue;
 use OGame\Models\Resources;
 use OGame\Models\UnitQueue;
 use OGame\Models\User;
-use OGame\Models\UserItem;
 use RuntimeException;
 
 /**
@@ -68,13 +67,10 @@ class ItemActivationService
 
         $body->updateResources();
         $message = DB::transaction(function () use ($player, $body, $ref): string {
-            $row = UserItem::query()->where('user_id', $player->getId())->where('item_ref', $ref)->lockForUpdate()->first();
-            if ($row === null || $row->amount < 1) {
+            if (!$this->itemService->takeOne($player->getId(), $ref)) {
                 throw new RuntimeException(__('t_items.activation.error_none'));
             }
             $message = $this->apply($player, $body, $ref);
-            $row->amount--;
-            $row->save();
 
             return $message;
         });

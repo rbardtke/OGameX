@@ -10,6 +10,8 @@ return [
     'price' => 'Price: :price',
     'price_dark_matter' => ':price Dark Matter',
     'in_inventory' => 'In Inventory: :amount',
+    // Live (artefact shop tooltips).
+    'expires_in' => 'Expires in: :time',
 
     // Shop. Live: buy_activate ("Buy & Activate"), not_enough_dark_matter; the rest is written to fit.
     'shop' => [

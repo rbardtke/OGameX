@@ -13,6 +13,7 @@ use OGame\Models\Planet;
 use OGame\Models\User;
 use OGame\Services\BuddyService;
 use OGame\Services\ChatService;
+use OGame\Services\UniverseRewardsService;
 
 class ChatController extends OGameController
 {
@@ -207,6 +208,7 @@ class ChatController extends OGameController
                 $response['refAuthor'] = $message->replyTo->sender->username ?? 'Unknown';
                 $response['refContent'] = e($message->replyTo->message);
             }
+            resolve(UniverseRewardsService::class)->track($userId, 'send_message');
 
             return response()->json($response);
         }
@@ -236,6 +238,7 @@ class ChatController extends OGameController
                 $response['refAuthor'] = $message->replyTo->sender->username ?? 'Unknown';
                 $response['refContent'] = e($message->replyTo->message);
             }
+            resolve(UniverseRewardsService::class)->track($userId, 'send_message');
 
             return response()->json($response);
         }

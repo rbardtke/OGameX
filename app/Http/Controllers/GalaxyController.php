@@ -35,6 +35,7 @@ use OGame\Services\PlanetService;
 use OGame\Services\PlayerService;
 use OGame\Services\SettingsService;
 use OGame\Services\SystemEspionageService;
+use OGame\Services\UniverseRewardsService;
 use RuntimeException;
 
 class GalaxyController extends OGameController
@@ -771,6 +772,9 @@ class GalaxyController extends OGameController
         $planet = $player->planets->current();
         $galaxy = $request->input('galaxy');
         $system = $request->input('system');
+        if ((int)$galaxy !== $planet->getPlanetCoordinates()->galaxy) {
+            resolve(UniverseRewardsService::class)->track($player->getId(), 'view_other_galaxy');
+        }
         $galaxyContent = $this->getGalaxyArray($galaxy, $system, $player, $planetServiceFactory, $phalanxService);
         $slotsColonized = $this->calculateColonizedSlots($galaxyContent);
 

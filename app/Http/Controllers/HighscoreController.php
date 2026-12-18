@@ -7,6 +7,7 @@ use Illuminate\View\View;
 use OGame\Services\HighscoreService;
 use OGame\Services\PlayerService;
 use OGame\Services\SettingsService;
+use OGame\Services\UniverseRewardsService;
 
 class HighscoreController extends OGameController
 {
@@ -20,6 +21,7 @@ class HighscoreController extends OGameController
      */
     public function index(Request $request, PlayerService $player, HighscoreService $highscoreService, SettingsService $settingsService): View
     {
+        resolve(UniverseRewardsService::class)->track($player->getId(), 'view_highscore');
         $this->setBodyId('highscore');
 
         return view('ingame.highscore.index')->with([
