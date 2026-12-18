@@ -13,6 +13,7 @@ use Illuminate\Support\Carbon;
  * @property int $id
  * @property int $planet_id
  * @property int $object_id
+ * @property int $shipyard
  * @property int $object_amount
  * @property int $time_duration
  * @property int $time_start

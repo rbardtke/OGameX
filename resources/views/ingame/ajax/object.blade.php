@@ -52,6 +52,19 @@
                     </time>
                 </li>
 
+                {{-- Mecha Shipyard: the second shipyard of a Mecha planet; the game's script sends the choice. --}}
+                @if ($mecha_shipyard_slots > 0)
+                    <li>
+                        <div class="shipyardSelection">
+                            @foreach ([\OGame\Services\UnitQueueService::SHIPYARD => 'shipyard', \OGame\Services\UnitQueueService::MECHA_SHIPYARD => 'mecha_shipyard'] as $shipyardValue => $shipyardKey)
+                                <input type="radio" name="shipyardSelection" class="radioShipyardSelection" id="shipyardSelection{{ $shipyardValue }}" value="{{ $shipyardValue }}"
+                                       @checked($shipyardValue === \OGame\Services\UnitQueueService::SHIPYARD) @disabled($shipyardValue === \OGame\Services\UnitQueueService::MECHA_SHIPYARD && $mecha_shipyard_free <= 0)>
+                                <label for="shipyardSelection{{ $shipyardValue }}">{{ __('t_ingame.shipyard_page.' . $shipyardKey) }}</label>
+                            @endforeach
+                        </div>
+                    </li>
+                @endif
+
                 @if ($energy_difference > 0)
                     <li class="additional_energy_consumption"><strong>{{ __('t_ingame.ajax_object.energy_needed') }}</strong>
                         <span class="value tooltip"

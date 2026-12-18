@@ -42,6 +42,18 @@
                         </div>
                         <div class="footer"></div>
                     </div>
+                @if ($mecha_slots > 0)
+                    <div class="content-box-s mechaShipyardBox">
+                        <div class="header">
+                            <h3>{{ __('t_ingame.shipyard_page.mecha_shipyard') }}</h3>
+                        </div>
+                        <div class="content">
+                            @include ('ingame.shared.buildqueue.unit-active', ['build_active' => $mecha_build_active, 'build_queue_countdown' => $mecha_build_queue_countdown])
+                            @include ('ingame.shared.buildqueue.unit-queue', ['build_queue' => $mecha_build_queue])
+                        </div>
+                        <div class="footer"></div>
+                    </div>
+                @endif
                     <script type="text/javascript">
                         var scheduleBuildListEntryUrl = '{{ route('shipyard.addbuildrequest') }}';
                         var LOCA_ERROR_INQUIRY_NOT_WORKED_TRYAGAIN = @json(__('t_ingame.buildings.last_inquiry_error'));

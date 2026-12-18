@@ -13,6 +13,8 @@ return [
 
     // TODO: verify against original OGame text (functional messages of the lifeform page).
     'error' => [
+        // Written to fit (live: the lifeform cannot be deactivated while the Mecha Shipyard builds).
+        'mecha_shipyard_busy' => 'The lifeform cannot be changed while the Mecha Shipyard is building.',
         'disabled'      => 'Lifeforms are not enabled in this universe.',
         'not_a_planet'  => 'Lifeforms can only live on planets.',
         'no_species'    => 'This planet has no lifeform yet.',

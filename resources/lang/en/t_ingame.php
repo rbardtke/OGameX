@@ -135,6 +135,10 @@ return [
         'no_units_idle'         => 'No ships/defense in construction.',
         'no_units_idle_tooltip' => 'At the moment there are no ships or defense built on this planet. Click here to get to the shipyard.',
         'to_shipyard'           => '(To shipyard)',
+        // Mecha Shipyard. Live: shipyard, mecha_shipyard; mecha_shipyard_full is written to fit.
+        'shipyard'              => 'Shipyard',
+        'mecha_shipyard'        => 'Mecha Shipyard',
+        'mecha_shipyard_full'   => 'The Mecha Shipyard has no free slot.',
     ],
 
     // -------------------------------------------------------------------------

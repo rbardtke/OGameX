@@ -11,6 +11,7 @@ use OGame\GameObjects\Models\Enums\GameObjectType;
 use OGame\Services\ObjectService;
 use OGame\Services\PlanetService;
 use OGame\Services\PlayerService;
+use OGame\Services\UnitQueueService;
 
 trait ObjectAjaxTrait
 {
@@ -313,6 +314,8 @@ trait ObjectAjaxTrait
             'max_missiles' => $max_missiles,
             'fields_exceeded' => $fields_exceeded,
             'use_production_energy' => $useProductionEnergy,
+            'mecha_shipyard_slots' => $mechaSlots = in_array($object->type, [GameObjectType::Ship, GameObjectType::Defense], true) ? resolve(UnitQueueService::class)->mechaShipyardSlots($planet) : 0,
+            'mecha_shipyard_free' => $mechaSlots > 0 ? $mechaSlots - resolve(UnitQueueService::class)->orderCount($planet, UnitQueueService::MECHA_SHIPYARD) : 0,
         ]);
 
         return response()->json([

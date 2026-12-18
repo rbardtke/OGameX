@@ -1371,6 +1371,11 @@ class LifeformService
                 return;
             }
 
+            // While the Mecha Shipyard builds, the planet's lifeform cannot be changed (live).
+            if (resolve(UnitQueueService::class)->orderCount($planet, UnitQueueService::MECHA_SHIPYARD) > 0) {
+                throw new Exception(__('t_lifeforms.error.mecha_shipyard_busy'));
+            }
+
             // Resources up to now at the production of the old species, before refunds touch the storage.
             $now = (int)Date::now()->timestamp;
             $planet->updateResourcesUntil($now, false);

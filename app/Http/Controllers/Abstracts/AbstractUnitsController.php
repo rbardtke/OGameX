@@ -54,10 +54,14 @@ abstract class AbstractUnitsController extends OGameController
 
         $count = 0;
 
-        // Parse build queue for this planet.
-        $build_queue_full = $this->queue->retrieveQueue($planet);
+        // Parse build queue for this planet (the planet's Shipyard; the Mecha Shipyard has its own queue).
+        $build_queue_full = $this->queue->retrieveQueue($planet, UnitQueueService::SHIPYARD);
         $build_active = $build_queue_full->getCurrentlyBuildingFromQueue();
         $build_queue = $build_queue_full->getQueuedFromQueue();
+
+        $mecha_slots = $this->queue->mechaShipyardSlots($planet);
+        $mecha_queue_full = $mecha_slots > 0 ? $this->queue->retrieveQueue($planet, UnitQueueService::MECHA_SHIPYARD) : null;
+        $mecha_time_end = $mecha_slots > 0 ? $this->queue->retrieveQueueTimeEnd($planet, UnitQueueService::MECHA_SHIPYARD) : 0;
 
         // Get total time of all items in queue
         $queue_time_end = $this->queue->retrieveQueueTimeEnd($planet);
@@ -119,6 +123,10 @@ abstract class AbstractUnitsController extends OGameController
             'build_active' => $build_active,
             'build_queue' => $build_queue,
             'build_queue_countdown' => $queue_time_countdown,
+            'mecha_slots' => $mecha_slots,
+            'mecha_build_active' => $mecha_queue_full?->getCurrentlyBuildingFromQueue(),
+            'mecha_build_queue' => $mecha_queue_full?->getQueuedFromQueue() ?? [],
+            'mecha_build_queue_countdown' => $mecha_time_end > 0 ? $mecha_time_end - (int)Date::now()->timestamp : 0,
             'open_tech_id' => $open_tech_id,
             'is_in_vacation_mode' => $player->isInVacationMode(),
         ];
@@ -154,7 +162,8 @@ abstract class AbstractUnitsController extends OGameController
         $amount = $request->input('amount');
 
         try {
-            $this->queue->add($player->planets->current(), $building_id, $amount);
+            // The game's script sends the chosen shipyard (radio buttons in the details) as selectedShipyard.
+            $this->queue->add($player->planets->current(), $building_id, $amount, (int)$request->input('selectedShipyard', UnitQueueService::SHIPYARD));
         } catch (Exception $e) {
             return response()->json([
                 'success' => false,

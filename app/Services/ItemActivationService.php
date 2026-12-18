@@ -348,7 +348,10 @@ class ItemActivationService
 
             return;
         }
-        $item = UnitQueue::query()->where('planet_id', $body->getPlanetId())->where('processed', 0)->where('time_start', '<=', $now)
+        // DETROID works on the planet's Shipyard; its Mecha Shipyard variant on the Mecha Shipyard (live).
+        $item = UnitQueue::query()->where('planet_id', $body->getPlanetId())
+            ->where('shipyard', $queue === 'mecha_shipyard' ? UnitQueueService::MECHA_SHIPYARD : UnitQueueService::SHIPYARD)
+            ->where('processed', 0)->where('time_start', '<=', $now)
             ->where('time_end', '>', $now)->orderBy('time_start')->lockForUpdate()->first();
         if ($item === null) {
             throw new RuntimeException(__('t_items.activation.error_no_shipyard'));

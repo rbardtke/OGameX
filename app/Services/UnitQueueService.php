@@ -6,6 +6,7 @@ use Exception;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Date;
+use OGame\Enums\LifeformSpecies;
 use OGame\GameObjects\Models\Enums\GameObjectType;
 use OGame\Models\UnitQueue;
 use OGame\ViewModels\Queue\UnitQueueListViewModel;
@@ -36,6 +37,41 @@ class UnitQueueService
         $this->model = new UnitQueue();
     }
 
+    /** The planet's Shipyard. */
+    public const int SHIPYARD = 1;
+
+    /** The Mecha Shipyard: a second, parallel queue from the Automatised Assembly Centre. */
+    public const int MECHA_SHIPYARD = 2;
+
+    /** Mecha lifeform building #6, the Automatised Assembly Centre. */
+    public const int ASSEMBLY_CENTRE = 13106;
+
+    /**
+     * Orders the Mecha Shipyard can hold: one from Automatised Assembly Centre level 20 on a Mecha planet, one more
+     * for every two levels above (live).
+     */
+    public function mechaShipyardSlots(PlanetService $planet): int
+    {
+        if ($planet->getLifeformSpecies() !== LifeformSpecies::Mechas) {
+            return 0;
+        }
+        $level = $planet->getLifeformLevel(self::ASSEMBLY_CENTRE);
+
+        return $level < 20 ? 0 : 1 + intdiv($level - 20, 2);
+    }
+
+    /**
+     * Orders waiting or running in a shipyard of the planet.
+     */
+    public function orderCount(PlanetService $planet, int $shipyard): int
+    {
+        return $this->model->where([
+            ['planet_id', $planet->getPlanetId()],
+            ['shipyard', $shipyard],
+            ['processed', 0],
+        ])->count();
+    }
+
     /**
      * Retrieve current unit build queue for a planet.
      *
@@ -43,15 +79,17 @@ class UnitQueueService
      * @return UnitQueueListViewModel
      * @throws Exception
      */
-    public function retrieveQueue(PlanetService $planet): UnitQueueListViewModel
+    public function retrieveQueue(PlanetService $planet, int|null $shipyard = null): UnitQueueListViewModel
     {
-        // Fetch queue items from model
-        $queue_items = $this->model->where([
+        // Fetch queue items from model (one shipyard, or both when none is given)
+        $query = $this->model->where([
             ['planet_id', $planet->getPlanetId()],
             ['processed', 0],
-        ])
-            ->orderBy('time_start', 'asc')
-            ->get();
+        ]);
+        if ($shipyard !== null) {
+            $query->where('shipyard', $shipyard);
+        }
+        $queue_items = $query->orderBy('time_start', 'asc')->get();
 
         // Convert to ViewModel array
         $list = array();
@@ -155,8 +193,16 @@ class UnitQueueService
      * @return void
      * @throws Exception
      */
-    public function add(PlanetService $planet, int $object_id, int $requested_build_amount): void
+    public function add(PlanetService $planet, int $object_id, int $requested_build_amount, int $shipyard = self::SHIPYARD): void
     {
+        // The Mecha Shipyard holds as many orders as the Automatised Assembly Centre gives it slots.
+        if ($shipyard === self::MECHA_SHIPYARD && $this->orderCount($planet, self::MECHA_SHIPYARD) >= $this->mechaShipyardSlots($planet)) {
+            throw new Exception((string)__('t_ingame.shipyard_page.mecha_shipyard_full'));
+        }
+        if ($shipyard !== self::MECHA_SHIPYARD) {
+            $shipyard = self::SHIPYARD;
+        }
+
         // @TODO: add checks that current logged in user is owner of planet
         // and is able to add this object to the building queue.
 
@@ -214,7 +260,7 @@ class UnitQueueService
 
         // If there are other orders already in the queue, use the highest
         // time_end as the start time of this order.
-        $last_time_end = $this->retrieveQueueTimeEnd($planet);
+        $last_time_end = $this->retrieveQueueTimeEnd($planet, $shipyard);
         if ($last_time_end) {
             $time_start = $last_time_end;
         }
@@ -223,6 +269,7 @@ class UnitQueueService
         $queue->planet_id = $planet->getPlanetId();
         $queue->object_id = $object_id;
         $queue->object_amount = $requested_build_amount;
+        $queue->shipyard = $shipyard;
         $queue->time_duration = $build_time_total;
         $queue->time_start = $time_start;
         $queue->time_end = $queue->time_start + $queue->time_duration;
@@ -254,11 +301,12 @@ class UnitQueueService
      * @param PlanetService $planet
      * @return int
      */
-    public function retrieveQueueTimeEnd(PlanetService $planet): int
+    public function retrieveQueueTimeEnd(PlanetService $planet, int $shipyard = self::SHIPYARD): int
     {
         // Fetch queue items from model
         $queue_item = $this->model->where([
             ['planet_id', $planet->getPlanetId()],
+            ['shipyard', $shipyard],
             ['processed', 0],
         ])
             ->orderBy('time_end', 'desc')

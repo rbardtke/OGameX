@@ -125,7 +125,7 @@ final class ItemConstants
         'deuterium_package_16_h' => ['category' => 'resource_package', 'resource' => 'deuterium', 'value' => 16],
         'artefact_package_2_000' => ['category' => 'artefact_package', 'resource' => null, 'value' => 2000],
         'lifeform_experience_40_000' => ['category' => 'lifeform_experience', 'resource' => null, 'value' => 40000],
-        'detroid_platinum_mecha_shipyard' => ['category' => 'time_reduction', 'resource' => 'shipyard', 'value' => 86400],
+        'detroid_platinum_mecha_shipyard' => ['category' => 'time_reduction', 'resource' => 'mecha_shipyard', 'value' => 86400],
         'metal_package_20_h' => ['category' => 'resource_package', 'resource' => 'metal', 'value' => 20],
         'kraken_platinum' => ['category' => 'time_reduction', 'resource' => 'building', 'value' => 86400],
         'artefact_package_1_000' => ['category' => 'artefact_package', 'resource' => null, 'value' => 1000],

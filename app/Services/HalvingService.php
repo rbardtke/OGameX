@@ -567,7 +567,7 @@ class HalvingService
 
             // Update any other queued items for this planet to advance their time_start and time_end
             // equally as well to prevent gaps in the queue.
-            $this->updateFutureQueueItems($planet->getPlanetId(), $originalTimeEnd, $currentTime);
+            $this->updateFutureQueueItems($planet->getPlanetId(), $originalTimeEnd, $currentTime, (int)$queueItem->shipyard);
 
             return [
                 'success' => true,
@@ -701,7 +701,7 @@ class HalvingService
 
         // Update any other queued items for this planet to advance their time_start and time_end
         // equally as well to prevent gaps in the queue.
-        $this->updateFutureQueueItems($planet->getPlanetId(), $originalTimeEnd, $newTimeEnd);
+        $this->updateFutureQueueItems($planet->getPlanetId(), $originalTimeEnd, $newTimeEnd, (int)$queueItem->shipyard);
 
         return $newTimeEnd;
     }
@@ -713,9 +713,10 @@ class HalvingService
      * @param int $planetId    Planet whose unit queue should be updated
      * @param int $oldTimeEnd  Original time_end of the modified item (before the change)
      * @param int $newTimeEnd  New time_end of the modified item (after the change)
+     * @param int $shipyard    The shipyard queue the item is in (each shipyard chains its own orders)
      * @return void
      */
-    private function updateFutureQueueItems(int $planetId, int $oldTimeEnd, int $newTimeEnd): void
+    private function updateFutureQueueItems(int $planetId, int $oldTimeEnd, int $newTimeEnd, int $shipyard = 1): void
     {
         if ($newTimeEnd >= $oldTimeEnd) {
             // Sanity check: time did not decrease, no update necessary.
@@ -725,6 +726,7 @@ class HalvingService
         $timeReduction = $oldTimeEnd - $newTimeEnd;
 
         UnitQueue::where('planet_id', $planetId)
+            ->where('shipyard', $shipyard)
             ->where('processed', 0)
             ->where('time_start', '>=', $oldTimeEnd)
             ->update([
