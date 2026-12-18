@@ -6,7 +6,7 @@ namespace OGame\Services;
  * The categories of the shop and the inventory, and which category each item sits in.
  *
  * Defaults follow live: the shop starts with Special offers, the inventory with Time-Limited Items, both then
- * list Class Selection, Construction, Resources, Booster (30 Days), Booster (90 Days) and Profile, and "all"
+ * list Class Selection, Construction, Resources, Booster (30 Days) and Booster (90 Days), and "all"
  * comes last. Live's counts fix the booster split (Booster (30 Days) 24 = the 30-day production, energy and
  * expedition resource boosters; every item sits in exactly one category); where slots, computers, Orion and
  * merchant items go is inferred from the totals. Admins can add categories, rename them, choose where they
@@ -27,7 +27,6 @@ class ShopCategoryService
         'resources' => ['shop' => true, 'inventory' => true],
         'booster_30' => ['shop' => true, 'inventory' => true],
         'booster_90' => ['shop' => true, 'inventory' => true],
-        'profile' => ['shop' => true, 'inventory' => true],
     ];
 
     private const string SETTING = 'shop_categories';
@@ -135,6 +134,23 @@ class ShopCategoryService
     }
 
     /**
+     * Item kinds the shop and the inventory leave out: avatars (profile pictures), which OGameX has no use for.
+     *
+     * @var array<int, string>
+     */
+    public const array HIDDEN_KINDS = ['avatar'];
+
+    /**
+     * Whether an item is left out of the shop and the inventory.
+     *
+     * @param array{category: string} $item
+     */
+    public function isHidden(array $item): bool
+    {
+        return in_array($item['category'], self::HIDDEN_KINDS, true);
+    }
+
+    /**
      * The category key of an item, or null when it shows only under "all".
      *
      * @param array{ref: string, category: string, duration: int|null} $item
@@ -169,7 +185,6 @@ class ShopCategoryService
             'production_booster', 'energy_booster', 'resource_package', 'expedition_resource_booster',
             'orion_resource_booster', 'orion_ship_booster', 'lithium_production', 'scrap_merchant_offer',
             'lifeform_experience', 'artefact_package' => 'resources',
-            'avatar' => 'profile',
             default => null,
         };
     }

@@ -30,6 +30,9 @@ class ShopCategoriesController extends OGameController
         $items = [];
         foreach (array_keys(ItemConstants::ITEMS) as $ref) {
             $item = $itemService->get($ref);
+            if ($categories->isHidden($item)) {
+                continue;
+            }
             $items[] = [
                 'ref' => $ref,
                 'title' => $item['title'],

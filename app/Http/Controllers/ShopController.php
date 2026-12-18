@@ -73,7 +73,7 @@ class ShopController extends OGameController
         $inventory = $itemService->inventory($player->getId());
         foreach (array_keys(ItemConstants::ITEMS) as $ref) {
             $item = $itemService->get($ref);
-            if ($item['price'] === null) {
+            if ($item['price'] === null || $categories->isHidden($item)) {
                 continue;
             }
             $amount = $inventory[$ref] ?? 0;
@@ -127,6 +127,9 @@ class ShopController extends OGameController
                 continue;
             }
             $item = $itemService->get($ref);
+            if ($categories->isHidden($item)) {
+                continue;
+            }
             $row = $item + [
                 'tooltip' => $itemService->tooltip($ref, $amount),
                 'image_url' => isset($images[$ref]) ? '/img/icons/' . $images[$ref] . '-100x.png' : null,

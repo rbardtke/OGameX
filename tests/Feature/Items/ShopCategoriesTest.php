@@ -29,8 +29,12 @@ class ShopCategoriesTest extends IsolatedAccountTestCase
         $service = resolve(ShopCategoryService::class);
         $this->assertSame('booster_30', $service->categoryOf(['ref' => self::RESOURCE_BOOSTER_15_30D, 'category' => 'production_booster', 'duration' => 30 * 86400]));
         $this->assertSame('resources', $service->categoryOf(['ref' => self::PLATINUM_METAL_1W, 'category' => 'production_booster', 'duration' => 7 * 86400]));
-        $this->assertSame(['special_offers', 'class_selection', 'construction', 'resources', 'booster_30', 'booster_90', 'profile', 'all'], array_keys($service->categoriesFor('shop')));
+        $this->assertSame(['special_offers', 'class_selection', 'construction', 'resources', 'booster_30', 'booster_90', 'all'], array_keys($service->categoriesFor('shop')));
         $this->assertArrayHasKey('time_limited', $service->categoriesFor('inventory'));
+
+        // Avatars are left out everywhere.
+        $this->assertTrue($service->isHidden(['category' => 'avatar']));
+        $this->get('/shop')->assertDontSee('Profile (', false)->assertSee('all (<span class="amount">171</span>)', false);
     }
 
     /**
