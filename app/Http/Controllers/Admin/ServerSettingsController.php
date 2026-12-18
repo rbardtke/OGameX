@@ -126,7 +126,7 @@ class ServerSettingsController extends OGameController
         $settingsService->set('alliance_cooldown_days', request('alliance_cooldown_days', 3));
         $settingsService->set('orion_enabled', request('orion_enabled', 0));
         $settingsService->set('orion_lithium_per_dark_matter', max(1, (int)request('orion_lithium_per_dark_matter', 546)));
-        $settingsService->set('orion_chaos_mission_factor', (int)request('orion_chaos_mission_factor', 32) === 25 ? 25 : 32);
+        $settingsService->set('orion_chaos_mission_factor', (int)request('orion_chaos_mission_factor', 25) === 32 ? 32 : 25);
         if (request()->has('auction_items_present')) {
             $allowed = array_values(array_intersect(array_keys(ItemConstants::ITEMS), array_filter((array)request('auction_items', []), 'is_string')));
             $settingsService->set('auction_items', (string)json_encode($allowed));

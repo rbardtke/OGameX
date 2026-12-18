@@ -263,14 +263,15 @@ class SettingsService
     }
 
     /**
-     * Type factor of the Chaos Mission anomaly in the reward formula: 32 (players' figures) or 25 (a community guide's
-     * multiplier table). Sources disagree, so it is a setting to compare the two.
+     * Type factor of the Chaos Mission anomaly in the reward formula: 25 (live: logged Chaos Mission offers fit 25
+     * exactly once the Control Centre bonus is taken out; a community guide's table agrees) or 32 (players' figures,
+     * kept to compare).
      *
      * @return int
      */
     public function orionChaosMissionFactor(): int
     {
-        return (int)$this->get('orion_chaos_mission_factor', 32) === 25 ? 25 : 32;
+        return (int)$this->get('orion_chaos_mission_factor', 25) === 32 ? 32 : 25;
     }
 
     /**

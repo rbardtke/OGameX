@@ -176,22 +176,39 @@ class AnomalyService
 
             $possible = $anomaly->getPossibleRewards();
             $fleets = $offer->wave_fleets ?? [];
+            // A delivery that pays ships: its resources are shared by the waves that pay no ships.
+            $resourceWaves = [];
+            foreach (range(1, max(1, count($offsets))) as $each) {
+                if (!($fleets[$each]['ships'] ?? false)) {
+                    $resourceWaves[] = $each;
+                }
+            }
             $wave = 0;
             foreach ($offsets as $offset) {
                 $wave++;
-                // Combat waves are the NPC fleets fixed at scan time; delivery waves are convoys.
-                $npcFleet = $anomaly->isCombat() ? ($fleets[$wave] ?? null) : null;
+                // Combat waves are the NPC fleets fixed at scan time; delivery waves are convoys (of the reward
+                // ships, for a delivery's ship wave).
+                $npcFleet = $fleets[$wave] ?? null;
                 $largeCargos = 0;
+                $capacity = 0;
                 if (!$anomaly->isCombat()) {
-                    $share = $this->waveService->getWaveShare($possible, $anomaly->waves, $wave);
-                    $largeCargos = $this->generator->getConvoyLargeCargos((int)$share->sum());
+                    if ($npcFleet['ships'] ?? false) {
+                        $capacity = $this->getConvoyCapacity($npcFleet['units']);
+                    } else {
+                        $index = array_search($wave, $resourceWaves, true);
+                        $share = $fleets === []
+                            ? $this->waveService->getWaveShare($possible, $anomaly->waves, $wave)
+                            : $this->waveService->getWaveShare($possible, count($resourceWaves), (int)$index + 1);
+                        $largeCargos = $this->generator->getConvoyLargeCargos((int)$share->sum());
+                        $capacity = $largeCargos * AnomalyOfferGenerator::CONVOY_SHIP_CAPACITY;
+                    }
                 }
                 AnomalyWave::create([
                     'anomaly_id' => $anomaly->id,
                     'wave' => $wave,
                     'arrives_at' => $now + (int)$offset,
                     'convoy_large_cargo' => $largeCargos,
-                    'convoy_capacity' => $largeCargos * AnomalyOfferGenerator::CONVOY_SHIP_CAPACITY,
+                    'convoy_capacity' => $capacity,
                     'npc_fleet' => $npcFleet,
                 ]);
             }
@@ -202,6 +219,22 @@ class AnomalyService
         });
 
         return $anomaly;
+    }
+
+    /**
+     * Cargo capacity of a convoy of reward ships at their base capacity: the holding fleet must bring as much (live
+     * rule for convoys).
+     *
+     * @param array<string, int> $units
+     */
+    private function getConvoyCapacity(array $units): int
+    {
+        $capacity = 0;
+        foreach ($units as $machineName => $amount) {
+            $capacity += $amount * (int)ObjectService::getUnitObjectByMachineName($machineName)->properties->capacity->rawValue;
+        }
+
+        return $capacity;
     }
 
     /**

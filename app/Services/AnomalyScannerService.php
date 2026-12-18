@@ -540,12 +540,12 @@ class AnomalyScannerService
             $level = $this->generator->pickLevel($chosenLevel, $levelRange);
             [$type, $pvp] = $this->generator->pickTypeAndPvp();
             $combat = OrionConstants::OFFER_TYPES[$type]['combat'];
-            $stars = $this->generator->pickStars();
-            $waves = $this->generator->pickWaves();
+            $stars = $this->generator->pickStars($combat);
+            $waves = $this->generator->pickWaves($combat);
             $claimCost = $this->getClaimCost($lithiumPerHour, $level, $highestLevel, $stars, $waves);
-            // A combat offer pays resources only, ships only or both, rolled per offer; a mixed one pays each wave
-            // all ships or all resources, so its listed resources are those of its resource waves.
-            $shipShare = $combat ? $this->generator->pickShipShare() : 0.0;
+            // An offer pays resources only, ships only or both, rolled per offer by its type; a mixed one pays each
+            // wave all ships or all resources, so its listed resources are those of its resource waves.
+            $shipShare = $this->generator->pickShipShare($type);
             $mixed = $shipShare > 0 && $shipShare < 1;
             $shipWaves = $mixed ? $this->generator->pickShipWaves($waves) : [];
             $notResources = $mixed ? count(array_filter($shipWaves)) / $waves : $shipShare;
@@ -573,6 +573,13 @@ class AnomalyScannerService
                 foreach ($artefactWaves as $wave => $artefacts) {
                     $fleets[$wave]['artefacts'] = $artefacts;
                 }
+            } elseif ($shipShare > 0) {
+                $fleets = $this->getDeliveryShipConvoys(
+                    $waves,
+                    $this->getShipValue($player, $claimCost, $waves, $type, $pvp),
+                    $mixed ? OrionConstants::MIXED_SHIP_VALUE_FACTOR : OrionConstants::SHIP_REWARD_VALUE_FACTOR,
+                    $mixed ? $shipWaves : array_fill(1, $waves, true)
+                );
             }
 
             $rows[] = [
@@ -598,6 +605,37 @@ class AnomalyScannerService
         }
 
         return $rows;
+    }
+
+    /**
+     * The convoys of a delivery that pays ships: each ship wave is a convoy of DELIVERY_REWARD_SHIP sized so that the
+     * share it pays is worth its part of the ship value, as a combat wave is; resource waves carry no ships here
+     * (their convoy is set when the mission starts).
+     *
+     * @param array<int, bool> $shipWaves Wave => whether it pays ships, keyed from 1.
+     * @return array<int, array{units: array<string, int>, weapon: int, shield: int, armor: int, ships: bool}>
+     */
+    private function getDeliveryShipConvoys(int $waves, float $shipValue, float $valueFactor, array $shipWaves): array
+    {
+        $ship = ObjectService::getUnitObjectByMachineName(OrionConstants::DELIVERY_REWARD_SHIP);
+        $worth = $ship->price->resources->metal->get() * OrionConstants::REWARD_RESOURCE_WORTH['metal']
+            + $ship->price->resources->crystal->get() * OrionConstants::REWARD_RESOURCE_WORTH['crystal']
+            + $ship->price->resources->deuterium->get() * OrionConstants::REWARD_RESOURCE_WORTH['deuterium'];
+        $perWave = (int)round($shipValue / $waves * $valueFactor / OrionConstants::SHIP_REWARD_SHARE / max(1.0, $worth));
+
+        $fleets = [];
+        for ($wave = 1; $wave <= $waves; $wave++) {
+            $ships = $shipWaves[$wave] ?? false;
+            $fleets[$wave] = [
+                'units' => $ships ? [OrionConstants::DELIVERY_REWARD_SHIP => max(1, $perWave)] : [],
+                'weapon' => 0,
+                'shield' => 0,
+                'armor' => 0,
+                'ships' => $ships,
+            ];
+        }
+
+        return $fleets;
     }
 
     /**

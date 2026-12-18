@@ -200,8 +200,9 @@ final class OrionConstants
     public const float GENERAL_PVP_REWARD_FACTOR = 2.0;
 
     /**
-     * The ship_share that marks a mixed combat offer. A combat offer pays resources only, ships only or both
-     * (live), rolled per offer (AnomalyOfferGenerator::REWARD_FORM_WEIGHTS); deliveries pay resources only.
+     * The ship_share that marks a mixed offer. An offer pays resources only, ships only or both (live), rolled per
+     * offer by its type (AnomalyOfferGenerator::REWARD_FORMS); of the deliveries only the Mysterious Cloud Nebula
+     * pays ships (live), as Small Cargos (DELIVERY_REWARD_SHIP).
      * A mixed offer pays each wave either all ships or all resources, never both (live: 27 anomalies, no
      * wave paid both); which waves pay ships is fixed at scan time (the wave fleet's 'ships' flag).
      */
@@ -228,9 +229,12 @@ final class OrionConstants
     public const float SHIP_REWARD_VALUE_FACTOR = 0.75;
 
     /**
-     * Offer types: in-game English name, type factor of the reward value (players: a community guide's multiplier
-     * table and players' notes agree; the Chaos Mission's differs between them, so it comes from a setting and the
-     * entry here is null), the share of the resource part paid as metal, crystal and deuterium, whether its waves
+     * Offer types: in-game English name, type factor of the reward value (live: logged offers of three accounts fit
+     * these exactly once each day's Control Centre bonus is taken out, for every type seen with resources: Delivery
+     * and Resource 13, Medium Alien Encounter 13, Small Alien Encounter 12, Alien Encounter 18, Valuable Delivery 11,
+     * Medium Pirate Encounter 14, Rescue 15, Pirate Hideout, Special Merchant and Alien Flagship 20, Mysterious Cloud
+     * Nebula 13, Chaos Mission 25; the rest are a community guide's table. The Chaos Mission's comes from a setting,
+     * default 25, so the entry here is null), the share of the resource part paid as metal, crystal and deuterium, whether its waves
      * are NPC fleets to fight, and the NPC fleet kind (AnomalyWaveFleetGenerator). How much of an offer's value
      * is paid as ships is rolled per offer (its ship_share).
      * - Live: Delivery: Metal / Crystal / Deuterium all of one resource; Valuable Delivery 37.5% / 33.25% / 29.25%
@@ -239,7 +243,8 @@ final class OrionConstants
      * - Assumed: Resource: X pays all of one resource (from the name); every other type with resources uses the
      *   Valuable Delivery split.
      * - Live: Lifeform Rescue's waves also pay lifeform experience and artefacts (LIFEFORM_RESCUE_*). Not built: the
-     *   Special Merchant's premium items; it pays resources and ships like the other combat types.
+     *   Special Merchant's premium items; it pays resources like the other combat types.
+     * - Whether an offer pays resources, ships or both depends on its type (live): AnomalyOfferGenerator::REWARD_FORMS.
      *
      * @var array<string, array{name: string, factor: float|null, shares: array<string, float>, combat: bool, fleet: string|null, lifeform?: bool}>
      */
@@ -393,7 +398,7 @@ final class OrionConstants
         ],
         'rescue' => [
             'name' => 'Rescue',
-            'factor' => 10.0,
+            'factor' => 15.0,
             'shares' => ['metal' => 0.375, 'crystal' => 0.3325, 'deuterium' => 0.2925],
             'combat' => true,
             'fleet' => 'defend',
@@ -457,6 +462,13 @@ final class OrionConstants
      * offer pays this share × its ship share, a resources-only offer none. Defences pay nothing (live).
      */
     public const float SHIP_REWARD_SHARE = 0.125;
+
+    /**
+     * The ship a delivery's ship wave brings: its convoy is made of these and pays SHIP_REWARD_SHARE of them like a
+     * combat wave pays of its fleet. Live: a Mysterious Cloud Nebula (level 545, PvP, 1 wave, 952,674 Lithium) paid
+     * 1,478 Small Cargos, 0.75 × its value × the Recovery Centre at shipyard cost, as ships-only combat offers do.
+     */
+    public const string DELIVERY_REWARD_SHIP = 'small_cargo';
 
     /**
      * NPC player id of the anomaly waves in OGameX battle reports. Live reports show the attacker as

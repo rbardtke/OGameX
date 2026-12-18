@@ -19,72 +19,85 @@ use Random\Randomizer;
 class AnomalyOfferGenerator
 {
     /**
-     * Weight of each offer type on PvE and on PvP, drawn together: one account's 472 scanned offers on
-     * en-283 (PvE / PvP): Delivery 49 / 49, Medium Alien Encounter 31 / 29, Small Alien Encounter 28 / 30,
-     * Resource 30 / 26, Alien Encounter 24 / 15, Rescue 20 / 13, Medium Pirate Encounter 18 / 15, Fighter Patrol
-     * 11 / 5, Valuable Delivery 11 / 10, Lifeform Rescue 9 / 6, Defend 4 / 6, Chaos Mission 5 / 6, Mysterious
-     * Cloud Nebula 5 / 2, Pirate Hideout 3 / 5, Lost Wreckage 2 / 3, Special Merchant 1 / 1. The weights are
-     * those counts × 3, so Delivery and Resource can be split evenly over their three resources (the split is
-     * assumed). Types players list that did not turn up in those scans (Alien Flagship, Small Pirate Encounter,
-     * Fighter Squadron, Fighter Armada, Lost Deliveries) get 1 / 1 (invented: rare).
+     * Weight of each offer type on PvE and on PvP, drawn together: the 1,651 offers three accounts scanned on en-283
+     * (4 to 18 December 2026), counted per type and PvE / PvP (live). Types players list that did not turn up in
+     * those scans (Small Pirate Encounter, Fighter Armada, Lost Deliveries) get 1 / 1 (invented: rare).
      *
      * @var array<string, array{0: int, 1: int}> Type => [PvE weight, PvP weight].
      */
     public const array TYPE_WEIGHTS = [
-        'delivery_metal' => [49, 49],
-        'delivery_crystal' => [49, 49],
-        'delivery_deuterium' => [49, 49],
-        'valuable_delivery' => [33, 30],
+        'delivery_metal' => [81, 71],
+        'delivery_crystal' => [56, 68],
+        'delivery_deuterium' => [35, 30],
+        'valuable_delivery' => [27, 37],
         'lost_deliveries' => [1, 1],
-        'mysterious_cloud_nebula' => [15, 6],
-        'resource_metal' => [30, 26],
-        'resource_crystal' => [30, 26],
-        'resource_deuterium' => [30, 26],
-        'small_alien_encounter' => [84, 90],
-        'medium_alien_encounter' => [93, 87],
-        'alien_encounter' => [72, 45],
-        'alien_flagship' => [1, 1],
+        'mysterious_cloud_nebula' => [14, 10],
+        'resource_metal' => [34, 40],
+        'resource_crystal' => [41, 31],
+        'resource_deuterium' => [33, 35],
+        'small_alien_encounter' => [102, 86],
+        'medium_alien_encounter' => [107, 118],
+        'alien_encounter' => [61, 65],
+        'alien_flagship' => [2, 0],
         'small_pirate_encounter' => [1, 1],
-        'medium_pirate_encounter' => [54, 45],
-        'pirate_hideout' => [9, 15],
-        'fighter_patrol' => [33, 15],
-        'fighter_squadron' => [1, 1],
+        'medium_pirate_encounter' => [52, 46],
+        'pirate_hideout' => [17, 16],
+        'fighter_patrol' => [25, 14],
+        'fighter_squadron' => [2, 4],
         'fighter_armada' => [1, 1],
-        'defend' => [12, 18],
-        'chaos_mission' => [15, 18],
-        'rescue' => [60, 39],
-        'lost_wreckage' => [6, 9],
-        'special_merchant' => [3, 3],
-        'lifeform_rescue' => [27, 18],
+        'defend' => [24, 32],
+        'chaos_mission' => [10, 25],
+        'rescue' => [65, 48],
+        'lost_wreckage' => [7, 13],
+        'special_merchant' => [2, 1],
+        'lifeform_rescue' => [28, 36],
     ];
 
     /**
-     * How often a combat offer pays resources only, both, or ships only (any combat type can come in each form).
-     * Live: 116 collected combat anomalies of three accounts, 58 resources only, 27 both, 31 ships only.
+     * How often an offer of a type pays resources only, both, or ships only: the same 1,651 offers (live; Lifeform
+     * Rescue's experience and artefacts and the Special Merchant's item are not counted as ships). Types not listed
+     * pay resources only (live for the deliveries, Resource: X, Medium Alien Encounter, Alien Encounter, Pirate
+     * Hideout, Special Merchant and Alien Flagship; assumed for Lost Deliveries). Fighter Armada is taken to pay ships
+     * only like Fighter Patrol and Squadron, and Small Pirate Encounter, never seen, the mix of all combat offers
+     * (747 / 286 / 185): both assumed.
      *
-     * @var array<int, array{0: float, 1: int}> [ship share, weight]: resources only, mixed, ships only.
+     * @var array<string, array{0: int, 1: int, 2: int}> Type => [resources only, mixed, ships only].
      */
-    public const array REWARD_FORM_WEIGHTS = [[0.0, 58], [OrionConstants::MIXED_SHIP_SHARE, 27], [1.0, 31]];
+    public const array REWARD_FORMS = [
+        'small_alien_encounter' => [95, 78, 15],
+        'medium_pirate_encounter' => [15, 52, 31],
+        'rescue' => [9, 44, 60],
+        'lifeform_rescue' => [25, 31, 8],
+        'defend' => [0, 44, 12],
+        'chaos_mission' => [4, 26, 5],
+        'lost_wreckage' => [0, 11, 9],
+        'mysterious_cloud_nebula' => [1, 16, 7],
+        'fighter_patrol' => [0, 0, 1],
+        'fighter_squadron' => [0, 0, 1],
+        'fighter_armada' => [0, 0, 1],
+        'small_pirate_encounter' => [747, 286, 185],
+    ];
 
     /**
-     * Stars 1 to 5 (live range), drawn uniformly (invented, not live).
+     * Stars 1 to 5, weighted as the 1,651 logged offers came (live), apart for combat and delivery offers.
+     *
+     * @var array<string, array<int, int>> 'combat' / 'delivery' => [stars => weight].
      */
-    public const int STARS_MIN = 1;
+    public const array STAR_WEIGHTS = [
+        'combat' => [1 => 325, 2 => 250, 3 => 238, 4 => 199, 5 => 210],
+        'delivery' => [1 => 127, 2 => 86, 3 => 71, 4 => 82, 5 => 63],
+    ];
 
     /**
-     * See STARS_MIN.
+     * Waves, weighted as the 1,651 logged offers came (live): combat offers 1 to 10, deliveries 1 to 6 (no logged
+     * delivery had more).
+     *
+     * @var array<string, array<int, int>> 'combat' / 'delivery' => [waves => weight].
      */
-    public const int STARS_MAX = 5;
-
-    /**
-     * Waves 1 to 10 (live range), drawn uniformly (invented, not live).
-     */
-    public const int WAVES_MIN = 1;
-
-    /**
-     * See WAVES_MIN.
-     */
-    public const int WAVES_MAX = 10;
+    public const array WAVE_WEIGHTS = [
+        'combat' => [1 => 267, 2 => 179, 3 => 190, 4 => 214, 5 => 163, 6 => 60, 7 => 39, 8 => 46, 9 => 29, 10 => 35],
+        'delivery' => [1 => 98, 2 => 76, 3 => 71, 4 => 45, 5 => 67, 6 => 72],
+    ];
 
     /**
      * Time from "Investigate" until the first wave of a delivery: 28 to 50 minutes, median 34 (measured from one
@@ -193,8 +206,8 @@ class AnomalyOfferGenerator
     }
 
     /**
-     * Offer type and whether it is PvP, drawn together by TYPE_WEIGHTS (so 221 / 472 = 47% of the offers
-     * are PvP).
+     * Offer type and whether it is PvP, drawn together by TYPE_WEIGHTS (so half of the offers are PvP, as
+     * live).
      *
      * @return array{0: string, 1: bool} [type, PvP].
      */
@@ -219,19 +232,16 @@ class AnomalyOfferGenerator
     }
 
     /**
-     * The share of a combat offer's value it pays as ships (0, MIXED_SHIP_SHARE or 1), by REWARD_FORM_WEIGHTS.
+     * The share of an offer's value it pays as ships (0, MIXED_SHIP_SHARE or 1), by its type's REWARD_FORMS.
      */
-    public function pickShipShare(): float
+    public function pickShipShare(string $type): float
     {
-        $roll = $this->random->getInt(1, array_sum(array_column(self::REWARD_FORM_WEIGHTS, 1)));
-        foreach (self::REWARD_FORM_WEIGHTS as [$share, $weight]) {
-            $roll -= $weight;
-            if ($roll <= 0) {
-                return $share;
-            }
+        $forms = self::REWARD_FORMS[$type] ?? null;
+        if ($forms === null) {
+            return 0.0;
         }
 
-        return 0.0;
+        return [0.0, OrionConstants::MIXED_SHIP_SHARE, 1.0][$this->pickWeighted($forms)];
     }
 
     /**
@@ -283,14 +293,32 @@ class AnomalyOfferGenerator
         return $this->random->getInt(min($min, $max), max($min, $max));
     }
 
-    public function pickStars(): int
+    public function pickStars(bool $combat = true): int
     {
-        return $this->random->getInt(self::STARS_MIN, self::STARS_MAX);
+        return $this->pickWeighted(self::STAR_WEIGHTS[$combat ? 'combat' : 'delivery']);
     }
 
-    public function pickWaves(): int
+    public function pickWaves(bool $combat = true): int
     {
-        return $this->random->getInt(self::WAVES_MIN, self::WAVES_MAX);
+        return $this->pickWeighted(self::WAVE_WEIGHTS[$combat ? 'combat' : 'delivery']);
+    }
+
+    /**
+     * A key of $weights, drawn by its weight.
+     *
+     * @param array<int, int> $weights
+     */
+    private function pickWeighted(array $weights): int
+    {
+        $roll = $this->random->getInt(1, max(1, array_sum($weights)));
+        foreach ($weights as $key => $weight) {
+            $roll -= $weight;
+            if ($roll <= 0) {
+                return $key;
+            }
+        }
+
+        return (int)array_key_first($weights);
     }
 
     /**

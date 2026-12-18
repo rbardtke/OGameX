@@ -260,6 +260,11 @@ class AnomalyWaveService
                 $wave->forfeited = true;
             } elseif ($capacity >= $wave->convoy_capacity) {
                 $this->payResources($anomaly, $wave, $player);
+                if ($wave->npc_fleet['ships'] ?? false) {
+                    // A delivery's ship wave pays a share of its convoy's ships, as a combat wave of its fleet.
+                    $scanner = resolve(AnomalyScannerService::class);
+                    $wave->reward_ships = $scanner->getWaveShipRewards($wave->npc_fleet['units'], $scanner->getShipRewardShare($anomaly->user_id, 1.0));
+                }
             }
         }
 

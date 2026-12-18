@@ -15,10 +15,12 @@ use OGame\Models\Message;
 use OGame\Models\Planet;
 use OGame\Models\Resources;
 use OGame\Models\User;
+use OGame\Services\AnomalyScannerService;
 use OGame\Services\AnomalyService;
 use OGame\Services\AnomalyWaveService;
 use OGame\Services\PlayerService;
 use OGame\Services\SettingsService;
+use ReflectionMethod;
 use Tests\IsolatedAccountTestCase;
 
 /**
@@ -194,6 +196,49 @@ class AnomalyLifecycleTest extends IsolatedAccountTestCase
         $wave1 = AnomalyWave::where('anomaly_id', $anomaly->id)->where('wave', 1)->firstOrFail();
         $this->assertTrue($wave1->paid);
         $this->assertSame(4541092, $wave1->crystal);
+    }
+
+    /**
+     * A Mysterious Cloud Nebula that pays ships (live: level 545, PvP, 1 wave, 952,674 Lithium paid 1,478 Small
+     * Cargos with the Recovery Centre at about +30%): its wave is a convoy of Small Cargos sized like a combat wave,
+     * 12.5% of which it pays (1,136 without a Recovery Centre; × 1.3 gives the live 1,478). The holding fleet must
+     * bring the convoy's cargo capacity.
+     */
+    public function testMysteriousCloudNebulaPaysSmallCargos(): void
+    {
+        $scanner = resolve(AnomalyScannerService::class);
+        $value = $scanner->getRewardValue(952_674, 1, 'mysterious_cloud_nebula', true, false);
+        $convoys = (new ReflectionMethod($scanner, 'getDeliveryShipConvoys'))->invoke($scanner, 1, $value, OrionConstants::SHIP_REWARD_VALUE_FACTOR, [1 => true]);
+        $this->assertSame(['small_cargo' => 9095], $convoys[1]['units']);
+        $this->assertSame(1136, $scanner->getWaveShipRewards($convoys[1]['units'], 0.125)['small_cargo']);
+        $this->assertEqualsWithDelta(1478, 9095 * 0.125 * 1.3, 1.0);
+
+        $offer = $this->createOffer(4);
+        $offer->type = 'mysterious_cloud_nebula';
+        $offer->waves = 2;
+        $offer->ship_share = OrionConstants::MIXED_SHIP_SHARE;
+        $offer->reward_crystal = 2_000_000;
+        $convoys[2] = ['units' => [], 'weapon' => 0, 'shield' => 0, 'armor' => 0, 'ships' => false];
+        $offer->wave_fleets = $convoys;
+        $offer->save();
+        $anomaly = $this->anomalyService->investigate($this->player(), $offer->id);
+
+        $waves = AnomalyWave::where('anomaly_id', $anomaly->id)->orderBy('wave')->get()->all();
+        // The ship wave's convoy: 9,095 Small Cargos at 5,000; the resource wave carries all the crystal.
+        $this->assertSame(45_475_000, $waves[0]->convoy_capacity);
+        $this->assertSame(80, $waves[1]->convoy_large_cargo);
+
+        $this->createHoldingFleet($anomaly, 1_800_000_000 + 1800, $anomaly->last_wave_at, ['large_cargo' => 1819]);
+        $this->travelTo(Date::createFromTimestamp($anomaly->last_wave_at + 1));
+        $this->waveService->processDueWaves($anomaly->id);
+
+        $waves = AnomalyWave::where('anomaly_id', $anomaly->id)->orderBy('wave')->get()->all();
+        $this->assertTrue($waves[0]->paid);
+        $this->assertSame(['small_cargo' => 1136], $waves[0]->reward_ships);
+        $this->assertSame(0, $waves[0]->crystal);
+        $this->assertTrue($waves[1]->paid);
+        $this->assertSame(2_000_000, $waves[1]->crystal);
+        $this->assertEmpty($waves[1]->reward_ships ?? []);
     }
 
     /**

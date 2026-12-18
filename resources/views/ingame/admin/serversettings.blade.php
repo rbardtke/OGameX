@@ -483,8 +483,8 @@
                                 <label class="styled textBeefy">{{ __('t_ingame.admin.orion_chaos_mission_factor') }}</label>
                                 <div class="thefield">
                                     <select name="orion_chaos_mission_factor" class="w130" data-value="{{ $orion_chaos_mission_factor }}">
-                                        <option value="32"{{ $orion_chaos_mission_factor == 32 ? ' selected' : '' }}>32</option>
                                         <option value="25"{{ $orion_chaos_mission_factor == 25 ? ' selected' : '' }}>25</option>
+                                        <option value="32"{{ $orion_chaos_mission_factor == 32 ? ' selected' : '' }}>32</option>
                                     </select>
                                 </div>
                             </div>

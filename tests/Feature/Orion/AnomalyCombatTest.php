@@ -98,8 +98,8 @@ class AnomalyCombatTest extends IsolatedAccountTestCase
     }
 
     /**
-     * Type and PvP are drawn together from the measured mix; about 47% of the offers are PvP, and every type
-     * the generator draws is known.
+     * Type and PvP are drawn together from the measured mix; half of the offers are PvP, and every type the
+     * generator draws is known.
      */
     public function testOfferMixFollowsTheMeasuredTable(): void
     {
@@ -110,7 +110,7 @@ class AnomalyCombatTest extends IsolatedAccountTestCase
             $pve += $weights[0];
             $pvp += $weights[1];
         }
-        $this->assertEqualsWithDelta(0.47, $pvp / ($pve + $pvp), 0.015);
+        $this->assertEqualsWithDelta(0.50, $pvp / ($pve + $pvp), 0.015);
 
         $generator = new AnomalyOfferGenerator(new Randomizer(new Xoshiro256StarStar(7)));
         $combat = 0;
@@ -118,8 +118,22 @@ class AnomalyCombatTest extends IsolatedAccountTestCase
             [$type] = $generator->pickTypeAndPvp();
             $combat += OrionConstants::OFFER_TYPES[$type]['combat'] ? 1 : 0;
         }
-        // Combat types are 1,046 / 1,426 of the weight (73%; live: 39 of the account's 54 claimed missions).
-        $this->assertEqualsWithDelta(0.73, $combat / 2000, 0.04);
+        // Combat types are 1,222 / 1,657 of the weight (74%; live: 1,222 of 1,651 logged offers).
+        $this->assertEqualsWithDelta(0.74, $combat / 2000, 0.04);
+
+        // Stars and waves follow the logged offers: 1 star most often, deliveries never more than 6 waves.
+        $stars = array_fill(1, 5, 0);
+        $deliveryWaves = 0;
+        $combatWaves = 0;
+        for ($i = 0; $i < 3000; $i++) {
+            $stars[$generator->pickStars()]++;
+            $deliveryWaves = max($deliveryWaves, $generator->pickWaves(false));
+            $combatWaves += $generator->pickWaves();
+        }
+        $this->assertGreaterThan($stars[5], $stars[1]);
+        $this->assertLessThanOrEqual(6, $deliveryWaves);
+        // Combat offers have 3.6 waves on average (live).
+        $this->assertEqualsWithDelta(3.6, $combatWaves / 3000, 0.2);
     }
 
     /**
@@ -182,10 +196,11 @@ class AnomalyCombatTest extends IsolatedAccountTestCase
         foreach (OrionConstants::OFFER_TYPES as $type => $definition) {
             $this->assertGreaterThan(0, $scanner->getTypeFactor($type), $type);
         }
-        $this->assertSame(32.0, $scanner->getTypeFactor('chaos_mission'));
-        resolve(SettingsService::class)->set('orion_chaos_mission_factor', 25);
         $this->assertSame(25.0, $scanner->getTypeFactor('chaos_mission'));
+        resolve(SettingsService::class)->set('orion_chaos_mission_factor', 32);
+        $this->assertSame(32.0, $scanner->getTypeFactor('chaos_mission'));
         $this->assertSame(9.0, $scanner->getTypeFactor('defend'));
+        $this->assertSame(15.0, $scanner->getTypeFactor('rescue'));
 
         // Defend, 1,000,000 claim, 2 waves, PvE: value 1,000,000 × 0.3 × 52 / 50 × 9 = 2,808,000. Resources only pays
         // it all as resources, mixed half, ships only none; the waves are sized from all of it in each case.
@@ -197,16 +212,22 @@ class AnomalyCombatTest extends IsolatedAccountTestCase
         $this->assertSame(0.0, $msu($scanner->getPossibleRewards(1_000_000, 2, 'defend', false, false, 1.0)));
         $this->assertEqualsWithDelta(2_808_000, $scanner->getShipValue($this->planetService->getPlayer() ?? $this->fail(), 1_000_000, 2, 'defend', false), 0.01);
 
-        // Combat offers come in all three forms at the live odds: 58 resources only, 27 mixed, 31 ships only.
+        // The form depends on the type (live): Rescue 9 resources only / 44 mixed / 60 ships only, Fighter Patrol ships
+        // only, Medium Alien Encounter and the deliveries resources only.
         $generator = new AnomalyOfferGenerator(new Randomizer(new Xoshiro256StarStar(3)));
         $forms = ['resources' => 0, 'mixed' => 0, 'ships' => 0];
-        for ($i = 0; $i < 1160; $i++) {
-            $share = $generator->pickShipShare();
+        for ($i = 0; $i < 1130; $i++) {
+            $share = $generator->pickShipShare('rescue');
             $forms[$share <= 0 ? 'resources' : ($share >= 1 ? 'ships' : 'mixed')]++;
         }
-        $this->assertEqualsWithDelta(580, $forms['resources'], 70);
-        $this->assertEqualsWithDelta(270, $forms['mixed'], 60);
-        $this->assertEqualsWithDelta(310, $forms['ships'], 60);
+        $this->assertEqualsWithDelta(90, $forms['resources'], 35);
+        $this->assertEqualsWithDelta(440, $forms['mixed'], 60);
+        $this->assertEqualsWithDelta(600, $forms['ships'], 60);
+        for ($i = 0; $i < 20; $i++) {
+            $this->assertSame(1.0, $generator->pickShipShare('fighter_patrol'));
+            $this->assertSame(0.0, $generator->pickShipShare('medium_alien_encounter'));
+            $this->assertSame(0.0, $generator->pickShipShare('delivery_metal'));
+        }
 
         // A mixed offer's waves pay all ships or all resources, at least one of each.
         foreach ([2, 5, 10] as $waves) {

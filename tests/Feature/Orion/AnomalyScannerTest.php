@@ -172,8 +172,8 @@ class AnomalyScannerTest extends IsolatedAccountTestCase
                 $this->assertGreaterThanOrEqual($gapMin, $gap);
                 $this->assertLessThanOrEqual($gapMax, $gap);
             }
-            // Combat offers carry every wave's NPC fleet; deliveries none.
-            $this->assertSame($combat ? $offer->waves : 0, count($offer->wave_fleets ?? []));
+            // Combat offers carry every wave's NPC fleet; deliveries none, unless they pay ships (a convoy per wave).
+            $this->assertSame($combat || $offer->ship_share > 0 ? $offer->waves : 0, count($offer->wave_fleets ?? []));
         }
     }
 

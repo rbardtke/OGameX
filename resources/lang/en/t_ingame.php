@@ -1727,7 +1727,7 @@ return [
         'orion_enabled_desc'           => 'Enables the Interstellar Anomaly Scanner, Lithium and the Control Centre in this universe.',
         'orion_lithium_per_dm'         => 'Lithium per Dark Matter (default 546):',
         // OGameX admin label (no live counterpart).
-        'orion_chaos_mission_factor'   => 'Chaos Mission reward factor (32 or 25):',
+        'orion_chaos_mission_factor'   => 'Chaos Mission reward factor (25 or 32):',
         'planet_fields_bonus'          => 'Planet fields bonus',
         'reaper_debris_limit'          => 'Reaper debris harvest limit:',
         'reaper_debris_limit_desc'     => 'Share of the whole debris field that each side\'s Reapers collect directly after a battle, before plunder (0.25 = 25%).',
