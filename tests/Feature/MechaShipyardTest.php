@@ -66,7 +66,7 @@ class MechaShipyardTest extends IsolatedAccountTestCase
         $mecha = UnitQueue::where('planet_id', $this->planetService->getPlanetId())->where('shipyard', UnitQueueService::MECHA_SHIPYARD)->get();
         // One slot: the second Mecha order is refused; the Mecha order starts now, beside the Shipyard order.
         $this->assertCount(1, $mecha);
-        $this->assertSame($normal->time_start, $mecha[0]->time_start);
+        $this->assertSame($normal->time_start, ($mecha->first() ?? $this->fail())->time_start);
 
         // The lifeform cannot be changed while the Mecha Shipyard builds.
         resolve(SettingsService::class)->set('lifeforms_enabled', 1);
