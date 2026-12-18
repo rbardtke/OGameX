@@ -109,6 +109,7 @@
 
                     <style>
                         #itemBox .itemGroupSlider { position: relative; }
+                        #shop .aside .listfilter { max-height: 262px; min-height: 0; padding-bottom: 0; overflow-y: auto; }
                         #itemBox ul.itemSlider .item_img { float: left; margin: 0 6px 6px 0; }
                         #js_inventorySliderBox .inventoryEmpty { padding: 10px; }
                         #detail #itemDetails #pic { background-size: 200px 200px; background-repeat: no-repeat; margin: 2px 0 0 2px; }
