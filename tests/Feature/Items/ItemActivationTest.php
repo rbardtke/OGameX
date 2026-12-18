@@ -388,4 +388,23 @@ class ItemActivationTest extends IsolatedAccountTestCase
         $this->post('/shop/activate', ['ref' => self::GOLD_FLEET_SLOTS_1W])->assertStatus(200)->assertJsonPath('error', false);
         $this->post('/shop/activate', ['ref' => self::GOLD_FLEET_SLOTS_1W])->assertJsonPath('error', true);
     }
+
+    /**
+     * A running booster shows in the overview's buff bar and in the Items row of the resource settings.
+     */
+    public function testActiveBoosterIsShown(): void
+    {
+        $this->planetSetObjectLevel('metal_mine', 20);
+        $this->planetSetObjectLevel('solar_plant', 30);
+        $this->planetService->updateResourceProductionStats();
+        $this->give(self::PLATINUM_METAL_1W);
+        $this->activate(self::PLATINUM_METAL_1W);
+
+        $this->get('/overview')->assertStatus(200)
+            ->assertSee('class="active_item r_epic tooltipHTML"', false)
+            ->assertSee('Platinum Metal Booster|', false);
+
+        $items = $this->get('/resources/settings')->assertStatus(200)->viewData('production_total')->items;
+        $this->assertGreaterThan(0, $items->metal->get());
+    }
 }

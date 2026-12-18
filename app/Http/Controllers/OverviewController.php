@@ -8,11 +8,15 @@ use Illuminate\Support\Facades\Date;
 use Illuminate\View\View;
 use OGame\Enums\LifeformQueueKind;
 use OGame\Facades\AppUtil;
+use OGame\GameConstants\ItemConstants;
 use OGame\Models\Highscore;
+use OGame\Models\OrionBooster;
 use OGame\Models\User;
 use OGame\Services\BuildingQueueService;
 use OGame\Services\FleetMissionService;
 use OGame\Services\HighscoreService;
+use OGame\Services\ItemActivationService;
+use OGame\Services\ItemService;
 use OGame\Services\LifeformQueueService;
 use OGame\Services\LifeformService;
 use OGame\Services\ObjectService;
@@ -127,6 +131,7 @@ class OverviewController extends OGameController
         }
 
         return view('ingame.overview.index')->with([
+            'active_items' => $this->activeItems($player, $planet->getPlanetId()),
             'lifeform_boxes' => $lifeformBoxes,
             'header_filename' => $planet->isMoon() ? 'moon/' . $planet->getPlanetImageType() : $planet->getPlanetBiomeType(),
             'planet_name' => $planet->getPlanetName(),
@@ -161,5 +166,48 @@ class OverviewController extends OGameController
             'planet_move_blockers' => $planetMoveBlockers,
             'planet_move_cooldown' => $planetMoveCooldown,
         ]);
+    }
+
+    /**
+     * The items running for this planet and the account, for the buff bar: picture, rarity, tooltip and the share of
+     * their time already used.
+     *
+     * @return array<int, array{image: string, rarity: string, tooltip: string, used: int}>
+     */
+    private function activeItems(PlayerService $player, int $planetId): array
+    {
+        $items = resolve(ItemService::class);
+        $now = (int)Date::now()->timestamp;
+        $rows = [];
+        $add = function (string $ref, int $activatedAt, int $expiresAt) use (&$rows, $items, $now): void {
+            if (!$items->exists($ref)) {
+                return;
+            }
+            $item = $items->get($ref);
+            $total = max(1, $expiresAt - $activatedAt);
+            $rows[] = [
+                'image' => $items->pictures($ref)[0],
+                'rarity' => $item['rarity'],
+                'tooltip' => $item['title'] . '|' . e($item['description']) . '<br /><br />'
+                    . e((string)__('t_items.activation.time_left', ['time' => AppUtil::formatTimeDuration(max(0, $expiresAt - $now))])),
+                'used' => (int)min(100, max(0, round(($now - $activatedAt) * 100 / $total))),
+            ];
+        };
+        foreach (resolve(ItemActivationService::class)->running($player->getId()) as $activation) {
+            if ($activation->planet_id === null || $activation->planet_id === $planetId) {
+                $add($activation->item_ref, $activation->activated_at, (int)$activation->expires_at);
+            }
+        }
+        foreach (OrionBooster::query()->where('user_id', $player->getId())->where('expires_at', '>', $now)->get() as $booster) {
+            $days = intdiv($booster->expires_at - $booster->activated_at, 86400);
+            $refs = array_keys(array_filter(ItemConstants::ITEMS, fn (array $item): bool => $item['type'] === $booster->item));
+            $match = array_values(array_filter($refs, fn (string $ref): bool => intdiv((int)ItemConstants::ITEMS[$ref]['duration'], 86400) === $days));
+            $ref = $match[0] ?? $refs[0] ?? null;
+            if ($ref !== null) {
+                $add($ref, $booster->activated_at, $booster->expires_at);
+            }
+        }
+
+        return $rows;
     }
 }

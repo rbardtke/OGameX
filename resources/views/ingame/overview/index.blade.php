@@ -257,12 +257,18 @@
 
             <div id="buffBar" class="sliderWrapper">
                 <div data-uuid="" data-id="" class="add_item">
-                    <a class="activate_item border3px" href="javascript:void(0);" ref="1"></a>
+                    <a class="activate_item border3px tooltip" href="{{ route('shop.index') }}#inventory" ref="1" title="{{ __('t_ingame.shop.btn_inventory') }}"></a>
                 </div>
 
-                <ul class="active_items hidden">
-                    <li>
-                    </li>
+                <ul class="active_items {{ $active_items === [] ? 'hidden' : '' }}" style="left: 40px; top: 2px;">
+                    @foreach ($active_items as $active)
+                        <li style="margin-right: 4px;">
+                            <div class="active_item r_{{ $active['rarity'] }} tooltipHTML" data-tooltip-title="{{ $active['tooltip'] }}">
+                                <img src="{{ $active['image'] }}" alt="">
+                                <div class="pusher" style="height: {{ $active['used'] }}%;"></div>
+                            </div>
+                        </li>
+                    @endforeach
                 </ul>
             </div>
 
