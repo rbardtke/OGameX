@@ -24,13 +24,7 @@
                     <table cellpadding="0" cellspacing="0" class="list listOfResourceSettingsPerPlanet"
                            style="margin-top:0px;">
                         <tbody>
-                        @if ($show_lifeform_tech_bonus)
-                        <tr>
-                            <td colspan="7" style="text-align: right; padding: 4px 8px;">
-                                <a class="btn_blue" id="lifeformBonusesButton" href="{{ route('resources.lifeformbonuses') }}">{{ __('t_lifeforms.bonuses.button') }}</a>
-                            </td>
-                        </tr>
-                        @endif
+                        @moduleSlot('resources.settings')
                         <tr>
                             <td colspan="7" id="factor">
                                 <div class="secondcol">

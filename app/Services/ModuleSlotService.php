@@ -8,18 +8,25 @@ use InvalidArgumentException;
  * Service for module view slot injection.
  *
  * A core Blade view renders a named slot with @moduleSlot('slot.name'). Module
- * providers register a renderer callable for that slot, which receives an empty
- * data array and returns an HTML string. Core views are only ever modified at
+ * providers register a renderer callable for that slot, which receives the data
+ * array the view passes (documented per slot below, empty when none) and returns
+ * an HTML string. Core views are only ever modified at
  * these explicit, documented boundaries.
  *
  * Slots are additive and renderer output is plain HTML appended at a fixed
- * position. This foundation exposes a single, clearly controlled slot; no slot
- * may inject JavaScript or replace arbitrary core markup.
+ * position. No slot may inject JavaScript or replace arbitrary core markup.
  *
  * Available slot names:
  *   admin.modules — a module's admin controls, rendered on the Modules admin page
  *   admin.menu    — extra links in the classic admin bar; each renderer returns one or more <li> items
  *   ingame.menu   — extra entries at the end of the game's left menu, as <li> items in the menu's markup
+ *   ingame.menu.research — extra left menu entries right after Research (same <li> markup as ingame.menu)
+ *   ingame.menu.shop     — extra left menu entries right after the Shop (same <li> markup as ingame.menu)
+ *   ingame.commanderbar  — extra icons at the start of the commander bar (left of the class icon), each a
+ *                          `<div class="fleft">`; data: planet (PlanetService, the current planet or moon)
+ *   overview.buildings   — extra boxes under the overview page's buildings box; data: planet (PlanetService)
+ *   overview.research    — extra boxes under the overview page's research box; data: planet (PlanetService)
+ *   resources.settings   — extra <tr> rows (7 columns) at the top of the resource settings table
  *   alliance.tabs — extra tabs on the player's own alliance page; data: alliance (Alliance), member (AllianceMember|null).
  *                   A tab is an <li> whose link has the core `navi` class and a `rel` URL returning the tab's HTML.
  */
@@ -34,6 +41,12 @@ class ModuleSlotService
         'admin.menu',
         'alliance.tabs',
         'ingame.menu',
+        'ingame.menu.research',
+        'ingame.menu.shop',
+        'ingame.commanderbar',
+        'overview.buildings',
+        'overview.research',
+        'resources.settings',
     ];
 
     /** @var array<string, array<callable>> */

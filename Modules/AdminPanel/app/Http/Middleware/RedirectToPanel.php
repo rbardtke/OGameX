@@ -19,7 +19,7 @@ class RedirectToPanel
         $response = $next($request);
 
         $page = $request->input(ClassicPages::FIELD);
-        if (!$response instanceof RedirectResponse || !is_string($page) || !isset(ClassicPages::PAGES[$page])) {
+        if (!$response instanceof RedirectResponse || !is_string($page) || !isset(ClassicPages::available()[$page])) {
             return $response;
         }
 

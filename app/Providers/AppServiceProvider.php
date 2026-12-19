@@ -11,14 +11,8 @@ use Illuminate\Translation\FileLoader;
 use Nwidart\Modules\Facades\Module;
 use OGame\Contracts\Lifeforms;
 use OGame\Exceptions\Handler;
-use OGame\Factories\GameMessageFactory;
-use OGame\Factories\GameMissionFactory;
 use OGame\Factories\PlanetServiceFactory;
 use OGame\Factories\PlayerServiceFactory;
-use OGame\GameConstants\DiscoveryConstants;
-use OGame\GameMessages\LifeformDiscoveryReport;
-use OGame\GameMessages\LifeformQueueCanceled;
-use OGame\GameMissions\LifeformDiscoveryMission;
 use OGame\Models\User;
 use OGame\Observers\UserObserver;
 use OGame\Services\ItemActivationService;
@@ -47,12 +41,6 @@ class AppServiceProvider extends ServiceProvider
 
         // Register model observers
         User::observe(UserObserver::class);
-
-        // Lifeform mission and messages. Temporary home: this moves to the Lifeform module's service provider once
-        // lifeforms are extracted into Modules/Lifeform.
-        GameMissionFactory::register(DiscoveryConstants::MISSION_TYPE, LifeformDiscoveryMission::class);
-        GameMessageFactory::register('lifeform_discovery', LifeformDiscoveryReport::class);
-        GameMessageFactory::register('lifeform_queue_canceled', LifeformQueueCanceled::class);
 
         // Enabled modules' lang folders join the normal lookup, so a module can use its texts as
         // __('t_<module>.key') like core does (nwidart only registers them as '<module>::t_<module>.key').
@@ -98,7 +86,7 @@ class AppServiceProvider extends ServiceProvider
         });
 
         // Lifeforms: core's neutral fallback (no bonuses, no species, no-op hooks) when no lifeform provider
-        // binds the real implementation (LifeformObjectsServiceProvider, later the Lifeform module).
+        // binds the real implementation (the Lifeform module, while it is enabled).
         $this->app->bindIf(Lifeforms::class, NullLifeforms::class);
 
         // Caches the player's activated items for one request or queued job.

@@ -87,6 +87,17 @@ class GameMissionFactory
     }
 
     /**
+     * Forget every registered mission type (tests: an application booted with a module disabled must not see the
+     * missions an earlier application in the same process registered).
+     *
+     * @return void
+     */
+    public static function resetRegistered(): void
+    {
+        self::$registeredMissions = [];
+    }
+
+    /**
      * Whether a mission class is known for this mission type.
      *
      * @param int $typeId

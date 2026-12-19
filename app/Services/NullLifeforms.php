@@ -11,7 +11,7 @@ use OGame\Models\Resources;
 use OGame\Models\User;
 
 /**
- * Lifeforms when they are not installed: every method returns its neutral value (no bonuses, no species, no
+ * Lifeforms when the Lifeform module is disabled or absent: every method returns its neutral value (no bonuses, no species, no
  * population, empty lists, no UI data, no-op hooks, refused actions). Core's fallback binding for the Lifeforms
  * contract.
  *

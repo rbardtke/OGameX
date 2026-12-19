@@ -97,6 +97,18 @@ class ObjectService
     }
 
     /**
+     * Forget every registered object (tests: an application booted with a module disabled must not see the objects an
+     * earlier application in the same process registered).
+     *
+     * @return void
+     */
+    public static function resetRegisteredObjects(): void
+    {
+        self::$objectProviders = [];
+        self::$registeredObjectCache = [];
+    }
+
+    /**
      * Registry of the registered objects for the current locale. Empty when nothing is registered.
      *
      * @return array{byId: array<int, GameObject>, byMachineName: array<string, GameObject>}

@@ -4,20 +4,17 @@ namespace Tests\Feature;
 
 use OGame\Enums\AllianceClass;
 use OGame\Factories\PlanetServiceFactory;
-use OGame\GameConstants\DiscoveryConstants;
 use OGame\Models\FleetMission;
-use OGame\Models\PlanetLifeformLevel;
 use OGame\Models\Resources;
 use OGame\Services\AllianceClassService;
 use OGame\Services\AllianceService;
-use OGame\Services\DiscoveryService;
 use OGame\Services\ObjectService;
 use OGame\Services\PhalanxService;
 use Tests\IsolatedAccountTestCase;
 
 /**
- * The galaxy header's system actions: Discoveries (whole system), System Phalanx (Researchers), System Espionage
- * (Warriors).
+ * The galaxy header's system actions: System Phalanx (Researchers), System Espionage (Warriors). Discoveries to a
+ * whole system: Lifeform module (GalaxySystemDiscoveryTest).
  */
 class GalaxySystemActionsTest extends IsolatedAccountTestCase
 {
@@ -25,25 +22,6 @@ class GalaxySystemActionsTest extends IsolatedAccountTestCase
     {
         $alliance = resolve(AllianceService::class)->createAlliance($this->currentUserId, 'T' . substr(uniqid(), -6), 'System test ' . uniqid());
         resolve(AllianceClassService::class)->selectClass($alliance->id, $this->currentUserId, $class);
-    }
-
-    /**
-     * Discoveries to a whole system stop when the fleet slots are used up.
-     */
-    public function testSystemDiscoveryUsesFleetSlots(): void
-    {
-        PlanetLifeformLevel::query()->create(['planet_id' => $this->planetService->getPlanetId(), 'object_id' => DiscoveryConstants::ENVOYS_ID, 'level' => 1]);
-        $this->playerSetResearchLevel('computer_technology', 2);
-        $this->planetAddResources(new Resources(1_000_000, 1_000_000, 1_000_000, 0));
-        $player = $this->planetService->getPlayer();
-        $this->assertNotNull($player);
-        $free = $player->getFleetSlotsMax() - $player->getFleetSlotsInUse();
-
-        $coordinates = $this->planetService->getPlanetCoordinates();
-        $this->post('/ajax/galaxy/discover-system', ['galaxy' => $coordinates->galaxy, 'system' => $coordinates->system])
-            ->assertStatus(200)->assertJsonPath('response.shipsSent', $free);
-        $this->assertSame($player->getFleetSlotsMax(), $player->getFleetSlotsInUse());
-        $this->assertSame(__('t_ingame.galaxy.discovery_fleet_slots'), resolve(DiscoveryService::class)->status($player, $this->planetService, $coordinates));
     }
 
     /**

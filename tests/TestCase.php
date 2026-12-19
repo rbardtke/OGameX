@@ -8,7 +8,11 @@ use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\ParallelTesting;
+use OGame\Factories\GameMessageFactory;
+use OGame\Factories\GameMissionFactory;
 use OGame\Models\Planet\Coordinate;
+use OGame\Services\ModuleSlotService;
+use OGame\Services\ObjectService;
 use OGame\Services\SettingsService;
 
 abstract class TestCase extends BaseTestCase
@@ -20,6 +24,14 @@ abstract class TestCase extends BaseTestCase
      */
     public function createApplication(): Application
     {
+        // Module registrations live in static registries that outlive an application. Every test boots a new one,
+        // whose enabled modules register again: start from core only, so nothing piles up across the tests of a
+        // process and a test booted with a module disabled does not see what an earlier one registered.
+        ModuleSlotService::resetSlots();
+        GameMissionFactory::resetRegistered();
+        GameMessageFactory::resetRegistered();
+        ObjectService::resetRegisteredObjects();
+
         $app = require __DIR__ . '/../bootstrap/app.php';
 
         $app->make(Kernel::class)->bootstrap();

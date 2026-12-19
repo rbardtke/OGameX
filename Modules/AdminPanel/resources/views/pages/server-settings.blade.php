@@ -11,7 +11,9 @@
                 <a data-tab="battle">{{ rtrim(__('t_ingame.admin.section_battle'), '.') }}</a>
                 <a data-tab="expedition">{{ rtrim(__('t_ingame.admin.section_expedition'), '.') }}</a>
                 <a data-tab="classes">{{ rtrim(__('t_ingame.admin.section_classes'), '.') }}</a>
+                @if ($lifeforms_enabled)
                 <a data-tab="lifeforms">{{ rtrim(__('t_ingame.admin.section_lifeforms'), '.') }}</a>
+                @endif
                 <a data-tab="orion">{{ rtrim(__('t_ingame.admin.section_orion'), '.') }}</a>
                 <a data-tab="officers">{{ rtrim(__('t_ingame.admin.section_officers'), '.') }}</a>
                 <a data-tab="auctioneer">{{ rtrim(__('t_ingame.admin.section_auctioneer'), '.') }}</a>
@@ -381,15 +383,11 @@
                 </div>
             </section>
 
-            {{-- Lifeforms --}}
+            {{-- Lifeforms (Lifeform module, shown while it is enabled) --}}
+            @if ($lifeforms_enabled)
             <section data-tab-panel="lifeforms">
                 <div class="card">
                     <h2>{{ __('t_ingame.admin.section_lifeforms') }}</h2>
-                    <div class="field">
-                        <label for="lifeforms_enabled">{{ __('t_ingame.admin.lifeforms_enabled') }}</label>
-                        <div><input type="checkbox" id="lifeforms_enabled" name="lifeforms_enabled" value="1" {{ $lifeforms_enabled ? 'checked' : '' }}></div>
-                        <div class="hint">{{ __('t_ingame.admin.lifeforms_enabled_desc') }}</div>
-                    </div>
                     <div class="field">
                         <label for="lifeform_population_required">{{ __('t_ingame.admin.lifeform_population_required') }}</label>
                         <div><input type="checkbox" id="lifeform_population_required" name="lifeform_population_required" value="1" {{ $lifeform_population_required ? 'checked' : '' }}></div>
@@ -402,6 +400,7 @@
                     </div>
                 </div>
             </section>
+            @endif
 
             {{-- Orion --}}
             <section data-tab-panel="orion">

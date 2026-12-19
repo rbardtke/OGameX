@@ -297,9 +297,7 @@
                         <div class="footer"></div>
                     </div>
                 </div>
-                @if ($lifeform_boxes !== null)
-                    @include ('ingame.lifeform.overview-box', ['box_id' => 'productionboxlfbuildingcomponent', 'box_class' => 'productionboxlfbuilding', 'box_title' => __('t_lifeforms.overview.buildings_title'), 'box_item' => $lifeform_boxes[\OGame\Enums\LifeformQueueKind::Building->value], 'idle_tooltip' => __('t_lifeforms.overview.buildings_idle_tooltip'), 'idle_text' => __('t_lifeforms.overview.buildings_idle'), 'idle_link' => __('t_lifeforms.overview.buildings_link')])
-                @endif
+                @moduleSlot('overview.buildings', ['planet' => $planet])
             </div>
             <div class="productionBoxResearch boxColumn research">
                 <div id="productionboxresearchcomponent" class="productionboxresearch injectedComponent parent overview">
@@ -314,9 +312,7 @@
                         <div class="footer"></div>
                     </div>
                 </div>
-                @if ($lifeform_boxes !== null)
-                    @include ('ingame.lifeform.overview-box', ['box_id' => 'productionboxlfresearchcomponent', 'box_class' => 'productionboxlfresearch', 'box_title' => __('t_lifeforms.overview.research_title'), 'box_item' => $lifeform_boxes[\OGame\Enums\LifeformQueueKind::Research->value], 'idle_tooltip' => __('t_lifeforms.overview.research_idle_tooltip'), 'idle_text' => __('t_lifeforms.overview.research_idle'), 'idle_link' => __('t_lifeforms.overview.research_link'), 'box_url' => route('lifeform.research')])
-                @endif
+                @moduleSlot('overview.research', ['planet' => $planet])
                 <script type="text/javascript">
                     var scheduleBuildListEntryUrl = '#TODOpage=componentOnly&component=buildlistactions&action=scheduleEntry&asJson=1';
                     var LOCA_ERROR_INQUIRY_NOT_WORKED_TRYAGAIN = 'Your last action could not be processed. Please try again.';

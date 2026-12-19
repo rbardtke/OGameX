@@ -90,7 +90,7 @@
         <a class="nav {{ request()->routeIs('adminpanel.players*') ? 'active' : '' }}" href="{{ route('adminpanel.players') }}">{{ $t('nav_players') }}</a>
         <a class="nav {{ request()->routeIs('adminpanel.darkmatter') ? 'active' : '' }}" href="{{ route('adminpanel.darkmatter') }}">{{ $t('nav_dark_matter') }}</a>
         <div class="nav-head">{{ $t('nav_settings') }}</div>
-        @foreach (\Modules\AdminPanel\Support\ClassicPages::PAGES as $pageKey => $pageDefinition)
+        @foreach (\Modules\AdminPanel\Support\ClassicPages::available() as $pageKey => $pageDefinition)
             <a class="nav {{ request()->routeIs('adminpanel.page') && request()->route('page') === $pageKey ? 'active' : '' }}" href="{{ route('adminpanel.page', ['page' => $pageKey]) }}">{{ $t($pageDefinition['label']) }}</a>
         @endforeach
         <div class="nav-head"></div>

@@ -6,7 +6,6 @@ use Cache;
 use Exception;
 use Illuminate\Support\Facades\Date;
 use Illuminate\View\View;
-use OGame\Contracts\Lifeforms;
 use OGame\Facades\AppUtil;
 use OGame\GameConstants\ItemConstants;
 use OGame\Models\Highscore;
@@ -111,12 +110,10 @@ class OverviewController extends OGameController
             ? $planetMoveService->getCooldownSecondsForPlanet($planet)
             : 0;
 
-        // Lifeform building and research boxes (only when lifeforms are enabled, planets only).
-        $lifeformBoxes = resolve(Lifeforms::class)->getOverviewBoxes($planet);
-
         return view('ingame.overview.index')->with([
             'active_items' => $this->activeItems($player, $planet->getPlanetId()),
-            'lifeform_boxes' => $lifeformBoxes,
+            // For the module slots under the building and research boxes (e.g. lifeform boxes).
+            'planet' => $planet,
             'header_filename' => $planet->isMoon() ? 'moon/' . $planet->getPlanetImageType() : $planet->getPlanetBiomeType(),
             'planet_name' => $planet->getPlanetName(),
             'planet_diameter' => $planet->getPlanetDiameter(),

@@ -121,7 +121,7 @@ class AdminPanelTest extends IsolatedAccountTestCase
     public function testClassicPagesOpenInThePanelAndSaveBackToIt(): void
     {
         $this->makeAdmin();
-        foreach (array_keys(\Modules\AdminPanel\Support\ClassicPages::PAGES) as $page) {
+        foreach (array_keys(\Modules\AdminPanel\Support\ClassicPages::available()) as $page) {
             $this->get(route('adminpanel.page', ['page' => $page]))->assertOk();
         }
 

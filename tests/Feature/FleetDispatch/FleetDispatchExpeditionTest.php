@@ -31,12 +31,21 @@ use OGame\Services\PlayerService;
 use OGame\Services\SettingsService;
 use ReflectionMethod;
 use Tests\FleetDispatchTestCase;
+use Tests\OverridesModuleStatuses;
 
 /**
  * Test that fleet dispatch works as expected for expedition missions.
  */
 class FleetDispatchExpeditionTest extends FleetDispatchTestCase
 {
+    // The lifeform bonus tests need lifeforms: the Lifeform module stays on even when the fixture switches it off.
+    use OverridesModuleStatuses;
+
+    protected function moduleStatuses(): array
+    {
+        return ['Lifeform' => true];
+    }
+
     /**
      * @var int The mission type for the test.
      */
@@ -710,15 +719,9 @@ class FleetDispatchExpeditionTest extends FleetDispatchTestCase
         $units->addUnit(ObjectService::getUnitObjectByMachineName('large_cargo'), 1000);
         $missionId = $this->sendExpeditionAndGetMissionId($units);
 
-        resolve(SettingsService::class)->set('lifeforms_enabled', 1);
-
         resolve(SettingsService::class)->set('lifeform_population_required', 0);
         $this->bindForcedExpeditionFindVariant('normal', 10, 100000000);
-        try {
-            $this->processExpedition();
-        } finally {
-            resolve(SettingsService::class)->set('lifeforms_enabled', 0);
-        }
+        $this->processExpedition();
 
         $this->assertResourceFind(287500, $this->getFoundResources($missionId));
     }
@@ -740,17 +743,11 @@ class FleetDispatchExpeditionTest extends FleetDispatchTestCase
         $units->addUnit(ObjectService::getUnitObjectByMachineName('large_cargo'), 1000);
         $missionId = $this->sendExpeditionAndGetMissionId($units);
 
-        resolve(SettingsService::class)->set('lifeforms_enabled', 1);
-
         resolve(SettingsService::class)->set('lifeform_population_required', 0);
         $this->bindForcedExpeditionFindVariant('normal', 10, 100000000);
-        try {
-            $mission = app(ExpeditionMission::class);
-            $value = (new ReflectionMethod(ExpeditionMission::class, 'determineShipFindValue'))
-                ->invoke($mission, FleetMission::findOrFail($missionId), 10);
-        } finally {
-            resolve(SettingsService::class)->set('lifeforms_enabled', 0);
-        }
+        $mission = app(ExpeditionMission::class);
+        $value = (new ReflectionMethod(ExpeditionMission::class, 'determineShipFindValue'))
+            ->invoke($mission, FleetMission::findOrFail($missionId), 10);
 
         $this->assertSame(137500, $value);
     }
@@ -774,8 +771,6 @@ class FleetDispatchExpeditionTest extends FleetDispatchTestCase
 
         $this->sendTestExpedition(true);
 
-        resolve(SettingsService::class)->set('lifeforms_enabled', 1);
-
         resolve(SettingsService::class)->set('lifeform_population_required', 0);
         $this->bindForcedExpeditionFindVariant('normal', 10);
         $this->app->bind(DarkMatterService::class, function ($app) {
@@ -786,11 +781,7 @@ class FleetDispatchExpeditionTest extends FleetDispatchTestCase
                 }
             };
         });
-        try {
-            $this->processExpedition();
-        } finally {
-            resolve(SettingsService::class)->set('lifeforms_enabled', 0);
-        }
+        $this->processExpedition();
 
         $user = User::find($this->planetPlayer()->getId());
         if ($user === null) {
@@ -810,43 +801,37 @@ class FleetDispatchExpeditionTest extends FleetDispatchTestCase
         $this->planetService->setLifeformSpecies(LifeformSpecies::Kaelesh);
         $this->planetService->setLifeformLevel(14210, 100);
 
-        resolve(SettingsService::class)->set('lifeforms_enabled', 1);
-
         resolve(SettingsService::class)->set('lifeform_population_required', 0);
-        try {
-            $units = new UnitCollection();
-            $units->addUnit(ObjectService::getUnitObjectByMachineName('large_cargo'), 100);
-            $missionId = $this->sendExpeditionAndGetMissionId($units);
-            $mission = FleetMission::findOrFail($missionId);
+        $units = new UnitCollection();
+        $units->addUnit(ObjectService::getUnitObjectByMachineName('large_cargo'), 100);
+        $missionId = $this->sendExpeditionAndGetMissionId($units);
+        $mission = FleetMission::findOrFail($missionId);
 
-            $player = $this->planetPlayer();
-            $speed = ObjectService::getUnitObjectByMachineName('large_cargo')->properties->speed->calculate($player);
-            $expeditionSpeed = $speed->totalValue + intdiv($speed->rawValue, 10);
-            // No drive research: 7,500 and 7,500 + 750.
-            $this->assertSame(7500, $speed->totalValue);
-            $this->assertSame(8250, $expeditionSpeed);
-            $coordinates = $this->planetService->getPlanetCoordinates();
-            $target = new Coordinate($coordinates->galaxy, $coordinates->system, 16);
-            $distance = resolve(FleetMissionService::class, ['player' => $player])->calculateFleetMissionDistance($this->planetService, $target);
-            $expected = (int)max(round(35000 / 10 * sqrt($distance * 10 / $expeditionSpeed) + 10), 1);
-            $withoutBonus = (int)max(round(35000 / 10 * sqrt($distance * 10 / $speed->totalValue) + 10), 1);
+        $player = $this->planetPlayer();
+        $speed = ObjectService::getUnitObjectByMachineName('large_cargo')->properties->speed->calculate($player);
+        $expeditionSpeed = $speed->totalValue + intdiv($speed->rawValue, 10);
+        // No drive research: 7,500 and 7,500 + 750.
+        $this->assertSame(7500, $speed->totalValue);
+        $this->assertSame(8250, $expeditionSpeed);
+        $coordinates = $this->planetService->getPlanetCoordinates();
+        $target = new Coordinate($coordinates->galaxy, $coordinates->system, 16);
+        $distance = resolve(FleetMissionService::class, ['player' => $player])->calculateFleetMissionDistance($this->planetService, $target);
+        $expected = (int)max(round(35000 / 10 * sqrt($distance * 10 / $expeditionSpeed) + 10), 1);
+        $withoutBonus = (int)max(round(35000 / 10 * sqrt($distance * 10 / $speed->totalValue) + 10), 1);
 
-            $this->assertSame($expected, $mission->time_arrival - $mission->time_departure);
-            $this->assertLessThan($withoutBonus, $expected);
+        $this->assertSame($expected, $mission->time_arrival - $mission->time_departure);
+        $this->assertLessThan($withoutBonus, $expected);
 
-            $response = $this->post('/ajax/fleet/dispatch/check-target', [
-                '_token' => csrf_token(),
-                'galaxy' => $target->galaxy,
-                'system' => $target->system,
-                'position' => 16,
-                'type' => PlanetType::Planet->value,
-            ]);
-            $response->assertStatus(200);
-            $this->assertSame($expeditionSpeed, $response->json('shipsData.203.expeditionSpeed'));
-            $this->assertSame($speed->totalValue, $response->json('shipsData.203.speed'));
-        } finally {
-            resolve(SettingsService::class)->set('lifeforms_enabled', 0);
-        }
+        $response = $this->post('/ajax/fleet/dispatch/check-target', [
+            '_token' => csrf_token(),
+            'galaxy' => $target->galaxy,
+            'system' => $target->system,
+            'position' => 16,
+            'type' => PlanetType::Planet->value,
+        ]);
+        $response->assertStatus(200);
+        $this->assertSame($expeditionSpeed, $response->json('shipsData.203.expeditionSpeed'));
+        $this->assertSame($speed->totalValue, $response->json('shipsData.203.speed'));
     }
 
     /**

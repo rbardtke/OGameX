@@ -56,6 +56,13 @@ use RuntimeException;
 class GameMessageFactory
 {
     /**
+     * Keys added by register() (modules), so resetRegistered() can remove them again.
+     *
+     * @var array<string, true>
+     */
+    private static array $registeredKeys = [];
+
+    /**
      * Array of all game message classes. The key is the message key, the value is the class name.
      * This is used to create a new instance of a game message based on a message model.
      *
@@ -140,6 +147,21 @@ class GameMessageFactory
     public static function register(string $key, string $class): void
     {
         self::$gameMessageClasses[$key] = $class;
+        self::$registeredKeys[$key] = true;
+    }
+
+    /**
+     * Forget every registered game message (tests: an application booted with a module disabled must not see the
+     * messages an earlier application in the same process registered).
+     *
+     * @return void
+     */
+    public static function resetRegistered(): void
+    {
+        foreach (array_keys(self::$registeredKeys) as $key) {
+            unset(self::$gameMessageClasses[$key]);
+        }
+        self::$registeredKeys = [];
     }
 
     /**

@@ -3,6 +3,7 @@
 namespace OGame\Services;
 
 use Illuminate\Support\Facades\Date;
+use OGame\Contracts\Lifeforms;
 use OGame\Factories\GameMissionFactory;
 use OGame\GameConstants\AuctionConstants;
 use OGame\GameConstants\ItemConstants;
@@ -936,14 +937,15 @@ class SettingsService
     }
 
     /**
-     * Returns whether lifeforms are enabled in this universe (species, lifeform buildings and research).
-     * Off by default.
+     * Returns whether lifeforms are enabled in this universe (species, lifeform buildings and research): whether the
+     * Lifeform module is enabled. The module binds the Lifeforms contract while it is enabled; without it core uses
+     * NullLifeforms. There is no separate setting.
      *
      * @return bool
      */
     public function lifeformsEnabled(): bool
     {
-        return (bool)$this->get('lifeforms_enabled', 0);
+        return app(Lifeforms::class)->enabled();
     }
 
     /**

@@ -171,7 +171,7 @@
             var loca = @json($locaData);
             var shipsendingDone = 1;
             var premiumLink = "#?page=premium&openDetail=3";
-            var sendDiscoverSystemUrl = "{{ route('galaxy.discover-system') }}";
+            var sendDiscoverSystemUrl = "{{ $discovery_enabled ? route('galaxy.discover-system') : '' }}";
             var showDiscoveryWarning = true;
             var missleAttackLink = "{{ route('galaxy.missile-attack.overlay') }}?width=669&height=250";
             var canSwitchGalaxy = true;
@@ -301,9 +301,11 @@
                             <img alt="" src="/img/icons/1cae570e41fc188133be9d548d6523.gif" class="icon_allianceBonus" @unless ($system_espionage_allowed) style="filter:grayscale(1);" @endunless> {{ __('t_ingame.galaxy.system_espionage') }}
                         </a>
 
+                        @if ($discovery_enabled)
                         <div id="discoverSystemBtn" class="btn_blue tooltip btn_system_action js_systemDiscovery" title="{{ $discovery_unlocked ? __('t_ingame.galaxy.discoveries_tooltip') : __('t_ingame.galaxy.discovery_locked') }}" @unless ($discovery_unlocked) disabled="disabled" @endunless>
                             <div class="{{ $discovery_unlocked ? '' : 'disabled' }}"></div>&nbsp;{{ __('t_ingame.galaxy.discoveries') }}
                         </div>
+                        @endif
                     </div>
                     <div id="systemSpyDialog" style="display: none; position: absolute; right: 10px; z-index: 50; background: #0d1014; border: 1px solid #2c3640; padding: 8px; text-align: left;">
                         <p class="textBeefy">{{ __('t_ingame.galaxy.system_espionage') }}</p>
@@ -337,9 +339,11 @@
                             <div id="slots">
                                 {{ __('t_ingame.galaxy.used_slots') }}:<span id="slotUsed">0</span>/<span id="slotValue">0</span>
                             </div>
+                            @if ($discovery_enabled)
                             <div id="galaxyHeaderDiscoveryCount">
                                 {{ __('t_ingame.galaxy.discoveries') }}: {{ trim($discovery_counter, '()') }}
                             </div>
+                            @endif
                         </div>
 
                         <div id="filterCell" class="filterCell">
@@ -631,6 +635,7 @@
             // Phalanx scan functionality
             // System actions of the header: discoveries to the whole system, system phalanx, system espionage.
             $(function () {
+                @if ($discovery_enabled)
                 $('.js_systemDiscovery').on('click', function () {
                     if ($(this).attr('disabled')) { return; }
                     $.post("{{ route('galaxy.discover-system') }}", {galaxy: $('#galaxy_input').val(), system: $('#system_input').val(), _token: "{{ csrf_token() }}"}, function (res) {
@@ -639,6 +644,7 @@
                         if (res.response.success) { getAjaxEventbox(); getAjaxResourcebox(); loadContentNew($('#galaxy_input').val(), $('#system_input').val()); }
                     }, 'json');
                 });
+                @endif
                 $('.js_systemPhalanx').on('click', function () {
                     if ($(this).attr('disabled')) { return; }
                     var g = $('#galaxy_input').val(), s = $('#system_input').val();

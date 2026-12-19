@@ -15,7 +15,7 @@ class ClassicPageController extends Controller
 {
     public function show(string $page): View
     {
-        $definition = ClassicPages::PAGES[$page] ?? abort(404);
+        $definition = ClassicPages::available()[$page] ?? abort(404);
 
         /** @var ViewContract $classic */
         $classic = app()->call([app($definition['controller']), 'index']);

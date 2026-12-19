@@ -1,5 +1,6 @@
 {
     "HelloWorld": false,
     "AdminPanel": false,
-    "Empire": false
+    "Empire": false,
+    "Lifeform": true
 }

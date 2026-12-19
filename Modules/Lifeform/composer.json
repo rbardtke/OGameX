@@ -1,0 +1,10 @@
+{
+    "name": "ogamex/lifeform",
+    "description": "Live OGame's lifeforms: species, lifeform buildings and research, population, discovery missions and artefacts.",
+    "type": "library",
+    "autoload": {
+        "psr-4": {
+            "Modules\\Lifeform\\": "app/"
+        }
+    }
+}

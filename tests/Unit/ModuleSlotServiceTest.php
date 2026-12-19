@@ -75,7 +75,18 @@ class ModuleSlotServiceTest extends TestCase
 
     public function test_supported_slots(): void
     {
-        $this->assertSame(['admin.modules', 'admin.menu', 'alliance.tabs', 'ingame.menu'], ModuleSlotService::SLOTS);
+        $this->assertSame([
+            'admin.modules',
+            'admin.menu',
+            'alliance.tabs',
+            'ingame.menu',
+            'ingame.menu.research',
+            'ingame.menu.shop',
+            'ingame.commanderbar',
+            'overview.buildings',
+            'overview.research',
+            'resources.settings',
+        ], ModuleSlotService::SLOTS);
     }
 
     public function test_unknown_slot_is_rejected_with_the_supported_slots(): void

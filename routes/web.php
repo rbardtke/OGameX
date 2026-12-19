@@ -1,7 +1,6 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
-use OGame\Http\Controllers\Admin\ArtefactShopController as AdminArtefactShopController;
 use OGame\Http\Controllers\Admin\DeveloperShortcutsController;
 use OGame\Http\Controllers\Admin\FleetTimingController;
 use OGame\Http\Controllers\Admin\ModulesController;
@@ -12,7 +11,6 @@ use OGame\Http\Controllers\Admin\ShopCategoriesController as AdminShopCategories
 use OGame\Http\Controllers\Admin\UniverseRewardsController as AdminUniverseRewardsController;
 use OGame\Http\Controllers\AllianceController;
 use OGame\Http\Controllers\AllianceDepotController;
-use OGame\Http\Controllers\ArtefactShopController;
 use OGame\Http\Controllers\BuddiesController;
 use OGame\Http\Controllers\ChangeNickController;
 use OGame\Http\Controllers\CharacterClassController;
@@ -25,7 +23,6 @@ use OGame\Http\Controllers\GalaxyController;
 use OGame\Http\Controllers\HighscoreController;
 use OGame\Http\Controllers\JumpGateController;
 use OGame\Http\Controllers\LanguageController;
-use OGame\Http\Controllers\LifeformController;
 use OGame\Http\Controllers\MerchantController;
 use OGame\Http\Controllers\MessagesController;
 use OGame\Http\Controllers\NotesController;
@@ -81,7 +78,6 @@ Route::middleware(['auth', 'banned', 'globalgame', 'locale', 'firstlogin'])->gro
     // Resources
     Route::get('/resources', [ResourcesController::class, 'index'])->name('resources.index');
     Route::get('/resources/settings', [ResourcesController::class, 'settings'])->name('resources.settings');
-    Route::get('/resources/lifeform-bonuses', [ResourcesController::class, 'lifeformBonuses'])->name('resources.lifeformbonuses');
     Route::post('/resources/settings', [ResourcesController::class, 'settingsUpdate'])->name('resources.settingsUpdate');
     Route::get('/ajax/resources', [ResourcesController::class, 'ajax'])->name('resources.ajax');
     Route::get('/resources/add-buildrequest', [ResourcesController::class, 'addBuildRequest'])->name('resources.addbuildrequest');
@@ -126,17 +122,6 @@ Route::middleware(['auth', 'banned', 'globalgame', 'locale', 'firstlogin'])->gro
     Route::post('/research/cancel-buildrequest', [ResearchController::class, 'cancelBuildRequest'])->name('research.cancelbuildrequest');
     Route::post('/ajax/research/halve-research', [ResearchController::class, 'halveResearch'])->name('research.halveresearch');
 
-    // Lifeforms
-    Route::get('/lifeform', [LifeformController::class, 'index'])->name('lifeform.index');
-    Route::get('/lifeform/research', [LifeformController::class, 'research'])->name('lifeform.research');
-    Route::get('/lifeform/settings', [LifeformController::class, 'settings'])->name('lifeform.settings');
-    Route::post('/lifeform/species', [LifeformController::class, 'switchSpecies'])->name('lifeform.species');
-    Route::post('/lifeform/add-buildrequest', [LifeformController::class, 'addBuildRequest'])->name('lifeform.addbuildrequest');
-    Route::post('/lifeform/cancel-buildrequest', [LifeformController::class, 'cancelBuildRequest'])->name('lifeform.cancelbuildrequest');
-    Route::post('/lifeform/pick-research', [LifeformController::class, 'pickResearch'])->name('lifeform.pickresearch');
-    Route::post('/lifeform/reset-tier', [LifeformController::class, 'resetTier'])->name('lifeform.resettier');
-    Route::post('/lifeform/xp', [LifeformController::class, 'setXp'])->name('lifeform.xp');
-
     // Shipyard
     Route::get('/shipyard', [ShipyardController::class, 'index'])->name('shipyard.index');
     Route::get('/ajax/shipyard', [ShipyardController::class, 'ajax'])->name('shipyard.ajax');
@@ -180,8 +165,6 @@ Route::middleware(['auth', 'banned', 'globalgame', 'locale', 'firstlogin'])->gro
     // Galaxy
     Route::get('/galaxy', [GalaxyController::class, 'index'])->name('galaxy.index');
     Route::post('/ajax/galaxy', [GalaxyController::class, 'ajax'])->name('galaxy.ajax');
-    Route::post('/ajax/galaxy/discover', [GalaxyController::class, 'discover'])->name('galaxy.discover');
-    Route::post('/ajax/galaxy/discover-system', [GalaxyController::class, 'discoverSystem'])->name('galaxy.discover-system');
     Route::post('/ajax/galaxy/spy-system', [GalaxyController::class, 'spySystem'])->name('galaxy.spy-system');
     Route::get('/overlay/galaxy/missile-attack', [GalaxyController::class, 'missileAttackOverlay'])->name('galaxy.missile-attack.overlay');
     Route::post('/ajax/galaxy/missile-attack', [GalaxyController::class, 'missileAttack'])->name('galaxy.missile-attack');
@@ -250,8 +233,6 @@ Route::middleware(['auth', 'banned', 'globalgame', 'locale', 'firstlogin'])->gro
     Route::post('/shop/activate', [ShopController::class, 'activate'])->name('shop.activate');
     Route::post('/shop/buy', [ShopController::class, 'buy'])->name('shop.buy');
     Route::post('/shop/inventory-opened', [ShopController::class, 'inventoryOpened'])->name('shop.inventoryopened');
-    Route::get('/artefact-shop', [ArtefactShopController::class, 'index'])->name('artefactshop.index');
-    Route::post('/artefact-shop', [ArtefactShopController::class, 'claim'])->name('artefactshop.claim');
 
     // Character Class
     Route::get('/characterclass', [CharacterClassController::class, 'index'])->name('characterclass.index');
@@ -321,10 +302,6 @@ Route::middleware(['auth', 'globalgame', 'locale', 'admin'])->group(function () 
     Route::post('/admin/modules/toggle', [ModulesController::class, 'toggle'])->name('admin.modules.toggle');
     Route::post('/admin/server-settings', [AdminServerSettingsController::class, 'update'])->name('admin.serversettings.update');
 
-    // Artefact Shop setup
-    Route::get('/admin/artefact-shop', [AdminArtefactShopController::class, 'index'])->name('admin.artefactshop.index');
-    Route::post('/admin/artefact-shop', [AdminArtefactShopController::class, 'update'])->name('admin.artefactshop.update');
-    Route::post('/admin/artefact-shop/grant', [AdminArtefactShopController::class, 'grant'])->name('admin.artefactshop.grant');
     Route::get('/admin/shop-categories', [AdminShopCategoriesController::class, 'index'])->name('admin.shopcategories.index');
     Route::post('/admin/shop-categories', [AdminShopCategoriesController::class, 'update'])->name('admin.shopcategories.update');
     Route::get('/admin/universe-rewards', [AdminUniverseRewardsController::class, 'index'])->name('admin.universerewards.index');

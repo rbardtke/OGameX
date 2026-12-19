@@ -5,6 +5,7 @@ namespace OGame\Http\Controllers\Admin;
 use Cache;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
+use OGame\Contracts\Lifeforms;
 use OGame\Enums\HighscoreTypeEnum;
 use OGame\Facades\AppUtil;
 use OGame\GameConstants\ItemConstants;
@@ -95,7 +96,8 @@ class ServerSettingsController extends OGameController
             'explorer_bonus_increased_research_speed' => $settingsService->explorerBonusIncreasedResearchSpeed(),
             'explorer_bonus_increased_expedition_outcome' => $settingsService->explorerBonusIncreasedExpeditionOutcome(),
             'combat_debris_field_limit' => $settingsService->combatDebrisFieldLimit(),
-            'lifeforms_enabled' => $settingsService->lifeformsEnabled(),
+            // The lifeform settings section is shown while the Lifeform module is enabled.
+            'lifeforms_enabled' => app(Lifeforms::class)->enabled(),
             'lifeform_population_required' => $settingsService->lifeformPopulationRequired(),
             'lifeform_reset_dark_matter' => $settingsService->lifeformResetDarkMatter(),
         ]);
@@ -205,9 +207,12 @@ class ServerSettingsController extends OGameController
         foreach ($classBonusDefaults as $key => $default) {
             $settingsService->set($key, (string)max(0, (float)request($key, $default)));
         }
-        $settingsService->set('lifeforms_enabled', request('lifeforms_enabled', 0));
-        $settingsService->set('lifeform_population_required', request('lifeform_population_required', 0));
-        $settingsService->set('lifeform_reset_dark_matter', (string)max(0, (int)request('lifeform_reset_dark_matter', 0)));
+        // Lifeform settings (Lifeform module): only on the form while the module is enabled, so a save with the
+        // module off keeps them.
+        if (app(Lifeforms::class)->enabled()) {
+            $settingsService->set('lifeform_population_required', request('lifeform_population_required', 0));
+            $settingsService->set('lifeform_reset_dark_matter', (string)max(0, (int)request('lifeform_reset_dark_matter', 0)));
+        }
 
         // Clear highscore cache when admin visibility setting changes
         $this->clearHighscoreCache();

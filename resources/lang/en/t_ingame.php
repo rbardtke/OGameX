@@ -1768,8 +1768,6 @@ return [
         'income_deuterium'             => 'Basic deuterium income per hour:',
         'income_energy'                => 'Basic energy income per hour:',
         'income_metal'                 => 'Basic metal income per hour:',
-        'lifeforms_enabled'            => 'Lifeforms enabled:',
-        'lifeforms_enabled_desc'       => 'When enabled, every planet can pick a lifeform species and build lifeform buildings and research. Disabled by default.',
         'lifeform_population_required'  => 'Research needs population',
         'lifeform_reset_dark_matter'    => 'Tier reset price (Dark Matter)',
         'lifeform_reset_dark_matter_desc' => 'Dark Matter price of resetting a lifeform research tier during its free-reset cooldown (a paid reset starts no cooldown). 0 turns the paid reset off. OGame does not publish this price.',

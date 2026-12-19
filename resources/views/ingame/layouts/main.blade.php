@@ -284,14 +284,7 @@
             </div>
         </div>
         <div id="commandercomponent" class="">
-            @if (app(\OGame\Contracts\Lifeforms::class)->enabled() && $currentPlanet->isPlanet())
-                <div id="lifeform" class="fleft">
-                    <a href="{{ route('lifeform.index') }}" class="tooltipHTML js_hideTipOnMobile ipiHintable"
-                       title="{{ __('t_lifeforms.page.title') }}|{{ app(\OGame\Contracts\Lifeforms::class)->getSpecies($currentPlanet)->getName() }}" data-ipi-hint="ipiLifeformSettings">
-                        <div class="resourceIcon population"></div>
-                    </a>
-                </div>
-            @endif
+            @moduleSlot('ingame.commanderbar', ['planet' => $currentPlanet])
             <div id="characterclass" class="fleft">
                 @php
                     $userClass = $currentPlayer->getUser()->getCharacterClassEnum();
@@ -635,24 +628,7 @@
                         </a>
                     </li>
 
-                    @if (app(\OGame\Contracts\Lifeforms::class)->enabled())
-                        <li>
-                            <span class="menu_icon">
-                                <a href="{{ route('lifeform.research') }}"
-                                   class="tooltipRight js_hideTipOnMobile"
-                                   title="{{ __('t_lifeforms.page.research') }}">
-                                    <div class="menuImage research {{(Request::is('lifeform/research') ? 'highlighted' : '') }}"></div>
-                                </a>
-                            </span>
-                            <a class="menubutton {{(Request::is('lifeform*') ? 'selected' : '') }}"
-                               href="{{ route('lifeform.index') }}"
-                               accesskey=""
-                               target="_self"
-                            >
-                                <span class="textlabel">{{ __('t_lifeforms.page.title') }}</span>
-                            </a>
-                        </li>
-                    @endif
+                    @moduleSlot('ingame.menu.research')
 
                     <li>
                         <span class="menu_icon">
@@ -755,18 +731,7 @@
                             <span class="textlabel">{{ __('t_ingame.layout.menu_shop') }}</span>
                         </a>
                     </li>
-                    @if (app(\OGame\Contracts\Lifeforms::class)->artefactShopActive())
-                        <li>
-                            <span class="menu_icon">
-                                <a href="{{ route('artefactshop.index') }}" class="tooltipRight js_hideTipOnMobile" target="_self" title="{{ __('t_items.artefact_shop.title') }}">
-                                    <div class="menuImage shop {{(Request::is('artefact-shop') ? 'highlighted' : '') }}"></div>
-                                </a>
-                            </span>
-                            <a class="menubutton premiumHighligt {{(Request::is('artefact-shop') ? 'selected' : '') }}" href="{{ route('artefactshop.index') }}" target="_self">
-                                <span class="textlabel">{{ __('t_items.artefact_shop.title') }}</span>
-                            </a>
-                        </li>
-                    @endif
+                    @moduleSlot('ingame.menu.shop')
                     @if (app(\OGame\Services\UniverseRewardsService::class)->isActive())
                         <li>
                             <span class="menu_icon">
@@ -941,7 +906,7 @@
                 ]) !!};
                 var constants = {
                     "discover": 18,
-                    "lifeformEnabled": true,
+                    "lifeformEnabled": @json(app(\OGame\Contracts\Lifeforms::class)->enabled()),
                     "espionage": 6,
                     "missleattack": 10,
                     "language": "en",

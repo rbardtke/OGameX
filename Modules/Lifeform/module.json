@@ -1,0 +1,15 @@
+{
+    "name": "Lifeform",
+    "alias": "lifeform",
+    "description": "Live OGame's lifeforms: species, lifeform buildings and research, population and food, lifeform XP, discovery missions, artefacts and the Artefact Shop, and the Mecha Shipyard. Disabled, the universe plays without lifeforms.",
+    "keywords": [
+        "lifeform",
+        "lifeforms",
+        "ogamex"
+    ],
+    "priority": 0,
+    "providers": [
+        "Modules\\Lifeform\\Providers\\LifeformServiceProvider"
+    ],
+    "files": []
+}

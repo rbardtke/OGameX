@@ -8,7 +8,6 @@ use OGame\Enums\LifeformSpecies;
 use OGame\GameObjects\Models\Enums\LifeformEffectType;
 use OGame\Models\ProductionIndex;
 use OGame\Models\User;
-use OGame\Services\LifeformsBridge;
 use OGame\Services\NullLifeforms;
 use Tests\UnitTestCase;
 
@@ -75,13 +74,5 @@ class NullLifeformsTest extends UnitTestCase
         $this->assertNull($lifeforms->getResourceBar($planet));
         $this->assertNull($lifeforms->getOverviewBoxes($planet));
         $this->assertSame([], $lifeforms->getProductionRows($planet, new ProductionIndex(), 1.0));
-    }
-
-    /**
-     * The lifeform provider's binding replaces core's NullLifeforms fallback.
-     */
-    public function testContainerResolvesBridge(): void
-    {
-        $this->assertInstanceOf(LifeformsBridge::class, app(Lifeforms::class));
     }
 }

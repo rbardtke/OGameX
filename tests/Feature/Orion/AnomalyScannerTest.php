@@ -4,7 +4,6 @@ namespace Tests\Feature\Orion;
 
 use Exception;
 use OGame\Enums\CharacterClass;
-use OGame\Enums\LifeformSpecies;
 use OGame\GameConstants\OrionConstants;
 use OGame\GameConstants\UniverseConstants;
 use OGame\Models\AnomalyOffer;
@@ -13,7 +12,6 @@ use OGame\Models\Resources;
 use OGame\Models\User;
 use OGame\Services\AnomalyOfferGenerator;
 use OGame\Services\AnomalyScannerService;
-use OGame\Services\LifeformService;
 use OGame\Services\PlayerService;
 use OGame\Services\SettingsService;
 use Random\Engine\Xoshiro256StarStar;
@@ -301,37 +299,6 @@ class AnomalyScannerTest extends IsolatedAccountTestCase
         $this->assertEqualsWithDelta(35.4, array_sum($one) / count($one), 0.5);
         $this->assertEqualsWithDelta(34.4, $one[2000], 0.7);
         $this->assertEqualsWithDelta(257.7, array_sum($ten) / count($ten), 1.5);
-    }
-
-    /**
-     * Listed rewards include the Control Centre and the class bonus, multiplied (live). A General with class
-     * enhancement 1.18% (Mechan General Enhancement 5 at Mecha XP 96, High-Performance Transformer 15, Chip Mass
-     * Production 10) and +48% Crystal Finishing sees a 2-wave PvP Delivery: Crystal at 5.408 × 1.48 × 2.0118
-     * = 16.10 crystal per Lithium; live listed 15.98 and 16.29 for General PvP Delivery: Crystal offers at about
-     * these levels.
-     */
-    public function testListedRewardsIncludeControlCentreAndClassBonus(): void
-    {
-        $this->enableOrion();
-        $settings = resolve(SettingsService::class);
-        $settings->set('lifeforms_enabled', 1);
-        $settings->set('lifeform_population_required', 0);
-        User::where('id', $this->currentUserId)->update(['character_class' => CharacterClass::GENERAL->value]);
-        $this->planetSetObjectLevel('crystal_finishing_station', 240);
-        $this->planetService->setLifeformSpecies(LifeformSpecies::Mechas);
-        foreach ([13218 => 5, 13107 => 15, 13111 => 10] as $id => $level) {
-            $this->planetService->setLifeformLevel($id, $level);
-        }
-        resolve(LifeformService::class)->setXpLevel($this->player(), LifeformSpecies::Mechas, 96);
-
-        $claimCost = 1_000_000;
-        $base = $this->scanner->getPossibleRewards($claimCost, 2, 'delivery_crystal', true, false);
-        $shown = $this->scanner->getShownRewards($this->player(), $base, true);
-
-        $this->assertEqualsWithDelta(5.408, $base->crystal->get() / $claimCost, 0.001);
-        $this->assertEqualsWithDelta(16.10, $shown->crystal->get() / $claimCost, 0.01);
-        $this->assertGreaterThan(15.98, $shown->crystal->get() / $claimCost);
-        $this->assertLessThan(16.29, $shown->crystal->get() / $claimCost);
     }
 
     private function enableOrion(): void

@@ -16,15 +16,15 @@ use OGame\Services\PlayerService;
  *
  * Core talks to lifeform code (species, buildings, research, population and food, lifeform queues, discovery,
  * artefacts, the Mecha Shipyard, lifeform XP) only through this interface. Two implementations exist:
- * - OGame\Services\NullLifeforms (core): used when lifeforms are not installed. Every method returns its neutral
- *   value (documented per method below): 0 / 0.0 bonuses, LifeformSpecies::None, empty lists, null UI data,
- *   no-ops for hooks and false for actions.
- * - OGame\Services\LifeformsBridge: delegates to the lifeform services (moves into Modules/Lifeform).
+ * - OGame\Services\NullLifeforms (core): used when the Lifeform module is disabled or absent. Every method returns
+ *   its neutral value (documented per method below): 0 / 0.0 bonuses, LifeformSpecies::None, empty lists, null UI
+ *   data, no-ops for hooks and false for actions.
+ * - Modules\Lifeform\Services\LifeformsBridge: delegates to the lifeform services; the Lifeform module binds it
+ *   while it is enabled.
  *
- * Gating: a method is gated by the universe setting (lifeforms on/off) only where the current lifeform code is
- * gated. Bonus sums return 0 when lifeforms are off; queue processing, points, Mecha Shipyard slots, XP and
- * artefact grants, queue time reductions and discovery are not gated (see each method). Callers must not add an
- * enabled() check of their own unless a method's documentation says the call site used one.
+ * Lifeforms are on exactly when the Lifeform module is enabled (there is no separate universe setting): enabled() is
+ * true for the bridge and false for NullLifeforms. Callers must not add an enabled() check of their own unless a
+ * method's documentation says the call site used one.
  *
  * Method names and parameter order follow the existing LifeformService / LifeformPopulationService methods where
  * the call is a plain read, so call sites can switch from resolve(LifeformService::class) to
@@ -41,7 +41,7 @@ interface Lifeforms
 
     /**
      * Whether lifeforms are enabled in this universe (menu entries, pages, resource bar tiles, highscore tabs,
-     * food conversion option).
+     * food conversion option). True while the Lifeform module is enabled.
      *
      * Neutral: false.
      *
