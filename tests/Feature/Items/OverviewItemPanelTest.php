@@ -16,9 +16,20 @@ class OverviewItemPanelTest extends IsolatedAccountTestCase
 
     public function testOverviewLoadsThePanelIntoTheDetailScreen(): void
     {
-        $this->get('/overview')->assertStatus(200)
+        $html = (string)$this->get('/overview')->assertStatus(200)
             ->assertSee('var detailUrl = "' . route('overview.items') . '"', false)
-            ->assertSee('class="activate_item border3px tooltip" href="javascript:void(0);"', false);
+            ->assertSee('class="activate_item border3px tooltip" href="javascript:void(0);"', false)
+            ->getContent();
+
+        // The detail screen's slider is created while the page loads, before the layout's ready handler starts the
+        // buff bar (which opens an item in the page address at once and needs it).
+        $slider = strpos($html, 'gfSlider = new GFSlider(');
+        $buffBar = strpos($html, 'id="buffBar"');
+        $this->assertNotFalse($slider);
+        $this->assertNotFalse($buffBar);
+        $this->assertLessThan($buffBar, $slider);
+        $this->assertStringNotContainsString('ready(function () {
+            gfSlider', $html);
     }
 
     public function testPanelListsHeldItemsFirstThenTheShop(): void

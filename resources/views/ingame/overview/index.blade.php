@@ -84,7 +84,6 @@
         var detailUrl = "{{ route('overview.items') }}";
 
         $(document).ready(function () {
-            gfSlider = new GFSlider(getElementByIdWithCache('detailWrapper'));
             initType();
             @if (!empty($ship_active))
             // Countdown for inline ship element (pusher)
@@ -258,6 +257,11 @@
                 </div>
             </div>
 
+            {{-- The detail screen's slider exists before the layout's ready handler starts the buff bar: with an
+                 item in the page address (#item=...) the buff bar opens it at once and needs the slider. --}}
+            <script type="text/javascript">
+                gfSlider = new GFSlider(getElementByIdWithCache('detailWrapper'));
+            </script>
             <div id="buffBar" class="sliderWrapper">
                 <div data-uuid="" data-id="" class="add_item">
                     <a class="activate_item border3px tooltip" href="javascript:void(0);" ref="1" title="{{ __('t_items.shop.activatable_title') }}"></a>
