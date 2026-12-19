@@ -78,7 +78,7 @@ class LifeformService
      */
     public const TIME_REDUCTION_MAX = 0.99;
 
-    public function __construct(private SettingsService $settingsService)
+    public function __construct(private SettingsService $settingsService, private PlanetLockService $planetLockService)
     {
     }
 
@@ -800,14 +800,14 @@ class LifeformService
     /**
      * Lock the planet row for the rest of the current transaction and reload the planet, so resources, levels,
      * slot picks and queue state are read fresh under the lock. Call inside DB::transaction().
+     * Delegates to the core PlanetLockService.
      *
      * @param PlanetService $planet
      * @return void
      */
     public function lockPlanet(PlanetService $planet): void
     {
-        Planet::where('id', $planet->getPlanetId())->lockForUpdate()->first();
-        $planet->reloadPlanet();
+        $this->planetLockService->lock($planet);
     }
 
     /**

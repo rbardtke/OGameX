@@ -26,6 +26,7 @@ class RecycleMission extends GameMission
     protected static bool $hasReturnMission = true;
     protected static FleetSpeedType $fleetSpeedType = FleetSpeedType::war;
     protected static FleetMissionStatus $friendlyStatus = FleetMissionStatus::Neutral;
+    protected static bool $allowsEmptyTarget = true;
 
     /**
      * @inheritdoc

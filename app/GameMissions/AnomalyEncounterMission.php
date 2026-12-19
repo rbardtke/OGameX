@@ -41,6 +41,7 @@ class AnomalyEncounterMission extends GameMission
     // Assumed: the holding fleet speed, like ACS Defend.
     protected static FleetSpeedType $fleetSpeedType = FleetSpeedType::holding;
     protected static FleetMissionStatus $friendlyStatus = FleetMissionStatus::Friendly;
+    protected static bool $allowsEmptyTarget = true;
 
     /**
      * @inheritdoc

@@ -31,6 +31,9 @@ class LifeformDiscoveryMission extends GameMission
     protected static bool $hasReturnMission = true;
     protected static FleetSpeedType $fleetSpeedType = FleetSpeedType::peaceful;
     protected static FleetMissionStatus $friendlyStatus = FleetMissionStatus::Friendly;
+    protected static bool $allowsEmptyTarget = true;
+    // Exploration Ships cannot be recalled (assumed).
+    protected static bool $recallable = false;
 
     public function isMissionPossible(PlanetService $planet, Coordinate $targetCoordinate, PlanetType $targetType, UnitCollection $units): MissionPossibleStatus
     {

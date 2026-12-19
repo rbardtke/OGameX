@@ -10,8 +10,14 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\Translation\FileLoader;
 use Nwidart\Modules\Facades\Module;
 use OGame\Exceptions\Handler;
+use OGame\Factories\GameMessageFactory;
+use OGame\Factories\GameMissionFactory;
 use OGame\Factories\PlanetServiceFactory;
 use OGame\Factories\PlayerServiceFactory;
+use OGame\GameConstants\DiscoveryConstants;
+use OGame\GameMessages\LifeformDiscoveryReport;
+use OGame\GameMessages\LifeformQueueCanceled;
+use OGame\GameMissions\LifeformDiscoveryMission;
 use OGame\Models\User;
 use OGame\Observers\UserObserver;
 use OGame\Services\ItemActivationService;
@@ -39,6 +45,12 @@ class AppServiceProvider extends ServiceProvider
 
         // Register model observers
         User::observe(UserObserver::class);
+
+        // Lifeform mission and messages. Temporary home: this moves to the Lifeform module's service provider once
+        // lifeforms are extracted into Modules/Lifeform.
+        GameMissionFactory::register(DiscoveryConstants::MISSION_TYPE, LifeformDiscoveryMission::class);
+        GameMessageFactory::register('lifeform_discovery', LifeformDiscoveryReport::class);
+        GameMessageFactory::register('lifeform_queue_canceled', LifeformQueueCanceled::class);
 
         // Enabled modules' lang folders join the normal lookup, so a module can use its texts as
         // __('t_<module>.key') like core does (nwidart only registers them as '<module>::t_<module>.key').

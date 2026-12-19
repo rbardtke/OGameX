@@ -61,6 +61,7 @@ class ExpeditionMission extends GameMission
     protected static bool $hasReturnMission = true;
     protected static FleetSpeedType $fleetSpeedType = FleetSpeedType::peaceful;
     protected static FleetMissionStatus $friendlyStatus = FleetMissionStatus::Neutral;
+    protected static bool $allowsEmptyTarget = true;
 
     /**
      * Get configurable outcome weights based on community research.

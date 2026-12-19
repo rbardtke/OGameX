@@ -60,6 +60,17 @@ abstract class GameMission
     protected static FleetMissionStatus $friendlyStatus;
 
     /**
+     * @var bool Whether this mission may arrive without a target planet/moon (planet_id_to is null), e.g. colonisation
+     *  of an empty position, a debris field or an expedition. Other missions return when their target is gone.
+     */
+    protected static bool $allowsEmptyTarget = false;
+
+    /**
+     * @var bool Whether the player can recall this mission while it is underway.
+     */
+    protected static bool $recallable = true;
+
+    /**
      * @param FleetMissionService $fleetMissionService
      * @param MessageService $messageService
      * @param PlanetServiceFactory $planetServiceFactory
@@ -88,6 +99,26 @@ abstract class GameMission
     public static function isBlockedByServerAttackBlock(): bool
     {
         return static::$blockedByServerAttackBlock;
+    }
+
+    /**
+     * Whether this mission may arrive without a target planet/moon.
+     *
+     * @return bool
+     */
+    public static function allowsEmptyTarget(): bool
+    {
+        return static::$allowsEmptyTarget;
+    }
+
+    /**
+     * Whether the player can recall this mission while it is underway.
+     *
+     * @return bool
+     */
+    public static function isRecallable(): bool
+    {
+        return static::$recallable;
     }
 
     /**
@@ -405,10 +436,9 @@ abstract class GameMission
     {
         if (empty($mission->parent_id)) {
             // Target planet was relocated — return fleet (or cancel if no return trip).
-            // Only applies to mission types that normally target an existing planet/moon.
-            // Colonize (7), recycle (8), anomaly encounter (14), expedition (15) and lifeform discovery (18) legitimately
-            // have null planet_id_to.
-            if ($mission->planet_id_to === null && !in_array($mission->mission_type, [7, 8, 14, 15, 18], true)) {
+            // Only applies to mission types that normally target an existing planet/moon. Missions that legitimately
+            // have a null planet_id_to (colonisation, recycle, expedition, ...) set $allowsEmptyTarget.
+            if ($mission->planet_id_to === null && !static::$allowsEmptyTarget) {
                 $mission->processed = 1;
                 $mission->save();
                 if (static::$hasReturnMission) {

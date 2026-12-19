@@ -8,7 +8,6 @@ use Illuminate\Support\Facades\Date;
 use OGame\Enums\FleetSpeedType;
 use OGame\Factories\GameMissionFactory;
 use OGame\Factories\PlanetServiceFactory;
-use OGame\GameConstants\DiscoveryConstants;
 use OGame\GameConstants\OrionConstants;
 use OGame\GameMessages\AcsDefendArrivalHost;
 use OGame\GameMessages\AcsDefendArrivalSender;
@@ -20,6 +19,7 @@ use OGame\Models\FleetMission;
 use OGame\Models\Planet;
 use OGame\Models\Planet\Coordinate;
 use OGame\Models\Resources;
+use RuntimeException;
 
 /**
  * Class FleetMissionService.
@@ -564,6 +564,10 @@ class FleetMissionService
      */
     public function createNewFromPlanet(PlanetService $planet, Coordinate $targetCoordinate, PlanetType $targetType, int $missionType, UnitCollection $units, Resources $resources, float $speedPercent, int $holdingHours = 0, int $parent_id = 0, bool $retreatAfterDefenderRetreat = false): FleetMission
     {
+        if (!GameMissionFactory::isRegistered($missionType)) {
+            throw new RuntimeException('Mission not found: ' . $missionType);
+        }
+
         $missionObject = $this->gameMissionFactory->getMissionById($missionType, [
             'fleetMissionService' => $this,
             'messageService' => $this->messageService,
@@ -694,8 +698,10 @@ class FleetMissionService
             return;
         }
 
-        // Discovery missions (Exploration Ships) cannot be recalled (assumed).
-        if ($mission->mission_type === DiscoveryConstants::MISSION_TYPE) {
+        // Missions that cannot be recalled (e.g. lifeform discovery), and fleets whose mission type is no longer
+        // registered (e.g. its module was disabled), stay underway.
+        $missionClass = GameMissionFactory::getMissionClass($mission->mission_type);
+        if ($missionClass === null || !$missionClass::isRecallable()) {
             return;
         }
 

@@ -35,8 +35,6 @@ use OGame\GameMessages\FleetDeployment;
 use OGame\GameMessages\FleetDeploymentWithResources;
 use OGame\GameMessages\FleetLostContact;
 use OGame\GameMessages\FleetUnionInvite;
-use OGame\GameMessages\LifeformDiscoveryReport;
-use OGame\GameMessages\LifeformQueueCanceled;
 use OGame\GameMessages\MissileAttackReport;
 use OGame\GameMessages\MissileDefenseReport;
 use OGame\GameMessages\MoonDestroyed;
@@ -61,20 +59,18 @@ class GameMessageFactory
      * Array of all game message classes. The key is the message key, the value is the class name.
      * This is used to create a new instance of a game message based on a message model.
      *
-     * When adding a new game message class, make sure to add it here.
+     * When adding a new core game message class, make sure to add it here. Modules use register() instead.
      *
      * @var array<string, class-string<GameMessage>>
      */
     private static array $gameMessageClasses = [
         'welcome_message' => WelcomeMessage::class,
-        'lifeform_discovery' => LifeformDiscoveryReport::class,
         'return_of_fleet_with_resources' => ReturnOfFleetWithResources::class,
         'return_of_fleet' => ReturnOfFleet::class,
         'transport_arrived' => TransportArrived::class,
         'transport_received' => TransportReceived::class,
         'colony_established' => ColonyEstablished::class,
         'colony_establish_fail_astrophysics' => ColonyEstablishFailAstrophysics::class,
-        'lifeform_queue_canceled' => LifeformQueueCanceled::class,
         'fleet_deployment' => FleetDeployment::class,
         'fleet_deployment_with_resources' => FleetDeploymentWithResources::class,
         'acs_defend_arrival_sender' => AcsDefendArrivalSender::class,
@@ -134,6 +130,30 @@ class GameMessageFactory
     ];
 
     /**
+     * Register an additional game message (e.g. from a module's service provider). Registering the same key again
+     * replaces the earlier registration.
+     *
+     * @param string $key
+     * @param class-string<GameMessage> $class
+     * @return void
+     */
+    public static function register(string $key, string $class): void
+    {
+        self::$gameMessageClasses[$key] = $class;
+    }
+
+    /**
+     * Whether a game message class is known for this message key.
+     *
+     * @param string $key
+     * @return bool
+     */
+    public static function isRegistered(string $key): bool
+    {
+        return isset(self::$gameMessageClasses[$key]);
+    }
+
+    /**
      * @return array<GameMessage>
      */
     public static function getAllGameMessages(): array
@@ -158,11 +178,36 @@ class GameMessageFactory
      */
     public static function createGameMessage(Message $message): GameMessage
     {
+        if (!self::isRegistered($message->key)) {
+            return self::makeUnregisteredGameMessage($message);
+        }
+
         try {
             return resolve(self::$gameMessageClasses[$message->key], ['message' => $message]);
         } catch (BindingResolutionException $e) {
             throw new RuntimeException('Game message not found: ' . $message->key);
         }
+    }
+
+    /**
+     * Placeholder for a stored message whose key is not registered (e.g. its module was disabled). The message tabs
+     * only list registered keys, so this is only reached when a message is opened by its ID. It renders through the
+     * normal translation lookup (showing the raw translation key when the texts are not loaded) instead of failing.
+     *
+     * @param Message $message
+     * @return GameMessage
+     */
+    private static function makeUnregisteredGameMessage(Message $message): GameMessage
+    {
+        return new class ($message, resolve(PlanetServiceFactory::class), resolve(PlayerServiceFactory::class)) extends GameMessage {
+            protected function initialize(): void
+            {
+                $this->key = $this->message->key;
+                $this->params = [];
+                $this->tab = 'universe';
+                $this->subtab = 'universe';
+            }
+        };
     }
 
     /**

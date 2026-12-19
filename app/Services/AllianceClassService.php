@@ -311,13 +311,13 @@ class AllianceClassService
         }
 
         DB::afterCommit(function () use ($user_ids, $at) {
-            $lifeformService = app(LifeformService::class);
+            $planetLockService = app(PlanetLockService::class);
             $playerFactory = app(PlayerServiceFactory::class);
             foreach ($user_ids as $user_id) {
                 $player = $playerFactory->make($user_id, true);
                 foreach ($player->planets->all() as $planet) {
-                    DB::transaction(function () use ($planet, $at, $lifeformService) {
-                        $lifeformService->lockPlanet($planet);
+                    DB::transaction(function () use ($planet, $at, $planetLockService) {
+                        $planetLockService->lock($planet);
                         $planet->getPlayer()?->getUser()->unsetRelation('alliance');
                         $planet->updateResourcesUntil($at, false);
                         $planet->updateResourceProductionStats(false);

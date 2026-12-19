@@ -2,13 +2,12 @@
 
 namespace OGame\Services;
 
+use Closure;
 use Exception;
 use OGame\GameConstants\OrionConstants;
 use OGame\GameObjects\BuildingObjects;
 use OGame\GameObjects\CivilShipObjects;
 use OGame\GameObjects\DefenseObjects;
-use OGame\GameObjects\LifeformBuildingObjects;
-use OGame\GameObjects\LifeformResearchObjects;
 use OGame\GameObjects\MilitaryShipObjects;
 use OGame\GameObjects\Models\Abstracts\GameObject;
 use OGame\GameObjects\Models\Abstracts\LifeformObject;
@@ -49,11 +48,20 @@ class ObjectService
     private static array $cumulativeCostCache = [];
 
     /**
-     * Lifeform objects by id and by machine name, per locale (titles are translated). Built once per process.
+     * Extra game objects registered by modules (see registerObjects()), per registration key. Each entry is a list of
+     * objects or a closure returning one, resolved lazily.
      *
-     * @var array<string, array{byId: array<int, LifeformObject>, byMachineName: array<string, LifeformObject>}>
+     * @var array<string, (Closure(): array<GameObject>)|array<GameObject>>
      */
-    private static array $lifeformObjectCache = [];
+    private static array $objectProviders = [];
+
+    /**
+     * Registered objects by id and by machine name, per locale (titles are translated). Built once per process and
+     * reset whenever objects are (re)registered.
+     *
+     * @var array<string, array{byId: array<int, GameObject>, byMachineName: array<string, GameObject>}>
+     */
+    private static array $registeredObjectCache = [];
 
     /**
      * Get all objects.
@@ -67,47 +75,79 @@ class ObjectService
     }
 
     /**
-     * Lifeform objects registry for the current locale.
+     * Register extra game objects, e.g. lifeform buildings and research from the Lifeform module.
      *
-     * Lifeform buildings and research are deliberately not part of getObjects(): their levels are not planet or
-     * user_tech columns, and the generic building/research code paths must not see them.
+     * Pass a closure returning the objects (preferred: it is only called when the objects are first needed, after
+     * the translator is available) or a list of objects. Registering again under the same key replaces the earlier
+     * registration, so this is safe to call from a service provider's register() on every application boot.
      *
-     * @return array{byId: array<int, LifeformObject>, byMachineName: array<string, LifeformObject>}
+     * Registered objects are deliberately not part of getObjects(), getObjectById() or getObjectByMachineName(): the
+     * generic building/research code paths must not see them. They are found by the lifeform getters and by the
+     * pricing helpers (getObjectRawPrice(), getObjectCumulativeCost()).
+     *
+     * @param string $key
+     * @param (Closure(): array<GameObject>)|array<GameObject> $objects
+     * @return void
      */
-    private static function lifeformRegistry(): array
+    public static function registerObjects(string $key, Closure|array $objects): void
     {
-        $locale = app()->getLocale();
-        if (!isset(self::$lifeformObjectCache[$locale])) {
-            $byId = [];
-            $byMachineName = [];
-            foreach ([...LifeformBuildingObjects::get(), ...LifeformResearchObjects::get()] as $object) {
-                $byId[$object->id] = $object;
-                $byMachineName[$object->machine_name] = $object;
-            }
-            self::$lifeformObjectCache[$locale] = ['byId' => $byId, 'byMachineName' => $byMachineName];
-        }
-
-        return self::$lifeformObjectCache[$locale];
+        self::$objectProviders[$key] = $objects;
+        self::$registeredObjectCache = [];
     }
 
     /**
-     * Get all lifeform buildings (all four species), ordered by id.
+     * Registry of the registered objects for the current locale. Empty when nothing is registered.
+     *
+     * @return array{byId: array<int, GameObject>, byMachineName: array<string, GameObject>}
+     */
+    private static function registeredObjects(): array
+    {
+        if (self::$objectProviders === []) {
+            return ['byId' => [], 'byMachineName' => []];
+        }
+
+        $locale = app()->getLocale();
+        if (!isset(self::$registeredObjectCache[$locale])) {
+            $byId = [];
+            $byMachineName = [];
+            foreach (self::$objectProviders as $provider) {
+                $objects = $provider instanceof Closure ? $provider() : $provider;
+                foreach ($objects as $object) {
+                    $byId[$object->id] = $object;
+                    $byMachineName[$object->machine_name] = $object;
+                }
+            }
+            ksort($byId);
+            self::$registeredObjectCache[$locale] = ['byId' => $byId, 'byMachineName' => $byMachineName];
+        }
+
+        return self::$registeredObjectCache[$locale];
+    }
+
+    /**
+     * Get all lifeform buildings (all four species), ordered by id. Empty when no lifeform objects are registered.
      *
      * @return array<LifeformBuildingObject>
      */
     public static function getLifeformBuildingObjects(): array
     {
-        return array_values(array_filter(self::lifeformRegistry()['byId'], fn ($object) => $object instanceof LifeformBuildingObject));
+        return array_values(array_filter(
+            self::registeredObjects()['byId'],
+            fn ($object) => $object->type === GameObjectType::LifeformBuilding && $object instanceof LifeformBuildingObject
+        ));
     }
 
     /**
-     * Get all lifeform research (all four species), ordered by id.
+     * Get all lifeform research (all four species), ordered by id. Empty when no lifeform objects are registered.
      *
      * @return array<LifeformResearchObject>
      */
     public static function getLifeformResearchObjects(): array
     {
-        return array_values(array_filter(self::lifeformRegistry()['byId'], fn ($object) => $object instanceof LifeformResearchObject));
+        return array_values(array_filter(
+            self::registeredObjects()['byId'],
+            fn ($object) => $object->type === GameObjectType::LifeformResearch && $object instanceof LifeformResearchObject
+        ));
     }
 
     /**
@@ -134,8 +174,8 @@ class ObjectService
      */
     public static function getLifeformObjectById(int $object_id): LifeformObject
     {
-        $object = self::lifeformRegistry()['byId'][$object_id] ?? null;
-        if ($object === null) {
+        $object = self::registeredObjects()['byId'][$object_id] ?? null;
+        if (!$object instanceof LifeformObject) {
             throw new RuntimeException('Lifeform object not found with ID: ' . $object_id);
         }
 
@@ -166,8 +206,8 @@ class ObjectService
      */
     public static function getLifeformObjectByMachineName(string $machine_name): LifeformObject
     {
-        $object = self::lifeformRegistry()['byMachineName'][$machine_name] ?? null;
-        if ($object === null) {
+        $object = self::registeredObjects()['byMachineName'][$machine_name] ?? null;
+        if (!$object instanceof LifeformObject) {
             throw new RuntimeException('Lifeform object not found with machine name: ' . $machine_name);
         }
 
@@ -175,16 +215,17 @@ class ObjectService
     }
 
     /**
-     * Find a regular or lifeform object by machine name.
+     * Find a regular or registered (e.g. lifeform) object by machine name. Throws like getObjectByMachineName() when
+     * the object is unknown, e.g. a lifeform object while no lifeform objects are registered.
      *
      * @param string $machine_name
      * @return GameObject
      */
     private static function getAnyObjectByMachineName(string $machine_name): GameObject
     {
-        $lifeformObject = self::lifeformRegistry()['byMachineName'][$machine_name] ?? null;
-        if ($lifeformObject !== null) {
-            return $lifeformObject;
+        $registeredObject = self::registeredObjects()['byMachineName'][$machine_name] ?? null;
+        if ($registeredObject !== null) {
+            return $registeredObject;
         }
 
         return self::getObjectByMachineName($machine_name);
