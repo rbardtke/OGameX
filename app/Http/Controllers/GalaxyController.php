@@ -100,6 +100,10 @@ class GalaxyController extends OGameController
             'system_wrap_around' => $settingsService->systemWrapAround(),
             'is_in_vacation_mode' => $player->isInVacationMode(),
             'planet_relocation_cost' => (int)$settingsService->get('planet_relocation_cost', 240000),
+            // Expedition fleet templates (Admiral) for the deep space row.
+            'has_admiral' => $player->hasAdmiral(),
+            'expedition_fleet_templates' => $player->hasAdmiral() ? resolve(ExpeditionFleetTemplateController::class)->templates($player) : [],
+            'expedition_template_speeds' => resolve(ExpeditionFleetTemplateController::class)->allowedSpeeds($player),
         ]);
     }
 

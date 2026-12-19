@@ -732,7 +732,23 @@ class FleetController extends OGameController
         // Validate mission type and set units to be sent.
         $units = new UnitCollection();
         $responseMessage = '';
+        // An expedition from an expedition fleet template (Admiral, galaxy deep space row): the template's ships
+        // (am<id>), fleet speed and expedition time.
+        $templateExpedition = false;
+        $speedPercent = 10.0;
+        $holdingHours = 0;
         switch ($mission_type) {
+            case 15: // Expedition fleet template
+                if (!$player->hasAdmiral()) {
+                    return response()->json([
+                        'response' => ['message' => __('t_ingame.galaxy.admiral_needed'), 'success' => false],
+                        'newAjaxToken' => csrf_token(),
+                        'components' => [],
+                    ]);
+                }
+                $responseMessage = __('t_ingame.fleet.fleet_dispatch');
+                $templateExpedition = true;
+                break;
             case 6: // Espionage
                 $responseMessage = __('t_ingame.fleet.fleet_dispatch');
                 $probeCount = $player->getEspionageProbesAmount() ?? 1;
@@ -776,6 +792,31 @@ class FleetController extends OGameController
         // Get the current player's planet.
         $planet = $player->planets->current();
 
+        if ($templateExpedition) {
+            $units = $this->getUnitsFromRequest($planet);
+            $speedPercent = (float)request()->input('speed');
+            $holdingHours = (int)request()->input('holdingtime');
+            $validSpeeds = resolve(ExpeditionFleetTemplateController::class)->allowedSpeeds($player);
+            $error = match (true) {
+                $position !== UniverseConstants::EXPEDITION_POSITION => __('Invalid coordinates'),
+                $units->getAmount() === 0 => __('Error, no ships available'),
+                !in_array((int)round($speedPercent * 10), $validSpeeds, true) => __('t_ingame.galaxy.expedition_template_invalid_speed'),
+                $holdingHours < 1 || $holdingHours > resolve(ExpeditionFleetTemplateController::class)->maxExpeditionTime($player) => __('t_ingame.galaxy.expedition_template_invalid_time'),
+                default => null,
+            };
+            if ($error !== null) {
+                return response()->json([
+                    'response' => [
+                        'message' => $error,
+                        'coordinates' => ['galaxy' => $galaxy, 'system' => $system, 'position' => $position],
+                        'success' => false,
+                    ],
+                    'newAjaxToken' => csrf_token(),
+                    'components' => [],
+                ]);
+            }
+        }
+
         // Create the target coordinate.
         $targetCoordinate = new Coordinate($galaxy, $system, $position);
         $resources = new Resources(0, 0, 0, 0);
@@ -801,7 +842,7 @@ class FleetController extends OGameController
         $planetType = PlanetType::from($targetType);
 
         try {
-            $fleetMission = $fleetMissionService->createNewFromPlanet($planet, $targetCoordinate, $planetType, $mission_type, $units, $resources, 10);
+            $fleetMission = $fleetMissionService->createNewFromPlanet($planet, $targetCoordinate, $planetType, $mission_type, $units, $resources, $speedPercent, $holdingHours);
 
             // Calculate the actual amount of units sent.
             $fleetUnitCount = $fleetMissionService->getFleetUnitCount($fleetMission);

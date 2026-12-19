@@ -179,7 +179,11 @@
             var toGalaxyLink = "#?page=ingame&component=galaxy&galaxy=2&system=3";
             var mobile = false;
             var inProgress = false;
-            var expeditionFleetTemplates = [];
+            var expeditionFleetTemplates = @json($expedition_fleet_templates);
+            var fleetTemplateUrl = "{{ route('galaxy.expeditiontemplates.update') }}";
+            var allowedSpeedsInExpeditionTemplate = @json($expedition_template_speeds);
+            // The game's script reloads the template component after a save; this answers with its placeholder.
+            var ajaxReloadComponentURI = "{{ route('galaxy.expeditiontemplates.component') }}?x=1";
 
             function initGalaxy()
             {
@@ -542,18 +546,31 @@
                             </div>
                             <div id="expeditionDebrisSlotActions">
                                 <div id="galaxyExpeditionFleetTemplateContainer"
-                                     class="tooltip hideTooltipOnMouseenter disabled"
-                                     title="{{ __('t_ingame.galaxy.admiral_needed') }}"
+                                     @if ($has_admiral)
+                                         class=""
+                                     @else
+                                         class="tooltip hideTooltipOnMouseenter disabled"
+                                         title="{{ __('t_ingame.galaxy.admiral_needed') }}"
+                                     @endif
                                 >
-                                    <a id="expeditionFleetTemplateBtn"
-                                       class="dark_highlight_tablet"
-                                    >
-                                        <span class="icon icon_combatunits"></span>
-                                        <span class="expedtionFleetTemplateBtnTitle">{{ __('t_ingame.galaxy.expedition_fleet') }}</span>
-                                    </a>
-                                    <select class="expeditionFleetTemplateSelect" size="1" title="test"
-                                            id="expeditionFleetTemplateSelect" disabled>
+                                    @if ($has_admiral)
+                                        {{-- Opens the template editor (Admiral). --}}
+                                        <a id="expeditionFleetTemplateBtn" class="dark_highlight_tablet overlay" href="{{ route('galaxy.expeditiontemplates') }}" data-overlay-title="{{ __('t_ingame.galaxy.expedition_templates') }}">
+                                            <span class="icon icon_combatunits"></span>
+                                            <span class="expedtionFleetTemplateBtnTitle">{{ __('t_ingame.galaxy.expedition_fleet') }}</span>
+                                        </a>
+                                    @else
+                                        <a id="expeditionFleetTemplateBtn" class="dark_highlight_tablet">
+                                            <span class="icon icon_combatunits"></span>
+                                            <span class="expedtionFleetTemplateBtnTitle">{{ __('t_ingame.galaxy.expedition_fleet') }}</span>
+                                        </a>
+                                    @endif
+                                    <select class="expeditionFleetTemplateSelect" size="1"
+                                            id="expeditionFleetTemplateSelect" @unless ($has_admiral) disabled @endunless>
                                         <option value="0">-</option>
+                                        @foreach ($expedition_fleet_templates as $template)
+                                            <option value="{{ $template['id'] }}">{{ $template['name'] }}</option>
+                                        @endforeach
                                     </select>
                                 </div>
 
@@ -616,7 +633,7 @@
         </div>
         <br class="clearfix">
         <script type="text/javascript">
-            var checkTargetUrl = "#?page=componentOnly&component=fleetdispatch&action=checkTarget&asJson=1"
+            var checkTargetUrl = "{{ route('fleet.dispatch.checktarget') }}"
             var missionExpedition = 15
             var spaceObjectTypePlanet = 1
             var expeditionPosition = 16
