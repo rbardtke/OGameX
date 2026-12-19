@@ -10,13 +10,16 @@
 
     <div id="lfresearchcomponent" class="maincontent">
         <div id="lfresearch">
-            <header style="background-image:url({{ asset('img/headers/research/research.jpg') }});">
+            <header data-anchor="technologyDetails" style="background-image:url({{ asset('img/headers/research/research.jpg') }});">
                 <h2>{{ __('t_lifeforms.page.research') }} - {{ $planet->getPlanetName() }}</h2>
                 @include('lifeform::partials.header-buttons', ['current' => 'research'])
                 <div id="slot01" class="slot" style="position: absolute; right: 8px; bottom: 6px; padding: 3px 8px; background: rgba(13, 16, 20, 0.85); border: 1px solid #2c3640; color: #6f9fc8;">
                     {{ __('t_lifeforms.page.artefacts_collected', ['amount' => \OGame\Facades\AppUtil::formatNumber($artefacts), 'cap' => \OGame\Facades\AppUtil::formatNumber($artefactCap)]) }}
                 </div>
             </header>
+            <div id="technologydetails_wrapper">
+                <div id="technologydetails_content"></div>
+            </div>
 
             @if (!$canHaveLifeform)
                 <div id="additionalinformation"><p>{{ __('t_lifeforms.error.not_a_planet') }}</p></div>
@@ -35,8 +38,6 @@
                         @foreach ($tierSlots as $row)
                             @if ($row['empty'])
                                 @include('lifeform::partials.slot-choice', ['row' => $row])
-                            @else
-                                @include('lifeform::partials.details', ['row' => $row, 'kind' => 'research'])
                             @endif
                         @endforeach
                     @endforeach
@@ -90,5 +91,6 @@
     </div>
 
     @include('lifeform::partials.script', ['returnTo' => 'research'])
+    @include('lifeform::partials.details-component')
 
 @endsection

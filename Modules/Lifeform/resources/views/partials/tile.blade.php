@@ -1,4 +1,4 @@
-{{-- One lifeform building or research tile; a click opens its details panel. --}}
+{{-- One lifeform building or research tile; a click on its picture opens the game's details panel. --}}
 @php
     $status = $row['queued'] ? 'active' : (($row['inactive'] ?? false) ? 'off' : ($row['refusal'] !== null ? 'disabled' : 'on'));
     $title = $row['object']->title;
@@ -12,9 +12,8 @@
         $title .= '<br/>' . __('t_lifeforms.page.inactive');
     }
 @endphp
-<li class="technology lifeformTech{{ $row['object']->id }} tooltip js_hideTipOnMobile {{ ($row['other_species'] ?? false) ? 'otherSpecies' : '' }}"
+<li class="technology hasDetails lifeformTech{{ $row['object']->id }} tooltip js_hideTipOnMobile {{ ($row['other_species'] ?? false) ? 'otherSpecies' : '' }}"
     data-technology="{{ $row['object']->id }}"
-    data-lf-details="lfdetails{{ $row['object']->id }}"
     data-status="{{ $status }}"
     title="{{ $title }}"
     aria-label="{{ $row['object']->title }}"

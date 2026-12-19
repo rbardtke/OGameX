@@ -18,6 +18,8 @@ return [
         'disabled'      => 'Lifeforms are not enabled in this universe.',
         'not_a_planet'  => 'Lifeforms can only live on planets.',
         'no_species'    => 'This planet has no lifeform yet.',
+        // AI-TRANSLATED: verify against original OGame text
+        'unknown_object' => 'This technology is not available on this planet.',
         'wrong_species' => 'This building belongs to another lifeform.',
         'queue_full'    => 'Maximum number of items already in queue.',
         'research_not_in_slot' => 'This research is not in one of the planet\'s research slots.',

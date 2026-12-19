@@ -45,25 +45,7 @@ class LifeformController extends OGameController
         $species = $this->lifeformService->getSpecies($planet);
         [$queues, $queuedObjectIds] = $this->getQueues($planet);
 
-        $buildings = [];
-        if ($species !== LifeformSpecies::None) {
-            for ($index = 1; $index <= LifeformSpecies::BUILDING_COUNT; $index++) {
-                $object = ObjectService::getLifeformBuildingObjectById($species->buildingId($index));
-                $level = $planet->getLifeformLevel($object->id);
-                $next = max($level, $queuedObjectIds[$object->id] ?? 0) + 1;
-                $buildings[] = [
-                    'object' => $object,
-                    'level' => $level,
-                    'next_level' => $next,
-                    'queued' => isset($queuedObjectIds[$object->id]),
-                    'price' => $price = $this->lifeformService->getPrice($planet, $object->id, $next),
-                    'refusal' => $this->getRefusal($planet, $object, $price),
-                    'duration' => $this->lifeformService->getBuildingConstructionTime($planet, $object->id, $next),
-                    'energy' => $object->getEnergyConsumption($level),
-                    'multi' => $queues[LifeformQueueKind::Building->value] === [] && $planet->hasResources($price),
-                ];
-            }
-        }
+        $buildings = $this->buildingRows($planet, $species, $queues, $queuedObjectIds);
 
         $this->setBodyId('lfbuildings');
 
@@ -91,6 +73,103 @@ class LifeformController extends OGameController
         $species = $this->lifeformService->getSpecies($planet);
         [$queues, $queuedObjectIds] = $this->getQueues($planet);
 
+        $tierPopulations = resolve(LifeformPopulationService::class)->getTierPopulations($planet);
+        $tiers = $this->researchTiers($player, $planet, $species, $queues, $queuedObjectIds);
+
+        $this->setBodyId('lfresearch');
+
+        return view('lifeform::research', [
+            'planet' => $planet,
+            'canHaveLifeform' => $this->lifeformService->canHaveLifeform($planet),
+            'species' => $species,
+            'tiers' => $tiers,
+            'tierPopulations' => $tierPopulations,
+            'populationRequired' => resolve(SettingsService::class)->lifeformPopulationRequired(),
+            'researchQueue' => $queues[LifeformQueueKind::Research->value],
+            'artefacts' => (int)$player->getUser()->artefacts,
+            'artefactCap' => resolve(ArtefactShopService::class)->config()['cap'],
+            'canRestore' => $species === LifeformSpecies::None ? [] : array_map(fn (int $t): bool => $this->lifeformService->canRestoreTier($planet, $t), [1 => 1, 2 => 2, 3 => 3]),
+            'freeResetIn' => $species === LifeformSpecies::None ? [] : array_map(fn (int $t): int => max(0, $this->lifeformService->freeResetAt($planet, $t) - (int)Date::now()->timestamp), [1 => 1, 2 => 2, 3 => 3]),
+            'resetPrice' => resolve(SettingsService::class)->lifeformResetDarkMatter(),
+            'darkMatter' => (int)$player->getUser()->dark_matter,
+        ]);
+    }
+
+    /**
+     * Lifeforms page: the planet's species (switch) and the player's lifeform experience per species.
+     *
+     * @param PlayerService $player
+     * @return View
+     */
+    public function settings(PlayerService $player): View
+    {
+        $planet = $this->prepare($player);
+
+        $xp = [];
+        foreach (LifeformSpecies::playable() as $xpSpecies) {
+            $xp[] = ['species' => $xpSpecies, 'level' => $this->lifeformService->getXpLevel($player, $xpSpecies)];
+        }
+
+        $this->setBodyId('lfsettings');
+
+        return view('lifeform::settings', [
+            'planet' => $planet,
+            'canHaveLifeform' => $this->lifeformService->canHaveLifeform($planet),
+            'species' => $this->lifeformService->getSpecies($planet),
+            'allSpecies' => LifeformSpecies::playable(),
+            'xp' => $xp,
+            'xpMax' => LifeformService::XP_MAX_LEVEL,
+            'isAdmin' => $player->isAdmin(),
+        ]);
+    }
+
+    /**
+     * Tile rows of the planet's lifeform buildings (slot order).
+     *
+     * @param PlanetService $planet
+     * @param LifeformSpecies $species
+     * @param array<int, list<array<string, mixed>>> $queues
+     * @param array<int, int> $queuedObjectIds
+     * @return list<array<string, mixed>>
+     */
+    private function buildingRows(PlanetService $planet, LifeformSpecies $species, array $queues, array $queuedObjectIds): array
+    {
+        $buildings = [];
+        if ($species !== LifeformSpecies::None) {
+            for ($index = 1; $index <= LifeformSpecies::BUILDING_COUNT; $index++) {
+                $object = ObjectService::getLifeformBuildingObjectById($species->buildingId($index));
+                $level = $planet->getLifeformLevel($object->id);
+                $next = max($level, $queuedObjectIds[$object->id] ?? 0) + 1;
+                $buildings[] = [
+                    'object' => $object,
+                    'level' => $level,
+                    'next_level' => $next,
+                    'queued' => isset($queuedObjectIds[$object->id]),
+                    'price' => $price = $this->lifeformService->getPrice($planet, $object->id, $next),
+                    'refusal' => $this->getRefusal($planet, $object, $price),
+                    'duration' => $this->lifeformService->getBuildingConstructionTime($planet, $object->id, $next),
+                    'energy' => $object->getEnergyConsumption($level),
+                    'energy_next' => $object->getEnergyConsumption($next) - $object->getEnergyConsumption($level),
+                    'multi' => $queues[LifeformQueueKind::Building->value] === [] && $planet->hasResources($price),
+                ];
+            }
+        }
+
+        return $buildings;
+    }
+
+    /**
+     * Tile rows of the planet's lifeform research by tier (an empty slot has a row to choose its research).
+     *
+     * @param PlayerService $player
+     * @param PlanetService $planet
+     * @param LifeformSpecies $species
+     * @param array<int, list<array<string, mixed>>> $queues
+     * @param array<int, int> $queuedObjectIds
+     * @return array<int, list<array<string, mixed>>>
+     */
+    private function researchTiers(PlayerService $player, PlanetService $planet, LifeformSpecies $species, array $queues, array $queuedObjectIds): array
+    {
         $tiers = [1 => [], 2 => [], 3 => []];
         $populationService = resolve(LifeformPopulationService::class);
         $tierPopulations = $populationService->getTierPopulations($planet);
@@ -147,51 +226,7 @@ class LifeformController extends OGameController
             }
         }
 
-        $this->setBodyId('lfresearch');
-
-        return view('lifeform::research', [
-            'planet' => $planet,
-            'canHaveLifeform' => $this->lifeformService->canHaveLifeform($planet),
-            'species' => $species,
-            'tiers' => $tiers,
-            'tierPopulations' => $tierPopulations,
-            'populationRequired' => resolve(SettingsService::class)->lifeformPopulationRequired(),
-            'researchQueue' => $queues[LifeformQueueKind::Research->value],
-            'artefacts' => (int)$player->getUser()->artefacts,
-            'artefactCap' => resolve(ArtefactShopService::class)->config()['cap'],
-            'canRestore' => $species === LifeformSpecies::None ? [] : array_map(fn (int $t): bool => $this->lifeformService->canRestoreTier($planet, $t), [1 => 1, 2 => 2, 3 => 3]),
-            'freeResetIn' => $species === LifeformSpecies::None ? [] : array_map(fn (int $t): int => max(0, $this->lifeformService->freeResetAt($planet, $t) - (int)Date::now()->timestamp), [1 => 1, 2 => 2, 3 => 3]),
-            'resetPrice' => resolve(SettingsService::class)->lifeformResetDarkMatter(),
-            'darkMatter' => (int)$player->getUser()->dark_matter,
-        ]);
-    }
-
-    /**
-     * Lifeforms page: the planet's species (switch) and the player's lifeform experience per species.
-     *
-     * @param PlayerService $player
-     * @return View
-     */
-    public function settings(PlayerService $player): View
-    {
-        $planet = $this->prepare($player);
-
-        $xp = [];
-        foreach (LifeformSpecies::playable() as $xpSpecies) {
-            $xp[] = ['species' => $xpSpecies, 'level' => $this->lifeformService->getXpLevel($player, $xpSpecies)];
-        }
-
-        $this->setBodyId('lfsettings');
-
-        return view('lifeform::settings', [
-            'planet' => $planet,
-            'canHaveLifeform' => $this->lifeformService->canHaveLifeform($planet),
-            'species' => $this->lifeformService->getSpecies($planet),
-            'allSpecies' => LifeformSpecies::playable(),
-            'xp' => $xp,
-            'xpMax' => LifeformService::XP_MAX_LEVEL,
-            'isAdmin' => $player->isAdmin(),
-        ]);
+        return $tiers;
     }
 
     /**
@@ -448,6 +483,92 @@ class LifeformController extends OGameController
                 'success' => false,
                 'error' => true,
                 'message' => $e->getMessage(),
+                'newAjaxToken' => csrf_token(),
+            ]);
+        }
+    }
+
+    /**
+     * Details panel of a lifeform building or research for the game's TechnologyDetails script.
+     *
+     * @param Request $request
+     * @param PlayerService $player
+     * @return JsonResponse
+     */
+    public function details(Request $request, PlayerService $player): JsonResponse
+    {
+        $planet = $this->prepare($player);
+        $objectId = (int)$request->input('technology');
+        $species = $this->lifeformService->getSpecies($planet);
+        [$queues, $queuedObjectIds] = $this->getQueues($planet);
+        try {
+            $kind = LifeformQueueService::kindOfObject($objectId);
+        } catch (Exception) {
+            $kind = null;
+        }
+
+        $row = null;
+        if ($species !== LifeformSpecies::None && $kind === LifeformQueueKind::Building) {
+            foreach ($this->buildingRows($planet, $species, $queues, $queuedObjectIds) as $candidate) {
+                if ($candidate['object']->id === $objectId) {
+                    $row = $candidate;
+                }
+            }
+        } elseif ($species !== LifeformSpecies::None && $kind === LifeformQueueKind::Research) {
+            foreach ($this->researchTiers($player, $planet, $species, $queues, $queuedObjectIds) as $tierRows) {
+                foreach ($tierRows as $candidate) {
+                    if (!$candidate['empty'] && $candidate['object']->id === $objectId) {
+                        $row = $candidate;
+                    }
+                }
+            }
+        }
+        if ($row === null || $kind === null) {
+            return response()->json(['status' => 'failure', 'errors' => ['errorMessage' => (string)__('t_lifeforms.error.unknown_object')]]);
+        }
+
+        // The order in progress of this object, cancelled from the picture.
+        $active = null;
+        foreach ($queues[$kind->value] as $item) {
+            if ($item['in_progress'] && $item['object_id'] === $objectId) {
+                $active = $item;
+            }
+        }
+
+        $html = view('lifeform::partials.technologydetails', [
+            'row' => $row,
+            'kind' => $kind === LifeformQueueKind::Research ? 'research' : 'building',
+            'planet' => $planet,
+            'activeQueueId' => $active['id'] ?? null,
+            'activeQueueLevel' => $active['level'] ?? null,
+        ])->render();
+
+        return response()->json([
+            'target' => 'technologydetails',
+            'content' => ['technologydetails' => $html],
+            'files' => ['js' => [], 'css' => []],
+            'newAjaxToken' => csrf_token(),
+        ]);
+    }
+
+    /**
+     * Queue the next level of a lifeform building or research from the details panel (the game's
+     * buildListActionBuild(): technologyId, JSON answer).
+     *
+     * @param Request $request
+     * @param PlayerService $player
+     * @return JsonResponse
+     */
+    public function ajaxBuild(Request $request, PlayerService $player): JsonResponse
+    {
+        try {
+            $this->queueService->add($this->prepare($player), (int)$request->input('technologyId'));
+
+            return response()->json(['status' => 'success', 'newAjaxToken' => csrf_token()]);
+        } catch (Exception $e) {
+            return response()->json([
+                'status' => 'failure',
+                'errors' => [['message' => $e->getMessage()]],
                 'newAjaxToken' => csrf_token(),
             ]);
         }
