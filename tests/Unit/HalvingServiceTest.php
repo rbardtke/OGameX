@@ -688,20 +688,21 @@ class HalvingServiceTest extends AccountTestCase
 
         $levelBefore = $this->planetService->getObjectLevel('metal_mine');
 
-        $this->halvingService->halveBuilding($user, $queueItem->id, $this->planetService);
+        $halveResult = $this->halvingService->halveBuilding($user, $queueItem->id, $this->planetService);
 
         $user->refresh();
         $balanceBeforeComplete = $user->dark_matter;
 
+        // Completing costs the same as halving: the full construction time, not the time left.
         $queueItem->refresh();
-        $remainingTime = (int)$queueItem->time_end - (int)\Carbon\Carbon::now()->timestamp;
-        $expectedCost = $this->halvingService->calculateHalvingCost($remainingTime, 'building');
+        $expectedCost = $this->halvingService->calculateHalvingCost((int)$queueItem->time_duration, 'building');
 
         $result = $this->halvingService->completeBuilding($user, $queueItem->id, $this->planetService);
 
         $user->refresh();
         $this->assertEquals($balanceBeforeComplete - $expectedCost, $user->dark_matter, 'DM should be deducted for completion');
-        $this->assertEquals($expectedCost, $result['cost'], 'Completion cost should match remaining time');
+        $this->assertEquals($expectedCost, $result['cost'], 'Completion cost should be priced on the full construction time');
+        $this->assertSame($halveResult['cost'], $result['cost'], 'Completing should cost the same as halving');
 
         $this->planetService->updateBuildingQueue();
         $this->planetService->reloadPlanet();

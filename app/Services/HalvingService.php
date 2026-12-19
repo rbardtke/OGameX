@@ -41,13 +41,13 @@ class HalvingService
      * Formula: 750 * ROUNDUP(time in hours * 2) DM, i.e. 750 DM per started half hour.
      * With min/max caps applied based on queue type.
      *
-     * Halving is priced on the item's full construction time (time_duration); completing an already halved building
-     * or shipyard order on its remaining time.
+     * Halving and completing an already halved building or shipyard order are both priced on the item's full
+     * construction time (time_duration).
      *
      * The player's class discount on acceleration is applied last (Collector buildings, Discoverer research, General
      * shipyard: -10%).
      *
-     * @param int $remainingTimeSeconds Time in seconds (full construction time for halving, remaining time for completing)
+     * @param int $remainingTimeSeconds Time in seconds (the item's full construction time)
      * @param string $queueType 'building', 'research', or 'unit'
      * @param User|null $user The paying player (null: no class discount)
      * @return int Cost in Dark Matter
@@ -277,7 +277,8 @@ class HalvingService
                 throw new Exception('Queue item already completed');
             }
 
-            $cost = $this->calculateHalvingCost($remainingTime, 'building', $lockedUser);
+            // Completing costs the same as halving: priced on the full construction time.
+            $cost = $this->calculateHalvingCost((int)$queueItem->time_duration, 'building', $lockedUser);
 
             // Check balance
             if ($lockedUser->dark_matter < $cost) {
@@ -547,7 +548,8 @@ class HalvingService
                 throw new Exception('Queue item already completed');
             }
 
-            $cost = $this->calculateHalvingCost($remainingTime, 'unit', $lockedUser);
+            // Completing costs the same as halving: priced on the full construction time.
+            $cost = $this->calculateHalvingCost((int)$queueItem->time_duration, 'unit', $lockedUser);
 
             // Check balance
             if ($lockedUser->dark_matter < $cost) {
