@@ -127,6 +127,55 @@ class WreckFieldService
      * @param Coordinate $coordinate
      * @return bool True if a non-repairing wreck field was loaded successfully, false otherwise.
      */
+    /**
+     * The active or blocked wreck fields at a list of coordinates in one query, keyed by "galaxy:system:position"
+     * (see coordinateKey()), each found like loadActiveOrBlockedForCoordinates() finds it (active before blocked).
+     * For lists such as the planet bar, which would otherwise query once per planet.
+     *
+     * @param array<Coordinate> $coordinates
+     * @return array<string, WreckField>
+     */
+    public static function activeOrBlockedAtCoordinates(array $coordinates): array
+    {
+        $unique = [];
+        foreach ($coordinates as $coordinate) {
+            $unique[self::coordinateKey($coordinate)] = $coordinate;
+        }
+        if ($unique === []) {
+            return [];
+        }
+
+        $wreckFields = WreckField::where(function ($query) use ($unique) {
+            foreach ($unique as $coordinate) {
+                $query->orWhere(fn ($where) => $where->where('galaxy', $coordinate->galaxy)
+                    ->where('system', $coordinate->system)
+                    ->where('planet', $coordinate->position));
+            }
+        })
+            ->whereIn('status', ['active', 'blocked'])
+            ->orderByRaw("FIELD(status, 'active', 'blocked')")
+            ->orderBy('id')
+            ->get();
+
+        $found = [];
+        foreach ($wreckFields as $wreckField) {
+            $found[self::coordinateKey(new Coordinate((int)$wreckField->galaxy, (int)$wreckField->system, (int)$wreckField->planet))] ??= $wreckField;
+        }
+
+        return $found;
+    }
+
+    /**
+     * Key of a coordinate in activeOrBlockedAtCoordinates().
+     *
+     * @param Coordinate $coordinate
+     * @return string
+     */
+    public static function coordinateKey(Coordinate $coordinate): string
+    {
+        return $coordinate->galaxy . ':' . $coordinate->system . ':' . $coordinate->position;
+    }
+
     public function loadActiveOrBlockedForCoordinates(Coordinate $coordinate): bool
     {
         // Fetch active or blocked wreck field model

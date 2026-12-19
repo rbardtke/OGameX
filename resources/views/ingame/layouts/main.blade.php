@@ -377,14 +377,17 @@
                     // Check for wreck fields on current player's planets
                     $playerWreckFields = [];
 
-                    foreach ($currentPlayer->planets->allPlanets() as $planet) {
-                        $wreckFieldService = new \OGame\Services\WreckFieldService($currentPlayer, app(\OGame\Services\SettingsService::class));
-                        // Load only active or blocked wreck fields (skip repairing ones)
-                        $wreckFieldLoaded = $wreckFieldService->loadActiveOrBlockedForCoordinates($planet->getPlanetCoordinates());
+                    // Active or blocked wreck fields (skip repairing ones) at every planet, in one query; the planet
+                    // list below uses them too.
+                    $wreckFieldsByCoordinate = \OGame\Services\WreckFieldService::activeOrBlockedAtCoordinates(
+                        array_map(fn ($planet) => $planet->getPlanetCoordinates(), $currentPlayer->planets->allPlanets())
+                    );
 
-                        if ($wreckFieldLoaded) {
-                            $wreckField = $wreckFieldService->getWreckField();
-                            if ($wreckField && $wreckField->getTotalShips() > 0) {
+                    foreach ($currentPlayer->planets->allPlanets() as $planet) {
+                        $wreckField = $wreckFieldsByCoordinate[\OGame\Services\WreckFieldService::coordinateKey($planet->getPlanetCoordinates())] ?? null;
+
+                        if ($wreckField !== null) {
+                            if ($wreckField->getTotalShips() > 0) {
                                 // Check if THIS planet (where the wreck field is) has a Space Dock
                                 $hasSpaceDock = $planet->getObjectLevel('space_dock') > 0;
 
@@ -1753,6 +1756,12 @@ However, the Space Dock's engineers think that some of the remains can be salvag
                             </p>
                         </div>
                         <div id="planetList">
+                            @php
+                                // Planets with something in their building queue, in one query (construction icon).
+                                $buildingPlanetIds = resolve(\OGame\Services\BuildingQueueService::class)->planetIdsWithQueue(
+                                    array_map(fn ($planet) => $planet->getPlanetId(), $planets->allPlanets())
+                                );
+                            @endphp
                             @foreach ($planets->allPlanets() as $key => $planet)
                                 @php
                                     // Set or replace the 'cp' parameter
@@ -1797,7 +1806,7 @@ However, the Space Dock's engineers think that some of the remains can be salvag
                                         <span class="planet-koords ">[{!! $planet->getPlanetCoordinates()->asString() !!}]</span>
                                     </a>
 
-                                    @if ($planet->isBuilding())
+                                    @if (isset($buildingPlanetIds[$planet->getPlanetId()]))
                                         <a class="constructionIcon tooltip js_hideTipOnMobile tpd-hideOnClickOutside"
                                            data-link="{{ $urlToPlanetWithUpdatedParam }}"
                                            href="{{ $urlToPlanetWithUpdatedParam }}"
@@ -1850,15 +1859,10 @@ However, the Space Dock's engineers think that some of the remains can be salvag
                                         // Check for wreck field at this planet's coordinates
                                         // Only show wreck field icon for planets, not moons
                                         // Load active or blocked wreck field (skip repairing ones)
-                                        $wreckFieldService = new \OGame\Services\WreckFieldService($currentPlayer, app(\OGame\Services\SettingsService::class));
-                                        $wreckFieldLoaded = $wreckFieldService->loadActiveOrBlockedForCoordinates($planet->getPlanetCoordinates());
                                         $wreckField = null;
-
-                                        if ($wreckFieldLoaded) {
-                                            $wreckFieldModel = $wreckFieldService->getWreckField();
-                                            if ($wreckFieldModel && $wreckFieldModel->getTotalShips() > 0) {
-                                                $wreckField = $wreckFieldModel;
-                                            }
+                                        $wreckFieldModel = $wreckFieldsByCoordinate[\OGame\Services\WreckFieldService::coordinateKey($planet->getPlanetCoordinates())] ?? null;
+                                        if ($wreckFieldModel !== null && $wreckFieldModel->getTotalShips() > 0) {
+                                            $wreckField = $wreckFieldModel;
                                         }
                                     @endphp
 

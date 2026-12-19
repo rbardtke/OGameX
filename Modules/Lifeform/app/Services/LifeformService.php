@@ -1015,10 +1015,11 @@ class LifeformService
         $levels = [];
         $picks = [];
         if ($planetIds !== []) {
-            foreach (PlanetLifeformLevel::whereIn('planet_id', $planetIds)->where('level', '>', 0)->get(['planet_id', 'object_id', 'level']) as $row) {
+            // Plain rows (no models): this runs for every planet of the player.
+            foreach (PlanetLifeformLevel::whereIn('planet_id', $planetIds)->where('level', '>', 0)->toBase()->get(['planet_id', 'object_id', 'level']) as $row) {
                 $levels[(int)$row->planet_id][(int)$row->object_id] = (int)$row->level;
             }
-            foreach (PlanetLifeformResearchSlot::whereIn('planet_id', $planetIds)->get(['planet_id', 'species', 'slot', 'object_id']) as $row) {
+            foreach (PlanetLifeformResearchSlot::whereIn('planet_id', $planetIds)->toBase()->get(['planet_id', 'species', 'slot', 'object_id']) as $row) {
                 $picks[(int)$row->planet_id][(int)$row->species][(int)$row->slot] = (int)$row->object_id;
             }
         }

@@ -62,6 +62,29 @@ class BuildingQueueService
     }
 
     /**
+     * Which of the given planets have something in their building queue (as PlanetService::isBuilding() decides it
+     * planet by planet), in one query: planet id => true.
+     *
+     * @param array<int> $planetIds
+     * @return array<int, true>
+     */
+    public function planetIdsWithQueue(array $planetIds): array
+    {
+        if ($planetIds === []) {
+            return [];
+        }
+
+        $found = [];
+        foreach (BuildingQueue::whereIn('planet_id', $planetIds)->where('processed', 0)->where('canceled', 0)->get(['planet_id', 'object_id']) as $item) {
+            if (ObjectService::hasObjectId($item->object_id)) {
+                $found[(int)$item->planet_id] = true;
+            }
+        }
+
+        return $found;
+    }
+
+    /**
      * Leave out queue items of objects that do not exist (e.g. an Orion building while the Orion module is disabled):
      * they are held as they are, neither shown, started nor finished, until their object exists again.
      *
