@@ -1,0 +1,103 @@
+<?php
+
+namespace OGame\Services;
+
+use Exception;
+use Illuminate\Support\Facades\Date;
+use OGame\Enums\DarkMatterTransactionType;
+use OGame\Enums\Officer;
+
+/**
+ * Hiring officers with Dark Matter on the Officers page: one officer or the Commanding Staff (all five), for a week
+ * or three months. A hire adds its time to an officer that is still active.
+ */
+class OfficerHireService
+{
+    /**
+     * The Commanding Staff: all five officers in one hire.
+     */
+    public const string COMMANDING_STAFF = 'commanding_staff';
+
+    /**
+     * Hire durations in days.
+     *
+     * @var array<string, int>
+     */
+    public const array DURATIONS = [
+        'week' => 7,
+        'three_months' => 90,
+    ];
+
+    /**
+     * Dark Matter prices per duration. Not verified against live: taken from the OGame wiki's officer table as
+     * remembered (Commander 10,000 / 100,000; Admiral, Engineer, Technocrat 5,000 / 50,000; Geologist 12,500 /
+     * 125,000; Commanding Staff 31,500 / 315,000).
+     *
+     * @var array<string, array<string, int>>
+     */
+    public const array PRICES = [
+        'commander' => ['week' => 10000, 'three_months' => 100000],
+        'admiral' => ['week' => 5000, 'three_months' => 50000],
+        'engineer' => ['week' => 5000, 'three_months' => 50000],
+        'geologist' => ['week' => 12500, 'three_months' => 125000],
+        'technocrat' => ['week' => 5000, 'three_months' => 50000],
+        self::COMMANDING_STAFF => ['week' => 31500, 'three_months' => 315000],
+    ];
+
+    public function __construct(private DarkMatterService $darkMatterService)
+    {
+    }
+
+    /**
+     * The officers a hire key stands for.
+     *
+     * @return array<Officer>
+     */
+    public function officersFor(string $key): array
+    {
+        if ($key === self::COMMANDING_STAFF) {
+            return Officer::cases();
+        }
+        $officer = Officer::tryFrom($key);
+
+        return $officer === null ? [] : [$officer];
+    }
+
+    /**
+     * Hires an officer (or the Commanding Staff) for a duration: pays the Dark Matter and extends each officer.
+     *
+     * @throws Exception when the hire or duration is unknown or the Dark Matter is not enough.
+     */
+    public function hire(PlayerService $player, string $key, string $duration): void
+    {
+        $officers = $this->officersFor($key);
+        $price = self::PRICES[$key][$duration] ?? null;
+        if ($officers === [] || $price === null) {
+            throw new Exception(__('t_ingame.premium.hire_unknown'));
+        }
+        if ($player->getDarkMatter() < $price) {
+            throw new Exception(__('t_ingame.premium.hire_not_enough_dm'));
+        }
+
+        // Bring the planets' resources up to now before production changes with the officers.
+        foreach ($player->planets->all() as $planet) {
+            $planet->update();
+        }
+
+        $this->darkMatterService->debit($player->getUser(), $price, DarkMatterTransactionType::OFFICER->value, 'Hiring ' . $key . ' (' . $duration . ')');
+
+        $now = Date::now();
+        foreach ($officers as $officer) {
+            $current = $player->hasOfficer($officer) ? $player->getOfficerExpiry($officer) : null;
+            $player->setOfficerUntil($officer, ($current ?? $now)->copy()->addDays(self::DURATIONS[$duration]));
+        }
+        $player->getUser()->refresh();
+
+        // Officers change production and energy, which are cached on the planets.
+        foreach ($player->planets->all() as $planet) {
+            $planet->updateResourceProductionStats();
+        }
+
+        resolve(UniverseRewardsService::class)->track($player->getId(), 'buy_officer');
+    }
+}

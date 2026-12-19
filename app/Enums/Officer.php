@@ -11,6 +11,14 @@ enum Officer: string
     case TECHNOCRAT = 'technocrat';
 
     /**
+     * Number of officers (all five make the Commanding Staff).
+     */
+    public static function count(): int
+    {
+        return count(self::cases());
+    }
+
+    /**
      * Column on the users table that holds the officer's expiry time.
      */
     public function expiryColumn(): string

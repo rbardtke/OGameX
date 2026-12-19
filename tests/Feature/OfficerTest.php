@@ -175,7 +175,7 @@ class OfficerTest extends IsolatedAccountTestCase
             $player->setOfficerUntil($officer, Date::now()->addDay());
         }
         $this->get('/overview')->assertSee('<div id="officers" class="all fright">', false);
-        $this->get('/premium')->assertOk()->assertSee('5 of 5')->assertSee('<li class="allOfficers on">', false);
+        $this->get('/premium')->assertOk()->assertSee(Date::now()->addDay()->format('d.m.y H:i'))->assertSee('<li class="allOfficers on">', false);
     }
 
     public function testBuildingQueueNeedsCommander(): void
@@ -221,5 +221,39 @@ class OfficerTest extends IsolatedAccountTestCase
         $this->assertFalse($queue->retrieveQueue($planet)->isQueueFull());
         $queue->add($player, $planet, ObjectService::getObjectByMachineName('computer_technology')->id);
         $this->assertCount(2, $queue->retrieveQueue($planet)->queue);
+    }
+
+    public function testHireOfficerWithDarkMatter(): void
+    {
+        $user = User::findOrFail($this->currentUserId);
+        $user->dark_matter = 200_000;
+        $user->save();
+
+        $this->post(route('premium.hire'), ['_token' => csrf_token(), 'officer' => 'geologist', 'duration' => 'week', 'detail' => 5])
+            ->assertRedirect(route('premium.index', ['openDetail' => 5]));
+        $player = $this->player();
+        $this->assertTrue($player->hasGeologist());
+        $this->assertSame(200_000 - 12_500, $player->getDarkMatter());
+        $this->assertEquals(Date::now()->addDays(7)->timestamp, $player->getOfficerExpiry(Officer::GEOLOGIST)?->timestamp);
+
+        // A second hire adds to the running period.
+        $this->post(route('premium.hire'), ['_token' => csrf_token(), 'officer' => 'geologist', 'duration' => 'week', 'detail' => 5]);
+        $this->assertEquals(Date::now()->addDays(14)->timestamp, $this->player()->getOfficerExpiry(Officer::GEOLOGIST)?->timestamp);
+
+        // Not enough Dark Matter: nothing changes.
+        $this->post(route('premium.hire'), ['_token' => csrf_token(), 'officer' => 'commanding_staff', 'duration' => 'three_months', 'detail' => 12])
+            ->assertSessionHas('error');
+        $this->assertFalse($this->player()->hasCommandingStaff());
+        $this->assertSame(200_000 - 25_000, $this->player()->getDarkMatter());
+
+        // The Commanding Staff hires all five.
+        $this->post(route('premium.hire'), ['_token' => csrf_token(), 'officer' => 'commanding_staff', 'duration' => 'week', 'detail' => 12]);
+        $player = $this->player();
+        $this->assertTrue($player->hasCommandingStaff());
+        $this->assertSame(200_000 - 25_000 - 31_500, $player->getDarkMatter());
+        $this->assertEquals(Date::now()->addDays(21)->timestamp, $player->getOfficerExpiry(Officer::GEOLOGIST)?->timestamp);
+        $this->assertEquals(Date::now()->addDays(7)->timestamp, $player->getOfficerExpiry(Officer::ADMIRAL)?->timestamp);
+
+        $this->get(route('premium.index', ['openDetail' => 5]))->assertOk()->assertSee('officerHireDetail5', false)->assertSee('1 Week for<br>12,500<br>Dark Matter', false)->assertSee('Still active for more than 21 days');
     }
 }

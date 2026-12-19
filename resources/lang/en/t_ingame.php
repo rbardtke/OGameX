@@ -1432,6 +1432,36 @@ return [
         'hire_technocrat_tooltip'    => 'Hire technocrat|+2 espionage levels, 25% less research time',
         // Not verified against the original OGame text.
         'officer_active_until'       => 'Active until: :date',
+        // Live (Officers page screenshot): still_active_days, hire_week, hire_three_months, benefits_label,
+        // description_commander and benefits_commander.
+        'still_active_days'          => 'Still active for more than :days days',
+        'hire_week'                  => '1 Week for<br>:price<br>Dark Matter',
+        'hire_three_months'          => '3 months for<br>:price<br>Dark Matter',
+        'benefits_label'             => 'Benefits:',
+        'description_commander'      => 'The Commander-position has established itself in modern warfare. Because of the simplified command structure, instructions can be handled faster. With Commander you are able to overview your entire empire! This allows you to develop structures that bring you one step closer to your enemy.',
+        'benefits_commander'         => ['+40 favourites', 'Building queue', 'Transport scanner', 'Advertisement free'],
+        // Benefits from the officers' header tooltips.
+        'benefits_admiral'           => ['Max. fleet slots +2', 'Max. expeditions +1', 'Improved fleet escape rate', 'Combat simulation save slots +20'],
+        'benefits_engineer'          => ['Halves losses to defenses', '+10% energy production'],
+        'benefits_geologist'         => ['+10% mine production'],
+        'benefits_technocrat'        => ['+2 espionage levels', '25% less research time'],
+        'benefits_commanding_staff'  => ['Max. fleet slots +1', '+2% energy production', '+2% mine production', '+1 espionage levels'],
+        // AI-TRANSLATED: verify against original OGame text (placeholder descriptions, live text unknown).
+        'description_admiral'        => 'The Admiral is an experienced veteran and a skilled strategist. Even in the fiercest battles he keeps an overview and stays in contact with his fleets, so more of them can be in flight at once.',
+        // AI-TRANSLATED: verify against original OGame text (placeholder description, live text unknown).
+        'description_engineer'       => 'The Engineer is a specialist in energy management. In peacetime he raises the output of all power plants; under attack he makes sure that more of your defences survive.',
+        // AI-TRANSLATED: verify against original OGame text (placeholder description, live text unknown).
+        'description_geologist'      => 'The Geologist is an expert in astromineralogy and crystallography. With his help your mines dig deeper and produce more raw materials.',
+        // AI-TRANSLATED: verify against original OGame text (placeholder description, live text unknown).
+        'description_technocrat'     => 'The guild of Technocrats are geniuses of science. With their help your research finishes sooner and your espionage probes see more.',
+        // AI-TRANSLATED: verify against original OGame text (placeholder description, live text unknown).
+        'description_commanding_staff' => 'Hire all five officers at once and lead your empire with the complete Commanding Staff.',
+        // Not verified against the original OGame text.
+        'hire_done'                  => 'The officer has been hired.',
+        // Not verified against the original OGame text.
+        'hire_not_enough_dm'         => 'You do not have enough Dark Matter.',
+        // Not verified against the original OGame text.
+        'hire_unknown'               => 'This officer cannot be hired.',
         'remaining_officers'         => ':current of :max',
         'benefit_fleet_slots_title'  => 'You can dispatch more fleets at the same time.',
         'benefit_fleet_slots'        => 'Max. fleet slots +1',

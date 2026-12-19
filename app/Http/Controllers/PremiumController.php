@@ -2,9 +2,14 @@
 
 namespace OGame\Http\Controllers;
 
+use Exception;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Date;
 use Illuminate\View\View;
 use OGame\Enums\Officer;
+use OGame\Services\OfficerHireService;
 use OGame\Services\PlayerService;
 use OGame\Services\UniverseRewardsService;
 
@@ -31,9 +36,46 @@ class PremiumController extends OGameController
             }
         }
 
+        // The detail panel of each officer tile (ref = live's openDetail number).
+        $hireDetails = [];
+        $refs = [2 => 'commander', 3 => 'admiral', 4 => 'engineer', 5 => 'geologist', 6 => 'technocrat', 12 => OfficerHireService::COMMANDING_STAFF];
+        foreach ($refs as $ref => $key) {
+            $staff = $key === OfficerHireService::COMMANDING_STAFF;
+            $until = $staff
+                ? (count($officersUntil) === Officer::count() ? collect($officersUntil)->min() : null)
+                : ($officersUntil[$key] ?? null);
+            $hireDetails[$ref] = [
+                'key' => $key,
+                'sprite' => $staff ? 'allOfficers' : $key,
+                'name' => (string)__($staff ? 't_rewards.commanding_staff' : 't_rewards.officer_' . $key),
+                'description' => (string)__('t_ingame.premium.description_' . $key),
+                'benefits' => (array)__('t_ingame.premium.benefits_' . $key),
+                'days' => $until === null ? null : (int)floor(Date::now()->diffInDays($until)),
+            ];
+        }
+
         return view('ingame.premium.index', [
             'darkMatter' => $darkMatter,
             'officersUntil' => $officersUntil,
+            'prices' => OfficerHireService::PRICES,
+            'openDetail' => (int)request('openDetail', 0),
+            'hireDetails' => $hireDetails,
         ]);
+    }
+
+    /**
+     * Hires an officer or the Commanding Staff for a week or three months.
+     */
+    public function hire(Request $request, PlayerService $player, OfficerHireService $hireService): RedirectResponse
+    {
+        $key = (string)$request->input('officer', '');
+        $detail = (int)$request->input('detail', 0);
+        try {
+            $hireService->hire($player, $key, (string)$request->input('duration', ''));
+        } catch (Exception $e) {
+            return redirect()->route('premium.index', ['openDetail' => $detail])->with('error', $e->getMessage());
+        }
+
+        return redirect()->route('premium.index', ['openDetail' => $detail])->with('status', __('t_ingame.premium.hire_done'));
     }
 }

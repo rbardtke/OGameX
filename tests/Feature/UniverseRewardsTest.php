@@ -201,6 +201,10 @@ class UniverseRewardsTest extends IsolatedAccountTestCase
         resolve(HalvingService::class)->completeUnit($user->fresh() ?? $user, $order->id, $this->planetService);
         $this->assertSame(700, $this->service()->progress($this->currentUserId)->tritium);
 
+        // Recruitment: hiring an officer.
+        $this->post(route('premium.hire'), ['_token' => csrf_token(), 'officer' => 'technocrat', 'duration' => 'week', 'detail' => 6]);
+        $this->assertSame(800, $this->service()->progress($this->currentUserId)->tritium);
+
         $tasks = $this->get('/universe-rewards/tasks')->assertStatus(200)->json('content.rewards');
         $this->assertStringContainsString('Build&nbsp;1337x&nbsp;Rocket Launcher in Defence', $tasks);
         $this->assertStringContainsString('Build&nbsp;50x&nbsp;Heavy Laser in Defence', $tasks);
