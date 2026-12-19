@@ -38,7 +38,7 @@
                     </ul>
                 </div>
 
-                @include('lifeform::partials.queue', ['queueTitle' => __('t_lifeforms.page.buildings'), 'queueItems' => $buildingQueue])
+                @include('lifeform::partials.queue-box', ['kind' => 'building', 'queueItems' => $buildingQueue, 'returnTo' => 'buildings'])
             @endif
         </div>
     </div>

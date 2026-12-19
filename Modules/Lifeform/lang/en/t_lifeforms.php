@@ -58,6 +58,12 @@ return [
         'improve'         => 'Improve',
         'research_button' => 'Research',
         'cancel'          => 'Cancel',
+        // AI-TRANSLATED: verify against original OGame text
+        'cancel_question'   => 'Do you really want to cancel :title level :level?',
+        // AI-TRANSLATED: verify against original OGame text
+        'halve_question'    => 'Do you want to reduce the time of the current order by 50% of its total time for <span style="font-weight: bold;">:cost Dark Matter</span>?',
+        // AI-TRANSLATED: verify against original OGame text
+        'complete_question' => 'Do you want to immediately complete the current order for <span style="font-weight: bold;">:cost Dark Matter</span>?',
         'slot'            => 'Slot',
         'tier'            => 'Tier',
         'experience'      => 'Experience',

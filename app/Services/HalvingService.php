@@ -116,7 +116,7 @@ class HalvingService
      * @return array{remaining_time: int, new_time_end: int, cost: int}
      * @throws Exception If queue item already completed
      */
-    private function calculateNewTimeValues(int $timeEnd, int $timeDuration, string $queueType, User|null $user = null): array
+    public function calculateNewTimeValues(int $timeEnd, int $timeDuration, string $queueType, User|null $user = null): array
     {
         $currentTime = $this->getCurrentTimestamp();
         $remainingTime = $timeEnd - $currentTime;

@@ -3,11 +3,13 @@
 namespace Modules\Lifeform\Http\Controllers;
 
 use Exception;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Date;
 use Illuminate\View\View;
 use Modules\Lifeform\Services\ArtefactShopService;
+use Modules\Lifeform\Services\LifeformHalvingService;
 use Modules\Lifeform\Services\LifeformPopulationService;
 use Modules\Lifeform\Services\LifeformQueueService;
 use Modules\Lifeform\Services\LifeformService;
@@ -230,11 +232,13 @@ class LifeformController extends OGameController
      * The planet's lifeform queues for display, and the highest queued target level per object.
      *
      * @param PlanetService $planet
-     * @return array{0: array<int, list<array{id: int, title: string, level: int, in_progress: bool, remaining: int|null}>>, 1: array<int, int>}
+     * @return array{0: array<int, list<array{id: int, object_id: int, title: string, level: int, in_progress: bool, remaining: int|null, dm_halved: bool, price: int}>>, 1: array<int, int>}
      */
     private function getQueues(PlanetService $planet): array
     {
         $now = (int)Date::now()->timestamp;
+        $user = $planet->getPlayer()?->getUser();
+        $halving = resolve(LifeformHalvingService::class);
         $queues = [];
         $queuedObjectIds = [];
         foreach ([LifeformQueueKind::Building, LifeformQueueKind::Research] as $kind) {
@@ -246,10 +250,13 @@ class LifeformController extends OGameController
                 $queuedObjectIds[$item->object_id] = max($queuedObjectIds[$item->object_id] ?? 0, $item->object_level_target);
                 $queues[$kind->value][] = [
                     'id' => $item->id,
+                    'object_id' => $item->object_id,
                     'title' => ObjectService::getLifeformObjectById($item->object_id)->title,
                     'level' => $item->object_level_target,
                     'in_progress' => $item->building === 1,
                     'remaining' => $item->building === 1 ? max(0, $item->time_end - $now) : null,
+                    'dm_halved' => (bool)$item->dm_halved,
+                    'price' => $item->building === 1 ? $halving->price($item, $user) : 0,
                 ];
             }
         }
@@ -389,5 +396,60 @@ class LifeformController extends OGameController
         }
 
         return redirect()->route($route);
+    }
+
+    /**
+     * Halve the lifeform building or research in progress with Dark Matter (once).
+     *
+     * @param Request $request
+     * @param PlayerService $player
+     * @param LifeformHalvingService $halvingService
+     * @return JsonResponse
+     */
+    public function halve(Request $request, PlayerService $player, LifeformHalvingService $halvingService): JsonResponse
+    {
+        return $this->accelerate(fn () => $halvingService->halve($player->getUser(), (int)$request->input('queue_id'), $this->prepare($player)));
+    }
+
+    /**
+     * Complete the halved lifeform building or research in progress with Dark Matter.
+     *
+     * @param Request $request
+     * @param PlayerService $player
+     * @param LifeformHalvingService $halvingService
+     * @return JsonResponse
+     */
+    public function complete(Request $request, PlayerService $player, LifeformHalvingService $halvingService): JsonResponse
+    {
+        return $this->accelerate(fn () => $halvingService->complete($player->getUser(), (int)$request->input('queue_id'), $this->prepare($player)));
+    }
+
+    /**
+     * JSON answer of a Dark Matter acceleration, as the game script expects it (build-faster buttons).
+     *
+     * @param callable(): array{cost: int, new_balance: int} $action
+     * @return JsonResponse
+     */
+    private function accelerate(callable $action): JsonResponse
+    {
+        try {
+            $result = $action();
+            session()->flash('success', __('You have successfully accelerated the order.'));
+
+            return response()->json([
+                'success' => true,
+                'error' => false,
+                'newAjaxToken' => csrf_token(),
+                'cost' => $result['cost'],
+                'new_balance' => $result['new_balance'],
+            ]);
+        } catch (Exception $e) {
+            return response()->json([
+                'success' => false,
+                'error' => true,
+                'message' => $e->getMessage(),
+                'newAjaxToken' => csrf_token(),
+            ]);
+        }
     }
 }

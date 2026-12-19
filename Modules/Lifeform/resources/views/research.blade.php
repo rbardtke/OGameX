@@ -84,7 +84,7 @@
                     @endforeach
                 </div>
 
-                @include('lifeform::partials.queue', ['queueTitle' => __('t_lifeforms.page.research'), 'queueItems' => $researchQueue, 'returnTo' => 'research'])
+                @include('lifeform::partials.queue-box', ['kind' => 'research', 'queueItems' => $researchQueue, 'returnTo' => 'research'])
             @endif
         </div>
     </div>

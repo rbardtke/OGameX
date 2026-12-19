@@ -16,6 +16,8 @@ Route::middleware(['auth', 'banned', 'globalgame', 'locale', 'firstlogin'])->gro
     Route::post('/lifeform/species', [LifeformController::class, 'switchSpecies'])->name('lifeform.species');
     Route::post('/lifeform/add-buildrequest', [LifeformController::class, 'addBuildRequest'])->name('lifeform.addbuildrequest');
     Route::post('/lifeform/cancel-buildrequest', [LifeformController::class, 'cancelBuildRequest'])->name('lifeform.cancelbuildrequest');
+    Route::post('/ajax/lifeform/halve', [LifeformController::class, 'halve'])->name('lifeform.halve');
+    Route::post('/ajax/lifeform/complete', [LifeformController::class, 'complete'])->name('lifeform.complete');
     Route::post('/lifeform/pick-research', [LifeformController::class, 'pickResearch'])->name('lifeform.pickresearch');
     Route::post('/lifeform/reset-tier', [LifeformController::class, 'resetTier'])->name('lifeform.resettier');
     Route::post('/lifeform/xp', [LifeformController::class, 'setXp'])->name('lifeform.xp');
