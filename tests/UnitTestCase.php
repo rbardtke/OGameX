@@ -3,6 +3,7 @@
 namespace Tests;
 
 use Exception;
+use Illuminate\Support\Facades\Date;
 use OGame\Factories\PlanetServiceFactory;
 use OGame\Models\Planet;
 use OGame\Models\UserTech;
@@ -96,6 +97,9 @@ abstract class UnitTestCase extends TestCase
         // Initialize empty playerService object for testing.
         // We do not use the factory as that would require a database connection.
         $this->playerService = resolve(PlayerService::class, ['player_id' => 0]);
+
+        // The building and research queues hold 5 items only with the Commander (see AccountTestCase::$hireCommander).
+        $this->playerService->getUser()->officer_commander_until = Date::parse('2037-12-31 00:00:00');
     }
 
     /**

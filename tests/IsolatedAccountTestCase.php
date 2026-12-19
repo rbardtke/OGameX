@@ -3,6 +3,7 @@
 namespace Tests;
 
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Str;
 use OGame\Actions\Fortify\CreateNewUser;
 use OGame\Factories\PlanetServiceFactory;
@@ -73,6 +74,10 @@ abstract class IsolatedAccountTestCase extends AccountTestCase
     protected function createAndLoginUser(): void
     {
         $user = $this->createUser();
+        if ($this->hireCommander) {
+            $user->officer_commander_until = Date::parse(self::TEST_COMMANDER_UNTIL);
+            $user->save();
+        }
 
         $this->actingAs($user);
 

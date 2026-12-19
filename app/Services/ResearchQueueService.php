@@ -316,7 +316,7 @@ class ResearchQueueService
             $list[] = $viewModel;
         }
 
-        return new ResearchQueueListViewModel($list);
+        return new ResearchQueueListViewModel($list, ResearchQueueListViewModel::maxItemsFor($player));
     }
 
     /**
@@ -368,7 +368,7 @@ class ResearchQueueService
             $list[] = $viewModel;
         }
 
-        return new ResearchQueueListViewModel($list);
+        return new ResearchQueueListViewModel($list, ResearchQueueListViewModel::maxItemsFor($player));
     }
 
     /**

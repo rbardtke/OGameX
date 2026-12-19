@@ -405,7 +405,7 @@ class BuildingQueueService
         }
 
         // Create BuildingQueueListViewModel
-        return new BuildingQueueListViewModel($list);
+        return new BuildingQueueListViewModel($list, BuildingQueueListViewModel::maxItemsFor($planet->getPlayer()));
     }
 
     /**

@@ -29,6 +29,17 @@ use OGame\Services\SettingsService;
 abstract class AccountTestCase extends TestCase
 {
     protected int $currentUserId = 0;
+
+    /**
+     * Whether the test user starts with the Commander. The building and research queues hold 5 items only with the
+     * Commander (1 without), and most tests queue several items, so test users get him unless a test opts out.
+     */
+    protected bool $hireCommander = true;
+
+    /**
+     * Expiry of the test user's Commander: far beyond any time the tests travel to (timestamp columns end in 2038).
+     */
+    protected const string TEST_COMMANDER_UNTIL = '2037-12-31 00:00:00';
     protected string $currentUsername = '';
     protected int $userPlanetAmount = 2;
 
@@ -256,6 +267,10 @@ abstract class AccountTestCase extends TestCase
         $this->currentUserId = (int)$playerId;
         $this->currentUsername = (string)$playerName;
         $this->currentPlanetId = (int)$planetId;
+
+        if ($this->hireCommander) {
+            User::whereKey($this->currentUserId)->update(['officer_commander_until' => self::TEST_COMMANDER_UNTIL]);
+        }
 
         // Initialize the player service with factory.
         $playerServiceFactory = resolve(PlayerServiceFactory::class);

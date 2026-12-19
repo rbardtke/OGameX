@@ -2,12 +2,17 @@
 
 namespace Tests\Feature;
 
+use Exception;
 use Illuminate\Support\Facades\Date;
 use OGame\Enums\Officer;
 use OGame\Factories\PlayerServiceFactory;
+use OGame\Models\Resources;
 use OGame\Models\User;
 use OGame\Services\AllianceClassService;
+use OGame\Services\BuildingQueueService;
+use OGame\Services\ObjectService;
 use OGame\Services\PlayerService;
+use OGame\Services\ResearchQueueService;
 use Tests\IsolatedAccountTestCase;
 
 /**
@@ -15,6 +20,8 @@ use Tests\IsolatedAccountTestCase;
  */
 class OfficerTest extends IsolatedAccountTestCase
 {
+    protected bool $hireCommander = false;
+
     private function makeAdmin(): void
     {
         $user = User::findOrFail($this->currentUserId);
@@ -169,5 +176,50 @@ class OfficerTest extends IsolatedAccountTestCase
         }
         $this->get('/overview')->assertSee('<div id="officers" class="all fright">', false);
         $this->get('/premium')->assertOk()->assertSee('5 of 5')->assertSee('<li class="allOfficers on">', false);
+    }
+
+    public function testBuildingQueueNeedsCommander(): void
+    {
+        $this->planetAddResources(new Resources(1_000_000, 1_000_000, 1_000_000, 0));
+        $queue = resolve(BuildingQueueService::class);
+        $planet = $this->player()->planets->current();
+        $metal = ObjectService::getObjectByMachineName('metal_mine')->id;
+        $crystal = ObjectService::getObjectByMachineName('crystal_mine')->id;
+
+        // Without the Commander only the building under construction fits.
+        $queue->add($planet, $metal);
+        $this->assertTrue($queue->retrieveQueue($planet)->isQueueFull());
+        try {
+            $queue->add($planet, $crystal);
+            $this->fail('A second building was queued without the Commander.');
+        } catch (Exception $e) {
+            $this->assertSame('Maximum number of items already in queue.', $e->getMessage());
+        }
+
+        // With the Commander the queue holds 5.
+        $this->player()->setOfficerUntil(Officer::COMMANDER, Date::now()->addDay());
+        $planet = $this->player()->planets->current();
+        $queue->add($planet, $crystal);
+        $this->assertCount(2, $queue->retrieveQueue($planet)->queue);
+        $this->assertFalse($queue->retrieveQueue($planet)->isQueueFull());
+    }
+
+    public function testResearchQueueNeedsCommander(): void
+    {
+        $this->planetSetObjectLevel('research_lab', 5);
+        $this->planetAddResources(new Resources(1_000_000, 1_000_000, 1_000_000, 0));
+        $queue = resolve(ResearchQueueService::class);
+        $player = $this->player();
+        $planet = $player->planets->current();
+
+        $queue->add($player, $planet, ObjectService::getObjectByMachineName('energy_technology')->id);
+        $this->assertTrue($queue->retrieveQueue($planet)->isQueueFull());
+
+        $player->setOfficerUntil(Officer::COMMANDER, Date::now()->addDay());
+        $player = $this->player();
+        $planet = $player->planets->current();
+        $this->assertFalse($queue->retrieveQueue($planet)->isQueueFull());
+        $queue->add($player, $planet, ObjectService::getObjectByMachineName('computer_technology')->id);
+        $this->assertCount(2, $queue->retrieveQueue($planet)->queue);
     }
 }
