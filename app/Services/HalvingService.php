@@ -357,6 +357,10 @@ class HalvingService
                 throw new Exception('Queue item not found or already completed');
             }
 
+            if ($queueItem->dm_halved) {
+                throw new Exception('Queue item has already been halved. Use Complete to finish instantly.');
+            }
+
             // Calculate new time values
             // Cost and reduction are based on the original (full) construction time
             $timeValues = $this->calculateNewTimeValues(
@@ -393,10 +397,11 @@ class HalvingService
                 resolve(UniverseRewardsService::class)->track($lockedUser->id, 'speed_freak');
             }
 
-            // Update queue item time_end
+            // Update queue item time_end; a research is halved once, then completed
             $queueItemModel = ResearchQueue::find($queueItemId);
             if ($queueItemModel) {
                 $queueItemModel->time_end = $timeValues['new_time_end'];
+                $queueItemModel->dm_halved = 1;
                 $queueItemModel->save();
             }
 
@@ -406,6 +411,92 @@ class HalvingService
                 'cost' => $cost,
                 'new_balance' => $lockedUser->dark_matter,
                 'remaining_time' => $timeValues['remaining_time'],
+            ];
+        });
+
+        return $result;
+    }
+
+    /**
+     * Complete a research queue item instantly using Dark Matter, after it has been halved once. Costs the same as
+     * the halving (full research time, class discount).
+     *
+     * @param User $user The user performing the completion
+     * @param int $queueItemId The research queue item ID
+     * @param PlayerService $player The player service
+     * @return array{success: bool, cost: int, new_balance: int}
+     * @throws Exception If insufficient Dark Matter or invalid queue item
+     */
+    public function completeResearch(User $user, int $queueItemId, PlayerService $player): array
+    {
+        /** @var array{success: bool, cost: int, new_balance: int} $result */
+        $result = DB::transaction(function () use ($user, $queueItemId, $player) {
+            $lockedUser = User::where('id', $user->id)->lockForUpdate()->first();
+            if (!$lockedUser) {
+                throw new Exception('User not found');
+            }
+
+            $queueItem = ResearchQueue::query()
+                ->join('planets', 'research_queues.planet_id', '=', 'planets.id')
+                ->where('research_queues.id', $queueItemId)
+                ->where('planets.user_id', $lockedUser->id)
+                ->where('research_queues.processed', 0)
+                ->where('research_queues.canceled', 0)
+                ->where('research_queues.building', 1)
+                ->select('research_queues.*')
+                ->lockForUpdate()
+                ->first();
+
+            if (!$queueItem) {
+                throw new Exception('Queue item not found or already completed');
+            }
+
+            $currentTime = $this->getCurrentTimestamp();
+            if ((int)$queueItem->time_end - $currentTime <= 0) {
+                throw new Exception('Queue item already completed');
+            }
+
+            // Completing costs the same as halving: priced on the full research time.
+            $cost = $this->calculateHalvingCost((int)$queueItem->time_duration, 'research', $lockedUser);
+
+            if ($lockedUser->dark_matter < $cost) {
+                throw new Exception("Insufficient Dark Matter. Required: {$cost}, Available: {$lockedUser->dark_matter}");
+            }
+
+            $lockedUser->dark_matter -= $cost;
+            $lockedUser->save();
+
+            $object = ObjectService::getResearchObjectById($queueItem->object_id);
+            $planet = $player->planets->getById((int)$queueItem->planet_id);
+            $description = "Completing research: {$object->title} on planet {$planet->getPlanetName()} (ID: {$queueItem->planet_id})";
+            $this->transactionService->recordTransaction(
+                $lockedUser,
+                -$cost,
+                DarkMatterTransactionType::HALVING->value,
+                $description,
+                $lockedUser->dark_matter
+            );
+
+            // Universe Rewards "Speed Freak": research finished with Dark Matter after it ran at least a minute.
+            if ($currentTime - (int)$queueItem->time_start >= UniverseRewardsService::SPEED_FREAK_MIN_SECONDS) {
+                resolve(UniverseRewardsService::class)->track($lockedUser->id, 'speed_freak');
+            }
+
+            // Set time_end to now so the research queue processor grants the level immediately.
+            $queueItemModel = ResearchQueue::find($queueItemId);
+            if ($queueItemModel) {
+                $queueItemModel->time_end = $currentTime;
+                if ((int)$queueItemModel->time_start > $currentTime) {
+                    $queueItemModel->time_start = $currentTime;
+                }
+                $queueItemModel->dm_completed = 1;
+                $queueItemModel->save();
+            }
+
+            return [
+                'success' => true,
+                'cost' => $cost,
+                'new_balance' => $lockedUser->dark_matter,
             ];
         });
 

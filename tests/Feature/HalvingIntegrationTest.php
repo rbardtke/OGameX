@@ -125,6 +125,54 @@ class HalvingIntegrationTest extends AccountTestCase
     }
 
     /**
+     * Research is halved once; after that the queue offers Complete (same price as the halving), which finishes it.
+     */
+    public function testResearchHalvedOnceThenCompleted(): void
+    {
+        $user = $this->findCurrentUser();
+        $user->dark_matter = 1000000;
+        $user->save();
+
+        // A research that takes hours, so one halving does not finish it.
+        $this->playerSetResearchLevel('energy_technology', 10);
+        $this->planetSetObjectLevel('research_lab', 1);
+        $this->planetAddResources(new Resources(10000000, 10000000, 10000000, 0));
+        $this->addResearchBuildRequest('energy_technology');
+
+        $queueItem = ResearchQueue::query()
+            ->join('planets', 'research_queues.planet_id', '=', 'planets.id')
+            ->where('planets.user_id', $this->currentUserId)
+            ->where('research_queues.building', 1)
+            ->where('research_queues.processed', 0)
+            ->select('research_queues.*')
+            ->first();
+        $this->assertNotNull($queueItem, 'Queue item should exist');
+        $this->assertGreaterThan(7200, (int)$queueItem->time_duration, 'The test needs a long research');
+
+        $halve = $this->post('/ajax/research/halve-research', ['_token' => csrf_token(), 'queue_item_id' => $queueItem->id])->json();
+        $this->assertTrue($halve['success'], 'Halving should succeed');
+        $this->assertGreaterThan(0, $halve['remaining_time'], 'One halving should not finish this research');
+        $this->assertSame(1, (int)ResearchQueue::findOrFail($queueItem->id)->dm_halved);
+
+        // A second halving is refused; the research page offers Complete instead.
+        $again = $this->post('/ajax/research/halve-research', ['_token' => csrf_token(), 'queue_item_id' => $queueItem->id])->json();
+        $this->assertFalse($again['success'], 'A research is halved only once');
+        $this->get('/research')->assertSee(route('research.completeresearch') . '?queue_item_id=' . $queueItem->id, false);
+
+        $user->refresh();
+        $balanceBefore = $user->dark_matter;
+        $complete = $this->post('/ajax/research/complete-research', ['_token' => csrf_token(), 'queue_item_id' => $queueItem->id])->json();
+        $this->assertTrue($complete['success'], 'Completing should succeed');
+        $this->assertSame($halve['cost'], $complete['cost'], 'Completing costs the same as halving');
+        $user->refresh();
+        $this->assertSame($balanceBefore - $complete['cost'], (int)$user->dark_matter);
+
+        $this->reloadApplication();
+        $response = $this->get('/research');
+        $this->assertObjectLevelOnPage($response, 'energy_technology', 11, 'The research should be finished');
+    }
+
+    /**
      * Test unit halving end-to-end workflow.
      *
      * Halving removes 50% of original duration from remaining time and instantly
