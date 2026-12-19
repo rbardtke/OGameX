@@ -91,7 +91,7 @@
                     <li class="on button" id="button1">
                         <div class="premium1">
                             <div class="officers100  darkMatter">
-                                <a tabindex="1" href="javascript:void(0);" title="{{ __('t_ingame.premium.info_dark_matter') }}" class="detail_button tooltip js_hideTipOnMobile slideIn" ref="1">
+                                <a tabindex="1" href="javascript:void(0);" title="{{ __('t_ingame.premium.info_dark_matter') }}" class="detail_button tooltip js_hideTipOnMobile" ref="1">
                         <span class="ecke">
                             <span class="level">
                                 {{ number_format($darkMatter, 0, ',', '.') }}
@@ -103,7 +103,7 @@
                     <li class="button" id="button2">
                         <div class="premium">
                             <div class="officers100  commander">
-                                <a tabindex="2" href="javascript:void(0);" title="{{ __('t_ingame.premium.info_commander') }}" ref="2" class="detail_button tooltip js_hideTipOnMobile slideIn">
+                                <a tabindex="2" href="javascript:void(0);" title="{{ __('t_ingame.premium.info_commander') }}" ref="2" class="detail_button tooltip js_hideTipOnMobile">
                         <span class="ecke">
                             <span class="level">
                                 <img src="/img/icons/{{ isset($officersUntil['commander']) ? 'b1c7ef5b1164eba44e55b7f6d25d35' : 'aa2ad16d1e00956f7dc8af8be3ca52' }}.gif" width="12" height="11">
@@ -119,7 +119,7 @@
                     <li class="button" id="button3">
                         <div class="premium">
                             <div class="officers100  admiral">
-                                <a tabindex="3" href="javascript:void(0);" title="{{ __('t_ingame.premium.info_admiral') }}" ref="3" class="detail_button tooltip js_hideTipOnMobile slideIn">
+                                <a tabindex="3" href="javascript:void(0);" title="{{ __('t_ingame.premium.info_admiral') }}" ref="3" class="detail_button tooltip js_hideTipOnMobile">
                         <span class="ecke">
                             <span class="level">
                                 <img src="/img/icons/{{ isset($officersUntil['admiral']) ? 'b1c7ef5b1164eba44e55b7f6d25d35' : 'aa2ad16d1e00956f7dc8af8be3ca52' }}.gif" width="12" height="11">
@@ -135,7 +135,7 @@
                     <li class="button" id="button4">
                         <div class="premium">
                             <div class="officers100  engineer">
-                                <a tabindex="4" href="javascript:void(0);" title="{{ __('t_ingame.premium.info_engineer') }}" ref="4" class="detail_button tooltip js_hideTipOnMobile slideIn">
+                                <a tabindex="4" href="javascript:void(0);" title="{{ __('t_ingame.premium.info_engineer') }}" ref="4" class="detail_button tooltip js_hideTipOnMobile">
                         <span class="ecke">
                             <span class="level">
                                 <img src="/img/icons/{{ isset($officersUntil['engineer']) ? 'b1c7ef5b1164eba44e55b7f6d25d35' : 'aa2ad16d1e00956f7dc8af8be3ca52' }}.gif" width="12" height="11">
@@ -151,7 +151,7 @@
                     <li class="button" id="button5">
                         <div class="premium">
                             <div class="officers100  geologist">
-                                <a tabindex="5" href="javascript:void(0);" title="{{ __('t_ingame.premium.info_geologist') }}" ref="5" class="detail_button tooltip js_hideTipOnMobile slideIn">
+                                <a tabindex="5" href="javascript:void(0);" title="{{ __('t_ingame.premium.info_geologist') }}" ref="5" class="detail_button tooltip js_hideTipOnMobile">
                         <span class="ecke">
                             <span class="level">
                                 <img src="/img/icons/{{ isset($officersUntil['geologist']) ? 'b1c7ef5b1164eba44e55b7f6d25d35' : 'aa2ad16d1e00956f7dc8af8be3ca52' }}.gif" width="12" height="11">
@@ -167,7 +167,7 @@
                     <li class="button" id="button6">
                         <div class="premium">
                             <div class="officers100  technocrat">
-                                <a tabindex="6" href="javascript:void(0);" title="{{ __('t_ingame.premium.info_technocrat') }}" ref="6" class="detail_button tooltip js_hideTipOnMobile slideIn">
+                                <a tabindex="6" href="javascript:void(0);" title="{{ __('t_ingame.premium.info_technocrat') }}" ref="6" class="detail_button tooltip js_hideTipOnMobile">
                         <span class="ecke">
                             <span class="level">
                                 <img src="/img/icons/{{ isset($officersUntil['technocrat']) ? 'b1c7ef5b1164eba44e55b7f6d25d35' : 'aa2ad16d1e00956f7dc8af8be3ca52' }}.gif" width="12" height="11">
@@ -183,7 +183,7 @@
                     <li class="button" id="button12">
                         <div class="premium">
                             <div class="officers100  allOfficers">
-                                <a tabindex="12" href="javascript:void(0);" title="{{ __('t_ingame.premium.info_commanding_staff') }}" ref="12" class="detail_button tooltip js_hideTipOnMobile slideIn">
+                                <a tabindex="12" href="javascript:void(0);" title="{{ __('t_ingame.premium.info_commanding_staff') }}" ref="12" class="detail_button tooltip js_hideTipOnMobile">
                         <span class="ecke">
                             <span class="level">
                                 <img src="/img/icons/{{ count($officersUntil) === 5 ? 'b1c7ef5b1164eba44e55b7f6d25d35' : 'aa2ad16d1e00956f7dc8af8be3ca52' }}.gif" width="12" height="11">
