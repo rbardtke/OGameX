@@ -10,6 +10,15 @@
 @endphp
 <div id="technologydetails" data-technology-id="{{ $object->id }}">
     <div class="sprite sprite_large lifeformsprite lifeformTech{{ $object->id }}">
+        @if (!$isResearch)
+            @php $hasRequirements = $object instanceof \OGame\GameObjects\Models\LifeformBuildingObject && $object->lifeformRequirements !== []; @endphp
+            <button class="technology_tree {{ $hasRequirements ? '' : 'no_prerequisites' }} tooltip js_hideTipOnMobile overlay"
+                    aria-label="{{ __('t_ingame.ajax_object.open_techtree') }}"
+                    title="{{ $hasRequirements ? __('t_ingame.ajax_object.open_techtree') : __('t_ingame.ajax_object.no_requirements') }}"
+                    data-target="{{ route('lifeform.techtree', ['tab' => 1, 'object_id' => $object->id]) }}">
+                {{ __('t_ingame.ajax_object.techtree') }}
+            </button>
+        @endif
         @if ($activeQueueId !== null)
             <a role="button" href="javascript:void(0);" class="tooltip abort_link js_hideTipOnMobile" title=""
                onclick="lfCancelQueueItem({{ $activeQueueId }}, @js(__('t_lifeforms.page.cancel_question', ['title' => $object->title, 'level' => $activeQueueLevel]))); return false;"></a>
@@ -72,6 +81,10 @@
     </div>
     <div class="description">
         <div class="txt_box">
+            <button class="details tooltip js_hideTipOnMobile overlay" aria-label="{{ __('t_ingame.ajax_object.more_details') }}" title="{{ __('t_ingame.ajax_object.more_details') }}"
+                    data-target="{{ route('lifeform.techtree', ['tab' => 2, 'object_id' => $object->id]) }}"
+                    data-overlay-title="{{ $object->title }}"> ?
+            </button>
             <span class="text">{!! $object->description !!}</span>
         </div>
     </div>

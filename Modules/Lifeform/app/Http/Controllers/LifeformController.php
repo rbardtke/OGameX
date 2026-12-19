@@ -16,6 +16,7 @@ use Modules\Lifeform\Services\LifeformService;
 use OGame\Enums\LifeformQueueKind;
 use OGame\Enums\LifeformSpecies;
 use OGame\GameObjects\Models\Abstracts\LifeformObject;
+use OGame\GameObjects\Models\LifeformBuildingObject;
 use OGame\Http\Controllers\OGameController;
 use OGame\Models\Resources;
 use OGame\Services\ObjectService;
@@ -572,5 +573,43 @@ class LifeformController extends OGameController
                 'newAjaxToken' => csrf_token(),
             ]);
         }
+    }
+
+    /**
+     * Tech tree overlay of a lifeform building (tab 1: the lifeform buildings it requires) and the technical
+     * information of a lifeform building or research (tab 2), opened from the details panel.
+     *
+     * @param Request $request
+     * @param PlayerService $player
+     * @return View
+     */
+    public function techtree(Request $request, PlayerService $player): View
+    {
+        $planet = $this->prepare($player);
+        try {
+            $object = ObjectService::getLifeformObjectById((int)$request->input('object_id'));
+        } catch (Exception) {
+            abort(404);
+        }
+        $isBuilding = $object instanceof LifeformBuildingObject;
+
+        if ((int)$request->input('tab') === 1 && $object instanceof LifeformBuildingObject) {
+            $requirements = [];
+            foreach ($object->lifeformRequirements as $requiredId => $requiredLevel) {
+                $requirements[] = [
+                    'object' => ObjectService::getLifeformObjectById($requiredId),
+                    'required' => $requiredLevel,
+                    'current' => $planet->getLifeformLevel($requiredId),
+                ];
+            }
+
+            return view('lifeform::techtree.tree', [
+                'object' => $object,
+                'level' => $planet->getLifeformLevel($object->id),
+                'requirements' => $requirements,
+            ]);
+        }
+
+        return view('lifeform::techtree.info', ['object' => $object, 'isBuilding' => $isBuilding]);
     }
 }

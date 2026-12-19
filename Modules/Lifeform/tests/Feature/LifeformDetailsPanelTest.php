@@ -51,6 +51,28 @@ class LifeformDetailsPanelTest extends IsolatedAccountTestCase
         $this->assertStringContainsString('lifeformTech' . $research, $json['content']['technologydetails']);
     }
 
+    public function testTechTreeAndMoreDetails(): void
+    {
+        // A Rock'tal building with requirements: the panel has the tech tree button and the tree lists them.
+        $building = LifeformSpecies::Rocktal->buildingId(12);
+        $html = $this->get('/ajax/lifeform/details?technology=' . $building)->json()['content']['technologydetails'];
+        $this->assertStringContainsString('technology_tree', $html);
+        $this->assertStringContainsString(e(route('lifeform.techtree', ['tab' => 1, 'object_id' => $building])), $html);
+        $this->assertStringContainsString(e(route('lifeform.techtree', ['tab' => 2, 'object_id' => $building])), $html);
+
+        $tree = $this->get('/ajax/lifeform/techtree?tab=1&object_id=' . $building)->assertStatus(200);
+        $tree->assertSee('id="technologytree"', false)->assertSee('lifeformTech' . LifeformSpecies::Rocktal->buildingId(1), false);
+
+        $this->get('/ajax/lifeform/techtree?tab=2&object_id=' . $building)->assertStatus(200)->assertSee('technologyinformation', false);
+
+        // Lifeform research: more details, no tech tree.
+        $research = LifeformSpecies::Rocktal->researchId(1);
+        $html = $this->get('/ajax/lifeform/details?technology=' . $research)->json()['content']['technologydetails'];
+        $this->assertStringNotContainsString('technology_tree', $html);
+        $this->assertStringContainsString(e(route('lifeform.techtree', ['tab' => 2, 'object_id' => $research])), $html);
+        $this->get('/ajax/lifeform/techtree?tab=2&object_id=' . $research)->assertStatus(200);
+    }
+
     public function testUnknownTechnologyFails(): void
     {
         $json = $this->get('/ajax/lifeform/details?technology=1')->assertStatus(200)->json();

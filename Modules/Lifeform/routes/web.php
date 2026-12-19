@@ -17,6 +17,7 @@ Route::middleware(['auth', 'banned', 'globalgame', 'locale', 'firstlogin'])->gro
     Route::post('/lifeform/add-buildrequest', [LifeformController::class, 'addBuildRequest'])->name('lifeform.addbuildrequest');
     Route::post('/lifeform/cancel-buildrequest', [LifeformController::class, 'cancelBuildRequest'])->name('lifeform.cancelbuildrequest');
     Route::get('/ajax/lifeform/details', [LifeformController::class, 'details'])->name('lifeform.details');
+    Route::get('/ajax/lifeform/techtree', [LifeformController::class, 'techtree'])->name('lifeform.techtree');
     Route::post('/ajax/lifeform/build', [LifeformController::class, 'ajaxBuild'])->name('lifeform.ajaxbuild');
     Route::post('/ajax/lifeform/halve', [LifeformController::class, 'halve'])->name('lifeform.halve');
     Route::post('/ajax/lifeform/complete', [LifeformController::class, 'complete'])->name('lifeform.complete');
