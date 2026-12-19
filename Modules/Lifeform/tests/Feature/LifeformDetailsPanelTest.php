@@ -2,6 +2,8 @@
 
 namespace Modules\Lifeform\Tests\Feature;
 
+use Modules\Lifeform\GameObjects\LifeformBuildingObjects;
+use Modules\Lifeform\GameObjects\LifeformResearchObjects;
 use Modules\Lifeform\Services\LifeformQueueService;
 use OGame\Enums\LifeformQueueKind;
 use OGame\Enums\LifeformSpecies;
@@ -71,6 +73,27 @@ class LifeformDetailsPanelTest extends IsolatedAccountTestCase
         $this->assertStringNotContainsString('technology_tree', $html);
         $this->assertStringContainsString(e(route('lifeform.techtree', ['tab' => 2, 'object_id' => $research])), $html);
         $this->get('/ajax/lifeform/techtree?tab=2&object_id=' . $research)->assertStatus(200);
+    }
+
+    public function testDescriptionsComeFromTheTranslationKeys(): void
+    {
+        // The short description is filled in; the long one is not (no text, not the key).
+        $first = LifeformBuildingObjects::get()[0];
+        $this->assertSame(__('t_lifeforms.descriptions.' . $first->machine_name . '.description'), $first->description);
+        $this->assertNotSame('', $first->description);
+        $this->assertSame('', $first->description_long);
+
+        app('translator')->addLines([
+            't_lifeforms.descriptions.' . $first->machine_name . '.description' => 'Short text.',
+            't_lifeforms.descriptions.' . $first->machine_name . '.description_long' => 'Long text.',
+        ], 'en');
+        $object = LifeformBuildingObjects::get()[0];
+        $this->assertSame('Short text.', $object->description);
+        $this->assertSame('Long text.', $object->description_long);
+
+        $research = LifeformResearchObjects::get()[0];
+        $this->assertNotSame('', $research->description);
+        $this->assertStringNotContainsString('t_lifeforms.', $research->description);
     }
 
     public function testUnknownTechnologyFails(): void

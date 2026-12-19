@@ -134,9 +134,9 @@ class LifeformResearchObjects
             $object->id = $id;
             $object->machine_name = $machineName;
             $object->title = __('t_lifeforms.objects.' . $machineName);
-            // TODO: lifeform object descriptions (verify against original OGame text before adding).
-            $object->description = '';
-            $object->description_long = '';
+            // Description texts from t_lifeforms.descriptions (empty until filled in with the original OGame text).
+            $object->description = self::descriptionText($machineName, 'description');
+            $object->description_long = self::descriptionText($machineName, 'description_long');
             $object->species = LifeformSpecies::fromObjectId($id);
             $object->price = new GameObjectPrice($metal, $crystal, $deuterium, 0, $factor, false, null, true);
             $object->timeBase = $timeBase;
@@ -283,5 +283,20 @@ class LifeformResearchObjects
             new LifeformEffect(E::ShipSpeed, $perLevel, $confidence, $ships),
             new LifeformEffect(E::ShipCargo, $perLevel, $confidence, $ships),
         ];
+    }
+
+    /**
+     * A description text of a lifeform object from t_lifeforms.descriptions ('' when not filled in).
+     *
+     * @param string $machineName
+     * @param string $field 'description' or 'description_long'
+     * @return string
+     */
+    private static function descriptionText(string $machineName, string $field): string
+    {
+        $key = 't_lifeforms.descriptions.' . $machineName . '.' . $field;
+        $text = __($key);
+
+        return is_string($text) && $text !== $key ? $text : '';
     }
 }
