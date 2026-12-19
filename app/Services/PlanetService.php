@@ -7,6 +7,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use OGame\Contracts\Lifeforms;
 use OGame\Enums\LifeformSpecies;
 use OGame\Factories\PlanetServiceFactory;
 use OGame\Factories\PlayerServiceFactory;
@@ -476,7 +477,7 @@ class PlanetService
 
         // Delete the planet from the database
         $this->planet->delete();
-        $this->player->forgetLifeformResearchWeights();
+        resolve(Lifeforms::class)->forgetPlayerCaches($this->player);
     }
 
     /**
@@ -1048,7 +1049,7 @@ class PlanetService
         }
 
         // Lifeform research shortens the Terraformer, Missile Silo and Alliance Depot (serverData).
-        $lifeform_cut = resolve(LifeformService::class)->getBuildingTimeReduction($this->player, ObjectService::getObjectByMachineName($machine_name)->id);
+        $lifeform_cut = resolve(Lifeforms::class)->getBuildingTimeReduction($this->player, ObjectService::getObjectByMachineName($machine_name)->id);
 
         $time_seconds = (int)($time_hours * 3600 * (1 - $lifeform_cut));
 
@@ -1178,7 +1179,7 @@ class PlanetService
 
         // Lifeform buildings of the planet shorten ships, not defence (serverData).
         if ($object->type === GameObjectType::Ship) {
-            $time_hours *= 1 - resolve(LifeformService::class)->getShipTimeReduction($this);
+            $time_hours *= 1 - resolve(Lifeforms::class)->getShipTimeReduction($this);
         }
 
         $time_seconds = (int)($time_hours * 3600);
@@ -1201,7 +1202,7 @@ class PlanetService
     {
         // Character class research time multiplier (Discoverer: -25%).
         $characterClassService = app(CharacterClassService::class);
-        $enhancement = resolve(LifeformService::class)->getClassEnhancement($this->player);
+        $enhancement = resolve(Lifeforms::class)->getClassEnhancement($this->player);
         $cut = 1 - $characterClassService->getResearchTimeMultiplier($this->player->getUser(), $enhancement);
 
         // Technocrat: -25% research time. Value: player wiki; adding it to the class cut: unverified.
@@ -1246,7 +1247,7 @@ class PlanetService
         // Officer and class research time cuts add up; the lifeform research-time techs then multiply on top
         // (two live timers fit within 1% this way). Applied to the unrounded time, floored once at the end.
         // Confidence: unverified (only lifeform research was matched to the second; normal research fits).
-        $lifeform_cut = resolve(LifeformService::class)->getResearchTimeReduction($this->player, ObjectService::getObjectByMachineName($machine_name)->id);
+        $lifeform_cut = resolve(Lifeforms::class)->getResearchTimeReduction($this->player, ObjectService::getObjectByMachineName($machine_name)->id);
         $time_seconds = (int)floor($time_hours * 3600 * (1 - $this->getResearchTimeCut()) * (1 - $lifeform_cut));
 
         // Minimum time is always 1 second for all objects/units.
@@ -1538,11 +1539,8 @@ class PlanetService
             $conversionService->settle($this, $hours_difference, $add_resources);
 
             // Lifeforms: population grows and eats, food is made (and converted to Lithium when the scanner
-            // converts food).
-            if (app(LifeformService::class)->isEnabled() && $this->isPlanet()) {
-                $converted = app(LifeformPopulationService::class)->settle($this, $hours_difference, $conversionService->getFoodDrainPerHour($this));
-                $conversionService->creditFoodConversion($this, $converted);
-            }
+            // converts food). Nothing is settled unless lifeforms are enabled and this is a planet.
+            $conversionService->creditFoodConversion($this, resolve(Lifeforms::class)->settlePopulation($this, $hours_difference));
 
             $this->addResources($add_resources, $save_planet);
             $this->planet->time_last_update = $until_time;
@@ -1849,7 +1847,7 @@ class PlanetService
             return;
         }
 
-        resolve(LifeformQueueService::class)->processFinished($this);
+        resolve(Lifeforms::class)->processQueues($this);
     }
 
     /**
@@ -2517,9 +2515,9 @@ class PlanetService
         // Lifeform buildings of the active species use energy per level, and the Disruption Chamber cuts the
         // planet's whole consumption (mines, crawlers, lifeform buildings). The total is kept exact; live OGame
         // shows it floored. Confidence: live (Rock'tal; reproduces the Empire view's consumption).
-        $lifeformService = app(LifeformService::class);
-        $energy_consumption_total += $lifeformService->getPlanetBuildingEnergyConsumption($this);
-        $energy_consumption_total *= 1 - $lifeformService->getEnergyConsumptionReduction($this);
+        $lifeforms = app(Lifeforms::class);
+        $energy_consumption_total += $lifeforms->getPlanetBuildingEnergyConsumption($this);
+        $energy_consumption_total *= 1 - $lifeforms->getEnergyConsumptionReduction($this);
 
         // If the fusion reactor burns more deuterium than the planet produces and there is no deuterium in
         // storage, the reactor produces no energy.

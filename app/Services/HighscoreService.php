@@ -4,6 +4,7 @@ namespace OGame\Services;
 
 use Cache;
 use Exception;
+use OGame\Contracts\Lifeforms;
 use OGame\Enums\HighscoreTypeEnum;
 use OGame\Facades\AppUtil;
 use OGame\Factories\PlayerServiceFactory;
@@ -278,7 +279,7 @@ class HighscoreService
      */
     public function getPlayerScoreLifeform(PlayerService $player): int
     {
-        $cost = resolve(LifeformService::class)->getPlayerPointsCost($player);
+        $cost = resolve(Lifeforms::class)->getPlayerPointsCost($player);
 
         return (int)floor(($cost['buildings'] + $cost['research']) / 1000);
     }
@@ -291,7 +292,7 @@ class HighscoreService
      */
     public function getPlayerScoreLifeformEconomy(PlayerService $player): int
     {
-        return (int)floor(resolve(LifeformService::class)->getPlayerPointsCost($player)['buildings'] / 1000);
+        return (int)floor(resolve(Lifeforms::class)->getPlayerPointsCost($player)['buildings'] / 1000);
     }
 
     /**
@@ -302,7 +303,7 @@ class HighscoreService
      */
     public function getPlayerScoreLifeformTechnology(PlayerService $player): int
     {
-        return (int)floor(resolve(LifeformService::class)->getPlayerPointsCost($player)['research'] / 1000);
+        return (int)floor(resolve(Lifeforms::class)->getPlayerPointsCost($player)['research'] / 1000);
     }
 
     /**
@@ -313,7 +314,7 @@ class HighscoreService
      */
     public function getPlayerScoreLifeformDiscovery(PlayerService $player): int
     {
-        return (int)$player->getUser()->lifeform_discoveries;
+        return resolve(Lifeforms::class)->getDiscoveryPoints($player);
     }
 
     /**

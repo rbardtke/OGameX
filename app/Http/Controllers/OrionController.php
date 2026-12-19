@@ -8,6 +8,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Date;
 use Illuminate\View\View;
+use OGame\Contracts\Lifeforms;
 use OGame\Facades\AppUtil;
 use OGame\GameConstants\OrionConstants;
 use OGame\Models\Enums\ResourceType;
@@ -19,8 +20,6 @@ use OGame\Services\AnomalyService;
 use OGame\Services\BuildingQueueService;
 use OGame\Services\ControlCentreService;
 use OGame\Services\FleetMissionService;
-use OGame\Services\LifeformPopulationService;
-use OGame\Services\LifeformService;
 use OGame\Services\LithiumConversionService;
 use OGame\Services\LithiumService;
 use OGame\Services\ObjectService;
@@ -135,7 +134,7 @@ class OrionController extends OGameController
             $active = !empty($planetSettings['active']);
 
             // Lifeform food (100 per Lithium) only with lifeforms on.
-            if (($planetSettings['resource'] ?? '') === OrionConstants::CONVERSION_FOOD && resolve(LifeformService::class)->isEnabled()) {
+            if (($planetSettings['resource'] ?? '') === OrionConstants::CONVERSION_FOOD && resolve(Lifeforms::class)->enabled()) {
                 $this->conversionService->configureFood($planet, $percent, $active);
                 continue;
             }
@@ -438,7 +437,7 @@ class OrionController extends OGameController
             'conversion_current' => $current,
             'conversion_total' => array_sum(array_map(fn (array $row) => floor($row['lithium_per_hour']), $rows)),
             'resource_types' => ResourceType::cases(),
-            'food_enabled' => resolve(LifeformService::class)->isEnabled(),
+            'food_enabled' => resolve(Lifeforms::class)->enabled(),
         ];
     }
 
@@ -541,10 +540,10 @@ class OrionController extends OGameController
     private function getConversionDuration(PlanetService $planet, float $drainPerHour): int|null
     {
         if ($planet->isLithiumConversionFood()) {
-            $population = resolve(LifeformPopulationService::class);
-            $stock = $population->getFood($planet);
-            $net = $population->getFoodProductionPerHour($planet)
-                - $population->getPopulation($planet) * $population->getFoodPerLifeformPerHour($planet)
+            $lifeforms = resolve(Lifeforms::class);
+            $stock = $lifeforms->getFood($planet);
+            $net = $lifeforms->getFoodProductionPerHour($planet)
+                - $lifeforms->getPopulation($planet) * $lifeforms->getFoodPerLifeformPerHour($planet)
                 - $drainPerHour;
         } else {
             $resource = $planet->getLithiumConversionResource();

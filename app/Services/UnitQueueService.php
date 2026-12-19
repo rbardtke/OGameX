@@ -6,7 +6,7 @@ use Exception;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Date;
-use OGame\Enums\LifeformSpecies;
+use OGame\Contracts\Lifeforms;
 use OGame\GameObjects\Models\Enums\GameObjectType;
 use OGame\Models\UnitQueue;
 use OGame\ViewModels\Queue\UnitQueueListViewModel;
@@ -52,12 +52,7 @@ class UnitQueueService
      */
     public function mechaShipyardSlots(PlanetService $planet): int
     {
-        if ($planet->getLifeformSpecies() !== LifeformSpecies::Mechas) {
-            return 0;
-        }
-        $level = $planet->getLifeformLevel(self::ASSEMBLY_CENTRE);
-
-        return $level < 20 ? 0 : 1 + intdiv($level - 20, 2);
+        return resolve(Lifeforms::class)->mechaShipyardSlots($planet);
     }
 
     /**

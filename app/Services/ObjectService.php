@@ -4,6 +4,7 @@ namespace OGame\Services;
 
 use Closure;
 use Exception;
+use OGame\Contracts\Lifeforms;
 use OGame\GameConstants\OrionConstants;
 use OGame\GameObjects\BuildingObjects;
 use OGame\GameObjects\CivilShipObjects;
@@ -813,7 +814,7 @@ class ObjectService
     /**
      * Gets the cost of the next level of a building or research on this planet, or the price of one unit, as the
      * player pays it: lifeform cost discounts included (Mineral Research Centre on its planet's mines, Improved
-     * Stellarator on plasma technology; see LifeformService::getCostReduction()).
+     * Stellarator on plasma technology; see Lifeforms::getCostReduction()).
      *
      * @param string $machine_name
      * @param PlanetService $planet
@@ -829,7 +830,7 @@ class ObjectService
             return self::getObjectRawPrice($machine_name);
         }
 
-        $reduction = resolve(LifeformService::class)->getCostReduction($planet, $object->id);
+        $reduction = resolve(Lifeforms::class)->getCostReduction($planet, $object->id);
 
         return $object->price->forLevel($level, $reduction);
     }
@@ -842,7 +843,7 @@ class ObjectService
     public static function getObjectPriceForLevel(string $machine_name, PlanetService $planet, int $level): Resources
     {
         $object = self::getObjectByMachineName($machine_name);
-        $reduction = resolve(LifeformService::class)->getCostReduction($planet, $object->id);
+        $reduction = resolve(Lifeforms::class)->getCostReduction($planet, $object->id);
 
         return $object->price->forLevel($level, $reduction);
     }

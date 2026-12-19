@@ -274,7 +274,7 @@ class CharacterClassService
      * Returns multiplier (e.g., 1.25 for +25%).
      *
      * Class enhancement: every class bonus is multiplied by (1 + enhancement), the player's slot-18 lifeform
-     * research total (LifeformService::getClassEnhancement()); 0 without lifeforms.
+     * research total (Lifeforms::getClassEnhancement()); 0 without lifeforms.
      *
      * @param User $user
      * @param float $enhancement

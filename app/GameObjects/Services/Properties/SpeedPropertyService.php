@@ -36,7 +36,7 @@ class SpeedPropertyService extends ObjectPropertyService
      *
      * @param PlayerService $player
      * @param float $mission_bonus Speed bonus of the mission flown, as a fraction of the base speed (Telekinetic
-     *  Drive on expeditions, see LifeformService::getExpeditionSpeedBonus()).
+     *  Drive on expeditions, see Lifeforms::getExpeditionSpeedBonus()).
      * @return GameObjectPropertyDetails
      */
     public function calculateProperty(PlayerService $player, float $mission_bonus = 0.0): GameObjectPropertyDetails

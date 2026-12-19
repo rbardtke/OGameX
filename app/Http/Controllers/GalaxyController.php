@@ -8,10 +8,10 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Date;
 use Illuminate\View\View;
 use Log;
+use OGame\Contracts\Lifeforms;
 use OGame\Enums\AllianceClass;
 use OGame\Facades\AppUtil;
 use OGame\Factories\PlanetServiceFactory;
-use OGame\GameConstants\DiscoveryConstants;
 use OGame\GameConstants\OrionConstants;
 use OGame\Models\Alliance;
 use OGame\Models\Anomaly;
@@ -91,8 +91,8 @@ class GalaxyController extends OGameController
             'recycler_count' => $planet->getObjectAmount('recycler'),
             'interplanetary_missiles_count' => $planet->getObjectAmount('interplanetary_missile'),
             'used_slots' => $player->getFleetSlotsInUse(),
-            'discovery_counter' => app(DiscoveryService::class)->counter($player->getUser()),
-            'discovery_unlocked' => app(DiscoveryService::class)->unlocked($player),
+            'discovery_counter' => app(Lifeforms::class)->discoveryCounter($player->getUser()),
+            'discovery_unlocked' => app(Lifeforms::class)->discoveryUnlocked($player),
             'system_phalanx_allowed' => app(AllianceClassService::class)->isResearcher($player->getUser()),
             'system_espionage_allowed' => app(AllianceClassService::class)->isWarrior($player->getUser()),
             'espionage_probes' => $player->getEspionageProbesAmount() ?? 1,
@@ -147,17 +147,12 @@ class GalaxyController extends OGameController
         }
 
         // Lifeform discovery (mission 18) for every position 1-15.
-        $discovery = app(DiscoveryService::class);
-        $from = $player->planets->current();
-        $counter = $discovery->counter($player->getUser());
+        $discovery = app(Lifeforms::class)->galaxyDiscoveryMissions($player, $player->planets->current(), $galaxy, $system, array_map(fn (array $row): int => (int)$row['position'], $galaxy_rows));
         foreach ($galaxy_rows as &$row) {
-            $status = $discovery->status($player, $from, new Coordinate($galaxy, $system, (int)$row['position']));
-            $row['availableMissions'][] = [
-                'missionType' => DiscoveryConstants::MISSION_TYPE,
-                'canSend' => $status,
-                'link' => route('galaxy.discover'),
-                'discoveryCount' => $counter,
-            ];
+            $entry = $discovery[(int)$row['position']] ?? null;
+            if ($entry !== null) {
+                $row['availableMissions'][] = $entry;
+            }
         }
         unset($row);
 
@@ -490,7 +485,7 @@ class GalaxyController extends OGameController
             'phalanxInactiveReason' => $phalanx_inactive_reason,
             'canSendProbes' => $canEspionage,
             'canWrite' => false,
-            'discoveryUnlocked' => app(DiscoveryService::class)->unlocked($this->playerService) ? true : (string)__('t_galaxy.discovery.locked'),
+            'discoveryUnlocked' => app(Lifeforms::class)->discoveryUnlocked($this->playerService) ? true : (string)__('t_galaxy.discovery.locked'),
             'missileAttackLink' => $missileAttackLink,
         ];
     }
@@ -803,7 +798,7 @@ class GalaxyController extends OGameController
                 'canColonize' => $player->getResearchLevel('astrophysics') > 0,
                 'canExpedition' => true,
                 'canFly' => $usedFleetSlots < $maximumFleetSlots,
-                'canSendSystemDiscovery' => app(DiscoveryService::class)->unlocked($player),
+                'canSendSystemDiscovery' => app(Lifeforms::class)->discoveryUnlocked($player),
                 'canSwitchGalaxy' => true,
                 'canSystemEspionage' => false,
                 'canSystemPhalanx' => $can_system_phalanx,

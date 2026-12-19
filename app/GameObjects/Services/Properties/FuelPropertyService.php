@@ -2,13 +2,11 @@
 
 namespace OGame\GameObjects\Services\Properties;
 
-use OGame\GameObjects\LifeformResearchObjects;
-use OGame\GameObjects\Models\Enums\LifeformEffectType;
+use OGame\Contracts\Lifeforms;
 use OGame\GameObjects\Models\Fields\GameObjectPropertyDetails;
 use OGame\GameObjects\Models\Fields\GameObjectSpeedUpgrade;
 use OGame\GameObjects\Services\Properties\Abstracts\ObjectPropertyService;
 use OGame\Services\CharacterClassService;
-use OGame\Services\LifeformService;
 use OGame\Services\PlayerService;
 
 /**
@@ -93,17 +91,15 @@ class FuelPropertyService extends ObjectPropertyService
 
     /**
      * Lifeform fuel cut of this ship in percent: Efficiency Module and Heat Recovery, empire-wide, together at most
-     * LifeformResearchObjects::FUEL_REDUCTION_MAX (30%; whether the cap is per research or together is unverified,
-     * together is assumed).
+     * 30% (Lifeforms::getShipFuelReduction(); whether the cap is per research or together is unverified, together
+     * is assumed).
      *
      * @param PlayerService $player
      * @return float
      */
     private function getLifeformFuelCutPercent(PlayerService $player): float
     {
-        $cut = resolve(LifeformService::class)->sumResearchEffect($player, LifeformEffectType::ShipFuelReduction, $this->parent_object->id);
-
-        return min($cut, LifeformResearchObjects::FUEL_REDUCTION_MAX) * 100;
+        return resolve(Lifeforms::class)->getShipFuelReduction($player, $this->parent_object->id) * 100;
     }
 
     /**

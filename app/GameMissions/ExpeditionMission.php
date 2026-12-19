@@ -3,6 +3,7 @@
 namespace OGame\GameMissions;
 
 use Exception;
+use OGame\Contracts\Lifeforms;
 use OGame\Enums\DarkMatterTransactionType;
 use OGame\Enums\FleetMissionStatus;
 use OGame\Enums\FleetSpeedType;
@@ -42,7 +43,6 @@ use OGame\Services\DebrisFieldService;
 use OGame\Services\ExpeditionFindService;
 use OGame\Services\HonourService;
 use OGame\Services\ItemActivationService;
-use OGame\Services\LifeformService;
 use OGame\Services\MerchantService;
 use OGame\Services\NPCFleetGeneratorService;
 use OGame\Services\NPCPlanetService;
@@ -925,7 +925,7 @@ class ExpeditionMission extends GameMission
      */
     private function lifeformFindFactor(PlayerService $player, LifeformEffectType $type): float
     {
-        return 1 + resolve(LifeformService::class)->sumResearchEffect($player, $type);
+        return 1 + resolve(Lifeforms::class)->sumResearchEffect($player, $type);
     }
 
     /**
@@ -968,7 +968,7 @@ class ExpeditionMission extends GameMission
         $player = $this->playerServiceFactory->make($mission->user_id, true);
         $characterClassService = app(CharacterClassService::class);
         $economySpeed = $this->settings->economySpeed();
-        $factor = $characterClassService->getExpeditionResourceMultiplier($player->getUser(), $economySpeed, resolve(LifeformService::class)->getClassEnhancement($player));
+        $factor = $characterClassService->getExpeditionResourceMultiplier($player->getUser(), $economySpeed, resolve(Lifeforms::class)->getClassEnhancement($player));
 
         // Lifeform research: resource finds x (1 + R).
         $factor *= $this->lifeformFindFactor($player, LifeformEffectType::ExpeditionResources);
@@ -1003,7 +1003,7 @@ class ExpeditionMission extends GameMission
 
         $player = $this->playerServiceFactory->make($mission->user_id, true);
         $characterClassService = app(CharacterClassService::class);
-        $factor = $characterClassService->getExpeditionResourceMultiplier($player->getUser(), $this->settings->economySpeed(), resolve(LifeformService::class)->getClassEnhancement($player));
+        $factor = $characterClassService->getExpeditionResourceMultiplier($player->getUser(), $this->settings->economySpeed(), resolve(Lifeforms::class)->getClassEnhancement($player));
 
         // Lifeform research: ship finds x (1 + S).
         $factor *= $this->lifeformFindFactor($player, LifeformEffectType::ExpeditionShips);

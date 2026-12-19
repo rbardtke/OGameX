@@ -3,6 +3,7 @@
 namespace OGame\GameMissions\BattleEngine;
 
 use InvalidArgumentException;
+use OGame\Contracts\Lifeforms;
 use OGame\GameMissions\BattleEngine\Models\AttackerFleet;
 use OGame\GameMissions\BattleEngine\Models\AttackerFleetResult;
 use OGame\GameMissions\BattleEngine\Models\BattleResult;
@@ -17,7 +18,6 @@ use OGame\GameObjects\Models\Units\UnitCollection;
 use OGame\Models\Resources;
 use OGame\Services\AllianceClassService;
 use OGame\Services\CharacterClassService;
-use OGame\Services\LifeformService;
 use OGame\Services\NPCPlanetService;
 use OGame\Services\ObjectService;
 use OGame\Services\PlanetService;
@@ -138,11 +138,11 @@ abstract class BattleEngine
 
         // Apply General class combat research bonus (+2 levels, raised by the lifeform class enhancement)
         $characterClassService = app(CharacterClassService::class);
-        $lifeformService = resolve(LifeformService::class);
+        $lifeforms = resolve(Lifeforms::class);
         $allianceClassService = app(AllianceClassService::class);
-        $attackerCombatBonus = $characterClassService->getAdditionalCombatResearchLevels($attackerPlayer->getUser(), $lifeformService->getClassEnhancement($attackerPlayer))
+        $attackerCombatBonus = $characterClassService->getAdditionalCombatResearchLevels($attackerPlayer->getUser(), $lifeforms->getClassEnhancement($attackerPlayer))
             + $allianceClassService->getAdditionalCombatResearchLevels($attackerPlayer->getUser());
-        $defenderCombatBonus = $characterClassService->getAdditionalCombatResearchLevels($defenderPlayer->getUser(), $lifeformService->getClassEnhancement($defenderPlayer))
+        $defenderCombatBonus = $characterClassService->getAdditionalCombatResearchLevels($defenderPlayer->getUser(), $lifeforms->getClassEnhancement($defenderPlayer))
             + $allianceClassService->getAdditionalCombatResearchLevels($defenderPlayer->getUser());
 
         $result->attackerWeaponLevel = $attackerWeaponBase + $attackerCombatBonus;

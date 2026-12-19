@@ -4,9 +4,9 @@ namespace OGame\Http\Controllers;
 
 use Illuminate\Http\Request;
 use Illuminate\View\View;
+use OGame\Contracts\Lifeforms;
 use OGame\Services\HighscoreService;
 use OGame\Services\PlayerService;
-use OGame\Services\SettingsService;
 use OGame\Services\UniverseRewardsService;
 
 class HighscoreController extends OGameController
@@ -17,16 +17,17 @@ class HighscoreController extends OGameController
      * @param Request $request
      * @param PlayerService $player
      * @param HighscoreService $highscoreService
+     * @param Lifeforms $lifeforms
      * @return View
      */
-    public function index(Request $request, PlayerService $player, HighscoreService $highscoreService, SettingsService $settingsService): View
+    public function index(Request $request, PlayerService $player, HighscoreService $highscoreService, Lifeforms $lifeforms): View
     {
         resolve(UniverseRewardsService::class)->track($player->getId(), 'view_highscore');
         $this->setBodyId('highscore');
 
         return view('ingame.highscore.index')->with([
             'initialContent' => $this->ajax($request, $player, $highscoreService),
-            'lifeformsEnabled' => $settingsService->lifeformsEnabled(),
+            'lifeformsEnabled' => $lifeforms->enabled(),
         ]);
     }
 

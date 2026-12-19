@@ -2,6 +2,7 @@
 
 namespace OGame\GameMissions;
 
+use OGame\Contracts\Lifeforms;
 use OGame\Enums\FleetMissionStatus;
 use OGame\Enums\FleetSpeedType;
 use OGame\Enums\LifeformSpecies;
@@ -15,8 +16,6 @@ use OGame\Models\Anomaly;
 use OGame\Models\Enums\PlanetType;
 use OGame\Models\FleetMission;
 use OGame\Models\Planet\Coordinate;
-use OGame\Services\ArtefactShopService;
-use OGame\Services\LifeformService;
 use OGame\Services\ObjectService;
 use OGame\Services\PlanetService;
 use RuntimeException;
@@ -84,24 +83,14 @@ class AnomalyRewardDeliveryMission extends GameMission
         $lines = $this->formatRewardShips($ships);
         $xp = (int)($mission->anomaly_reward_lifeform_xp ?? 0);
         if ($xp > 0) {
-            $lifeforms = resolve(LifeformService::class);
-            $species = $lifeforms->getSpecies($destination);
-            if ($species === LifeformSpecies::None) {
-                foreach ($player->planets->allPlanets() as $planet) {
-                    $species = $lifeforms->getSpecies($planet);
-                    if ($species !== LifeformSpecies::None) {
-                        break;
-                    }
-                }
-            }
+            $species = resolve(Lifeforms::class)->grantXp($player, $destination, $xp);
             if ($species !== LifeformSpecies::None) {
-                $lifeforms->addXp($player, $species, $xp);
                 $lines .= "\n" . __('t_orion.lifeform_experience_line', ['species' => $species->getName(), 'xp' => AppUtil::formatNumber($xp)]);
             }
         }
         $artefacts = (int)($mission->anomaly_reward_artefacts ?? 0);
         if ($artefacts > 0) {
-            $added = resolve(ArtefactShopService::class)->addArtefacts($player->getId(), $artefacts);
+            $added = resolve(Lifeforms::class)->grantArtefacts($player->getId(), $artefacts);
             $lines .= "\n" . __('t_orion.artefacts_line', ['amount' => AppUtil::formatNumber($added)]);
         }
 

@@ -8,6 +8,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Date;
 use Illuminate\View\View;
+use OGame\Contracts\Lifeforms;
 use OGame\Factories\GameMissionFactory;
 use OGame\Factories\PlanetServiceFactory;
 use OGame\GameConstants\OrionConstants;
@@ -30,7 +31,6 @@ use OGame\Services\CharacterClassService;
 use OGame\Services\CoordinateDistanceCalculator;
 use OGame\Services\FleetMissionService;
 use OGame\Services\FleetUnionService;
-use OGame\Services\LifeformService;
 use OGame\Services\MessageService;
 use OGame\Services\ObjectService;
 use OGame\Services\PlanetService;
@@ -326,7 +326,7 @@ class FleetController extends OGameController
         $currentPlanet = $currentPlayer->planets->current();
 
         // Return ships data for this planet taking into account the current planet's properties and research levels.
-        $expeditionSpeedBonus = resolve(LifeformService::class)->getExpeditionSpeedBonus($currentPlayer)
+        $expeditionSpeedBonus = resolve(Lifeforms::class)->getExpeditionSpeedBonus($currentPlayer)
             + resolve(AllianceClassService::class)->getExpeditionSpeedBonus($currentPlayer->getUser());
         $shipsData = [];
         foreach (ObjectService::getShipObjects() as $shipObject) {

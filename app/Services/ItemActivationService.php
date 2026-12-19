@@ -4,12 +4,12 @@ namespace OGame\Services;
 
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use OGame\Contracts\Lifeforms;
 use OGame\Enums\CharacterClass;
 use OGame\Enums\LifeformQueueKind;
 use OGame\GameConstants\ItemConstants;
 use OGame\Models\BuildingQueue;
 use OGame\Models\ItemActivation;
-use OGame\Models\LifeformQueue;
 use OGame\Models\ResearchQueue;
 use OGame\Models\Resources;
 use OGame\Models\UnitQueue;
@@ -254,7 +254,7 @@ class ItemActivationService
 
                 return $done;
             case 'artefact_package':
-                resolve(ArtefactShopService::class)->addArtefacts($player->getId(), (int)$type['value']);
+                resolve(Lifeforms::class)->grantArtefacts($player->getId(), (int)$type['value']);
 
                 return $done;
             case 'scrap_merchant_offer':
@@ -324,14 +324,10 @@ class ItemActivationService
             return;
         }
         if ($queue === 'lifeform_building' || $queue === 'lifeform_research') {
-            $item = LifeformQueue::query()->where('planet_id', $body->getPlanetId())
-                ->where('kind', $queue === 'lifeform_building' ? LifeformQueueKind::Building->value : LifeformQueueKind::Research->value)
-                ->where('processed', 0)->where('canceled', 0)->where('building', 1)->where('time_end', '>', $now)->lockForUpdate()->first();
-            if ($item === null) {
+            $kind = $queue === 'lifeform_building' ? LifeformQueueKind::Building : LifeformQueueKind::Research;
+            if (!resolve(Lifeforms::class)->reduceQueueTime($body, $kind, $seconds, $now)) {
                 throw new RuntimeException(__($queue === 'lifeform_building' ? 't_items.activation.error_no_building' : 't_items.activation.error_no_research'));
             }
-            $item->time_end = max($now, (int)$item->time_end - $seconds);
-            $item->save();
 
             return;
         }

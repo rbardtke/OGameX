@@ -3,6 +3,7 @@
 namespace OGame\GameObjects\Models\Fields;
 
 use Closure;
+use OGame\Contracts\Lifeforms;
 use OGame\GameObjects\Models\Enums\LifeformEffectType;
 use OGame\Models\{
     ProductionIndex,
@@ -12,7 +13,6 @@ use OGame\Services\{
     AllianceClassService,
     CharacterClassService,
     ItemActivationService,
-    LifeformService,
     PlanetService,
     PlayerService,
 };
@@ -97,9 +97,9 @@ class GameObjectProduction
     /**
      * The lifeform service for lifeform building and research bonuses (resolved when not set)
      *
-     * @var LifeformService|null
+     * @var Lifeforms|null
      */
-    public ?LifeformService $lifeformService = null;
+    public Lifeforms|null $lifeformService = null;
 
     /**
      * The Universe speed, set by a server admin.
@@ -587,11 +587,11 @@ class GameObjectProduction
     /**
      * Lifeform service, resolved lazily when the caller did not set one.
      *
-     * @return LifeformService
+     * @return Lifeforms
      */
-    private function getLifeformService(): LifeformService
+    private function getLifeformService(): Lifeforms
     {
-        return $this->lifeformService ??= app(LifeformService::class);
+        return $this->lifeformService ??= app(Lifeforms::class);
     }
 
     /**

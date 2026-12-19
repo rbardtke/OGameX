@@ -5,18 +5,16 @@ namespace Modules\Empire\Http\Controllers;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\View\View;
+use OGame\Contracts\Lifeforms;
 use OGame\Enums\LifeformSpecies;
 use OGame\GameObjects\Models\Abstracts\GameObject;
 use OGame\Models\Enums\PlanetType;
 use OGame\Models\ItemActivation;
 use OGame\Services\ItemActivationService;
 use OGame\Services\ItemService;
-use OGame\Services\LifeformPopulationService;
-use OGame\Services\LifeformService;
 use OGame\Services\ObjectService;
 use OGame\Services\PlanetService;
 use OGame\Services\PlayerService;
-use OGame\Services\SettingsService;
 
 /**
  * Live OGame's Empire View: one column per planet (or moon), grouped rows for resources, storage, buildings,
@@ -25,7 +23,7 @@ use OGame\Services\SettingsService;
  */
 class EmpireController extends Controller
 {
-    public function index(Request $request, PlayerService $player, SettingsService $settings): View
+    public function index(Request $request, PlayerService $player): View
     {
         if (config('empire.requires_commander', true) && !$player->hasCommander()) {
             return view('empire::locked');
@@ -36,7 +34,7 @@ class EmpireController extends Controller
         foreach ($bodies as $body) {
             $body->update();
         }
-        $lifeforms = !$moons && $settings->lifeformsEnabled();
+        $lifeforms = !$moons && resolve(Lifeforms::class)->enabled();
 
         return view('empire::index', [
             'moons' => $moons,
@@ -80,7 +78,7 @@ class EmpireController extends Controller
             ['label' => $t('active_effects'), 'type' => 'items', 'values' => $per(fn (PlanetService $b): array => $this->items($player, $b)), 'total' => null],
         ]];
 
-        $population = resolve(LifeformPopulationService::class);
+        $population = resolve(Lifeforms::class);
         $resources = [
             $this->row($t('metal'), $per(fn (PlanetService $b): float => $b->metal()->get()), 'sum'),
             $this->row($t('crystal'), $per(fn (PlanetService $b): float => $b->crystal()->get()), 'sum'),
@@ -136,7 +134,7 @@ class EmpireController extends Controller
         $sections[] = ['key' => 'fleet', 'title' => $t('fleet'), 'collapsed' => true, 'rows' => $amounts(ObjectService::getShipObjects())];
 
         if ($lifeforms) {
-            $lifeform = resolve(LifeformService::class);
+            $lifeform = resolve(Lifeforms::class);
             foreach ([LifeformSpecies::Humans, LifeformSpecies::Rocktal, LifeformSpecies::Mechas, LifeformSpecies::Kaelesh] as $species) {
                 $mine = fn (GameObject $o): bool => LifeformSpecies::fromObjectId($o->id) === $species;
                 $sections[] = ['key' => 'lfb' . $species->value, 'title' => $t('lifeform_buildings') . ' – ' . $species->getName(), 'collapsed' => true, 'rows' => array_map(

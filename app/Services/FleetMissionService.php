@@ -5,6 +5,7 @@ namespace OGame\Services;
 use Exception;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Date;
+use OGame\Contracts\Lifeforms;
 use OGame\Enums\FleetSpeedType;
 use OGame\Factories\GameMissionFactory;
 use OGame\Factories\PlanetServiceFactory;
@@ -68,7 +69,7 @@ class FleetMissionService
         // (no mission is passed), as the fleet page does.
         $mission_bonus = 0.0;
         if ($mission instanceof ExpeditionMission) {
-            $mission_bonus = resolve(LifeformService::class)->getExpeditionSpeedBonus($player)
+            $mission_bonus = resolve(Lifeforms::class)->getExpeditionSpeedBonus($player)
                 + resolve(AllianceClassService::class)->getExpeditionSpeedBonus($player->getUser());
         } elseif ($mission !== null) {
             $mission_bonus = resolve(AllianceClassService::class)->getMemberFlightSpeedBonus($player->getUser(), $this->getCoordinateOwnerId($to));

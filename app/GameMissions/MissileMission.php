@@ -5,6 +5,7 @@ namespace OGame\GameMissions;
 use Exception;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use OGame\Contracts\Lifeforms;
 use OGame\Enums\FleetMissionStatus;
 use OGame\GameMessages\MissileAttackReport;
 use OGame\GameMessages\MissileDefenseReport;
@@ -17,7 +18,6 @@ use OGame\Models\Planet\Coordinate;
 use OGame\Services\AllianceClassService;
 use OGame\Services\CharacterClassService;
 use OGame\Services\CoordinateDistanceCalculator;
-use OGame\Services\LifeformService;
 use OGame\Services\MessageService;
 use OGame\Services\ObjectService;
 use OGame\Services\PlanetService;
@@ -324,12 +324,12 @@ class MissileMission extends GameMission
         // Get technology levels, including the General's +2 combat levels (live OGame, confidence: sim).
         // With the class enhancement: floor(2 * (1 + enhancement)) levels (assumed).
         $characterClassService = app(CharacterClassService::class);
-        $lifeformService = resolve(LifeformService::class);
+        $lifeforms = resolve(Lifeforms::class);
         $weaponTech = $attackerPlayer->getResearchLevel('weapon_technology')
-            + $characterClassService->getAdditionalCombatResearchLevels($attackerPlayer->getUser(), $lifeformService->getClassEnhancement($attackerPlayer))
+            + $characterClassService->getAdditionalCombatResearchLevels($attackerPlayer->getUser(), $lifeforms->getClassEnhancement($attackerPlayer))
             + app(AllianceClassService::class)->getAdditionalCombatResearchLevels($attackerPlayer->getUser());
         $armorTech = $defenderPlayer->getResearchLevel('armor_technology')
-            + $characterClassService->getAdditionalCombatResearchLevels($defenderPlayer->getUser(), $lifeformService->getClassEnhancement($defenderPlayer))
+            + $characterClassService->getAdditionalCombatResearchLevels($defenderPlayer->getUser(), $lifeforms->getClassEnhancement($defenderPlayer))
             + app(AllianceClassService::class)->getAdditionalCombatResearchLevels($defenderPlayer->getUser());
 
         // Calculate total missile damage with weapon technology bonus

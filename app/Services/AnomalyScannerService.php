@@ -6,6 +6,7 @@ use Exception;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use OGame\Contracts\Lifeforms;
 use OGame\GameConstants\OrionConstants;
 use OGame\GameObjects\Models\Enums\GameObjectType;
 use OGame\Models\Anomaly;
@@ -140,7 +141,7 @@ class AnomalyScannerService
 
         $bonus = ($pvp ? OrionConstants::GENERAL_PVP_REWARD_FACTOR : OrionConstants::GENERAL_PVE_REWARD_FACTOR) - 1;
 
-        return 1 + $bonus * (1 + resolve(LifeformService::class)->getClassEnhancement($player));
+        return 1 + $bonus * (1 + resolve(Lifeforms::class)->getClassEnhancement($player));
     }
 
     /**

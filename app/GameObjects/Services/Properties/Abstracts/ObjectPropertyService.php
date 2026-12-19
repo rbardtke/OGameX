@@ -2,10 +2,10 @@
 
 namespace OGame\GameObjects\Services\Properties\Abstracts;
 
+use OGame\Contracts\Lifeforms;
 use OGame\GameObjects\Models\Abstracts\GameObject;
 use OGame\GameObjects\Models\Enums\LifeformEffectType;
 use OGame\GameObjects\Models\Fields\GameObjectPropertyDetails;
-use OGame\Services\LifeformService;
 use OGame\Services\PlayerService;
 
 /**
@@ -101,7 +101,7 @@ abstract class ObjectPropertyService
             return 0.0;
         }
 
-        return resolve(LifeformService::class)->sumResearchEffect($player, $this->lifeformEffectType, $this->parent_object->id);
+        return resolve(Lifeforms::class)->sumResearchEffect($player, $this->lifeformEffectType, $this->parent_object->id);
     }
 
     /**
@@ -113,7 +113,7 @@ abstract class ObjectPropertyService
      */
     protected function getClassEnhancement(PlayerService $player): float
     {
-        return resolve(LifeformService::class)->getClassEnhancement($player);
+        return resolve(Lifeforms::class)->getClassEnhancement($player);
     }
 
     /**

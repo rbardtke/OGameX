@@ -7,6 +7,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use OGame\Contracts\Lifeforms;
 use OGame\Enums\LifeformSpecies;
 use OGame\Enums\Officer;
 use OGame\GameConstants\OrionConstants;
@@ -735,7 +736,7 @@ class PlayerService
         // Add Discoverer class bonus (+2 expedition slots)
         $characterClassService = app(CharacterClassService::class);
         $user = $this->getUser();
-        $expedition_slots_bonus = $characterClassService->getExpeditionSlotsBonus($user, resolve(LifeformService::class)->getClassEnhancement($this));
+        $expedition_slots_bonus = $characterClassService->getExpeditionSlotsBonus($user, resolve(Lifeforms::class)->getClassEnhancement($this));
 
         // Admiral: +1 expedition slot (wiki).
         $admiral_slots = $this->hasAdmiral() ? self::ADMIRAL_EXPEDITION_SLOTS : 0;

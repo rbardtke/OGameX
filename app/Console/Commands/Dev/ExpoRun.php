@@ -8,6 +8,7 @@ use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use OGame\Contracts\Lifeforms;
 use OGame\Factories\PlanetServiceFactory;
 use OGame\Factories\PlayerServiceFactory;
 use OGame\GameObjects\Models\Enums\LifeformEffectType;
@@ -22,7 +23,6 @@ use OGame\Services\CharacterClassService;
 use OGame\Services\ExpeditionFindService;
 use OGame\Services\FleetMissionService;
 use OGame\Services\ItemActivationService;
-use OGame\Services\LifeformService;
 use OGame\Services\LithiumConversionService;
 use OGame\Services\ObjectService;
 use OGame\Services\PlanetService;
@@ -245,8 +245,8 @@ class ExpoRun extends Command
 
         $cap = ExpeditionFindService::expeditionPointsCap($this->topScore());
         $settings = resolve(SettingsService::class);
-        $factor = app(CharacterClassService::class)->getExpeditionResourceMultiplier($player->getUser(), $settings->economySpeed(), resolve(LifeformService::class)->getClassEnhancement($player))
-            * (1 + resolve(LifeformService::class)->sumResearchEffect($player, LifeformEffectType::ExpeditionResources))
+        $factor = app(CharacterClassService::class)->getExpeditionResourceMultiplier($player->getUser(), $settings->economySpeed(), resolve(Lifeforms::class)->getClassEnhancement($player))
+            * (1 + resolve(Lifeforms::class)->sumResearchEffect($player, LifeformEffectType::ExpeditionResources))
             * ExpeditionFindService::PATHFINDER_FIND_MULTIPLIER
             * resolve(ItemActivationService::class)->expeditionResourceFactor($this->userId)
             * $settings->expeditionRewardMultiplierResources();

@@ -5,6 +5,7 @@ namespace OGame\Services;
 use Exception;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use OGame\Contracts\Lifeforms;
 use OGame\GameConstants\OrionConstants;
 use OGame\Models\BuildingQueue;
 use OGame\Models\Planet;
@@ -185,7 +186,7 @@ class ControlCentreService
     public function getLevelsPrice(PlanetService $planet, string $machine_name, int $levels): Resources
     {
         $object = ObjectService::getObjectByMachineName($machine_name);
-        $reduction = resolve(LifeformService::class)->getCostReduction($planet, $object->id);
+        $reduction = resolve(Lifeforms::class)->getCostReduction($planet, $object->id);
         $current = $planet->getObjectLevel($machine_name);
         $total = new Resources(0, 0, 0, 0);
         for ($level = $current + 1; $level <= $current + $levels; $level++) {

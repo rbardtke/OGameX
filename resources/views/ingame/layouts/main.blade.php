@@ -284,10 +284,10 @@
             </div>
         </div>
         <div id="commandercomponent" class="">
-            @if ($settings->lifeformsEnabled() && $currentPlanet->isPlanet())
+            @if (app(\OGame\Contracts\Lifeforms::class)->enabled() && $currentPlanet->isPlanet())
                 <div id="lifeform" class="fleft">
                     <a href="{{ route('lifeform.index') }}" class="tooltipHTML js_hideTipOnMobile ipiHintable"
-                       title="{{ __('t_lifeforms.page.title') }}|{{ $currentPlanet->getLifeformSpecies()->getName() }}" data-ipi-hint="ipiLifeformSettings">
+                       title="{{ __('t_lifeforms.page.title') }}|{{ app(\OGame\Contracts\Lifeforms::class)->getSpecies($currentPlanet)->getName() }}" data-ipi-hint="ipiLifeformSettings">
                         <div class="resourceIcon population"></div>
                     </a>
                 </div>
@@ -635,7 +635,7 @@
                         </a>
                     </li>
 
-                    @if ($settings->lifeformsEnabled())
+                    @if (app(\OGame\Contracts\Lifeforms::class)->enabled())
                         <li>
                             <span class="menu_icon">
                                 <a href="{{ route('lifeform.research') }}"
@@ -755,7 +755,7 @@
                             <span class="textlabel">{{ __('t_ingame.layout.menu_shop') }}</span>
                         </a>
                     </li>
-                    @if (app(\OGame\Services\ArtefactShopService::class)->isActive())
+                    @if (app(\OGame\Contracts\Lifeforms::class)->artefactShopActive())
                         <li>
                             <span class="menu_icon">
                                 <a href="{{ route('artefactshop.index') }}" class="tooltipRight js_hideTipOnMobile" target="_self" title="{{ __('t_items.artefact_shop.title') }}">

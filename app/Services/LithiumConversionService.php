@@ -4,6 +4,7 @@ namespace OGame\Services;
 
 use Exception;
 use Illuminate\Support\Facades\DB;
+use OGame\Contracts\Lifeforms;
 use OGame\GameConstants\OrionConstants;
 use OGame\Models\Enums\ResourceType;
 use OGame\Models\Planet;
@@ -153,7 +154,7 @@ class LithiumConversionService
     }
 
     /**
-     * Credit the Lithium for food a planet converted (see LifeformPopulationService::settle()). When the Lithium
+     * Credit the Lithium for food a planet converted (see Lifeforms::settlePopulation()). When the Lithium
      * storage fills up, the food that did not fit goes back to the planet and the conversion switches off.
      *
      * The caller must hold the planet row lock and save the planet afterwards.
@@ -188,7 +189,7 @@ class LithiumConversionService
 
         if ($credited < $toCredit) {
             $usedShare = $lithium > 0 ? max(0.0, min(1.0, ($credited - $remainder) / $lithium)) : 0.0;
-            $planet->setLifeformPopulationAndFood($planet->getLifeformPopulation(), ($planet->getLifeformFood() ?? 0.0) + $converted * (1 - $usedShare), false);
+            resolve(Lifeforms::class)->refundFood($planet, $converted * (1 - $usedShare));
             $planet->setLithiumConversionActive(false, false);
             $planet->setLithiumConversionRemainder(0);
         } else {
