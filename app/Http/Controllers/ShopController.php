@@ -37,6 +37,33 @@ class ShopController extends OGameController
     }
 
     /**
+     * The overview's "Items that can be activated" panel (the buff bar's + button): the items the player holds,
+     * then the shop's items, each with its details and Activate / Buy & Activate.
+     *
+     * @return View
+     */
+    public function activationPanel(PlayerService $player, ItemService $itemService, ItemActivationService $activationService, ShopCategoryService $categories): View
+    {
+        $items = [];
+        $held = [];
+        foreach ($this->inventory($player, $itemService, $activationService, $categories) as $row) {
+            $items[] = $row + ['kind' => 'inventory'];
+            $held[$row['ref']] = true;
+        }
+        // The shop's items in its order (the 'all' group, or every group when the admin removed it).
+        $shopGroups = $this->shopGroups($player, $itemService, $activationService, $categories);
+        $shopRows = isset($shopGroups['all']) ? $shopGroups['all']['items'] : array_merge(...array_values(array_column($shopGroups, 'items')));
+        foreach ($shopRows as $row) {
+            if (!isset($held[$row['ref']])) {
+                $items[] = $row + ['kind' => 'shop'];
+                $held[$row['ref']] = true;
+            }
+        }
+
+        return view('ingame.overview.activate-items', ['items' => $items]);
+    }
+
+    /**
      * Buy an item for Dark Matter, optionally activating it at once on the current planet or moon.
      */
     public function buy(Request $request, PlayerService $player, ItemPurchaseService $purchaseService): JsonResponse

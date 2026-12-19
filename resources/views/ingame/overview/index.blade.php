@@ -80,6 +80,9 @@
             type();
         }
 
+        // The buff bar's + button loads the "Items that can be activated" panel into the detail screen.
+        var detailUrl = "{{ route('overview.items') }}";
+
         $(document).ready(function () {
             gfSlider = new GFSlider(getElementByIdWithCache('detailWrapper'));
             initType();
@@ -257,7 +260,7 @@
 
             <div id="buffBar" class="sliderWrapper">
                 <div data-uuid="" data-id="" class="add_item">
-                    <a class="activate_item border3px tooltip" href="{{ route('shop.index') }}#inventory" ref="1" title="{{ __('t_ingame.shop.btn_inventory') }}"></a>
+                    <a class="activate_item border3px tooltip" href="javascript:void(0);" ref="1" title="{{ __('t_items.shop.activatable_title') }}"></a>
                 </div>
 
                 <ul class="active_items {{ $active_items === [] ? 'hidden' : '' }}" style="left: 40px; top: 2px;">

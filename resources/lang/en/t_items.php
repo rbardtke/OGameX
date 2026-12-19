@@ -25,6 +25,10 @@ return [
     'shop' => [
         'buy' => 'Buy',
         'buy_activate' => 'Buy & Activate',
+        // Live (overview item panel).
+        'buy_activate_for' => 'Buy & Activate<br>for :price DM',
+        'activatable_title' => 'Items that can be activated:',
+        'go_to_shop' => '» Go to shop/inventory',
         'buy_for' => 'Buy for:',
         'not_enough_dark_matter' => 'There is not enough dark matter available',
         'bought' => 'You have bought :item.',

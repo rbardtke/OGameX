@@ -216,6 +216,7 @@ Route::middleware(['auth', 'banned', 'globalgame', 'locale', 'firstlogin'])->gro
     Route::get('/premium', [PremiumController::class, 'index'])->name('premium.index');
     Route::post('/premium/hire', [PremiumController::class, 'hire'])->name('premium.hire');
     Route::get('/shop', [ShopController::class, 'index'])->name('shop.index');
+    Route::get('/overview/items', [ShopController::class, 'activationPanel'])->name('overview.items');
     Route::post('/shop/activate', [ShopController::class, 'activate'])->name('shop.activate');
     Route::post('/shop/buy', [ShopController::class, 'buy'])->name('shop.buy');
     Route::post('/shop/inventory-opened', [ShopController::class, 'inventoryOpened'])->name('shop.inventoryopened');
