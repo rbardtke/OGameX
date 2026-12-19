@@ -10,6 +10,7 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\Translation\FileLoader;
 use Nwidart\Modules\Facades\Module;
 use OGame\Contracts\Lifeforms;
+use OGame\Contracts\Orion;
 use OGame\Exceptions\Handler;
 use OGame\Factories\PlanetServiceFactory;
 use OGame\Factories\PlayerServiceFactory;
@@ -17,6 +18,7 @@ use OGame\Models\User;
 use OGame\Observers\UserObserver;
 use OGame\Services\ItemActivationService;
 use OGame\Services\NullLifeforms;
+use OGame\Services\NullOrion;
 use OGame\Services\SettingsService;
 
 class AppServiceProvider extends ServiceProvider
@@ -88,6 +90,10 @@ class AppServiceProvider extends ServiceProvider
         // Lifeforms: core's neutral fallback (no bonuses, no species, no-op hooks) when no lifeform provider
         // binds the real implementation (the Lifeform module, while it is enabled).
         $this->app->bindIf(Lifeforms::class, NullLifeforms::class);
+
+        // Orion: core's neutral fallback (Orion off, no conversion, no anomalies, no-op hooks) when no Orion provider
+        // binds the real implementation (OrionServiceProvider for now, the Orion module later).
+        $this->app->bindIf(Orion::class, NullOrion::class);
 
         // Caches the player's activated items for one request or queued job.
         $this->app->scoped(ItemActivationService::class);
