@@ -40,6 +40,26 @@ class PlayerService
     public const ADMIRAL_EXPEDITION_SLOTS = 1;
 
     /**
+     * Additional fleet slots granted by the Admiral officer ("Max. fleet slots +2").
+     */
+    public const ADMIRAL_FLEET_SLOTS = 2;
+
+    /**
+     * Additional fleet slots granted by the Commanding Staff (all five officers): "Max. fleet slots +1".
+     */
+    public const COMMANDING_STAFF_FLEET_SLOTS = 1;
+
+    /**
+     * Additional espionage levels granted by the Technocrat ("+2 espionage levels").
+     */
+    public const TECHNOCRAT_ESPIONAGE_LEVELS = 2;
+
+    /**
+     * Additional espionage levels granted by the Commanding Staff ("+1 espionage levels").
+     */
+    public const COMMANDING_STAFF_ESPIONAGE_LEVELS = 1;
+
+    /**
      * The planet list object for this player.
      *
      * @var PlanetListService
@@ -668,7 +688,11 @@ class PlayerService
         // Fleet Slots item.
         $item_slots = resolve(ItemActivationService::class)->accountValue($this->getId(), 'fleet_slots');
 
-        return $fleet_slots_from_research + $fleet_slots_bonus + $item_slots;
+        // Admiral (+2) and Commanding Staff (+1).
+        $officer_slots = ($this->hasAdmiral() ? self::ADMIRAL_FLEET_SLOTS : 0)
+            + ($this->hasCommandingStaff() ? self::COMMANDING_STAFF_FLEET_SLOTS : 0);
+
+        return $fleet_slots_from_research + $fleet_slots_bonus + $item_slots + $officer_slots;
     }
 
     /**
@@ -1151,6 +1175,15 @@ class PlayerService
     public function hasTechnocrat(): bool
     {
         return $this->hasOfficer(Officer::TECHNOCRAT);
+    }
+
+    /**
+     * Extra espionage technology levels from officers: Technocrat +2, Commanding Staff +1.
+     */
+    public function getOfficerEspionageLevels(): int
+    {
+        return ($this->hasTechnocrat() ? self::TECHNOCRAT_ESPIONAGE_LEVELS : 0)
+            + ($this->hasCommandingStaff() ? self::COMMANDING_STAFF_ESPIONAGE_LEVELS : 0);
     }
 
     public function hasCommandingStaff(): bool

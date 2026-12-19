@@ -48,7 +48,7 @@
                     <li class="button" id="button2">
                         <div class="premium">
                             <div class="officers100  commander">
-                                <a tabindex="2" href="javascript:void(0);" title="{{ __('t_ingame.premium.info_commander') }}" ref="2" class="detail_button tooltip js_hideTipOnMobile slideIn">
+                                <a tabindex="2" href="javascript:void(0);" title="{{ __('t_ingame.premium.info_commander') }}@isset($officersUntil['commander']) ({{ __('t_ingame.premium.officer_active_until', ['date' => $officersUntil['commander']->format('d.m.Y H:i:s')]) }})@endisset" ref="2" class="detail_button tooltip js_hideTipOnMobile slideIn">
                         <span class="ecke">
                             <span class="level">
                                 <img src="/img/icons/aa2ad16d1e00956f7dc8af8be3ca52.gif" width="12" height="11">
@@ -61,7 +61,7 @@
                     <li class="button" id="button3">
                         <div class="premium">
                             <div class="officers100  admiral">
-                                <a tabindex="3" href="javascript:void(0);" title="{{ __('t_ingame.premium.info_admiral') }}" ref="3" class="detail_button tooltip js_hideTipOnMobile slideIn">
+                                <a tabindex="3" href="javascript:void(0);" title="{{ __('t_ingame.premium.info_admiral') }}@isset($officersUntil['admiral']) ({{ __('t_ingame.premium.officer_active_until', ['date' => $officersUntil['admiral']->format('d.m.Y H:i:s')]) }})@endisset" ref="3" class="detail_button tooltip js_hideTipOnMobile slideIn">
                         <span class="ecke">
                             <span class="level">
                                 <img src="/img/icons/aa2ad16d1e00956f7dc8af8be3ca52.gif" width="12" height="11">
@@ -74,7 +74,7 @@
                     <li class="button" id="button4">
                         <div class="premium">
                             <div class="officers100  engineer">
-                                <a tabindex="4" href="javascript:void(0);" title="{{ __('t_ingame.premium.info_engineer') }}" ref="4" class="detail_button tooltip js_hideTipOnMobile slideIn">
+                                <a tabindex="4" href="javascript:void(0);" title="{{ __('t_ingame.premium.info_engineer') }}@isset($officersUntil['engineer']) ({{ __('t_ingame.premium.officer_active_until', ['date' => $officersUntil['engineer']->format('d.m.Y H:i:s')]) }})@endisset" ref="4" class="detail_button tooltip js_hideTipOnMobile slideIn">
                         <span class="ecke">
                             <span class="level">
                                 <img src="/img/icons/aa2ad16d1e00956f7dc8af8be3ca52.gif" width="12" height="11">
@@ -87,7 +87,7 @@
                     <li class="button" id="button5">
                         <div class="premium">
                             <div class="officers100  geologist">
-                                <a tabindex="5" href="javascript:void(0);" title="{{ __('t_ingame.premium.info_geologist') }}" ref="5" class="detail_button tooltip js_hideTipOnMobile slideIn">
+                                <a tabindex="5" href="javascript:void(0);" title="{{ __('t_ingame.premium.info_geologist') }}@isset($officersUntil['geologist']) ({{ __('t_ingame.premium.officer_active_until', ['date' => $officersUntil['geologist']->format('d.m.Y H:i:s')]) }})@endisset" ref="5" class="detail_button tooltip js_hideTipOnMobile slideIn">
                         <span class="ecke">
                             <span class="level">
                                 <img src="/img/icons/aa2ad16d1e00956f7dc8af8be3ca52.gif" width="12" height="11">
@@ -100,7 +100,7 @@
                     <li class="button" id="button6">
                         <div class="premium">
                             <div class="officers100  technocrat">
-                                <a tabindex="6" href="javascript:void(0);" title="{{ __('t_ingame.premium.info_technocrat') }}" ref="6" class="detail_button tooltip js_hideTipOnMobile slideIn">
+                                <a tabindex="6" href="javascript:void(0);" title="{{ __('t_ingame.premium.info_technocrat') }}@isset($officersUntil['technocrat']) ({{ __('t_ingame.premium.officer_active_until', ['date' => $officersUntil['technocrat']->format('d.m.Y H:i:s')]) }})@endisset" ref="6" class="detail_button tooltip js_hideTipOnMobile slideIn">
                         <span class="ecke">
                             <span class="level">
                                 <img src="/img/icons/aa2ad16d1e00956f7dc8af8be3ca52.gif" width="12" height="11">
@@ -122,12 +122,12 @@
                                 </a>
                             </div>
                             <div class="remaining tooltip " title="">
-                                <span class="remDate">{{ __('t_ingame.premium.remaining_officers', ['current' => 0, 'max' => 5]) }}</span>
+                                <span class="remDate">{{ __('t_ingame.premium.remaining_officers', ['current' => count($officersUntil), 'max' => 5]) }}</span>
                             </div>
                         </div>
                     </li>
 
-                    <li class="allOfficers off">
+                    <li class="allOfficers {{ count($officersUntil) === 5 ? 'on' : 'off' }}">
                         <span title="{{ __('t_ingame.premium.benefit_fleet_slots_title') }}" class="tooltipCustom tooltipTop">{{ __('t_ingame.premium.benefit_fleet_slots') }}</span><span title="{{ __('t_ingame.premium.benefit_energy_title') }}" class="tooltipCustom tooltipTop">{{ __('t_ingame.premium.benefit_energy') }}</span><span title="{{ __('t_ingame.premium.benefit_mines_title') }}" class="tooltipCustom tooltipTop">{{ __('t_ingame.premium.benefit_mines') }}</span><span title="{{ __('t_ingame.premium.benefit_espionage_title') }}" class="tooltipCustom tooltipTop">{{ __('t_ingame.premium.benefit_espionage') }}</span>            </li>
                 </ul>
                 <br class="clearfloat">

@@ -160,11 +160,13 @@ class AllianceClassService
     }
 
     /**
-     * Effective espionage technology level of a player: research plus the Warriors' extra level.
+     * Effective espionage technology level of a player: research plus the Warriors' extra level and the officers'
+     * levels (Technocrat, Commanding Staff).
      */
     public function getEffectiveEspionageLevel(PlayerService $player): int
     {
-        return $player->getResearchLevel('espionage_technology') + $this->getAdditionalEspionageLevels($player->getUser());
+        return $player->getResearchLevel('espionage_technology') + $this->getAdditionalEspionageLevels($player->getUser())
+            + $player->getOfficerEspionageLevels();
     }
 
     /**

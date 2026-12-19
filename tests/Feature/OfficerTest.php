@@ -6,6 +6,7 @@ use Illuminate\Support\Facades\Date;
 use OGame\Enums\Officer;
 use OGame\Factories\PlayerServiceFactory;
 use OGame\Models\User;
+use OGame\Services\AllianceClassService;
 use OGame\Services\PlayerService;
 use Tests\IsolatedAccountTestCase;
 
@@ -118,5 +119,55 @@ class OfficerTest extends IsolatedAccountTestCase
         // Solar plant 10: floor(20 * 10 * 1.1^10) = 518; Engineer +10%: floor(518 * 1.1) = 569.
         $this->assertEquals(518, $energyWithout);
         $this->assertEquals(569, $this->player()->planets->current()->energyProduction()->get());
+    }
+
+    public function testAdmiralAndCommandingStaffAddFleetSlots(): void
+    {
+        $player = $this->player();
+        $base = $player->getFleetSlotsMax();
+
+        $player->setOfficerUntil(Officer::ADMIRAL, Date::now()->addDay());
+        $this->assertSame($base + 2, $this->player()->getFleetSlotsMax());
+
+        foreach ([Officer::COMMANDER, Officer::ENGINEER, Officer::GEOLOGIST, Officer::TECHNOCRAT] as $officer) {
+            $player->setOfficerUntil($officer, Date::now()->addDay());
+        }
+        $this->assertSame($base + 3, $this->player()->getFleetSlotsMax());
+    }
+
+    public function testTechnocratAndCommandingStaffAddEspionageLevels(): void
+    {
+        $classes = resolve(AllianceClassService::class);
+        $player = $this->player();
+        $base = $classes->getEffectiveEspionageLevel($player);
+
+        $player->setOfficerUntil(Officer::TECHNOCRAT, Date::now()->addDay());
+        $this->assertSame($base + 2, $classes->getEffectiveEspionageLevel($this->player()));
+
+        foreach ([Officer::COMMANDER, Officer::ADMIRAL, Officer::ENGINEER, Officer::GEOLOGIST] as $officer) {
+            $player->setOfficerUntil($officer, Date::now()->addDay());
+        }
+        $this->assertSame($base + 3, $classes->getEffectiveEspionageLevel($this->player()));
+    }
+
+    public function testHeaderAndOfficersPageShowHiredOfficers(): void
+    {
+        $response = $this->get('/overview');
+        $response->assertOk();
+        $this->assertStringNotContainsString('tooltipHTML on geologist', (string)$response->getContent());
+        $response->assertSee('<div id="officers" class=" fright">', false);
+
+        $this->player()->setOfficerUntil(Officer::GEOLOGIST, Date::now()->addDay());
+        $response = $this->get('/overview');
+        $response->assertSee('tooltipHTML on geologist', false);
+        $response->assertSee('<div id="officers" class="one fright">', false);
+        $response->assertSee('openDetail=5', false);
+
+        $player = $this->player();
+        foreach ([Officer::COMMANDER, Officer::ADMIRAL, Officer::ENGINEER, Officer::TECHNOCRAT] as $officer) {
+            $player->setOfficerUntil($officer, Date::now()->addDay());
+        }
+        $this->get('/overview')->assertSee('<div id="officers" class="all fright">', false);
+        $this->get('/premium')->assertOk()->assertSee('5 of 5')->assertSee('<li class="allOfficers on">', false);
     }
 }

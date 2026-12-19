@@ -1430,6 +1430,8 @@ return [
         'hire_engineer_tooltip'      => 'Hire engineer|Halves losses to defenses, +10% energy production',
         'hire_geologist_tooltip'     => 'Hire geologist|+10% mine production',
         'hire_technocrat_tooltip'    => 'Hire technocrat|+2 espionage levels, 25% less research time',
+        // Not verified against the original OGame text.
+        'officer_active_until'       => 'Active until: :date',
         'remaining_officers'         => ':current of :max',
         'benefit_fleet_slots_title'  => 'You can dispatch more fleets at the same time.',
         'benefit_fleet_slots'        => 'Max. fleet slots +1',

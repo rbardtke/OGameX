@@ -312,27 +312,33 @@
                     <div class="sprite characterclass medium {{ $classIcon }}"></div>
                 </a>
             </div>
-            <div id="officers" class="  fright">
-                <a href="#TODO_=premium&amp;openDetail=2" class="tooltipHTML   commander js_hideTipOnMobile "
-                   title="{!! __('t_ingame.premium.hire_commander_tooltip') !!}">
-                    <img src="/img/layout/pixel.gif" width="30" height="30">
-                </a>
-                <a href="#TODO_page=premium&amp;openDetail=3" class="tooltipHTML    admiral js_hideTipOnMobile "
-                   title="{!! __('t_ingame.premium.hire_admiral_tooltip') !!}">
-                    <img src="/img/layout/pixel.gif" width="30" height="30">
-                </a>
-                <a href="#TODO_page=premium&amp;openDetail=4" class="tooltipHTML    engineer js_hideTipOnMobile "
-                   title="{!! __('t_ingame.premium.hire_engineer_tooltip') !!}">
-                    <img src="/img/layout/pixel.gif" width="30" height="30">
-                </a>
-                <a href="#TODO_page=premium&amp;openDetail=5" class="tooltipHTML    geologist js_hideTipOnMobile "
-                   title="{!! __('t_ingame.premium.hire_geologist_tooltip') !!}">
-                    <img src="/img/layout/pixel.gif" width="30" height="30">
-                </a>
-                <a href="#TODO_page=premium&amp;openDetail=6" class="tooltipHTML    technocrat js_hideTipOnMobile "
-                   title="{!! __('t_ingame.premium.hire_technocrat_tooltip') !!}">
-                    <img src="/img/layout/pixel.gif" width="30" height="30">
-                </a>
+            @php
+                // Live marks hired officers with "on" and frames the bar: "one" while some, "all" with the Commanding Staff.
+                $headerOfficers = [];
+                foreach (\OGame\Enums\Officer::cases() as $headerOfficerIndex => $headerOfficer) {
+                    $headerOfficers[] = [
+                        'officer' => $headerOfficer,
+                        'detail' => $headerOfficerIndex + 2,
+                        'until' => $currentPlayer->hasOfficer($headerOfficer) ? $currentPlayer->getOfficerExpiry($headerOfficer) : null,
+                    ];
+                }
+                $headerOfficersActive = count(array_filter($headerOfficers, fn (array $o): bool => $o['until'] !== null));
+            @endphp
+            <div id="officers" class="{{ $headerOfficersActive === 5 ? 'all' : ($headerOfficersActive > 0 ? 'one' : '') }} fright">
+                @foreach ($headerOfficers as $headerOfficer)
+                    @php
+                        $hireTooltip = (string)__('t_ingame.premium.hire_' . $headerOfficer['officer']->value . '_tooltip');
+                        if ($headerOfficer['until'] !== null) {
+                            $benefits = \Illuminate\Support\Str::after($hireTooltip, '|');
+                            $hireTooltip = __('t_rewards.officer_' . $headerOfficer['officer']->value) . '|' . $benefits . '<br><br>'
+                                . __('t_ingame.premium.officer_active_until', ['date' => $headerOfficer['until']->format('d.m.Y H:i:s')]);
+                        }
+                    @endphp
+                    <a href="{{ route('premium.index', ['openDetail' => $headerOfficer['detail']]) }}" class="tooltipHTML {{ $headerOfficer['until'] !== null ? 'on' : '' }} {{ $headerOfficer['officer']->value }} js_hideTipOnMobile "
+                       title="{!! $hireTooltip !!}">
+                        <img src="/img/layout/pixel.gif" width="30" height="30">
+                    </a>
+                @endforeach
             </div>
         </div>
         <div id="notificationbarcomponent" class="">
