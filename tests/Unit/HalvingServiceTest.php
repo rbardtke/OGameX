@@ -4,6 +4,7 @@ namespace Tests\Unit;
 
 use Exception;
 use Illuminate\Support\Facades\Date;
+use OGame\Enums\CharacterClass;
 use OGame\Enums\DarkMatterTransactionType;
 use OGame\Models\BuildingQueue;
 use OGame\Models\DarkMatterTransaction;
@@ -266,6 +267,34 @@ class HalvingServiceTest extends AccountTestCase
 
         $result = $this->halvingService->halveBuilding($user, $queueItem->id, $this->planetService);
         $this->assertSame($fullTimeCost, $result['cost']);
+    }
+
+    /**
+     * Class discounts on acceleration: Collector -10% on buildings, Discoverer on research, General on the shipyard;
+     * applied after the caps, on halving and completing alike.
+     */
+    public function testClassDiscountOnAcceleration(): void
+    {
+        $user = $this->findCurrentUser();
+        $twoHours = 7200; // 4 half hours = 3,000 DM
+
+        $user->character_class = CharacterClass::COLLECTOR->value;
+        $this->assertSame(2700, $this->halvingService->calculateHalvingCost($twoHours, 'building', $user));
+        $this->assertSame(3000, $this->halvingService->calculateHalvingCost($twoHours, 'research', $user));
+        $this->assertSame(3000, $this->halvingService->calculateHalvingCost($twoHours, 'unit', $user));
+        $this->assertSame(64800, $this->halvingService->calculateHalvingCost(500000, 'building', $user));
+
+        $user->character_class = CharacterClass::DISCOVERER->value;
+        $this->assertSame(3000, $this->halvingService->calculateHalvingCost($twoHours, 'building', $user));
+        $this->assertSame(2700, $this->halvingService->calculateHalvingCost($twoHours, 'research', $user));
+        $this->assertSame(97200, $this->halvingService->calculateHalvingCost(500000, 'research', $user));
+
+        $user->character_class = CharacterClass::GENERAL->value;
+        $this->assertSame(2700, $this->halvingService->calculateHalvingCost($twoHours, 'unit', $user));
+        $this->assertSame(3000, $this->halvingService->calculateHalvingCost($twoHours, 'building', $user));
+
+        // Without a player no discount.
+        $this->assertSame(3000, $this->halvingService->calculateHalvingCost($twoHours, 'building'));
     }
 
     /**

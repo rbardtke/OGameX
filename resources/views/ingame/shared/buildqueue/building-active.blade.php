@@ -47,9 +47,11 @@
                     $halvingService = app(\OGame\Services\HalvingService::class);
                     $wouldComplete = $build_active->dm_halved;
                     // Halving is priced on the full construction time, completing (after a halving) on the time left.
+                    $halvingUser = \Illuminate\Support\Facades\Auth::user();
+                    $halvingUser = $halvingUser instanceof \OGame\Models\User ? $halvingUser : null;
                     $halvingCost = $wouldComplete
-                        ? $halvingService->calculateHalvingCost($build_active->time_countdown, 'building')
-                        : $halvingService->halvingCostForQueueItem('building', $build_active->id);
+                        ? $halvingService->calculateHalvingCost($build_active->time_countdown, 'building', $halvingUser)
+                        : $halvingService->halvingCostForQueueItem('building', $build_active->id, $halvingUser);
                 @endphp
                 @if ($wouldComplete)
                     <a class="build-faster dark_highlight tooltipLeft js_hideTipOnMobile building tpd-hideOnClickOutside"

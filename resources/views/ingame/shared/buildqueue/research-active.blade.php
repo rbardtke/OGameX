@@ -59,7 +59,8 @@
                 @php
                     $halvingService = app(\OGame\Services\HalvingService::class);
                     // Priced on the full research time (time_duration; time_total shrinks after a halving).
-                    $halvingCost = $halvingService->halvingCostForQueueItem('research', $build_active->id);
+                    $halvingUser = \Illuminate\Support\Facades\Auth::user();
+                    $halvingCost = $halvingService->halvingCostForQueueItem('research', $build_active->id, $halvingUser instanceof \OGame\Models\User ? $halvingUser : null);
                 @endphp
                 <a class="build-faster dark_highlight tooltipLeft js_hideTipOnMobile research "
                    title="@lang('Reduces research time by 50% of the total research time.')"
