@@ -19,6 +19,7 @@ use InvalidArgumentException;
  * Available slot names:
  *   admin.modules — a module's admin controls, rendered on the Modules admin page
  *   admin.menu    — extra links in the classic admin bar; each renderer returns one or more <li> items
+ *   ingame.menu   — extra entries at the end of the game's left menu, as <li> items in the menu's markup
  *   alliance.tabs — extra tabs on the player's own alliance page; data: alliance (Alliance), member (AllianceMember|null).
  *                   A tab is an <li> whose link has the core `navi` class and a `rel` URL returning the tab's HTML.
  */
@@ -32,6 +33,7 @@ class ModuleSlotService
         'admin.modules',
         'admin.menu',
         'alliance.tabs',
+        'ingame.menu',
     ];
 
     /** @var array<string, array<callable>> */

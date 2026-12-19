@@ -1,0 +1,15 @@
+{
+    "name": "Empire",
+    "alias": "empire",
+    "description": "Live OGame's Empire View (a Commander feature): resources, storage, buildings, Control Centre, defence, research, fleet and lifeforms of every planet or moon side by side.",
+    "keywords": [
+        "empire",
+        "commander",
+        "ogamex"
+    ],
+    "priority": 0,
+    "providers": [
+        "Modules\\Empire\\Providers\\EmpireServiceProvider"
+    ],
+    "files": []
+}

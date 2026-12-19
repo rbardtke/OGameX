@@ -779,6 +779,7 @@
                             </a>
                         </li>
                     @endif
+                    @moduleSlot('ingame.menu')
                 </ul>
 
                 @if ($attackBlockActive)

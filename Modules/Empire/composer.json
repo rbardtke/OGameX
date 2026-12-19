@@ -1,0 +1,10 @@
+{
+    "name": "ogamex/empire",
+    "description": "Live OGame's Empire View: every planet or moon of the player side by side.",
+    "type": "library",
+    "autoload": {
+        "psr-4": {
+            "Modules\\Empire\\": "app/"
+        }
+    }
+}
