@@ -140,7 +140,7 @@ class LifeformQueueService
     }
 
     /**
-     * Levels the "+10" button on a lifeform building or research tile adds in one go.
+     * Levels the "+10" button on a lifeform building tile adds in one go (lifeform research has "+5").
      */
     public const int MULTI_BUILD_LEVELS = 10;
 

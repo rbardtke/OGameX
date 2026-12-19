@@ -125,26 +125,33 @@ class LifeformResearchQueueTest extends IsolatedAccountTestCase
     }
 
     /**
-     * "+10" on a lifeform research: one research queue entry for ten levels, summed price and research time, level
-     * +10 when it ends; the building queue stays free.
+     * Lifeform research has "+5" only: one research queue entry for five levels, summed price and research time,
+     * level +5 when it ends; the building queue stays free. A "+10" request adds a single level.
      */
-    public function testResearchTenLevels(): void
+    public function testResearchFiveLevelsOnly(): void
     {
-        $cost = $this->queue->getLevelsCost($this->planetService, 12201, 10);
+        $cost = $this->queue->getLevelsCost($this->planetService, 12201, 5);
         $this->assertGreaterThan($this->queue->getLevelsCost($this->planetService, 12201, 1)['duration'], $cost['duration']);
 
-        $this->get('/lifeform/research')->assertStatus(200)->assertSee('data-levels="5"', false)->assertSee('data-levels="10"', false);
-        $this->post('/lifeform/add-buildrequest', ['_token' => csrf_token(), 'object_id' => 12201, 'levels' => 10, 'return' => 'research'])
+        $this->get('/lifeform/research')->assertStatus(200)->assertSee('data-levels="5"', false)->assertDontSee('data-levels="10"', false);
+        $this->post('/lifeform/add-buildrequest', ['_token' => csrf_token(), 'object_id' => 12201, 'levels' => 5, 'return' => 'research'])
             ->assertSessionMissing('error');
         $item = $this->queue->getCurrentItem($this->planetService, LifeformQueueKind::Research);
         $this->assertNotNull($item);
-        $this->assertSame(10, $item->object_level_target);
+        $this->assertSame(5, $item->object_level_target);
         $this->assertSame($cost['duration'], $item->time_duration);
         $this->assertNull($this->queue->getCurrentItem($this->planetService, LifeformQueueKind::Building));
 
         $this->travel($cost['duration'] + 1)->seconds();
         $this->get('/lifeform/research')->assertStatus(200);
         $this->planetService->reloadPlanet();
-        $this->assertSame(10, $this->planetService->getLifeformLevel(12201));
+        $this->assertSame(5, $this->planetService->getLifeformLevel(12201));
+
+        // "+10" is not offered for research: the request adds one level.
+        $this->post('/lifeform/add-buildrequest', ['_token' => csrf_token(), 'object_id' => 12201, 'levels' => 10, 'return' => 'research'])
+            ->assertSessionMissing('error');
+        $item = $this->queue->getCurrentItem($this->planetService, LifeformQueueKind::Research);
+        $this->assertNotNull($item);
+        $this->assertSame(6, $item->object_level_target);
     }
 }

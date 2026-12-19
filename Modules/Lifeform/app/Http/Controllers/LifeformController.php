@@ -139,7 +139,7 @@ class LifeformController extends OGameController
                     'refusal' => $this->getRefusal($planet, $object, $price),
                     'duration' => $this->lifeformService->getResearchTime($planet, $objectId, $next),
                     'options' => $options,
-                    'multi' => $queues[LifeformQueueKind::Research->value] === [] && $planet->hasResources($price),
+                    // Lifeform research has "+5" only (buildings have "+10").
                     'multi_small' => $queues[LifeformQueueKind::Research->value] === [] && $planet->hasResources($price),
                 ];
             }
@@ -282,8 +282,10 @@ class LifeformController extends OGameController
     {
         $request->validate(['object_id' => 'required|integer|between:11101,14218']);
 
+        // "+10" exists for lifeform buildings, "+5" for lifeform research.
         $levels = (int)$request->input('levels', 1);
-        if ($levels === LifeformQueueService::MULTI_BUILD_LEVELS || ($levels === LifeformQueueService::SMALL_MULTI_LEVELS && LifeformQueueService::kindOfObject((int)$request->input('object_id')) === LifeformQueueKind::Research)) {
+        $kind = LifeformQueueService::kindOfObject((int)$request->input('object_id'));
+        if (($levels === LifeformQueueService::MULTI_BUILD_LEVELS && $kind === LifeformQueueKind::Building) || ($levels === LifeformQueueService::SMALL_MULTI_LEVELS && $kind === LifeformQueueKind::Research)) {
             return $this->run(fn () => $this->queueService->addLevels($player->planets->current(), (int)$request->input('object_id'), $levels));
         }
 
