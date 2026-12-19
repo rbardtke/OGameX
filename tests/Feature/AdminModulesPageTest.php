@@ -18,7 +18,7 @@ class AdminModulesPageTest extends IsolatedAccountTestCase
     public function createApplication(): Application
     {
         if (!isset($this->statusesFile)) {
-            $trackedFile = dirname(__DIR__, 2) . '/modules_statuses.json';
+            $trackedFile = dirname(__DIR__, 2) . '/tests/modules_statuses.json';
             $this->statusesFile = sys_get_temp_dir() . '/modules_statuses_' . uniqid('', true) . '.json';
             copy($trackedFile, $this->statusesFile);
         }

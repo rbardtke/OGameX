@@ -18,13 +18,14 @@ class EmpireViewTest extends IsolatedAccountTestCase
 
     public function createApplication(): Application
     {
-        $trackedFile = dirname(__DIR__, 4) . '/modules_statuses.json';
+        $trackedFile = dirname(__DIR__, 4) . '/tests/modules_statuses.json';
         $statuses = json_decode((string)file_get_contents($trackedFile), true);
         $statuses['Empire'] = true;
 
         $this->statusesFile = sys_get_temp_dir() . '/modules_statuses_' . uniqid('', true) . '.json';
         file_put_contents($this->statusesFile, json_encode($statuses, JSON_PRETTY_PRINT));
         putenv('MODULES_STATUSES_FILE=' . $this->statusesFile);
+        $_ENV['MODULES_STATUSES_FILE'] = $_SERVER['MODULES_STATUSES_FILE'] = $this->statusesFile;
 
         return parent::createApplication();
     }
@@ -42,6 +43,7 @@ class EmpireViewTest extends IsolatedAccountTestCase
             unlink($this->statusesFile);
         }
         putenv('MODULES_STATUSES_FILE');
+        $_ENV['MODULES_STATUSES_FILE'] = $_SERVER['MODULES_STATUSES_FILE'] = 'tests/modules_statuses.json';
         parent::tearDown();
     }
 

@@ -25,7 +25,7 @@ class HelloWorldRouteTest extends IsolatedAccountTestCase
     {
         // base_path() is unavailable until the app is created, so resolve the
         // project root from this file's location (Modules/HelloWorld/tests/Feature).
-        $trackedFile = dirname(__DIR__, 4) . '/modules_statuses.json';
+        $trackedFile = dirname(__DIR__, 4) . '/tests/modules_statuses.json';
         $statuses = json_decode((string) file_get_contents($trackedFile), true);
         $statuses['HelloWorld'] = true;
 
@@ -34,6 +34,7 @@ class HelloWorldRouteTest extends IsolatedAccountTestCase
 
         // Point the module activator at the throwaway file for this boot.
         putenv('MODULES_STATUSES_FILE=' . $this->statusesFile);
+        $_ENV['MODULES_STATUSES_FILE'] = $_SERVER['MODULES_STATUSES_FILE'] = $this->statusesFile;
 
         return parent::createApplication();
     }
@@ -56,6 +57,7 @@ class HelloWorldRouteTest extends IsolatedAccountTestCase
             unlink($this->statusesFile);
         }
         putenv('MODULES_STATUSES_FILE');
+        $_ENV['MODULES_STATUSES_FILE'] = $_SERVER['MODULES_STATUSES_FILE'] = 'tests/modules_statuses.json';
 
         parent::tearDown();
     }

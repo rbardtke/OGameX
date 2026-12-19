@@ -19,6 +19,8 @@
     <env name="SESSION_DRIVER" value="array"/>
     <env name="QUEUE_DRIVER" value="sync"/>
     <env name="BCRYPT_ROUNDS" value="4"/>
+    <!-- Module on/off state for tests, independent of the working copy's modules_statuses.json (which the Modules admin page rewrites). -->
+    <env name="MODULES_STATUSES_FILE" value="tests/modules_statuses.json"/>
   </php>
   <source>
     <include>
