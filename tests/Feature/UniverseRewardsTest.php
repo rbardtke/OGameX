@@ -4,8 +4,11 @@ namespace Tests\Feature;
 
 use Illuminate\Support\Facades\Date;
 use OGame\Enums\Officer;
+use OGame\Models\Resources;
+use OGame\Models\UnitQueue;
 use OGame\Models\UniverseRewardProgress;
 use OGame\Models\User;
+use OGame\Services\HalvingService;
 use OGame\Services\ItemService;
 use OGame\Services\UniverseRewardsService;
 use Tests\IsolatedAccountTestCase;
@@ -158,5 +161,52 @@ class UniverseRewardsTest extends IsolatedAccountTestCase
         $this->assertSame(500, $config['tiers'][0]['threshold']);
         $this->assertSame('dark_matter', $config['tiers'][0]['rewards'][0]['kind']);
         $this->assertSame('view_highscore', $config['days'][1][0]['type']);
+    }
+
+    /**
+     * Day 2 has live's day-2 tasks: defence orders, opening the inventory and Speed Freak count; the page shows them.
+     */
+    public function testDayTwoTasks(): void
+    {
+        $this->setStaff(false);
+        $this->service()->saveConfig([
+            'start' => (int)Date::now()->timestamp - 86400 - 3600,
+            'end' => null,
+            'staff_bonus' => 20,
+            'tiers' => UniverseRewardsService::DEFAULT_TIERS,
+            'days' => [],
+        ]);
+        $this->assertSame(2, $this->service()->day());
+
+        $this->service()->record($this->currentUserId, 'build_defense', 'rocket_launcher', 1337);
+        $this->assertSame(100, $this->service()->progress($this->currentUserId)->tritium);
+
+        $this->post(route('shop.inventoryopened'), ['_token' => csrf_token()])->assertOk();
+        $this->assertSame(200, $this->service()->progress($this->currentUserId)->tritium);
+
+        // Any building counts for day 2's Architect.
+        $this->service()->record($this->currentUserId, 'start_building', 'metal_mine');
+        $this->assertSame(400, $this->service()->progress($this->currentUserId)->tritium);
+
+        // Speed Freak: a shipyard order finished with Dark Matter after running over a minute.
+        $this->planetSetObjectLevel('shipyard', 2);
+        $this->playerSetResearchLevel('combustion_drive', 1);
+        $this->planetAddResources(new Resources(100_000, 100_000, 0, 0));
+        $user = User::findOrFail($this->currentUserId);
+        $user->dark_matter = 1_000_000;
+        $user->save();
+        $this->addShipyardBuildRequest('light_fighter', 20);
+        $order = UnitQueue::where('planet_id', $this->currentPlanetId)->latest('id')->firstOrFail();
+        $this->travel(2)->minutes();
+        resolve(HalvingService::class)->completeUnit($user->fresh() ?? $user, $order->id, $this->planetService);
+        $this->assertSame(700, $this->service()->progress($this->currentUserId)->tritium);
+
+        $tasks = $this->get('/universe-rewards/tasks')->assertStatus(200)->json('content.rewards');
+        $this->assertStringContainsString('Build&nbsp;1337x&nbsp;Rocket Launcher in Defence', $tasks);
+        $this->assertStringContainsString('Build&nbsp;50x&nbsp;Heavy Laser in Defence', $tasks);
+        $this->assertStringContainsString('Attack an inactive player', $tasks);
+        $this->assertStringContainsString('Purchase something in Recruit Officers', $tasks);
+        $this->assertStringContainsString('Begin construction on a building', $tasks);
+        $this->assertStringContainsString('Speed Freak', $tasks);
     }
 }

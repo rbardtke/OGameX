@@ -49,6 +49,9 @@ class UniverseRewardsController extends OGameController
         foreach (ObjectService::getShipObjects() as $ship) {
             $targets[$ship->machine_name] = $ship->title;
         }
+        foreach (ObjectService::getDefenseObjects() as $defense) {
+            $targets[$defense->machine_name] = $defense->title;
+        }
         foreach (array_merge(ObjectService::getBuildingObjects(), ObjectService::getStationObjects()) as $building) {
             $targets[$building->machine_name] = $building->title;
         }

@@ -180,7 +180,12 @@
                     @endif
                     <script type="text/javascript">
                         $(function () {
+                            var inventoryOpenedSent = false;
                             $('#buttonz .to_inventory').on('click', function () {
+                                if (!inventoryOpenedSent) {
+                                    inventoryOpenedSent = true;
+                                    $.post('{{ route('shop.inventoryopened') }}', {_token: '{{ csrf_token() }}'});
+                                }
                                 $(this).addClass('active'); $('#buttonz .to_shop').removeClass('active');
                                 $('#js_shopSliderBox, .categoryFilter').hide(); $('#js_inventorySliderBox, .inventoryFilter').show();
                                 initItemSlider('js_inventorySlider_' + $('.js_inventoryGroup.active').data('group'));

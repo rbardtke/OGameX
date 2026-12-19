@@ -3,7 +3,8 @@
 // Universe Rewards. Live (saved page and rank screenshots): title, rewards, tasks, rank, welcome, description,
 // new_tasks_at, event_progress, you_have, tritium_value, progress, staff_bonus, commanding_staff, current_rank,
 // rank_progress, additional, the task titles and descriptions of build_ships, view_other_galaxy, send_message,
-// view_highscore, visit_officers, start_building, visit_resource_market and complete_expedition (amount 1), the
+// view_highscore, visit_officers, start_building, visit_resource_market and complete_expedition (amount 1), the day-2
+// tasks build_defense, attack_inactive, buy_officer, open_inventory, speed_freak and start_building's description_any, the
 // officer names, dark_matter and days. The rest is written to fit.
 return [
     'title' => 'Universe Rewards',
@@ -46,9 +47,14 @@ return [
         'send_message' => ['title' => 'News Bureau', 'description' => 'Send a message in the game'],
         'view_highscore' => ['title' => 'View highscores', 'description' => 'Visit the Highscore list'],
         'visit_officers' => ['title' => 'Visit Recruit Officers', 'description' => 'Visit Recruit Officers'],
-        'start_building' => ['title' => 'Architect', 'description' => 'Begin construction on: :amountx :target'],
+        'start_building' => ['title' => 'Architect', 'description' => 'Begin construction on: :amountx :target', 'description_any' => 'Begin construction on a building'],
         'visit_resource_market' => ['title' => 'Visit Resource Market', 'description' => 'Visit the Resource Market'],
         'complete_expedition' => ['title' => 'Expedition Frenzy', 'description' => 'Complete an expedition', 'description_many' => 'Complete :amount expeditions'],
+        'build_defense' => ['title' => 'Defence', 'description' => 'Build&nbsp;:amountx&nbsp;:target in Defence'],
+        'attack_inactive' => ['title' => 'Easy Target', 'description' => 'Attack an inactive player'],
+        'buy_officer' => ['title' => 'Recruitment', 'description' => 'Purchase something in Recruit Officers'],
+        'open_inventory' => ['title' => 'Open inventory', 'description' => 'Open the inventory'],
+        'speed_freak' => ['title' => 'Speed Freak', 'description' => 'Immediately complete a Shipyard construction project, research or lifeform development which has been running for at least 1 minute with Dark Matter or a suitable item.'],
     ],
 
     // Admin page (not in live).

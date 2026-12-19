@@ -290,6 +290,8 @@ class UnitQueueService
 
         if ($object->type === GameObjectType::Ship) {
             resolve(UniverseRewardsService::class)->track($planet->getPlayer()?->getId(), 'build_ships', $object->machine_name, $requested_build_amount);
+        } elseif ($object->type === GameObjectType::Defense) {
+            resolve(UniverseRewardsService::class)->track($planet->getPlayer()?->getId(), 'build_defense', $object->machine_name, $requested_build_amount);
         }
     }
 

@@ -15,6 +15,7 @@ use OGame\Services\ItemPurchaseService;
 use OGame\Services\ItemService;
 use OGame\Services\PlayerService;
 use OGame\Services\ShopCategoryService;
+use OGame\Services\UniverseRewardsService;
 use RuntimeException;
 
 class ShopController extends OGameController
@@ -296,5 +297,15 @@ class ShopController extends OGameController
             ['ref' => 'd3d541ecc23e4daa0c698e44c32f04afd2037d84', 'name_key' => 'detroid', 'tier_key' => 'bronze', 'rarity' => 'common',   'duration' => '30m', 'price' => 700,  'price_label' => '700',  'image_hash' => '56724c3a1dcae8036bb172f0be833a6f9a28bc27'],
             ['ref' => 'da4a2a1bb9afd410be07bc9736d87f1c8059e66d', 'name_key' => 'newtron', 'tier_key' => 'bronze', 'rarity' => 'common',   'duration' => '30m', 'price' => 700,  'price_label' => '700',  'image_hash' => '4bc4327a3fd508b5da84267e2cfd58d47f9e4dcb'],
         ];
+    }
+
+    /**
+     * Counts opening the inventory for Universe Rewards ("Open the inventory").
+     */
+    public function inventoryOpened(PlayerService $player): JsonResponse
+    {
+        resolve(UniverseRewardsService::class)->track($player->getId(), 'open_inventory');
+
+        return response()->json(['success' => true]);
     }
 }

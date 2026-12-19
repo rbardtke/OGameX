@@ -247,6 +247,7 @@ Route::middleware(['auth', 'banned', 'globalgame', 'locale', 'firstlogin'])->gro
     Route::get('/shop', [ShopController::class, 'index'])->name('shop.index');
     Route::post('/shop/activate', [ShopController::class, 'activate'])->name('shop.activate');
     Route::post('/shop/buy', [ShopController::class, 'buy'])->name('shop.buy');
+    Route::post('/shop/inventory-opened', [ShopController::class, 'inventoryOpened'])->name('shop.inventoryopened');
     Route::get('/artefact-shop', [ArtefactShopController::class, 'index'])->name('artefactshop.index');
     Route::post('/artefact-shop', [ArtefactShopController::class, 'claim'])->name('artefactshop.claim');
 

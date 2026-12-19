@@ -19,7 +19,9 @@
                     <div class="rewardlist-item-wrapper">
                         <p>{!! $task['type'] === 'complete_expedition' && $task['amount'] > 1
                             ? __('t_rewards.task.complete_expedition.description_many', ['amount' => $task['amount']])
-                            : __('t_rewards.task.' . $task['type'] . '.description', ['amount' => $task['amount'], 'target' => e($task['target_name'])]) !!}</p>
+                            : ($task['type'] === 'start_building' && $task['target'] === null
+                            ? __('t_rewards.task.start_building.description_any')
+                            : __('t_rewards.task.' . $task['type'] . '.description', ['amount' => $task['amount'], 'target' => e($task['target_name'])])) !!}</p>
                         <br>
                         @if ($task['amount'] > 1)
                             <p>{!! __('t_rewards.progress', ['done' => $task['progress'], 'total' => $task['amount']]) !!}</p>

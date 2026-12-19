@@ -40,7 +40,36 @@ class UniverseRewardsService
         'start_building' => ['target' => 'building', 'counted' => true],
         'visit_resource_market' => ['target' => null, 'counted' => false],
         'complete_expedition' => ['target' => null, 'counted' => true],
+        'build_defense' => ['target' => 'defense', 'counted' => true],
+        'attack_inactive' => ['target' => null, 'counted' => false],
+        'buy_officer' => ['target' => null, 'counted' => false],
+        'open_inventory' => ['target' => null, 'counted' => false],
+        'speed_freak' => ['target' => null, 'counted' => false],
     ];
+
+    /**
+     * Live's tasks of the later days (as the user sent them, day by day); days not listed repeat day 1.
+     *
+     * @var array<int, array<int, array{type: string, target: string|null, amount: int, tritium: int}>>
+     */
+    public const array DAY_TASKS = [
+        2 => [
+            ['type' => 'build_ships', 'target' => 'espionage_probe', 'amount' => 1337, 'tritium' => 100],
+            ['type' => 'build_defense', 'target' => 'rocket_launcher', 'amount' => 1337, 'tritium' => 100],
+            ['type' => 'attack_inactive', 'target' => null, 'amount' => 1, 'tritium' => 100],
+            ['type' => 'build_defense', 'target' => 'light_laser', 'amount' => 200, 'tritium' => 100],
+            ['type' => 'build_defense', 'target' => 'heavy_laser', 'amount' => 50, 'tritium' => 100],
+            ['type' => 'buy_officer', 'target' => null, 'amount' => 1, 'tritium' => 100],
+            ['type' => 'open_inventory', 'target' => null, 'amount' => 1, 'tritium' => 100],
+            ['type' => 'start_building', 'target' => null, 'amount' => 1, 'tritium' => 200],
+            ['type' => 'speed_freak', 'target' => null, 'amount' => 1, 'tritium' => 300],
+        ],
+    ];
+
+    /**
+     * How long a job must have run before finishing it early counts for Speed Freak.
+     */
+    public const int SPEED_FREAK_MIN_SECONDS = 60;
 
     /**
      * Live's day-1 tasks.
@@ -122,7 +151,7 @@ class UniverseRewardsService
         $days = [];
         for ($day = 1; $day <= self::EVENT_DAYS; $day++) {
             $tasks = $config['days'][$day] ?? $config['days'][(string)$day] ?? null;
-            $days[$day] = is_array($tasks) ? $this->cleanTasks($tasks) : self::DEFAULT_TASKS;
+            $days[$day] = is_array($tasks) ? $this->cleanTasks($tasks) : (self::DAY_TASKS[$day] ?? self::DEFAULT_TASKS);
         }
 
         return $this->cache = [

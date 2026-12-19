@@ -24,6 +24,7 @@ use OGame\Services\HonourService;
 use OGame\Services\ObjectService;
 use OGame\Services\PlanetService;
 use OGame\Services\PlayerService;
+use OGame\Services\UniverseRewardsService;
 use OGame\Services\WreckFieldService;
 use RuntimeException;
 use Throwable;
@@ -107,6 +108,13 @@ class AttackMission extends GameMission
 
         // Collect all attacking fleets (single or union)
         $attackerFleets = $this->collectAttackingFleets($mission);
+
+        // Universe Rewards "Easy Target": attacking an inactive player.
+        if ($defenderPlayer->isInactive()) {
+            foreach ($attackerFleets as $attackerFleet) {
+                resolve(UniverseRewardsService::class)->track($attackerFleet->player->getId(), 'attack_inactive');
+            }
+        }
 
         // Get the initiator (first fleet) for things like origin planet
         $initiatorFleet = $attackerFleets[0];

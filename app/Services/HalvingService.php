@@ -372,6 +372,11 @@ class HalvingService
                 $lockedUser->dark_matter
             );
 
+            // Universe Rewards "Speed Freak": a halving that finishes the research, after it ran at least a minute.
+            if ($timeValues['remaining_time'] === 0 && $this->getCurrentTimestamp() - (int)$queueItem->time_start >= UniverseRewardsService::SPEED_FREAK_MIN_SECONDS) {
+                resolve(UniverseRewardsService::class)->track($lockedUser->id, 'speed_freak');
+            }
+
             // Update queue item time_end
             $queueItemModel = ResearchQueue::find($queueItemId);
             if ($queueItemModel) {
@@ -552,6 +557,11 @@ class HalvingService
             // Capture original time_end before overwriting so the update knows which
             // subsequent items were chained to this one.
             $originalTimeEnd = (int)$queueItem->time_end;
+
+            // Universe Rewards "Speed Freak": finished early after running at least a minute.
+            if ($currentTime - (int)$queueItem->time_start >= UniverseRewardsService::SPEED_FREAK_MIN_SECONDS) {
+                resolve(UniverseRewardsService::class)->track($lockedUser->id, 'speed_freak');
+            }
 
             // Set time_end to now so updateUnitQueue will award all remaining units.
             // Also clamp time_start to now: if the item was halved while still waiting
