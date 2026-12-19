@@ -319,6 +319,28 @@ abstract class AccountTestCase extends TestCase
     }
 
     /**
+     * Register another player and log back in as the current player. The new player is placed next to the last
+     * assigned position, so near the current player. Needed when a test runs first in a fresh database: its first
+     * player is the admin, whom the foreign planet lookups skip, so there is no foreign player yet. (Switching to the
+     * new player instead would leave only that admin as a foreign player.)
+     *
+     * @return void
+     */
+    protected function registerForeignPlayer(): void
+    {
+        $currentUserId = $this->currentUserId;
+        $this->createAndLoginUser();
+
+        $this->post('/logout');
+        $user = User::find($currentUserId);
+        if ($user === null) {
+            $this->fail('Current user not found.');
+        }
+        $this->be($user);
+        $this->retrieveMetaFields();
+    }
+
+    /**
      * Gets a nearby foreign planet for the current user. This is useful for testing interactions between two players.
      *
      * @return PlanetService
@@ -343,8 +365,8 @@ abstract class AccountTestCase extends TestCase
             ->pluck('planets.id');
 
         if ($planet_id === null || count($planet_id) === 0) {
-            // No planets found, attempt to create a new user to see if this fixes it.
-            $this->createAndLoginUser();
+            // No other player nearby: register one (placed near the current player) and stay the current player.
+            $this->registerForeignPlayer();
             $planet_id = DB::table('planets')
                 ->where('user_id', '!=', $this->currentUserId)
                 ->where('galaxy', $this->planetService->getPlanetCoordinates()->galaxy)

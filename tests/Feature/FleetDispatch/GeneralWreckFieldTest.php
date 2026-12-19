@@ -90,7 +90,7 @@ class GeneralWreckFieldTest extends FleetDispatchTestCase
         // Launch attack mission
         $units = new UnitCollection();
         $units->addUnit(ObjectService::getShipObjectByMachineName('cruiser'), 100);
-        $foreignPlanet = $this->sendMissionToOtherPlayerPlanet($units, new Resources(0, 0, 0, 0));
+        $foreignPlanet = $this->sendMissionToOtherPlayerCleanPlanet($units, new Resources(0, 0, 0, 0));
 
         // Get the mission
         $fleetMissionService = resolve(FleetMissionService::class, ['player' => $attacker->getPlayer()]);
@@ -171,7 +171,7 @@ class GeneralWreckFieldTest extends FleetDispatchTestCase
 
         $units = new UnitCollection();
         $units->addUnit(ObjectService::getShipObjectByMachineName('cruiser'), 100);
-        $foreignPlanet = $this->sendMissionToOtherPlayerPlanet($units, new Resources(0, 0, 0, 0));
+        $foreignPlanet = $this->sendMissionToOtherPlayerCleanPlanet($units, new Resources(0, 0, 0, 0));
 
         $fleetMissionService = resolve(FleetMissionService::class, ['player' => $attacker->getPlayer()]);
         $fleetMission = $fleetMissionService->getActiveFleetMissionsForCurrentPlayer()->first();
@@ -242,7 +242,7 @@ class GeneralWreckFieldTest extends FleetDispatchTestCase
         // Launch attack mission
         $units = new UnitCollection();
         $units->addUnit(ObjectService::getShipObjectByMachineName('light_fighter'), 10);
-        $foreignPlanet = $this->sendMissionToOtherPlayerPlanet($units, new Resources(0, 0, 0, 0));
+        $foreignPlanet = $this->sendMissionToOtherPlayerCleanPlanet($units, new Resources(0, 0, 0, 0));
 
         // Set up: Defender with overwhelming force to destroy all attackers
         $foreignPlanet->addUnit('cruiser', 1000);
@@ -322,7 +322,7 @@ class GeneralWreckFieldTest extends FleetDispatchTestCase
         // Launch attack mission
         $units = new UnitCollection();
         $units->addUnit(ObjectService::getShipObjectByMachineName('cruiser'), 100);
-        $foreignPlanet = $this->sendMissionToOtherPlayerPlanet($units, new Resources(0, 0, 0, 0));
+        $foreignPlanet = $this->sendMissionToOtherPlayerCleanPlanet($units, new Resources(0, 0, 0, 0));
 
         // Set up: Defender with ships and space dock (required for defender wreck field)
         $foreignPlanet->addUnit('cruiser', 100);
@@ -435,7 +435,7 @@ class GeneralWreckFieldTest extends FleetDispatchTestCase
         // Launch attack mission
         $units = new UnitCollection();
         $units->addUnit(ObjectService::getShipObjectByMachineName('cruiser'), 100);
-        $foreignPlanet = $this->sendMissionToOtherPlayerPlanet($units, new Resources(0, 0, 0, 0));
+        $foreignPlanet = $this->sendMissionToOtherPlayerCleanPlanet($units, new Resources(0, 0, 0, 0));
 
         // Set up: Defender with defenses to destroy some attackers
         $foreignPlanet->addUnit('rocket_launcher', 500);
@@ -511,7 +511,7 @@ class GeneralWreckFieldTest extends FleetDispatchTestCase
         // Launch attack mission
         $units = new UnitCollection();
         $units->addUnit(ObjectService::getShipObjectByMachineName('cruiser'), 10);
-        $foreignPlanet = $this->sendMissionToOtherPlayerPlanet($units, new Resources(0, 0, 0, 0));
+        $foreignPlanet = $this->sendMissionToOtherPlayerCleanPlanet($units, new Resources(0, 0, 0, 0));
 
         // Set up: Defender with some defenses
         $foreignPlanet->addUnit('rocket_launcher', 100);
@@ -588,7 +588,7 @@ class GeneralWreckFieldTest extends FleetDispatchTestCase
         $units = new UnitCollection();
         $units->addUnit(ObjectService::getShipObjectByMachineName('cruiser'), 100);
         $units->addUnit(ObjectService::getShipObjectByMachineName('espionage_probe'), 50);
-        $foreignPlanet = $this->sendMissionToOtherPlayerPlanet($units, new Resources(0, 0, 0, 0));
+        $foreignPlanet = $this->sendMissionToOtherPlayerCleanPlanet($units, new Resources(0, 0, 0, 0));
 
         // Set up: Defender with defenses to destroy some attackers
         $foreignPlanet->addUnit('rocket_launcher', 500);
@@ -672,7 +672,7 @@ class GeneralWreckFieldTest extends FleetDispatchTestCase
         // Launch attack mission
         $units = new UnitCollection();
         $units->addUnit(ObjectService::getShipObjectByMachineName('cruiser'), 100);
-        $foreignPlanet = $this->sendMissionToOtherPlayerPlanet($units, new Resources(0, 0, 0, 0));
+        $foreignPlanet = $this->sendMissionToOtherPlayerCleanPlanet($units, new Resources(0, 0, 0, 0));
 
         // Set up: Defender with solar satellites and space dock
         $foreignPlanet->addUnit('solar_satellite', 100);
