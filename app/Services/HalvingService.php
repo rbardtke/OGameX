@@ -36,12 +36,15 @@ class HalvingService
     }
 
     /**
-     * Calculate halving cost based on REMAINING time.
+     * Calculate a Dark Matter cost from a time span.
      *
-     * Formula: 750 * ROUNDUP(remaining time in hours * 2) DM, i.e. 750 DM per started half hour.
+     * Formula: 750 * ROUNDUP(time in hours * 2) DM, i.e. 750 DM per started half hour.
      * With min/max caps applied based on queue type.
      *
-     * @param int $remainingTimeSeconds Remaining construction time in seconds
+     * Halving is priced on the item's full construction time (time_duration); completing an already halved building
+     * or shipyard order on its remaining time.
+     *
+     * @param int $remainingTimeSeconds Time in seconds (full construction time for halving, remaining time for completing)
      * @param string $queueType 'building', 'research', or 'unit'
      * @return int Cost in Dark Matter
      */
@@ -93,7 +96,7 @@ class HalvingService
      * Calculate new time values after halving.
      *
      * Halving reduces the ORIGINAL construction time by 50%, but capped at max reduction.
-     * Cost is calculated based on REMAINING time (with caps).
+     * Cost is calculated from the ORIGINAL (full) construction time (with caps).
      *
      * @param int $timeEnd Current time_end value
      * @param int $timeDuration Original construction time in seconds
@@ -110,8 +113,8 @@ class HalvingService
             throw new Exception('Queue item already completed');
         }
 
-        // Calculate cost based on REMAINING time
-        $cost = $this->calculateHalvingCost($remainingTime, $queueType);
+        // Halving is priced on the full construction time
+        $cost = $this->calculateHalvingCost($timeDuration, $queueType);
 
         // Calculate time reduction: 50% of ORIGINAL construction time, capped at max reduction
         // Use intdiv for exact 50% (no rounding)
@@ -173,7 +176,7 @@ class HalvingService
             }
 
             // Calculate new time values
-            // Cost is based on remaining time, reduction is 50% of original time
+            // Cost and reduction are based on the original (full) construction time
             $timeValues = $this->calculateNewTimeValues(
                 (int)$queueItem->time_end,
                 (int)$queueItem->time_duration,
@@ -341,7 +344,7 @@ class HalvingService
             }
 
             // Calculate new time values
-            // Cost is based on remaining time, reduction is 50% of original time
+            // Cost and reduction are based on the original (full) construction time
             $timeValues = $this->calculateNewTimeValues(
                 (int)$queueItem->time_end,
                 (int)$queueItem->time_duration,
@@ -449,8 +452,8 @@ class HalvingService
                 throw new Exception('Queue item already completed');
             }
 
-            // Calculate cost based on remaining time before halving
-            $cost = $this->calculateHalvingCost($remainingTime, 'unit');
+            // Halving is priced on the order's full construction time
+            $cost = $this->calculateHalvingCost((int)$queueItem->time_duration, 'unit');
 
             // Check balance
             if ($lockedUser->dark_matter < $cost) {
@@ -624,7 +627,7 @@ class HalvingService
             throw new Exception('Queue item already completed');
         }
 
-        return $this->calculateHalvingCost($remainingTime, $queueType);
+        return $this->calculateHalvingCost((int)$queueItem->time_duration, $queueType);
     }
 
     /**
@@ -659,7 +662,27 @@ class HalvingService
             throw new Exception('Queue item already completed');
         }
 
-        return $this->calculateHalvingCost($remainingTime, 'research');
+        return $this->calculateHalvingCost((int)$queueItem->time_duration, 'research');
+    }
+
+    /**
+     * The halving price of a queue item for display (full construction time), without an ownership check: the build
+     * queue views show it for the item they render. 0 when the item does not exist.
+     *
+     * @param string $queueType 'building', 'research' or 'unit'
+     * @param int $queueItemId
+     * @return int
+     */
+    public function halvingCostForQueueItem(string $queueType, int $queueItemId): int
+    {
+        $timeDuration = match ($queueType) {
+            'building' => BuildingQueue::whereKey($queueItemId)->value('time_duration'),
+            'research' => ResearchQueue::whereKey($queueItemId)->value('time_duration'),
+            'unit' => UnitQueue::whereKey($queueItemId)->value('time_duration'),
+            default => null,
+        };
+
+        return $timeDuration === null ? 0 : $this->calculateHalvingCost((int)$timeDuration, $queueType);
     }
 
     /**

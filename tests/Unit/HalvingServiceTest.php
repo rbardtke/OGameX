@@ -233,6 +233,42 @@ class HalvingServiceTest extends AccountTestCase
     }
 
     /**
+     * Halving is priced on the full construction time, not the time left: halfway through, the price and the
+     * price shown in the build queue are those of the whole construction time.
+     */
+    public function testHalvingIsPricedOnFullConstructionTime(): void
+    {
+        $user = $this->findCurrentUser();
+        $user->dark_matter = 1000000;
+        $user->save();
+
+        // A mine level that takes hours to build.
+        $this->planetSetObjectLevel('metal_mine', 24);
+        $this->planetAddResources(new Resources(100000000, 100000000, 100000000, 0));
+        $this->addBuildingToQueue();
+        $queueItem = BuildingQueue::where('planet_id', $this->planetService->getPlanetId())
+            ->where('building', 1)
+            ->where('processed', 0)
+            ->first();
+        $this->assertNotNull($queueItem, 'Queue item should exist');
+
+        $fullTime = (int)$queueItem->time_duration;
+        $this->assertGreaterThan(3600, $fullTime, 'The test needs a construction time of over an hour');
+        $fullTimeCost = 750 * (int)ceil(min($fullTime, 172800) / 1800);
+        $fullTimeCost = min($fullTimeCost, 72000);
+
+        // Halfway through: the time left would be priced lower.
+        $this->travel(intdiv($fullTime, 2))->seconds();
+        $remainingTime = (int)$queueItem->time_end - (int)Date::now()->timestamp;
+        $this->assertLessThan($fullTimeCost, $this->halvingService->calculateHalvingCost($remainingTime, 'building'));
+
+        $this->assertSame($fullTimeCost, $this->halvingService->halvingCostForQueueItem('building', $queueItem->id));
+
+        $result = $this->halvingService->halveBuilding($user, $queueItem->id, $this->planetService);
+        $this->assertSame($fullTimeCost, $result['cost']);
+    }
+
+    /**
      * Test Dark Matter deduction correctness after halving.
      */
     public function testDarkMatterDeductionCorrectness(): void
