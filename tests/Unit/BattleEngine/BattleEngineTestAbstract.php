@@ -6,11 +6,13 @@ use OGame\GameMissions\BattleEngine\BattleEngine;
 use OGame\GameMissions\BattleEngine\Models\AttackerFleet;
 use OGame\GameMissions\BattleEngine\Models\BattleResult;
 use OGame\GameMissions\BattleEngine\Models\BattleResultRound;
+use OGame\GameMissions\BattleEngine\Models\DefenderFleet;
 use OGame\GameObjects\Models\Units\UnitCollection;
 use OGame\Models\Resources;
 use OGame\Models\UserTech;
 use OGame\Services\ObjectService;
 use OGame\Services\PlayerService;
+use OGame\Services\SettingsService;
 use Tests\UnitTestCase;
 
 abstract class BattleEngineTestAbstract extends UnitTestCase
@@ -906,6 +908,44 @@ abstract class BattleEngineTestAbstract extends UnitTestCase
         // combat values the total would be 10.000 (everything at tech level 0) or 30.000
         // (everything at tech level 20) instead.
         $this->assertEquals(100 * 50 + 100 * 150, $round->fullStrengthAttacker);
+    }
+
+    /**
+     * ACS defend: a holding fleet fights with its own owner's tech levels, not the planet owner's (live combat reports
+     * list every defending fleet with its owner's weapons, shields and armour). Both engines.
+     */
+    public function testAcsDefendFleetFightsWithItsOwnersTechLevels(): void
+    {
+        $this->createAndSetPlanetModel([
+            'light_fighter' => 100,
+        ]);
+
+        $lightFighter = ObjectService::getUnitObjectByMachineName('light_fighter');
+        $holdingUnits = new UnitCollection();
+        $holdingUnits->addUnit($lightFighter, 100);
+
+        $holdingPlayer = $this->createPlayerWithResearchLevels(['weapon_technology' => 20]);
+        $holding = new DefenderFleet();
+        $holding->units = $holdingUnits;
+        $holding->player = $holdingPlayer;
+        $holding->fleetMissionId = 999;
+        $holding->ownerId = $holdingPlayer->getId();
+        $holding->fleetMission = null;
+
+        $attackers = new UnitCollection();
+        $attackers->addUnit(ObjectService::getUnitObjectByMachineName('battle_ship'), 1000);
+
+        $engineClass = get_class($this->createBattleEngine($attackers));
+        $engine = new $engineClass(
+            [$this->makeAttackerFleet($attackers, $this->playerService)],
+            $this->planetService,
+            [DefenderFleet::fromPlanet($this->planetService), $holding],
+            resolve(SettingsService::class)
+        );
+        $round = $engine->simulateBattle()->rounds[0];
+
+        // 100 light fighters at the planet owner's tech (50 damage) + 100 at weapon technology 20 (150 damage).
+        $this->assertEquals(100 * 50 + 100 * 150, $round->fullStrengthDefender);
     }
 
     /**

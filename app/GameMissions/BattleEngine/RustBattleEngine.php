@@ -134,13 +134,19 @@ class RustBattleEngine extends BattleEngine
             ];
         }
 
-        // Build defender fleets (planet owner + ACS defend fleets)
-        $defenderPlayer = $this->defenderPlanet->getPlayer();
-        if ($defenderPlayer === null) {
+        // Build defender fleets (planet owner + ACS defend fleets). Each fleet fights with its own owner's tech,
+        // like the PHP engine (live: every fleet in a combat report carries its owner's weapon/shield/armour).
+        $planetOwner = $this->defenderPlanet->getPlayer();
+        if ($planetOwner === null) {
             throw new RuntimeException('Battle defender planet has no owner.');
+        }
+        $fleetOwners = [];
+        foreach ($this->defenders as $defenderFleet) {
+            $fleetOwners[$defenderFleet->fleetMissionId . '|' . $defenderFleet->ownerId] = $defenderFleet->player;
         }
         $defenderFleets = [];
         foreach ($result->defenderFleetResults as $fleetResult) {
+            $defenderPlayer = $fleetOwners[$fleetResult->fleetMissionId . '|' . $fleetResult->ownerId] ?? $planetOwner;
             $defenderUnits = new stdClass();
             foreach ($fleetResult->unitsStart->units as $unit) {
                 $rapidfire = new stdClass();

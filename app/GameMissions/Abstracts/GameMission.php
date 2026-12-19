@@ -8,10 +8,12 @@ use OGame\Enums\FleetMissionStatus;
 use OGame\Enums\FleetSpeedType;
 use OGame\Factories\PlanetServiceFactory;
 use OGame\Factories\PlayerServiceFactory;
+use OGame\GameMessages\FleetLostContact;
 use OGame\GameMessages\ReturnOfFleet;
 use OGame\GameMessages\ReturnOfFleetWithResources;
 use OGame\GameMissions\BattleEngine\Models\AttackerFleet;
 use OGame\GameMissions\BattleEngine\Models\DefenderFleet;
+use OGame\GameMissions\BattleEngine\Models\DefenderFleetResult;
 use OGame\GameMissions\ExpeditionMission;
 use OGame\GameMissions\Models\MissionPossibleStatus;
 use OGame\GameObjects\Models\Units\UnitCollection;
@@ -862,4 +864,55 @@ abstract class GameMission
      * @return void
      */
     abstract protected function processReturn(FleetMission $mission): void;
+
+    /**
+     * Apply a battle's outcome to an ACS defend (holding) fleet that fought at the target: a destroyed fleet's
+     * mission ends (its owner is told contact was lost); a surviving fleet keeps holding with its surviving ships
+     * and a proportional share of its cargo, and returns once when its hold ends (AcsDefendMission).
+     *
+     * No return mission is started here: it would show a second fleet at once, and the holding mission would still
+     * return its original ships when the hold ends or on a recall, doubling them.
+     *
+     * @param DefenderFleetResult $fleetResult
+     * @param PlanetService $target
+     * @return void
+     */
+    protected function applyHoldingFleetBattleResult(DefenderFleetResult $fleetResult, PlanetService $target): void
+    {
+        $defendMission = FleetMission::find($fleetResult->fleetMissionId);
+        if ($defendMission === null) {
+            return;
+        }
+
+        $fleetOwner = $this->playerServiceFactory->make($fleetResult->ownerId);
+        if ($fleetResult->completelyDestroyed) {
+            $defendMission->processed = 1;
+            $defendMission->save();
+
+            $coordinates = '[coordinates]' . $target->getPlanetCoordinates()->asString() . '[/coordinates]';
+            $this->messageService->sendSystemMessageToPlayer($fleetOwner, FleetLostContact::class, [
+                'coordinates' => $coordinates,
+            ]);
+
+            return;
+        }
+
+        $originalUnits = $this->fleetMissionService->getFleetUnits($defendMission);
+        $originalCargoCapacity = $originalUnits->getTotalCargoCapacity($fleetOwner);
+        $remainingCargoCapacity = $fleetResult->unitsResult->getTotalCargoCapacity($fleetOwner);
+        $survivalRate = $originalCargoCapacity > 0 ? $remainingCargoCapacity / $originalCargoCapacity : 0;
+
+        // Zero every ship column first (ship types fully destroyed in the battle), then set the survivors.
+        foreach ($originalUnits->units as $unit) {
+            $defendMission->{$unit->unitObject->machine_name} = 0;
+        }
+        foreach ($fleetResult->unitsResult->units as $unit) {
+            $defendMission->{$unit->unitObject->machine_name} = $unit->amount;
+        }
+
+        $defendMission->metal = max(0, (int)($defendMission->metal * $survivalRate));
+        $defendMission->crystal = max(0, (int)($defendMission->crystal * $survivalRate));
+        $defendMission->deuterium = max(0, (int)($defendMission->deuterium * $survivalRate));
+        $defendMission->save();
+    }
 }

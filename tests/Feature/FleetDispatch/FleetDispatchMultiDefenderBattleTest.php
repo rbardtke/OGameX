@@ -14,6 +14,7 @@ use OGame\Models\Planet;
 use OGame\Models\Resources;
 use OGame\Models\User;
 use OGame\Services\BuddyService;
+use OGame\Services\CounterEspionageService;
 use OGame\Services\FleetMissionService;
 use OGame\Services\ObjectService;
 use OGame\Services\PlanetService;
@@ -481,6 +482,85 @@ class FleetDispatchMultiDefenderBattleTest extends FleetDispatchTestCase
      * not marked as processed. When the hold time expired, AcsDefendMission::processArrival() would
      * then create a SECOND return mission (with the original full fleet), duplicating all ships.
      */
+    /**
+     * A holding fleet that fights spy probes (counter-espionage) keeps holding with its survivors and returns once
+     * when its hold ends: no extra return flight right after the fight, no doubled ships.
+     */
+    public function testAcsDefendFleetNotDuplicatedAfterCounterEspionage(): void
+    {
+        $this->basicSetup();
+        $this->createBuddyPlayer();
+
+        $acsDefender = $this->createAcsDefender();
+        $acsDefender['planet']->addUnit('light_fighter', 100);
+        $acsDefender['planet']->addResources(new Resources(0, 0, 1000000, 0));
+
+        $acsDefendFleet = new UnitCollection();
+        $acsDefendFleet->addUnit(ObjectService::getUnitObjectByMachineName('light_fighter'), 100);
+        $acsFleetMissionService = resolve(FleetMissionService::class, ['player' => $acsDefender['planet']->getPlayer()]);
+        $acsDefendMission = $acsFleetMissionService->createNewFromPlanet(
+            $acsDefender['planet'],
+            $this->buddyPlanet()->getPlanetCoordinates(),
+            PlanetType::Planet,
+            5,
+            $acsDefendFleet,
+            new Resources(0, 0, 0, 0),
+            10,
+            2
+        );
+
+        $this->travelTo(Date::createFromTimestamp($acsDefendMission->time_arrival - $acsDefendMission->time_holding + 10));
+        $this->reloadApplication();
+        $this->get('/overview');
+
+        // The probes are always detected, so they fight the holding fleet.
+        $this->app->instance(CounterEspionageService::class, new class () extends CounterEspionageService {
+            public function rollCounterEspionage(int $chance): bool
+            {
+                return true;
+            }
+
+            public function calculateChance(int $attackerProbeCount, int $attackerEspionageLevel, int $defenderEspionageLevel, int $defenderShipCount): int
+            {
+                return 100;
+            }
+        });
+
+        $this->planetAddUnit('espionage_probe', 1);
+        $probes = new UnitCollection();
+        $probes->addUnit(ObjectService::getUnitObjectByMachineName('espionage_probe'), 1);
+        $missionType = $this->missionType;
+        $this->missionType = 6;
+        $this->dispatchFleet($this->buddyPlanet()->getPlanetCoordinates(), $probes, new Resources(0, 0, 0, 0), PlanetType::Planet);
+        $this->missionType = $missionType;
+
+        $espionage = FleetMission::where('user_id', $this->currentUserId)->where('mission_type', 6)->latest('id')->first();
+        $this->assertNotNull($espionage);
+        $this->travelTo(Date::createFromTimestamp($espionage->time_arrival + 10));
+        $this->reloadApplication();
+        $this->app->instance(CounterEspionageService::class, new class () extends CounterEspionageService {
+            public function rollCounterEspionage(int $chance): bool
+            {
+                return true;
+            }
+
+            public function calculateChance(int $attackerProbeCount, int $attackerEspionageLevel, int $defenderEspionageLevel, int $defenderShipCount): int
+            {
+                return 100;
+            }
+        });
+        $this->get('/overview');
+
+        $this->assertSame(1, (int)FleetMission::findOrFail($espionage->id)->processed, 'The espionage mission should have arrived');
+        $this->assertCount(0, FleetMission::where('parent_id', $acsDefendMission->id)->get(), 'The holding fleet keeps holding after the fight');
+        $this->assertSame(100, (int)FleetMission::findOrFail($acsDefendMission->id)->light_fighter, 'Its surviving ships are kept on the holding mission');
+
+        $this->travelTo(Date::createFromTimestamp($acsDefendMission->time_arrival + 10));
+        $this->reloadApplication();
+        resolve(PlayerService::class, ['player_id' => $acsDefender['user']->id])->updateFleetMissions();
+        $this->assertCount(1, FleetMission::where('parent_id', $acsDefendMission->id)->get(), 'Exactly one return flight when the hold ends');
+    }
+
     public function testAcsDefendFleetNotDuplicatedWhenAttackedDuringHoldTime(): void
     {
         $this->basicSetup();

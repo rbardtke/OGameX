@@ -212,57 +212,8 @@ class AttackMission extends GameMission
 
                 $defenderPlanet->save();
             } else {
-                // ACS Defend fleet - handle return or destruction
-                $defendMission = FleetMission::find($fleetResult->fleetMissionId);
-                if ($defendMission) {
-                    if ($fleetResult->completelyDestroyed) {
-                        // Fleet was completely destroyed - no return mission
-                        $defendMission->processed = 1;
-                        $defendMission->save();
-
-                        // Send fleet lost contact message to the fleet owner
-                        $fleetOwner = $this->playerServiceFactory->make($fleetResult->ownerId);
-                        $coordinates = '[coordinates]' . $defenderPlanet->getPlanetCoordinates()->asString() . '[/coordinates]';
-                        $this->messageService->sendSystemMessageToPlayer($fleetOwner, FleetLostContact::class, [
-                            'coordinates' => $coordinates,
-                        ]);
-                    } else {
-                        // Fleet survived - update the outbound ACS defend mission with the
-                        // post-battle unit counts and proportional resources. The fleet continues
-                        // to hold at the target planet until its hold time expires, at which point
-                        // AcsDefendMission::processArrival() creates the single return mission.
-                        //
-                        // We deliberately do NOT call startReturn() here because doing so would:
-                        // 1. Show a second fleet slot in the widget immediately after battle.
-                        // 2. Leave a dangling return mission if the player later recalls the fleet,
-                        //    causing both missions to process and double the ships returned.
-                        $fleetOwner = $this->playerServiceFactory->make($fleetResult->ownerId);
-                        $originalUnits = $this->fleetMissionService->getFleetUnits($defendMission);
-                        $originalCargoCapacity = $originalUnits->getTotalCargoCapacity($fleetOwner);
-                        $remainingCargoCapacity = $fleetResult->unitsResult->getTotalCargoCapacity($fleetOwner);
-
-                        $survivalRate = $originalCargoCapacity > 0
-                            ? $remainingCargoCapacity / $originalCargoCapacity
-                            : 0;
-
-                        // Zero out all ship columns first (covers ship types fully destroyed in battle)
-                        foreach ($originalUnits->units as $unit) {
-                            $defendMission->{$unit->unitObject->machine_name} = 0;
-                        }
-
-                        // Set surviving ship counts
-                        foreach ($fleetResult->unitsResult->units as $unit) {
-                            $defendMission->{$unit->unitObject->machine_name} = $unit->amount;
-                        }
-
-                        // Update resources to the proportionally surviving amounts
-                        $defendMission->metal = max(0, (int)($defendMission->metal * $survivalRate));
-                        $defendMission->crystal = max(0, (int)($defendMission->crystal * $survivalRate));
-                        $defendMission->deuterium = max(0, (int)($defendMission->deuterium * $survivalRate));
-
-                        $defendMission->save();
-                    }
-                }
+                // ACS defend fleet: destroyed, or keeps holding with its survivors.
+                $this->applyHoldingFleetBattleResult($fleetResult, $defenderPlanet);
             }
         }
 

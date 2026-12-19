@@ -6,7 +6,6 @@ use OGame\Enums\FleetMissionStatus;
 use OGame\Enums\FleetSpeedType;
 use OGame\Factories\PlayerServiceFactory;
 use OGame\GameMessages\DefenderEspionageDetected;
-use OGame\GameMessages\FleetLostContact;
 use OGame\GameMissions\Abstracts\GameMission;
 use OGame\GameMissions\BattleEngine\Models\AttackerFleet;
 use OGame\GameMissions\BattleEngine\Models\BattleResult;
@@ -292,25 +291,8 @@ class EspionageMission extends GameMission
                 }
                 $targetPlanet->save();
             } else {
-                // ACS Defend fleet - handle return or destruction
-                $defendMission = FleetMission::find($fleetResult->fleetMissionId);
-                if ($defendMission) {
-                    if ($fleetResult->completelyDestroyed) {
-                        // Fleet was completely destroyed - no return mission
-                        $defendMission->processed = 1;
-                        $defendMission->save();
-
-                        // Send fleet lost contact message to the fleet owner
-                        $fleetOwner = $this->playerServiceFactory->make($fleetResult->ownerId);
-                        $coordinates = '[coordinates]' . $targetPlanet->getPlanetCoordinates()->asString() . '[/coordinates]';
-                        $this->messageService->sendSystemMessageToPlayer($fleetOwner, FleetLostContact::class, [
-                            'coordinates' => $coordinates,
-                        ]);
-                    } else {
-                        // Fleet survived - create return mission with surviving units
-                        $this->startReturn($defendMission, new Resources(0, 0, 0, 0), $fleetResult->unitsResult);
-                    }
-                }
+                // ACS defend fleet: destroyed, or keeps holding with its survivors.
+                $this->applyHoldingFleetBattleResult($fleetResult, $targetPlanet);
             }
         }
 
