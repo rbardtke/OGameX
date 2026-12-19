@@ -45,7 +45,7 @@ class OverviewItemPanelTest extends IsolatedAccountTestCase
     }
 
     /**
-     * A running item in the buff bar opens the panel on that item, with Extend (held) or Buy & Extend (not held).
+     * A running item in the buff bar opens the panel on that item, with Buy and, only while one is held, Extend.
      */
     public function testRunningItemOpensThePanelToExtendIt(): void
     {
@@ -56,13 +56,15 @@ class OverviewItemPanelTest extends IsolatedAccountTestCase
         $this->get('/overview')->assertSee('ref="' . self::PLATINUM_METAL_90D . '"', false);
 
         $html = (string)$this->get('/overview/items?type=' . self::PLATINUM_METAL_90D)->assertStatus(200)->getContent();
-        // The selected tile is that item, and its details offer Extend (one is still held) with the time left.
+        // The selected tile is that item; one is still held: Buy and Extend.
         $this->assertMatchesRegularExpression('/js_buffItem active"[^>]*data-ref="' . self::PLATINUM_METAL_90D . '"/', $html);
-        $this->assertStringContainsString(__('t_items.shop.extend'), $html);
+        $this->assertStringContainsString('js_buffBuyOnly', $html);
+        $this->assertStringContainsString('>' . __('t_items.shop.extend') . '<', $html);
 
-        // Not held any more: Buy & Extend.
+        // None held any more: Buy only.
         resolve(ItemService::class)->takeOne($this->currentUserId, self::PLATINUM_METAL_90D);
         $html = (string)$this->get('/overview/items?type=' . self::PLATINUM_METAL_90D)->getContent();
-        $this->assertStringContainsString('Buy & Extend', $html);
+        $this->assertStringContainsString('js_buffBuyOnly', $html);
+        $this->assertStringNotContainsString('>' . __('t_items.shop.extend') . '<', $html);
     }
 }

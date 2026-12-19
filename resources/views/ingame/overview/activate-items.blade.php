@@ -22,7 +22,10 @@
                                 <span class="ecke"><span class="level">{{ \OGame\Facades\AppUtil::formatNumber($item['amount'] ?? 0) }}</span></span>
                             </a>
                         </div>
-                        @if (($item['expires_in'] ?? null) !== null)
+                        {{-- Running items show their time left under the tile, time-limited ones their expiry (like live). --}}
+                        @if (($item['time_left'] ?? null) !== null)
+                            <div class="js_duration" style="font-size: 10px; color: #99cc00;">{{ $item['time_left'] }}</div>
+                        @elseif (($item['expires_in'] ?? null) !== null)
                             <div class="js_duration" style="font-size: 10px; color: #6f9fc8;">{{ $item['expires_in'] }}</div>
                         @endif
                     </div>
@@ -47,25 +50,36 @@
     <div class="active_item_details">
         @foreach ($items as $index => $item)
             <div class="js_buffItemDetails" data-index="{{ $index }}" @if ($index !== $selectedIndex) style="display: none;" @endif>
-                <div class="item_detail_content" style="height: 100px; overflow: hidden;">
+                {{-- Shorter for a running item held in the inventory: it has two buttons. --}}
+                <div class="item_detail_content" style="height: {{ ($item['time_left'] ?? null) !== null && ($item['amount'] ?? 0) > 0 ? 76 : 100 }}px; overflow: hidden;">
                     <h2>{{ $item['title'] }}</h2>
                     <p>{{ $item['description'] }}</p>
                     @if (($item['package_text'] ?? null) !== null)
                         <p>{{ $item['package_text'] }}</p>
                     @endif
-                    <p><strong>{{ __('t_items.duration', ['duration' => $item['duration_label']]) }}</strong></p>
-                    <p><strong>{{ __('t_items.in_inventory', ['amount' => \OGame\Facades\AppUtil::formatNumber($item['amount'] ?? 0)]) }}</strong></p>
-                    @if (($item['time_left'] ?? null) !== null)
-                        <p><strong>{{ __('t_items.activation.time_left', ['time' => $item['time_left']]) }}</strong></p>
-                    @endif
+                    <p><strong>{{ __('t_items.duration', ['duration' => $item['duration_label']]) }}<br>
+                        {{ __('t_items.in_inventory', ['amount' => \OGame\Facades\AppUtil::formatNumber($item['amount'] ?? 0)]) }}
+                    </strong></p>
                 </div>
-                @if ($item['kind'] === 'inventory')
+                @if (($item['time_left'] ?? null) !== null)
+                    {{-- A running item: Buy (into the inventory) and, only when one is held, Extend. --}}
+                    @if ($item['price'] !== null)
+                        <a href="javascript:void(0);" class="{{ $item['affordable'] ? 'build-it' : 'build-it_disabled tooltip' }} buyAndActivate js_buffBuyOnly" data-ref="{{ $item['ref'] }}" @unless ($item['affordable']) data-tooltip-title="{{ __('t_items.shop.not_enough_dark_matter') }}" @endunless>
+                            <span>{!! __('t_items.shop.buy_for_price', ['price' => \OGame\Facades\AppUtil::formatNumber($item['price'])]) !!}</span>
+                        </a>
+                    @endif
+                    @if (($item['amount'] ?? 0) > 0)
+                        <a href="javascript:void(0);" class="{{ $item['refusal'] ? 'build-it_disabled tooltip' : 'build-it' }} activateItem js_buffActivate" data-ref="{{ $item['ref'] }}" @if ($item['refusal']) data-tooltip-title="{{ $item['refusal'] }}" @endif style="margin-top: 2px;">
+                            <span>{{ __('t_items.shop.extend') }}</span>
+                        </a>
+                    @endif
+                @elseif ($item['kind'] === 'inventory')
                     <a href="javascript:void(0);" class="{{ $item['refusal'] ? 'build-it_disabled tooltip' : 'build-it' }} activateItem js_buffActivate" data-ref="{{ $item['ref'] }}" @if ($item['refusal']) data-tooltip-title="{{ $item['refusal'] }}" @endif>
-                        <span>{{ ($item['time_left'] ?? null) !== null ? __('t_items.shop.extend') : __('t_items.activation.activate') }}</span>
+                        <span>{{ __('t_items.activation.activate') }}</span>
                     </a>
                 @elseif ($item['price'] !== null)
                     <a href="javascript:void(0);" class="{{ $item['affordable'] && !$item['refusal'] ? 'build-it' : 'build-it_disabled tooltip' }} buyAndActivate js_buffBuy" data-ref="{{ $item['ref'] }}" @if (!$item['affordable'] || $item['refusal']) data-tooltip-title="{{ $item['refusal'] ?? __('t_items.shop.not_enough_dark_matter') }}" @endif>
-                        <span>{!! __(($item['time_left'] ?? null) !== null ? 't_items.shop.buy_extend_for' : 't_items.shop.buy_activate_for', ['price' => \OGame\Facades\AppUtil::formatNumber($item['price'])]) !!}</span>
+                        <span>{!! __('t_items.shop.buy_activate_for', ['price' => \OGame\Facades\AppUtil::formatNumber($item['price'])]) !!}</span>
                     </a>
                 @endif
             </div>
@@ -143,6 +157,9 @@
         });
         $panel.find('.js_buffBuy.build-it').on('click', function () {
             send('{{ route('shop.buy') }}', {ref: $(this).data('ref'), activate: 1});
+        });
+        $panel.find('.js_buffBuyOnly.build-it').on('click', function () {
+            send('{{ route('shop.buy') }}', {ref: $(this).data('ref'), activate: 0});
         });
     })(jQuery);
 </script>

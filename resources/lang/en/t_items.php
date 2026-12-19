@@ -27,9 +27,9 @@ return [
         'buy_activate' => 'Buy & Activate',
         // Live (overview item panel).
         'buy_activate_for' => 'Buy & Activate<br>for :price DM',
-        // Written to fit (live's extend buttons).
+        // Written to fit (live's buttons for a running item: Buy, and Extend when one is held).
         'extend' => 'Extend',
-        'buy_extend_for' => 'Buy & Extend<br>for :price DM',
+        'buy_for_price' => 'Buy<br>for :price DM',
         'activatable_title' => 'Items that can be activated:',
         'go_to_shop' => '» Go to shop/inventory',
         'buy_for' => 'Buy for:',
