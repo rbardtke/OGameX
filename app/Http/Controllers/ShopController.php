@@ -42,8 +42,18 @@ class ShopController extends OGameController
      *
      * @return View
      */
-    public function activationPanel(PlayerService $player, ItemService $itemService, ItemActivationService $activationService, ShopCategoryService $categories): View
+    public function activationPanel(Request $request, PlayerService $player, ItemService $itemService, ItemActivationService $activationService, ShopCategoryService $categories): View
     {
+        // Items running for this planet or the account, with their time left: they are extended, not activated.
+        $now = (int)Date::now()->timestamp;
+        $planetId = $player->planets->current()->getPlanetId();
+        $running = [];
+        foreach ($activationService->running($player->getId()) as $activation) {
+            if ($activation->planet_id === null || $activation->planet_id === $planetId) {
+                $running[$activation->item_ref] = max($running[$activation->item_ref] ?? 0, (int)$activation->expires_at - $now);
+            }
+        }
+
         $items = [];
         $held = [];
         foreach ($this->inventory($player, $itemService, $activationService, $categories) as $row) {
@@ -60,7 +70,29 @@ class ShopController extends OGameController
             }
         }
 
-        return view('ingame.overview.activate-items', ['items' => $items]);
+        // The item opened from the buff bar is selected; a running item that is neither held nor sold is added.
+        $selected = (string)$request->input('type');
+        if ($selected !== '' && !isset($held[$selected]) && isset($running[$selected]) && $itemService->exists($selected)) {
+            $item = $itemService->get($selected);
+            $items[] = $item + [
+                'kind' => 'shop',
+                'amount' => 0,
+                'tooltip' => $itemService->tooltip($selected, 0),
+                'tile_images' => $this->tileImages($item, []),
+                'affordable' => false,
+                'refusal' => null,
+                'duration_label' => $this->durationLabel($item['duration']),
+            ];
+        }
+        $selectedIndex = 0;
+        foreach ($items as $index => $row) {
+            $items[$index]['time_left'] = isset($running[$row['ref']]) ? AppUtil::formatTimeDuration(max(0, $running[$row['ref']])) : null;
+            if ($row['ref'] === $selected && $selectedIndex === 0) {
+                $selectedIndex = $index;
+            }
+        }
+
+        return view('ingame.overview.activate-items', ['items' => $items, 'selectedIndex' => $selectedIndex]);
     }
 
     /**

@@ -152,7 +152,7 @@ class OverviewController extends OGameController
      * The items running for this planet and the account, for the buff bar: picture, rarity, tooltip and the share of
      * their time already used.
      *
-     * @return array<int, array{image: string, rarity: string, tooltip: string, used: int}>
+     * @return array<int, array{ref: string, image: string, rarity: string, tooltip: string, used: int}>
      */
     private function activeItems(PlayerService $player, int $planetId): array
     {
@@ -166,6 +166,7 @@ class OverviewController extends OGameController
             $item = $items->get($ref);
             $total = max(1, $expiresAt - $activatedAt);
             $rows[] = [
+                'ref' => $ref,
                 'image' => $items->pictures($ref)[0],
                 'rarity' => $item['rarity'],
                 'tooltip' => $item['title'] . '|' . e($item['description']) . '<br /><br />'

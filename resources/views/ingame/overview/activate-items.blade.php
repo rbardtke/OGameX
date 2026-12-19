@@ -3,6 +3,8 @@
 @php
     /** @var array<int, array<string, mixed>> $items */
     $pages = array_chunk($items, 8);
+    $selectedIndex ??= 0;
+    $selectedPage = intdiv($selectedIndex, 8);
 @endphp
 <div id="activeBuffDetails" style="position: relative; height: 210px;">
     <h2 class="detail_screen_h2">{{ __('t_items.shop.activatable_title') }}</h2>
@@ -10,13 +12,13 @@
 
     <div class="active_item_slider">
         @foreach ($pages as $pageIndex => $page)
-            <div class="js_buffPage" data-page="{{ $pageIndex + 1 }}" @if ($pageIndex > 0) style="display: none;" @endif>
+            <div class="js_buffPage" data-page="{{ $pageIndex + 1 }}" @if ($pageIndex !== $selectedPage) style="display: none;" @endif>
                 @foreach ($page as $index => $item)
                     <div class="item_img r_{{ $item['rarity'] }}" style="float: left; background-image: {{ implode(', ', $item['tile_images']) }};">
                         <div class="item_img_box">
                             <div class="activation {{ $item['kind'] === 'inventory' ? ($item['refusal'] ? 'disabled' : 'enabled') : ($item['affordable'] && !$item['refusal'] ? 'enabled' : 'disabled') }}"></div>
-                            <a href="javascript:void(0);" tabindex="1" class="tooltipHTML js_hideTipOnMobile js_buffItem {{ $pageIndex === 0 && $index === 0 ? 'active' : '' }}"
-                               data-index="{{ $pageIndex * 8 + $index }}" data-tooltip-title="{{ $item['tooltip'] }}">
+                            <a href="javascript:void(0);" tabindex="1" class="tooltipHTML js_hideTipOnMobile js_buffItem {{ $pageIndex * 8 + $index === $selectedIndex ? 'active' : '' }}"
+                               data-index="{{ $pageIndex * 8 + $index }}" data-ref="{{ $item['ref'] }}" data-tooltip-title="{{ $item['tooltip'] }}">
                                 <span class="ecke"><span class="level">{{ \OGame\Facades\AppUtil::formatNumber($item['amount'] ?? 0) }}</span></span>
                             </a>
                         </div>
@@ -35,7 +37,7 @@
             <div class="js_buffPager" style="clear: both; padding-top: 6px; white-space: nowrap;">
                 <a href="javascript:void(0);" class="js_buffPagePrev">&laquo;</a>
                 @foreach ($pages as $pageIndex => $page)
-                    <a href="javascript:void(0);" class="js_buffPageLink {{ $pageIndex === 0 ? 'active' : '' }}" data-page="{{ $pageIndex + 1 }}" style="margin: 0 3px; {{ $pageIndex >= 5 ? 'display: none;' : '' }}">{{ $pageIndex + 1 }}</a>
+                    <a href="javascript:void(0);" class="js_buffPageLink {{ $pageIndex === $selectedPage ? 'active' : '' }}" data-page="{{ $pageIndex + 1 }}" style="margin: 0 3px; {{ $pageIndex >= 5 ? 'display: none;' : '' }}">{{ $pageIndex + 1 }}</a>
                 @endforeach
                 <a href="javascript:void(0);" class="js_buffPageNext">&raquo;</a>
             </div>
@@ -44,7 +46,7 @@
 
     <div class="active_item_details">
         @foreach ($items as $index => $item)
-            <div class="js_buffItemDetails" data-index="{{ $index }}" @if ($index > 0) style="display: none;" @endif>
+            <div class="js_buffItemDetails" data-index="{{ $index }}" @if ($index !== $selectedIndex) style="display: none;" @endif>
                 <div class="item_detail_content" style="height: 100px; overflow: hidden;">
                     <h2>{{ $item['title'] }}</h2>
                     <p>{{ $item['description'] }}</p>
@@ -53,14 +55,17 @@
                     @endif
                     <p><strong>{{ __('t_items.duration', ['duration' => $item['duration_label']]) }}</strong></p>
                     <p><strong>{{ __('t_items.in_inventory', ['amount' => \OGame\Facades\AppUtil::formatNumber($item['amount'] ?? 0)]) }}</strong></p>
+                    @if (($item['time_left'] ?? null) !== null)
+                        <p><strong>{{ __('t_items.activation.time_left', ['time' => $item['time_left']]) }}</strong></p>
+                    @endif
                 </div>
                 @if ($item['kind'] === 'inventory')
                     <a href="javascript:void(0);" class="{{ $item['refusal'] ? 'build-it_disabled tooltip' : 'build-it' }} activateItem js_buffActivate" data-ref="{{ $item['ref'] }}" @if ($item['refusal']) data-tooltip-title="{{ $item['refusal'] }}" @endif>
-                        <span>{{ __('t_items.activation.activate') }}</span>
+                        <span>{{ ($item['time_left'] ?? null) !== null ? __('t_items.shop.extend') : __('t_items.activation.activate') }}</span>
                     </a>
                 @elseif ($item['price'] !== null)
                     <a href="javascript:void(0);" class="{{ $item['affordable'] && !$item['refusal'] ? 'build-it' : 'build-it_disabled tooltip' }} buyAndActivate js_buffBuy" data-ref="{{ $item['ref'] }}" @if (!$item['affordable'] || $item['refusal']) data-tooltip-title="{{ $item['refusal'] ?? __('t_items.shop.not_enough_dark_matter') }}" @endif>
-                        <span>{!! __('t_items.shop.buy_activate_for', ['price' => \OGame\Facades\AppUtil::formatNumber($item['price'])]) !!}</span>
+                        <span>{!! __(($item['time_left'] ?? null) !== null ? 't_items.shop.buy_extend_for' : 't_items.shop.buy_activate_for', ['price' => \OGame\Facades\AppUtil::formatNumber($item['price'])]) !!}</span>
                     </a>
                 @endif
             </div>
@@ -73,7 +78,7 @@
     (function ($) {
         var $panel = $('#activeBuffDetails');
         var pages = {{ count($pages) }};
-        var page = 1;
+        var page = {{ $selectedPage + 1 }};
 
         function showPage(p) {
             page = Math.max(1, Math.min(pages, p));
@@ -90,10 +95,27 @@
         $panel.find('.js_buffPagePrev').on('click', function () { showPage(page - 1); });
         $panel.find('.js_buffPageNext').on('click', function () { showPage(page + 1); });
 
-        $panel.find('.js_buffItem').on('click', function () {
+        function selectItem($tile) {
             $panel.find('.js_buffItem').removeClass('active');
-            $(this).addClass('active');
-            $panel.find('.js_buffItemDetails').hide().filter('[data-index="' + $(this).data('index') + '"]').show();
+            $tile.addClass('active');
+            $panel.find('.js_buffItemDetails').hide().filter('[data-index="' + $tile.data('index') + '"]').show();
+        }
+
+        $panel.find('.js_buffItem').on('click', function () { selectItem($(this)); });
+        showPage(page);
+
+        // While the panel is open, a running item in the buff bar selects that item here (instead of going through
+        // the buff bar's page hash, which would close the panel).
+        $('#buffBar .active_items a[ref]').off('click.buffPanel').on('click.buffPanel', function (e) {
+            if (!gfSlider.isOpen || !$('#activeBuffDetails').length) {
+                return;
+            }
+            e.stopPropagation();
+            var $tile = $('#activeBuffDetails .js_buffItem[data-ref="' + $(this).attr('ref') + '"]').first();
+            if ($tile.length) {
+                showPage(Math.floor($tile.data('index') / 8) + 1);
+                selectItem($tile);
+            }
         });
 
         // Closing slides the detail screen out and clears the buff bar's selection (the buff bar's hash change also

@@ -39,6 +39,30 @@ class OverviewItemPanelTest extends IsolatedAccountTestCase
         // The held item is the first one shown.
         $html = (string)$response->getContent();
         $this->assertMatchesRegularExpression('/data-index="0"[^>]*>\s*<div class="item_detail_content"[^>]*>\s*<h2>[^<]+<\/h2>/', $html);
-        $this->assertStringContainsString('js_buffActivate', substr($html, strpos($html, 'js_buffItemDetails'), 2500));
+        $detailsAt = strpos($html, 'js_buffItemDetails');
+        $this->assertNotFalse($detailsAt);
+        $this->assertStringContainsString('js_buffActivate', substr($html, $detailsAt, 2500));
+    }
+
+    /**
+     * A running item in the buff bar opens the panel on that item, with Extend (held) or Buy & Extend (not held).
+     */
+    public function testRunningItemOpensThePanelToExtendIt(): void
+    {
+        $player = resolve(\OGame\Factories\PlayerServiceFactory::class)->make($this->currentUserId, true);
+        resolve(ItemService::class)->add($this->currentUserId, self::PLATINUM_METAL_90D, 2);
+        resolve(\OGame\Services\ItemActivationService::class)->activate($player, $player->planets->current(), self::PLATINUM_METAL_90D);
+
+        $this->get('/overview')->assertSee('ref="' . self::PLATINUM_METAL_90D . '"', false);
+
+        $html = (string)$this->get('/overview/items?type=' . self::PLATINUM_METAL_90D)->assertStatus(200)->getContent();
+        // The selected tile is that item, and its details offer Extend (one is still held) with the time left.
+        $this->assertMatchesRegularExpression('/js_buffItem active"[^>]*data-ref="' . self::PLATINUM_METAL_90D . '"/', $html);
+        $this->assertStringContainsString(__('t_items.shop.extend'), $html);
+
+        // Not held any more: Buy & Extend.
+        resolve(ItemService::class)->takeOne($this->currentUserId, self::PLATINUM_METAL_90D);
+        $html = (string)$this->get('/overview/items?type=' . self::PLATINUM_METAL_90D)->getContent();
+        $this->assertStringContainsString('Buy & Extend', $html);
     }
 }

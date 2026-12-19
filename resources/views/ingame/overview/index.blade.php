@@ -267,7 +267,8 @@
                     @foreach ($active_items as $active)
                         <li style="margin-right: 4px;">
                             <div class="active_item r_{{ $active['rarity'] }} tooltipHTML" data-tooltip-title="{{ $active['tooltip'] }}">
-                                <img src="{{ $active['image'] }}" alt="">
+                                {{-- Opens the item panel on this item (extend it, or buy and extend). --}}
+                                <a href="javascript:void(0);" ref="{{ $active['ref'] }}"><img src="{{ $active['image'] }}" alt=""></a>
                                 <div class="pusher" style="height: {{ $active['used'] }}%;"></div>
                             </div>
                         </li>
