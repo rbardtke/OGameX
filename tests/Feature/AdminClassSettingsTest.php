@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use OGame\Enums\CharacterClass;
 use OGame\Models\User;
 use OGame\Services\CharacterClassService;
+use OGame\Services\OfficerHireService;
 use OGame\Services\SettingsService;
 use Tests\AccountTestCase;
 
@@ -85,6 +86,7 @@ class AdminClassSettingsTest extends AccountTestCase
         $response->assertSee('name="miner_bonus_resource_production"', false);
         $response->assertSee('name="explorer_bonus_increased_research_speed"', false);
         $response->assertSee('Class settings.');
+        $response->assertSee('name="officer_prices[commander][week]" value="10000"', false);
 
         $settings = resolve(SettingsService::class);
         $payload = [
@@ -115,12 +117,16 @@ class AdminClassSettingsTest extends AccountTestCase
             'miner_bonus_resource_production' => '0.5',
             'explorer_bonus_increased_research_speed' => '0.3',
             'warrior_bonus_recycler_cargo_capacity' => '0.4',
+            'officer_prices' => ['geologist' => ['week' => '9000', 'three_months' => '90000']],
         ];
 
         $response = $this->post(route('admin.serversettings.update'), $payload);
         $response->assertRedirect(route('admin.serversettings.index'));
 
         $this->reloadApplication();
+        $this->assertSame(9000, resolve(OfficerHireService::class)->price('geologist', 'week'));
+        $this->assertSame(90000, resolve(OfficerHireService::class)->price('geologist', 'three_months'));
+        $this->assertSame(10000, resolve(OfficerHireService::class)->price('commander', 'week'));
         $service = resolve(CharacterClassService::class);
 
         $collector = new User();

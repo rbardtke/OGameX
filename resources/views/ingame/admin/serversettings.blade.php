@@ -490,6 +490,31 @@
                             </div>
                         </div>
 
+                        <p class="box_highlight textCenter no_buddies">{{ __('t_ingame.admin.section_officers') }}</p>
+
+                        <div class="group bborder" style="display: block;">
+                            <div class="fieldwrapper">
+                                <div class="smallFont" style="margin-bottom: 10px;">{{ __('t_ingame.admin.officer_prices_desc') }}</div>
+                            </div>
+                            <div class="fieldwrapper">
+                                <label class="styled textBeefy">&nbsp;</label>
+                                <div class="thefield">
+                                    <span class="w100 textCenter" style="display: inline-block;">{{ __('t_ingame.admin.officer_price_week') }}</span>
+                                    <span class="w100 textCenter" style="display: inline-block;">{{ __('t_ingame.admin.officer_price_three_months') }}</span>
+                                </div>
+                            </div>
+                            @foreach ($officer_prices as $officerKey => $officerPrices)
+                                <div class="fieldwrapper">
+                                    <label class="styled textBeefy">{{ __($officerKey === \OGame\Services\OfficerHireService::COMMANDING_STAFF ? 't_rewards.commanding_staff' : 't_rewards.officer_' . $officerKey) }}</label>
+                                    <div class="thefield">
+                                        @foreach ($officerPrices as $duration => $price)
+                                            <input type="text" pattern="^[0-9]+$" class="textInput w100 textCenter textBeefy" size="8" name="officer_prices[{{ $officerKey }}][{{ $duration }}]" value="{{ $price }}">
+                                        @endforeach
+                                    </div>
+                                </div>
+                            @endforeach
+                        </div>
+
                         <p class="box_highlight textCenter no_buddies">{{ __('t_ingame.admin.section_auctioneer') }}</p>
 
                         <div class="group bborder" style="display: block;">

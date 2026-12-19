@@ -11,8 +11,10 @@ use OGame\Models\User;
 use OGame\Services\AllianceClassService;
 use OGame\Services\BuildingQueueService;
 use OGame\Services\ObjectService;
+use OGame\Services\OfficerHireService;
 use OGame\Services\PlayerService;
 use OGame\Services\ResearchQueueService;
+use OGame\Services\SettingsService;
 use Tests\IsolatedAccountTestCase;
 
 /**
@@ -255,5 +257,18 @@ class OfficerTest extends IsolatedAccountTestCase
         $this->assertEquals(Date::now()->addDays(7)->timestamp, $player->getOfficerExpiry(Officer::ADMIRAL)?->timestamp);
 
         $this->get(route('premium.index', ['openDetail' => 5]))->assertOk()->assertSee('officerHireDetail5', false)->assertSee('1 Week for<br>12,500<br>Dark Matter', false)->assertSee('Still active for more than 21 days');
+    }
+
+    public function testHireUsesTheAdminPrice(): void
+    {
+        resolve(SettingsService::class)->set(OfficerHireService::settingKey('admiral', 'week'), 7777);
+        $user = User::findOrFail($this->currentUserId);
+        $user->dark_matter = 10_000;
+        $user->save();
+
+        $this->get(route('premium.index'))->assertSee('1 Week for<br>7,777<br>Dark Matter', false);
+        $this->post(route('premium.hire'), ['_token' => csrf_token(), 'officer' => 'admiral', 'duration' => 'week', 'detail' => 3]);
+        $this->assertTrue($this->player()->hasAdmiral());
+        $this->assertSame(10_000 - 7_777, $this->player()->getDarkMatter());
     }
 }

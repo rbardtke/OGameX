@@ -9,6 +9,7 @@ use OGame\Enums\HighscoreTypeEnum;
 use OGame\Facades\AppUtil;
 use OGame\GameConstants\ItemConstants;
 use OGame\Http\Controllers\OGameController;
+use OGame\Services\OfficerHireService;
 use OGame\Services\PlayerService;
 use OGame\Services\SettingsService;
 
@@ -42,6 +43,7 @@ class ServerSettingsController extends OGameController
             'orion_enabled' => $settingsService->orionEnabled(),
             'orion_lithium_per_dark_matter' => $settingsService->orionLithiumPerDarkMatter(),
             'orion_chaos_mission_factor' => $settingsService->orionChaosMissionFactor(),
+            'officer_prices' => resolve(OfficerHireService::class)->prices(),
             'auction_item_rows' => $this->auctionItemRows($settingsService),
             'debris_field_from_ships' => $settingsService->debrisFieldFromShips(),
             'debris_field_from_defense' => $settingsService->debrisFieldFromDefense(),
@@ -127,6 +129,14 @@ class ServerSettingsController extends OGameController
         $settingsService->set('orion_enabled', request('orion_enabled', 0));
         $settingsService->set('orion_lithium_per_dark_matter', max(1, (int)request('orion_lithium_per_dark_matter', 546)));
         $settingsService->set('orion_chaos_mission_factor', (int)request('orion_chaos_mission_factor', 25) === 32 ? 32 : 25);
+        foreach (OfficerHireService::PRICES as $officer => $durations) {
+            foreach (array_keys($durations) as $duration) {
+                $price = request('officer_prices.' . $officer . '.' . $duration);
+                if (is_numeric($price)) {
+                    $settingsService->set(OfficerHireService::settingKey($officer, $duration), max(0, (int)$price));
+                }
+            }
+        }
         if (request()->has('auction_items_present')) {
             $allowed = array_values(array_intersect(array_keys(ItemConstants::ITEMS), array_filter((array)request('auction_items', []), 'is_string')));
             $settingsService->set('auction_items', (string)json_encode($allowed));

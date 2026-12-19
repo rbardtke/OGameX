@@ -29,9 +29,8 @@ class OfficerHireService
     ];
 
     /**
-     * Dark Matter prices per duration. Not verified against live: taken from the OGame wiki's officer table as
-     * remembered (Commander 10,000 / 100,000; Admiral, Engineer, Technocrat 5,000 / 50,000; Geologist 12,500 /
-     * 125,000; Commanding Staff 31,500 / 315,000).
+     * Default Dark Matter prices per duration; the admin sets the real ones in the server settings. The Commander's
+     * are live (Officers page); the others come from the OGame wiki's officer table and are not verified.
      *
      * @var array<string, array<string, int>>
      */
@@ -44,8 +43,46 @@ class OfficerHireService
         self::COMMANDING_STAFF => ['week' => 31500, 'three_months' => 315000],
     ];
 
-    public function __construct(private DarkMatterService $darkMatterService)
+    public function __construct(private DarkMatterService $darkMatterService, private SettingsService $settingsService)
     {
+    }
+
+    /**
+     * Server setting holding the price of a hire for a duration.
+     */
+    public static function settingKey(string $key, string $duration): string
+    {
+        return 'officer_price_' . $key . '_' . $duration;
+    }
+
+    /**
+     * Dark Matter price of a hire for a duration: the server setting, else the default (null when unknown).
+     */
+    public function price(string $key, string $duration): int|null
+    {
+        $default = self::PRICES[$key][$duration] ?? null;
+        if ($default === null) {
+            return null;
+        }
+
+        return max(0, (int)$this->settingsService->get(self::settingKey($key, $duration), $default));
+    }
+
+    /**
+     * All prices, keyed like PRICES.
+     *
+     * @return array<string, array<string, int>>
+     */
+    public function prices(): array
+    {
+        $prices = [];
+        foreach (self::PRICES as $key => $durations) {
+            foreach (array_keys($durations) as $duration) {
+                $prices[$key][$duration] = (int)$this->price($key, $duration);
+            }
+        }
+
+        return $prices;
     }
 
     /**
@@ -71,7 +108,7 @@ class OfficerHireService
     public function hire(PlayerService $player, string $key, string $duration): void
     {
         $officers = $this->officersFor($key);
-        $price = self::PRICES[$key][$duration] ?? null;
+        $price = $this->price($key, $duration);
         if ($officers === [] || $price === null) {
             throw new Exception(__('t_ingame.premium.hire_unknown'));
         }

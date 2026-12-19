@@ -57,7 +57,7 @@ class PremiumController extends OGameController
         return view('ingame.premium.index', [
             'darkMatter' => $darkMatter,
             'officersUntil' => $officersUntil,
-            'prices' => OfficerHireService::PRICES,
+            'prices' => resolve(OfficerHireService::class)->prices(),
             'openDetail' => (int)request('openDetail', 0),
             'hireDetails' => $hireDetails,
         ]);
