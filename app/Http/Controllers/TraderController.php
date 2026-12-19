@@ -19,12 +19,12 @@ use RuntimeException;
  */
 class TraderController extends OGameController
 {
-    public function auctioneer(PlayerService $player, AuctionService $auctionService): View
+    public function auctioneer(Request $request, PlayerService $player, AuctionService $auctionService): View
     {
         $this->setBodyId('traderOverview');
         $auctionService->sync();
 
-        return view('ingame.merchant.auctioneer')->with([
+        return $this->merchantView($request, 'ingame.merchant.auctioneer', 'ingame.merchant.partials.auctioneer', [
             'state' => $auctionService->state($player->getId()),
             'history' => $auctionService->history($player->getId()),
             'bodies' => $this->bodies($player),
@@ -53,12 +53,12 @@ class TraderController extends OGameController
         return response()->json(['error' => false, 'message' => __('t_merchant.auction.bid_accepted'), 'state' => $auctionService->state($player->getId()), 'bodies' => $this->bodies($player), 'honour' => $this->honour($player)]);
     }
 
-    public function importExport(PlayerService $player, ImportExportService $importExportService, ItemService $itemService): View
+    public function importExport(Request $request, PlayerService $player, ImportExportService $importExportService, ItemService $itemService): View
     {
         $this->setBodyId('traderOverview');
         $offer = $importExportService->offer($player->getId());
 
-        return view('ingame.merchant.import-export')->with([
+        return $this->merchantView($request, 'ingame.merchant.import-export', 'ingame.merchant.partials.import-export', [
             'offer' => $this->offerView($offer, $importExportService, $itemService, $player->getId()),
             'bodies' => $this->bodies($player),
             'values' => AuctionConstants::RESOURCE_VALUES + ['honor' => AuctionConstants::HONOUR_VALUE],
@@ -100,6 +100,21 @@ class TraderController extends OGameController
     }
 
     /**
+     * A merchant page, or only its content below the merchant header when the merchant page switches to it in place
+     * (requested with ?ajax=1 or as an AJAX request).
+     *
+     * @param view-string $page
+     * @param view-string $content
+     * @param array<string, mixed> $data
+     */
+    private function merchantView(Request $request, string $page, string $content, array $data): View
+    {
+        $fragment = $request->ajax() || $request->boolean('ajax');
+
+        return view($fragment ? $content : $page, $data);
+    }
+
+    /**
      * @return array<string, mixed>
      */
     private function offerView(ImportExportOffer $offer, ImportExportService $importExportService, ItemService $itemService, int $userId): array
@@ -107,7 +122,7 @@ class TraderController extends OGameController
         $item = null;
         if ($offer->item_ref !== null && $itemService->exists($offer->item_ref)) {
             $amount = $itemService->count($userId, $offer->item_ref);
-            $item = $itemService->get($offer->item_ref) + ['amount' => $amount, 'tooltip' => $itemService->tooltip($offer->item_ref, $amount)];
+            $item = $itemService->get($offer->item_ref) + ['amount' => $amount, 'tooltip' => $itemService->tooltip($offer->item_ref, $amount), 'pictures' => $itemService->pictures($offer->item_ref)];
         }
 
         return [

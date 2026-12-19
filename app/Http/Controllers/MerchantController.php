@@ -52,7 +52,7 @@ class MerchantController extends OGameController
         // Check if a merchant is already active for this user (check cache for persistence)
         $activeMerchant = cache()->get('active_merchant_' . $player->getId());
 
-        return view('ingame.merchant.resource-market', [
+        return $this->merchantView($request, 'ingame.merchant.resource-market', 'ingame.merchant.partials.resource-market', [
             'darkMatter' => $darkMatter,
             'merchantCost' => $merchantCost,
             'activeMerchant' => $activeMerchant,
@@ -324,7 +324,7 @@ class MerchantController extends OGameController
             'deuterium' => (int)floor($planet->deuterium()->get()),
         ];
 
-        return view('ingame.merchant.scrap', [
+        return $this->merchantView($request, 'ingame.merchant.scrap', 'ingame.merchant.partials.scrap', [
             'offerPercentage' => $scrapSession['offer_percentage'],
             'bargainCount' => $scrapSession['bargain_count'],
             'bargainCost' => $bargainCost,
@@ -603,5 +603,22 @@ class MerchantController extends OGameController
                 'deuterium' => $returnDeuterium,
             ],
         ]);
+    }
+
+    /**
+     * A merchant page, or only its content below the merchant header when the merchant page switches to it in place
+     * (requested with ?ajax=1 or as an AJAX request).
+     *
+     * @param Request $request
+     * @param view-string $page
+     * @param view-string $content
+     * @param array<string, mixed> $data
+     * @return View
+     */
+    private function merchantView(Request $request, string $page, string $content, array $data): View
+    {
+        $fragment = $request->ajax() || $request->boolean('ajax');
+
+        return view($fragment ? $content : $page, $data);
     }
 }
