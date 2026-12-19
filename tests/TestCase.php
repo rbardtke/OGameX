@@ -19,6 +19,25 @@ use OGame\Services\SettingsService;
 abstract class TestCase extends BaseTestCase
 {
     /**
+     * Close this test's database connections when its application is torn down. An old application stays in
+     * memory until PHP's cycle collector runs, and with it its open connection; collection can come late, so
+     * without this a parallel run can exceed the database's connection limit. Registered after the traits' own
+     * callbacks (e.g. a transaction rollback), so it runs after them.
+     *
+     * @return void
+     */
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->beforeApplicationDestroyed(function () {
+            foreach (array_keys(DB::getConnections()) as $name) {
+                DB::disconnect($name);
+            }
+        });
+    }
+
+    /**
      * Creates the application.
      *
      * @return Application

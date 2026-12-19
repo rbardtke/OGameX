@@ -279,13 +279,17 @@ class PlanetService
      * @param float|null $population
      * @param float|null $food
      * @param bool $save_planet
+     * @param bool $affects_research False when the caller knows the change leaves the planet's populated research
+     *  slots as they were (the player's research weights only depend on those), so the weights stay cached.
      * @return void
      */
-    public function setLifeformPopulationAndFood(float|null $population, float|null $food, bool $save_planet = true): void
+    public function setLifeformPopulationAndFood(float|null $population, float|null $food, bool $save_planet = true, bool $affects_research = true): void
     {
         $this->planet->lifeform_population = $population;
         $this->planet->lifeform_food = $food;
-        $this->player->forgetLifeformResearchWeights();
+        if ($affects_research) {
+            $this->player->forgetLifeformResearchWeights();
+        }
         if ($save_planet) {
             $this->save();
         }

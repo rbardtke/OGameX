@@ -366,8 +366,36 @@ class LifeformPopulationService
             }
         }
 
-        $planet->setLifeformPopulationAndFood($population, $food, false);
+        // Population growth only matters for the research weights when it fills or empties a research slot.
+        $before = $this->populatedSlotsKey($planet, $planet->getLifeformPopulation());
+        $planet->setLifeformPopulationAndFood($population, $food, false, $before !== $this->populatedSlotsKey($planet, $population));
 
         return $converted;
+    }
+
+    /**
+     * Which research slots of the planet a T1 population fills (one character per slot), computed like
+     * LifeformService::getResearchContributions() does (null: a planet never settled counts as full).
+     *
+     * @param PlanetService $planet
+     * @param float|null $population
+     * @return string
+     */
+    private function populatedSlotsKey(PlanetService $planet, float|null $population): string
+    {
+        $species = $planet->getLifeformSpecies();
+        $levels = $planet->getLifeformLevels();
+        $tiers = self::tierPopulationsFrom(
+            $population ?? self::livingSpaceFor($species, $levels),
+            $levels[$species->buildingId(4)] ?? 0,
+            $levels[$species->buildingId(5)] ?? 0
+        );
+
+        $key = '';
+        for ($slot = 1; $slot <= LifeformSpecies::RESEARCH_SLOT_COUNT; $slot++) {
+            $key .= $this->isSlotPopulated($tiers, $slot) ? '1' : '0';
+        }
+
+        return $key;
     }
 }

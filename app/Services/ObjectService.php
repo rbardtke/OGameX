@@ -80,14 +80,43 @@ class ObjectService
     private static array $joinedObjectCache = [];
 
     /**
+     * Object lists and lookup maps, built once per locale (key "<locale>|<list>"). The object definitions only read
+     * translations, so a list stays valid until the locale changes or objects are (un)registered. Building them is
+     * expensive (every object and its texts are created anew), and lookups run thousands of times per request.
+     *
+     * @var array<string, array<int|string, GameObject>>
+     */
+    private static array $listCache = [];
+
+    /**
+     * A cached object list for the current locale, built on first use.
+     *
+     * @template T of GameObject
+     * @param string $name
+     * @param Closure(): array<int|string, T> $build
+     * @return array<int|string, T>
+     */
+    private static function cachedList(string $name, Closure $build): array
+    {
+        $key = app()->getLocale() . '|' . $name;
+        if (!isset(self::$listCache[$key])) {
+            self::$listCache[$key] = $build();
+        }
+
+        /** @var array<int|string, T> */
+        return self::$listCache[$key];
+    }
+
+    /**
      * Get all objects.
      *
      * @return array<GameObject>
      */
     public static function getObjects(): array
     {
-        return [...self::getBuildingObjects(), ...self::getStationObjects(), ...self::getResearchObjects(),
-                ...self::getMilitaryShipObjects(), ...self::getCivilShipObjects(), ...self::getDefenseObjects()];
+        return array_values(self::cachedList('all', fn () => [...self::getBuildingObjects(), ...self::getStationObjects(),
+            ...self::getResearchObjects(), ...self::getMilitaryShipObjects(), ...self::getCivilShipObjects(),
+            ...self::getDefenseObjects()]));
     }
 
     /**
@@ -122,6 +151,7 @@ class ObjectService
         }
         self::$registeredObjectCache = [];
         self::$joinedObjectCache = [];
+        self::$listCache = [];
     }
 
     /**
@@ -136,6 +166,7 @@ class ObjectService
         self::$joinedKeys = [];
         self::$registeredObjectCache = [];
         self::$joinedObjectCache = [];
+        self::$listCache = [];
     }
 
     /**
@@ -350,7 +381,7 @@ class ObjectService
      */
     public static function getBuildingObjects(): array
     {
-        return [...BuildingObjects::get(), ...self::joinedObjectsOfType(GameObjectType::Building, BuildingObject::class)];
+        return array_values(self::cachedList('building', fn () => [...BuildingObjects::get(), ...self::joinedObjectsOfType(GameObjectType::Building, BuildingObject::class)]));
     }
 
     /**
@@ -360,7 +391,7 @@ class ObjectService
      */
     public static function getStationObjects(): array
     {
-        return [...StationObjects::get(), ...self::joinedObjectsOfType(GameObjectType::Station, StationObject::class)];
+        return array_values(self::cachedList('station', fn () => [...StationObjects::get(), ...self::joinedObjectsOfType(GameObjectType::Station, StationObject::class)]));
     }
 
     /**
@@ -370,7 +401,7 @@ class ObjectService
      */
     public static function getResearchObjects(): array
     {
-        return [...ResearchObjects::get(), ...self::joinedObjectsOfType(GameObjectType::Research, ResearchObject::class)];
+        return array_values(self::cachedList('research', fn () => [...ResearchObjects::get(), ...self::joinedObjectsOfType(GameObjectType::Research, ResearchObject::class)]));
     }
 
     /**
@@ -400,7 +431,7 @@ class ObjectService
      */
     public static function getDefenseObjects(): array
     {
-        return [...DefenseObjects::get(), ...self::joinedObjectsOfType(GameObjectType::Defense, DefenseObject::class)];
+        return array_values(self::cachedList('defense', fn () => [...DefenseObjects::get(), ...self::joinedObjectsOfType(GameObjectType::Defense, DefenseObject::class)]));
     }
 
     /**
@@ -410,7 +441,7 @@ class ObjectService
      */
     public static function getMilitaryShipObjects(): array
     {
-        return MilitaryShipObjects::get();
+        return array_values(self::cachedList('military', fn () => MilitaryShipObjects::get()));
     }
 
     /**
@@ -420,7 +451,7 @@ class ObjectService
      */
     public static function getCivilShipObjects(): array
     {
-        return [...CivilShipObjects::get(), ...self::joinedObjectsOfType(GameObjectType::Ship, ShipObject::class)];
+        return array_values(self::cachedList('civil', fn () => [...CivilShipObjects::get(), ...self::joinedObjectsOfType(GameObjectType::Ship, ShipObject::class)]));
     }
 
     /**
@@ -485,13 +516,15 @@ class ObjectService
      */
     public static function getObjectById(int $object_id): GameObject
     {
-        $allObjects = self::getObjects();
-
-        // Loop through all buildings and return the one with the matching UID
-        foreach ($allObjects as $object) {
-            if ($object->id == $object_id) {
-                return $object;
+        $byId = self::cachedList('byId', function () {
+            $map = [];
+            foreach (self::getObjects() as $object) {
+                $map[$object->id] ??= $object;
             }
+            return $map;
+        });
+        if (isset($byId[$object_id])) {
+            return $byId[$object_id];
         }
 
         throw new RuntimeException('Game object not found with ID: ' . $object_id);
@@ -505,13 +538,15 @@ class ObjectService
      */
     public static function getObjectByMachineName(string $machine_name): GameObject
     {
-        $allObjects = self::getObjects();
-
-        // Loop through all buildings and return the one with the matching UID
-        foreach ($allObjects as $object) {
-            if ($object->machine_name == $machine_name) {
-                return $object;
+        $byMachineName = self::cachedList('byMachineName', function () {
+            $map = [];
+            foreach (self::getObjects() as $object) {
+                $map[$object->machine_name] ??= $object;
             }
+            return $map;
+        });
+        if (isset($byMachineName[$machine_name])) {
+            return $byMachineName[$machine_name];
         }
 
         throw new RuntimeException('Game object not found with machine name: ' . $machine_name);
@@ -600,15 +635,10 @@ class ObjectService
      */
     public static function getGameObjectsWithProduction(): array
     {
-        $return = array();
-
-        foreach (self::getObjects() as $value) {
-            if (!empty(($value->production))) {
-                $return[] = $value;
-            }
-        }
-
-        return $return;
+        return array_values(self::cachedList('withProduction', fn () => array_values(array_filter(
+            self::getObjects(),
+            fn ($object) => !empty($object->production)
+        ))));
     }
 
     /**

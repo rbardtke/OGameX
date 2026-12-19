@@ -142,7 +142,7 @@ class LifeformsBridge implements Lifeforms
 
     public function refundFood(PlanetService $planet, float $food): void
     {
-        $planet->setLifeformPopulationAndFood($planet->getLifeformPopulation(), ($planet->getLifeformFood() ?? 0.0) + $food, false);
+        $planet->setLifeformPopulationAndFood($planet->getLifeformPopulation(), ($planet->getLifeformFood() ?? 0.0) + $food, false, false);
     }
 
     public function forgetPlayerCaches(PlayerService $player): void
