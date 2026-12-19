@@ -38,7 +38,7 @@ class HalvingService
     /**
      * Calculate halving cost based on REMAINING time.
      *
-     * Formula: ceiling((remaining_time_in_minutes / 30) * 750) DM
+     * Formula: 750 * ROUNDUP(remaining time in hours * 2) DM, i.e. 750 DM per started half hour.
      * With min/max caps applied based on queue type.
      *
      * @param int $remainingTimeSeconds Remaining construction time in seconds
@@ -47,11 +47,9 @@ class HalvingService
      */
     public function calculateHalvingCost(int $remainingTimeSeconds, string $queueType): int
     {
-        // Convert seconds to minutes
-        $remainingTimeMinutes = $remainingTimeSeconds / 60;
-
-        // Apply formula: ceiling((remaining_time_in_minutes / 30) * 750)
-        $cost = (int)ceil(($remainingTimeMinutes / 30) * self::COST_PER_30_MINUTES);
+        // 750 DM per started half hour: 750 * ROUNDUP(hours * 2), in whole seconds (no float rounding).
+        $startedHalfHours = intdiv(max(0, $remainingTimeSeconds) + 1799, 1800);
+        $cost = $startedHalfHours * self::COST_PER_30_MINUTES;
 
         // Apply minimum cost floor
         $cost = max(self::MIN_COST, $cost);

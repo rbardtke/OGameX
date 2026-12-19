@@ -50,9 +50,8 @@ class HalvingServiceTest extends AccountTestCase
     {
         $cost = $this->halvingService->calculateHalvingCost($timeSeconds, $queueType);
 
-        // Calculate expected cost with formula (before caps)
-        $timeMinutes = $timeSeconds / 60;
-        $rawCost = (int)ceil(($timeMinutes / 30) * 750);
+        // Calculate expected cost with formula (before caps): 750 * ROUNDUP(hours * 2)
+        $rawCost = 750 * (int)ceil($timeSeconds / 1800);
 
         // Apply min/max caps
         $minCost = 750;
@@ -83,14 +82,17 @@ class HalvingServiceTest extends AccountTestCase
             $queueTypes = ['building', 'research', 'unit'];
             $queueType = $queueTypes[array_rand($queueTypes)];
 
-            $timeMinutes = $timeSeconds / 60;
-            $expectedCost = (int)ceil(($timeMinutes / 30) * 750);
+            $expectedCost = 750 * (int)ceil($timeSeconds / 1800);
 
             $testCases["random_{$i}_{$queueType}_{$timeSeconds}s"] = [$timeSeconds, $queueType, $expectedCost];
         }
 
         // Add specific edge cases
+        $testCases['1_second_building'] = [1, 'building', 750]; // A started half hour = 750 DM
         $testCases['30_minutes_building'] = [1800, 'building', 750]; // Exactly 30 min = 750 DM
+        $testCases['30_minutes_1_second_building'] = [1801, 'building', 1500]; // Second half hour started = 1500 DM
+        $testCases['45_minutes_research'] = [2700, 'research', 1500]; // 0.75 h * 2 rounds up to 2 = 1500 DM
+        $testCases['90_minutes_unit'] = [5400, 'unit', 2250]; // 3 half hours = 2250 DM
         $testCases['1_hour_building'] = [3600, 'building', 1500]; // 1 hour = 1500 DM
         $testCases['24_hours_building'] = [86400, 'building', 36000]; // 24 hours = 36000 DM
         $testCases['48_hours_building'] = [172800, 'building', 72000]; // 48 hours = 72000 DM (capped)
