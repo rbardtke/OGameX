@@ -282,9 +282,7 @@
 
         <div id="inhalt">
             <div id="expeditionFleetOverlay" style="display:none;">
-                <div id="expeditionfleettemplatecomponent">
-
-                </div>
+                @include('ingame.galaxy.expedition-templates', $expedition_template_component)
             </div>
             <div id="galaxyHeader" class="ct_head_row">
                 <form action="{{ route('galaxy.ajax') }}" name="galaform" method="post">
@@ -555,7 +553,7 @@
                                 >
                                     @if ($has_admiral)
                                         {{-- Opens the template editor (Admiral). --}}
-                                        <a id="expeditionFleetTemplateBtn" class="dark_highlight_tablet overlay" href="{{ route('galaxy.expeditiontemplates') }}" data-overlay-title="{{ __('t_ingame.galaxy.expedition_templates') }}">
+                                        <a id="expeditionFleetTemplateBtn" class="dark_highlight_tablet overlay" href="javascript:void(0);" data-overlay-inline="#expeditionFleetOverlay" data-overlay-title="{{ __('t_ingame.galaxy.expedition_fleet') }}">
                                             <span class="icon icon_combatunits"></span>
                                             <span class="expedtionFleetTemplateBtnTitle">{{ __('t_ingame.galaxy.expedition_fleet') }}</span>
                                         </a>

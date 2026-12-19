@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use OGame\Http\Controllers\ExpeditionFleetTemplateController;
 use OGame\Models\ExpeditionFleetTemplate;
 use OGame\Models\FleetMission;
 use OGame\Models\Resources;
@@ -36,7 +37,7 @@ class ExpeditionFleetTemplateTest extends AccountTestCase
 
         $this->get('/galaxy')->assertStatus(200)
             ->assertSee('class="tooltip hideTooltipOnMouseenter disabled"', false)
-            ->assertDontSee('href="' . route('galaxy.expeditiontemplates') . '"', false);
+            ->assertDontSee('data-overlay-inline="#expeditionFleetOverlay"', false);
     }
 
     public function testSaveEditListAndDelete(): void
@@ -69,10 +70,17 @@ class ExpeditionFleetTemplateTest extends AccountTestCase
         // The galaxy page offers it in the deep space row; the overlay lists it.
         $this->get('/galaxy')->assertStatus(200)
             ->assertSee('<option value="' . $template['id'] . '">Cargo run 2</option>', false)
-            ->assertSee('href="' . route('galaxy.expeditiontemplates') . '"', false);
-        $this->get('/ajax/galaxy/expedition-templates')->assertStatus(200)
-            ->assertSee('Cargo run 2')
+            ->assertSee('data-overlay-inline="#expeditionFleetOverlay"', false)
             ->assertSee('id="expeditionFleetTemplateForm"', false);
+        // The fleet page offers it under the standard fleets (shown when the planet has ships).
+        $this->planetAddUnit('large_cargo', 1);
+        $this->get('/fleet')->assertStatus(200)
+            ->assertSee('<option value="' . $template['id'] . '">Cargo run 2</option>', false);
+        // The component the game's script reloads after a save lists the template in its slot.
+        $component = $this->get('/ajax/galaxy/expedition-templates/component')->assertStatus(200)->json();
+        $this->assertSame('expeditionfleettemplatecomponent', $component['id']);
+        $this->assertStringContainsString('Cargo run 2', $component['html']);
+        $this->assertSame(ExpeditionFleetTemplateController::MAX_TEMPLATES - 1, substr_count($component['html'], 'class="free"'));
 
         $response = $this->post('/ajax/galaxy/expedition-templates', ['_token' => csrf_token(), 'action' => 'deleteExpeditionTemplate', 'expeditionFleetTemplateId' => $template['id']])->json();
         $this->assertSame('success', $response['status']);

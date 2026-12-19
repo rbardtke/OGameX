@@ -4,22 +4,21 @@ namespace OGame\Http\Controllers;
 
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\View\View;
 use OGame\Models\ExpeditionFleetTemplate;
 use OGame\Services\CharacterClassService;
 use OGame\Services\ObjectService;
 use OGame\Services\PlayerService;
 
 /**
- * Expedition fleet templates (Admiral): the editor overlay of the galaxy's "Expedition Fleet" button and the
- * save / delete actions of the game's script (fleetTemplateUrl).
+ * Expedition fleet templates (Admiral): the template component of the "Expedition Fleet" button (galaxy deep space
+ * row, fleet page) and the save / delete actions of the game's script (fleetTemplateUrl).
  */
 class ExpeditionFleetTemplateController extends OGameController
 {
     /**
      * Templates a player can keep.
      */
-    public const int MAX_TEMPLATES = 20;
+    public const int MAX_TEMPLATES = 21;
 
     /**
      * Ships that cannot go on expeditions.
@@ -27,20 +26,21 @@ class ExpeditionFleetTemplateController extends OGameController
     private const array EXCLUDED_SHIPS = ['solar_satellite', 'crawler'];
 
     /**
-     * The editor overlay: the player's templates and the form to add or change one.
+     * Data of the template component (ingame.galaxy.expedition-templates): the slot list and the edit dialog.
      *
      * @param PlayerService $player
-     * @return View
+     * @return array{hasAdmiral: bool, templates: list<array{id: int, name: string, ships: array<int|string, int>, fleetSpeed: int, expeditionTime: int}>, ships: list<array{id: int, title: string, image: string}>, speeds: list<int>, maxExpeditionTime: int, maxTemplates: int}
      */
-    public function overlay(PlayerService $player): View
+    public function componentData(PlayerService $player): array
     {
-        return view('ingame.galaxy.expedition-templates', [
+        return [
             'hasAdmiral' => $player->hasAdmiral(),
             'templates' => $this->templates($player),
             'ships' => $this->ships(),
             'speeds' => $this->allowedSpeeds($player),
             'maxExpeditionTime' => $this->maxExpeditionTime($player),
-        ]);
+            'maxTemplates' => self::MAX_TEMPLATES,
+        ];
     }
 
     /**
@@ -101,16 +101,17 @@ class ExpeditionFleetTemplateController extends OGameController
     }
 
     /**
-     * The game script's component reload after a save (reloadComponent('expeditionfleettemplate')): the galaxy
-     * page's component placeholder.
+     * The game script's component reload after a save or delete (reloadComponent('expeditionfleettemplate')): the
+     * component with the new slot list.
      *
+     * @param PlayerService $player
      * @return JsonResponse
      */
-    public function component(): JsonResponse
+    public function component(PlayerService $player): JsonResponse
     {
         return response()->json([
             'id' => 'expeditionfleettemplatecomponent',
-            'html' => '<div id="expeditionfleettemplatecomponent"></div>',
+            'html' => view('ingame.galaxy.expedition-templates', $this->componentData($player))->render(),
             'newAjaxToken' => csrf_token(),
         ]);
     }
@@ -154,14 +155,18 @@ class ExpeditionFleetTemplateController extends OGameController
     /**
      * Ships a template can hold.
      *
-     * @return list<array{id: int, title: string, machine_name: string}>
+     * @return list<array{id: int, title: string, image: string}>
      */
     private function ships(): array
     {
+        // Live's order: the combat ships with the Pathfinder after the Reaper, then the civil ships.
+        $combat = array_fill_keys(array_map(fn ($ship) => $ship->machine_name, ObjectService::getMilitaryShipObjects()), true) + ['pathfinder' => true];
+        $objects = ObjectService::getShipObjects();
+        usort($objects, fn ($a, $b): int => (isset($combat[$a->machine_name]) ? 0 : 1) <=> (isset($combat[$b->machine_name]) ? 0 : 1));
         $ships = [];
-        foreach (ObjectService::getShipObjects() as $ship) {
+        foreach ($objects as $ship) {
             if (!in_array($ship->machine_name, self::EXCLUDED_SHIPS, true)) {
-                $ships[] = ['id' => $ship->id, 'title' => $ship->title, 'machine_name' => $ship->machine_name];
+                $ships[] = ['id' => $ship->id, 'title' => $ship->title, 'image' => $ship->assets->imgSmall];
             }
         }
 

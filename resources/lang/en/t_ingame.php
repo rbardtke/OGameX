@@ -444,26 +444,32 @@ return [
         'planets_colonized'            => 'Planets colonized',
         'expedition_fleet'             => 'Expedition Fleet',
         'admiral_needed'               => 'You need an Admiral to use this feature.',
-        // AI-TRANSLATED: verify against original OGame text (expedition fleet templates overlay)
-        'expedition_templates'         => 'Expedition fleet templates',
+        // Expedition fleet templates (Admiral). Live (screenshots): name, actions, free, add, time, speed, reset, save.
         'expedition_template_name'     => 'Name',
-        'expedition_template_ships'    => 'Ships',
-        'expedition_template_speed'    => 'Speed',
-        'expedition_template_time'     => 'Expedition time',
-        'expedition_template_hours'    => ':hours h',
-        'expedition_template_none'     => 'No expedition fleet templates yet.',
-        'expedition_template_use'      => 'Use',
-        'expedition_template_edit'     => 'Edit',
-        'expedition_template_delete'   => 'Delete',
-        'expedition_template_save'     => 'Save',
+        'expedition_template_actions'  => 'Actions',
+        'expedition_template_free'     => 'free',
+        'expedition_template_add'      => 'Add new template',
+        'expedition_template_time'     => 'Duration of expedition:',
+        'expedition_template_speed'    => 'Speed:',
         'expedition_template_reset'    => 'Reset',
-        'expedition_template_new'      => 'New / edit template',
+        'expedition_template_save'     => 'Save',
+        // AI-TRANSLATED: verify against original OGame text
+        'expedition_template_edit'     => 'Edit',
+        // AI-TRANSLATED: verify against original OGame text
+        'expedition_template_delete'   => 'Delete',
+        // AI-TRANSLATED: verify against original OGame text
         'expedition_template_saved'    => 'The expedition fleet template has been saved.',
+        // AI-TRANSLATED: verify against original OGame text
         'expedition_template_deleted'  => 'The expedition fleet template has been deleted.',
+        // AI-TRANSLATED: verify against original OGame text
         'expedition_template_no_ships' => 'Select at least one ship.',
+        // AI-TRANSLATED: verify against original OGame text
         'expedition_template_invalid_speed' => 'This fleet speed is not available.',
+        // AI-TRANSLATED: verify against original OGame text
         'expedition_template_invalid_time'  => 'This expedition time is not available.',
-        'expedition_template_limit'    => 'You can keep up to :max expedition fleet templates.',
+        // AI-TRANSLATED: verify against original OGame text
+        'expedition_template_limit'    => 'All :max expedition fleet template slots are in use.',
+        // AI-TRANSLATED: verify against original OGame text
         'expedition_template_speed_warning' => 'The saved speed is not available any more; the next faster one is selected.',
         'send'                         => 'send',
 

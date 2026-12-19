@@ -118,6 +118,7 @@ class FleetController extends OGameController
 
         return view('ingame.fleet.index')->with([
             'player' => $player,
+            'expedition_template_component' => resolve(ExpeditionFleetTemplateController::class)->componentData($player),
             'anomalyLastWaveAt' => $anomalyLastWaveAt,
             'holdUntilTargetEndsMission' => $holdUntilTargetEndsMission,
             'planet' => $planet,

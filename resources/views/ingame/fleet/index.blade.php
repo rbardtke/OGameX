@@ -263,6 +263,12 @@
                 "name": "{{ $planet->getPlanetName() }}"
             }];
             var standardFleets = [];
+            // Expedition fleet templates (Admiral): the "Expedition Fleet" select under the standard fleets.
+            var expeditionFleetTemplates = @json($expedition_template_component['hasAdmiral'] ? $expedition_template_component['templates'] : []);
+            var allowedSpeedsInExpeditionTemplate = @json($expedition_template_component['speeds']);
+            var fleetTemplateUrl = "{{ route('galaxy.expeditiontemplates.update') }}";
+            // The game's script reloads the template component after a save or delete.
+            var ajaxReloadComponentURI = "{{ route('galaxy.expeditiontemplates.component') }}?x=1";
             var unions = @json(collect($availableUnions)->map(fn($u) => ['id' => $u['id'], 'time' => $u['time']])->values());
 
             var mission = {{ $mission ?? 0}};
@@ -971,6 +977,26 @@
                                         <select class="combatunits" size="1" id="standardfleet">
                                             <option>-</option>
                                         </select>
+                                        {{-- Expedition fleet templates (Admiral). --}}
+                                        <div id="fleetExpeditionFleetTemplateContainer" style="margin-top: 4px;"
+                                             @unless ($expedition_template_component['hasAdmiral']) class="tooltip disabled" title="{{ __('t_ingame.galaxy.admiral_needed') }}" @endunless>
+                                            <a id="expeditionFleetTemplateBtn" href="javascript:void(0);"
+                                               @if ($expedition_template_component['hasAdmiral']) class="overlay dark_highlight_tablet" data-overlay-inline="#expeditionFleetOverlay" data-overlay-title="{{ __('t_ingame.galaxy.expedition_fleet') }}" @else class="dark_highlight_tablet" @endif>
+                                                <span class="icon icon_combatunits"></span>
+                                                {{ __('t_ingame.galaxy.expedition_fleet') }}
+                                            </a>
+                                            <select class="expeditionFleetTemplateSelect" size="1" id="expeditionFleetTemplateSelect" @unless ($expedition_template_component['hasAdmiral']) disabled @endunless>
+                                                <option value="0">-</option>
+                                                @if ($expedition_template_component['hasAdmiral'])
+                                                    @foreach ($expedition_template_component['templates'] as $template)
+                                                        <option value="{{ $template['id'] }}">{{ $template['name'] }}</option>
+                                                    @endforeach
+                                                @endif
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <div id="expeditionFleetOverlay" style="display: none;">
+                                        @include('ingame.galaxy.expedition-templates', $expedition_template_component)
                                     </div>
                                     <span class="show_fleet_apikey tooltipCustom tpd-hideOnClickOutside" title="">
                             </span>

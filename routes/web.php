@@ -131,7 +131,6 @@ Route::middleware(['auth', 'banned', 'globalgame', 'locale', 'firstlogin'])->gro
     Route::post('/ajax/fleet/dispatch/check-target', [FleetController::class, 'dispatchCheckTarget'])->name('fleet.dispatch.checktarget');
     Route::post('/ajax/fleet/dispatch/send-fleet', [FleetController::class, 'dispatchSendFleet'])->name('fleet.dispatch.sendfleet');
     Route::post('/ajax/fleet/dispatch/send-mini-fleet', [FleetController::class, 'dispatchSendMiniFleet'])->name('fleet.dispatch.sendminifleet');
-    Route::get('/ajax/galaxy/expedition-templates', [ExpeditionFleetTemplateController::class, 'overlay'])->name('galaxy.expeditiontemplates');
     Route::post('/ajax/galaxy/expedition-templates', [ExpeditionFleetTemplateController::class, 'update'])->name('galaxy.expeditiontemplates.update');
     Route::get('/ajax/galaxy/expedition-templates/component', [ExpeditionFleetTemplateController::class, 'component'])->name('galaxy.expeditiontemplates.component');
     Route::post('/ajax/fleet/dispatch/recall-fleet', [FleetController::class, 'dispatchRecallFleet'])->name('fleet.dispatch.recallfleet');

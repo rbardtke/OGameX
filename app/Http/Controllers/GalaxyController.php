@@ -104,6 +104,7 @@ class GalaxyController extends OGameController
             'has_admiral' => $player->hasAdmiral(),
             'expedition_fleet_templates' => $player->hasAdmiral() ? resolve(ExpeditionFleetTemplateController::class)->templates($player) : [],
             'expedition_template_speeds' => resolve(ExpeditionFleetTemplateController::class)->allowedSpeeds($player),
+            'expedition_template_component' => resolve(ExpeditionFleetTemplateController::class)->componentData($player),
         ]);
     }
 
