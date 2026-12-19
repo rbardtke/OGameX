@@ -9,6 +9,8 @@ return [
     'nav_players' => 'Players',
     'nav_dark_matter' => 'Dark Matter log',
     'nav_classic' => 'Classic admin pages',
+    'nav_settings' => 'Administration',
+    'open_classic' => 'Open the classic page',
     'nav_server_settings' => 'Server settings',
     'nav_developer_shortcuts' => 'Developer shortcuts',
     'nav_server_administration' => 'Server administration',

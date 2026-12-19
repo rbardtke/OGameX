@@ -49,7 +49,7 @@
                         <button type="submit" class="secondary">{{ $t('impersonate') }}</button>
                     </form>
                 @endif
-                <p class="muted mt">{{ $t('ban_hint') }} <a href="{{ route('admin.server-administration.index') }}">{{ $t('nav_server_administration') }} &rarr;</a></p>
+                <p class="muted mt">{{ $t('ban_hint') }} <a href="{{ route('adminpanel.page', ['page' => 'server-administration']) }}">{{ $t('nav_server_administration') }} &rarr;</a></p>
             </div>
         </div>
         <div class="card">

@@ -2,6 +2,9 @@
 
 namespace Modules\AdminPanel\Providers;
 
+use Illuminate\Contracts\Http\Kernel as HttpKernel;
+use Illuminate\Foundation\Http\Kernel;
+use Modules\AdminPanel\Http\Middleware\RedirectToPanel;
 use Nwidart\Modules\Support\ModuleServiceProvider;
 use OGame\Services\ModuleSlotService;
 
@@ -22,6 +25,12 @@ class AdminPanelServiceProvider extends ModuleServiceProvider
     public function boot(): void
     {
         parent::boot();
+
+        // Forms on panel pages post to the classic admin routes; send their redirects back into the panel.
+        $kernel = $this->app->make(HttpKernel::class);
+        if ($kernel instanceof Kernel) {
+            $kernel->appendMiddlewareToGroup('web', RedirectToPanel::class);
+        }
 
         ModuleSlotService::register('admin.menu', static function (array $data): string {
             return view('adminpanel::partials.menu-link')->render();

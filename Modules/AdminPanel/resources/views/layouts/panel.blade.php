@@ -63,6 +63,22 @@
         .pager span, .pager a { padding: 4px 10px; border: 1px solid var(--line); border-radius: 5px; }
         .pager .current { background: var(--panel-2); }
         .mt { margin-top: 16px; }
+        textarea { width: 100%; min-height: 220px; background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 5px; padding: 10px; font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; resize: vertical; }
+        textarea:focus { outline: none; border-color: var(--accent-2); }
+        /* Form rows: label left, control right, hint below. */
+        .field { display: grid; grid-template-columns: 280px 1fr; gap: 6px 16px; align-items: center; padding: 9px 16px; border-bottom: 1px solid var(--line); }
+        .field:last-child { border-bottom: 0; }
+        .field > label { color: var(--text); }
+        .field .hint { grid-column: 2; color: var(--muted); font-size: 12px; }
+        .field input[type=text], .field input[type=number], .field select { width: 220px; }
+        .actions-bar { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+        .danger { background: var(--bad); color: #fff; }
+        /* Tabs: <div data-tabs><nav class="tabs"><a data-tab="x">..</a></nav><section data-tab-panel="x">..</section></div> */
+        nav.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin-bottom: 16px; flex-wrap: wrap; }
+        nav.tabs a { padding: 8px 14px; color: var(--muted); border-bottom: 2px solid transparent; cursor: pointer; }
+        nav.tabs a.active { color: #fff; border-bottom-color: var(--accent); }
+        [data-tab-panel] { display: none; }
+        [data-tab-panel].active { display: block; }
     </style>
 </head>
 <body>
@@ -73,16 +89,10 @@
         <a class="nav {{ request()->routeIs('adminpanel.dashboard') ? 'active' : '' }}" href="{{ route('adminpanel.dashboard') }}">{{ $t('nav_dashboard') }}</a>
         <a class="nav {{ request()->routeIs('adminpanel.players*') ? 'active' : '' }}" href="{{ route('adminpanel.players') }}">{{ $t('nav_players') }}</a>
         <a class="nav {{ request()->routeIs('adminpanel.darkmatter') ? 'active' : '' }}" href="{{ route('adminpanel.darkmatter') }}">{{ $t('nav_dark_matter') }}</a>
-        <div class="nav-head">{{ $t('nav_classic') }}</div>
-        <a class="nav classic" href="{{ route('admin.serversettings.index') }}">{{ $t('nav_server_settings') }}</a>
-        <a class="nav classic" href="{{ route('admin.server-administration.index') }}">{{ $t('nav_server_administration') }}</a>
-        <a class="nav classic" href="{{ route('admin.developershortcuts.index') }}">{{ $t('nav_developer_shortcuts') }}</a>
-        <a class="nav classic" href="{{ route('admin.fleettiming.index') }}">{{ $t('nav_fleet_timing') }}</a>
-        <a class="nav classic" href="{{ route('admin.universerewards.index') }}">{{ $t('nav_universe_rewards') }}</a>
-        <a class="nav classic" href="{{ route('admin.artefactshop.index') }}">{{ $t('nav_artefact_shop') }}</a>
-        <a class="nav classic" href="{{ route('admin.shopcategories.index') }}">{{ $t('nav_shop_categories') }}</a>
-        <a class="nav classic" href="{{ route('admin.rules.index') }}">{{ $t('nav_rules') }}</a>
-        <a class="nav classic" href="{{ route('admin.modules.index') }}">{{ $t('nav_modules') }}</a>
+        <div class="nav-head">{{ $t('nav_settings') }}</div>
+        @foreach (\Modules\AdminPanel\Support\ClassicPages::PAGES as $pageKey => $pageDefinition)
+            <a class="nav {{ request()->routeIs('adminpanel.page') && request()->route('page') === $pageKey ? 'active' : '' }}" href="{{ route('adminpanel.page', ['page' => $pageKey]) }}">{{ $t($pageDefinition['label']) }}</a>
+        @endforeach
         <div class="nav-head"></div>
         <a class="nav" href="{{ route('overview.index') }}">&larr; {{ $t('back_to_game') }}</a>
     </nav>
@@ -94,6 +104,9 @@
         @if (session('status'))
             <div class="flash ok">{{ session('status') }}</div>
         @endif
+        @if (session('success'))
+            <div class="flash ok">{{ session('success') }}</div>
+        @endif
         @if (session('error'))
             <div class="flash bad">{{ session('error') }}</div>
         @endif
@@ -103,5 +116,23 @@
         @yield('content')
     </main>
 </div>
+<script>
+    // Tabs (see the CSS above) remember the open tab in the URL hash.
+    document.querySelectorAll('[data-tabs]').forEach(function (root) {
+        var links = root.querySelectorAll('nav.tabs a[data-tab]');
+        function open(name) {
+            links.forEach(function (a) { a.classList.toggle('active', a.dataset.tab === name); });
+            root.querySelectorAll('[data-tab-panel]').forEach(function (p) { p.classList.toggle('active', p.dataset.tabPanel === name); });
+        }
+        links.forEach(function (a) { a.addEventListener('click', function () { open(a.dataset.tab); history.replaceState(null, '', '#' + a.dataset.tab); }); });
+        var wanted = location.hash.slice(1);
+        open(root.querySelector('nav.tabs a[data-tab="' + wanted + '"]') ? wanted : (links[0] ? links[0].dataset.tab : ''));
+    });
+    // Forms with data-confirm ask before they submit.
+    document.querySelectorAll('form[data-confirm]').forEach(function (form) {
+        form.addEventListener('submit', function (e) { if (!confirm(form.dataset.confirm)) { e.preventDefault(); } });
+    });
+</script>
+@stack('scripts')
 </body>
 </html>

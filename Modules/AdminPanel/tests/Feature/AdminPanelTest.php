@@ -115,4 +115,28 @@ class AdminPanelTest extends IsolatedAccountTestCase
         $this->get(route('adminpanel.darkmatter', ['type' => 'admin_adjustment', 'player' => $other->username]))
             ->assertOk()->assertSee($other->username)->assertSee('+777')->assertSee('log check');
     }
+
+    public function testClassicPagesOpenInThePanelAndSaveBackToIt(): void
+    {
+        $this->makeAdmin();
+        foreach (array_keys(\Modules\AdminPanel\Support\ClassicPages::PAGES) as $page) {
+            $this->get(route('adminpanel.page', ['page' => $page]))->assertOk();
+        }
+
+        $response = $this->post(route('admin.rules.update'), [
+            '_token' => csrf_token(),
+            '_panel_page' => 'rules',
+            'rules_content' => 'Panel rules',
+            'legal_content' => '',
+            'privacy_policy_content' => '',
+            'terms_content' => '',
+            'contact_content' => '',
+        ]);
+        $response->assertRedirect(route('adminpanel.page', ['page' => 'rules']));
+        $this->get(route('adminpanel.page', ['page' => 'rules']))->assertSee('Panel rules');
+
+        // Without the panel field the classic page keeps its own redirect.
+        $this->post(route('admin.rules.update'), ['_token' => csrf_token(), 'rules_content' => 'x'])
+            ->assertRedirect(route('admin.rules.index'));
+    }
 }

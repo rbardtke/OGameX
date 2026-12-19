@@ -15,7 +15,7 @@
         <div class="card stat"><div class="label">{{ $t('stat_dark_matter') }}</div><div class="value">{{ number_format($stats['dark_matter']) }}</div>
             <div class="sub">{{ $t('stat_dark_matter_sub', ['amount' => number_format($stats['dark_matter_spent_day'])]) }}</div></div>
         <div class="card stat"><div class="label">{{ $t('stat_modules') }}</div><div class="value">{{ $stats['modules'] }}</div>
-            <div class="sub"><a href="{{ route('admin.modules.index') }}">{{ $t('nav_modules') }} &rarr;</a></div></div>
+            <div class="sub"><a href="{{ route('adminpanel.page', ['page' => 'modules']) }}">{{ $t('nav_modules') }} &rarr;</a></div></div>
     </div>
 
     <div class="grid two">
