@@ -1414,6 +1414,26 @@ return [
     ],
 
     // ── Premium / Officers ──────────────────────────────────────────────────
+    // ── Module administration ──
+    'modules' => [
+        'title'              => 'Modules',
+        'installed'          => 'Installed Modules',
+        'admin_controls'     => 'Module admin controls',
+        'enabled'            => 'enabled',
+        'disabled'           => 'disabled',
+        'search_placeholder' => 'Search modules...',
+        'none_installed'     => 'No modules installed. Create one with :command.',
+        'module'             => 'Module',
+        'version'            => 'Version',
+        'priority'           => 'Priority',
+        'status'             => 'Status',
+        'actions'            => 'Actions',
+        'disable'            => 'Disable',
+        'enable'             => 'Enable',
+        'disable_confirm'    => 'Disable :module? Disabling immediately stops its routes, views and services.',
+        'state_help'         => 'Module state is stored in :file. You can also manage modules via :command.',
+    ],
+
     'premium' => [
         'recruit_officers'           => 'Recruit Officers',
         'your_officers'              => 'Your officers',

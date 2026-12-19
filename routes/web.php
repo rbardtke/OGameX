@@ -4,6 +4,7 @@ use Illuminate\Support\Facades\Route;
 use OGame\Http\Controllers\Admin\ArtefactShopController as AdminArtefactShopController;
 use OGame\Http\Controllers\Admin\DeveloperShortcutsController;
 use OGame\Http\Controllers\Admin\FleetTimingController;
+use OGame\Http\Controllers\Admin\ModulesController;
 use OGame\Http\Controllers\Admin\RulesController as AdminRulesController;
 use OGame\Http\Controllers\Admin\ServerAdministrationController;
 use OGame\Http\Controllers\Admin\ServerSettingsController as AdminServerSettingsController;
@@ -315,6 +316,9 @@ Route::middleware(['auth', 'banned', 'globalgame', 'locale', 'firstlogin'])->gro
 Route::middleware(['auth', 'globalgame', 'locale', 'admin'])->group(function () {
     // Server settings
     Route::get('/admin/server-settings', [AdminServerSettingsController::class, 'index'])->name('admin.serversettings.index');
+    // Modules
+    Route::get('/admin/modules', [ModulesController::class, 'index'])->name('admin.modules.index');
+    Route::post('/admin/modules/toggle', [ModulesController::class, 'toggle'])->name('admin.modules.toggle');
     Route::post('/admin/server-settings', [AdminServerSettingsController::class, 'update'])->name('admin.serversettings.update');
 
     // Artefact Shop setup

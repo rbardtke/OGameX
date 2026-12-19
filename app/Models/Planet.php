@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
+use OGame\Models\Concerns\HasModuleData;
 
 /**
  *
@@ -190,6 +191,7 @@ use Illuminate\Support\Carbon;
  */
 class Planet extends Model
 {
+    use HasModuleData;
     use HasFactory;
 
     /**
