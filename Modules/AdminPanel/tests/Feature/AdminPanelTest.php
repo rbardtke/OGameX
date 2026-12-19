@@ -1,0 +1,118 @@
+<?php
+
+namespace Modules\AdminPanel\Tests\Feature;
+
+use Illuminate\Foundation\Application;
+use Illuminate\Support\Facades\Date;
+use OGame\Enums\Officer;
+use OGame\Models\DarkMatterTransaction;
+use OGame\Models\User;
+use OGame\Services\ModuleSlotService;
+use Tests\IsolatedAccountTestCase;
+
+/**
+ * The Admin Panel module: admin-only pages, player search and actions, the Dark Matter log and its links.
+ */
+class AdminPanelTest extends IsolatedAccountTestCase
+{
+    private string $statusesFile;
+
+    /**
+     * Enable the module in a throwaway status file before the application boots (see the HelloWorld module test).
+     */
+    public function createApplication(): Application
+    {
+        $trackedFile = dirname(__DIR__, 4) . '/modules_statuses.json';
+        $statuses = json_decode((string)file_get_contents($trackedFile), true);
+        $statuses['AdminPanel'] = true;
+
+        $this->statusesFile = sys_get_temp_dir() . '/modules_statuses_' . uniqid('', true) . '.json';
+        file_put_contents($this->statusesFile, json_encode($statuses, JSON_PRETTY_PRINT));
+        putenv('MODULES_STATUSES_FILE=' . $this->statusesFile);
+
+        return parent::createApplication();
+    }
+
+    protected function setUp(): void
+    {
+        ModuleSlotService::resetSlots();
+        parent::setUp();
+    }
+
+    protected function tearDown(): void
+    {
+        ModuleSlotService::resetSlots();
+        if (is_file($this->statusesFile)) {
+            unlink($this->statusesFile);
+        }
+        putenv('MODULES_STATUSES_FILE');
+        parent::tearDown();
+    }
+
+    private function makeAdmin(): void
+    {
+        $this->artisan('ogamex:admin:assign-role', ['username' => $this->currentUsername]);
+        // Log in again so the request sees the new role.
+        $this->actingAs(User::findOrFail($this->currentUserId));
+    }
+
+    public function testOnlyAdminsCanOpenThePanel(): void
+    {
+        $this->get(route('adminpanel.dashboard'))->assertStatus(302);
+
+        $this->makeAdmin();
+        $this->get(route('adminpanel.dashboard'))->assertOk()->assertSee('Admin Panel')->assertSee('Players');
+    }
+
+    public function testPanelIsLinkedFromTheAdminBarAndModulesPage(): void
+    {
+        $this->makeAdmin();
+        $this->get('/overview')->assertSee(route('adminpanel.dashboard'), false);
+        $this->get(route('admin.modules.index'))->assertSee(route('adminpanel.dashboard'), false);
+    }
+
+    public function testPlayerSearchAndPage(): void
+    {
+        $this->makeAdmin();
+        $other = User::factory()->create(['username' => 'PanelTarget' . uniqid()]);
+
+        $this->get(route('adminpanel.players', ['q' => $other->username]))->assertOk()->assertSee($other->username);
+        $this->get(route('adminpanel.players.show', $other->id))->assertOk()->assertSee($other->email);
+    }
+
+    public function testAdjustDarkMatterAndOfficers(): void
+    {
+        $this->makeAdmin();
+        $other = User::factory()->create();
+        $start = (int)$other->fresh()?->dark_matter;
+
+        $this->post(route('adminpanel.players.darkmatter', $other->id), ['_token' => csrf_token(), 'amount' => 5000, 'reason' => 'gift'])
+            ->assertRedirect(route('adminpanel.players.show', $other->id));
+        $this->assertSame($start + 5000, (int)$other->fresh()?->dark_matter);
+        $this->post(route('adminpanel.players.darkmatter', $other->id), ['_token' => csrf_token(), 'amount' => -2500]);
+        $this->assertSame($start + 2500, (int)$other->fresh()?->dark_matter);
+        $this->assertSame(2, DarkMatterTransaction::where('user_id', $other->id)->where('type', 'admin_adjustment')->count());
+
+        // Removing more than the player has is refused.
+        $this->post(route('adminpanel.players.darkmatter', $other->id), ['_token' => csrf_token(), 'amount' => -($start + 999999)])->assertSessionHas('error');
+        $this->assertSame($start + 2500, (int)$other->fresh()?->dark_matter);
+
+        $this->post(route('adminpanel.players.officers', $other->id), ['_token' => csrf_token(), 'officer' => 'all', 'days' => 7]);
+        $fresh = $other->fresh();
+        foreach (Officer::cases() as $officer) {
+            $this->assertEquals(Date::now()->addDays(7)->timestamp, $fresh?->{$officer->expiryColumn()}?->timestamp);
+        }
+        $this->post(route('adminpanel.players.officers', $other->id), ['_token' => csrf_token(), 'officer' => 'geologist', 'days' => 0]);
+        $this->assertNull($other->fresh()?->officer_geologist_until);
+    }
+
+    public function testDarkMatterLog(): void
+    {
+        $this->makeAdmin();
+        $other = User::factory()->create(['dark_matter' => 0]);
+        $this->post(route('adminpanel.players.darkmatter', $other->id), ['_token' => csrf_token(), 'amount' => 777, 'reason' => 'log check']);
+
+        $this->get(route('adminpanel.darkmatter', ['type' => 'admin_adjustment', 'player' => $other->username]))
+            ->assertOk()->assertSee($other->username)->assertSee('+777')->assertSee('log check');
+    }
+}

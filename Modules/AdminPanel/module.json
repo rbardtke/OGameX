@@ -1,0 +1,14 @@
+{
+    "name": "AdminPanel",
+    "alias": "adminpanel",
+    "description": "Full admin panel with dashboard, player management and Dark Matter log, in its own layout. The classic admin bar stays.",
+    "keywords": [
+        "admin",
+        "ogamex"
+    ],
+    "priority": 0,
+    "providers": [
+        "Modules\\AdminPanel\\Providers\\AdminPanelServiceProvider"
+    ],
+    "files": []
+}

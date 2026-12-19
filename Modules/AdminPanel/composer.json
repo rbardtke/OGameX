@@ -1,0 +1,10 @@
+{
+    "name": "ogamex/admin-panel",
+    "description": "Full admin panel for OGameX server operators, in its own layout next to the classic admin bar.",
+    "type": "library",
+    "autoload": {
+        "psr-4": {
+            "Modules\\AdminPanel\\": "app/"
+        }
+    }
+}
