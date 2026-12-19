@@ -7,6 +7,8 @@ use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Translation\FileLoader;
+use Nwidart\Modules\Facades\Module;
 use OGame\Exceptions\Handler;
 use OGame\Factories\PlanetServiceFactory;
 use OGame\Factories\PlayerServiceFactory;
@@ -37,6 +39,21 @@ class AppServiceProvider extends ServiceProvider
 
         // Register model observers
         User::observe(UserObserver::class);
+
+        // Enabled modules' lang folders join the normal lookup, so a module can use its texts as
+        // __('t_<module>.key') like core does (nwidart only registers them as '<module>::t_<module>.key').
+        $this->app->booted(function (): void {
+            $loader = $this->app->make('translation.loader');
+            if (!$loader instanceof FileLoader) {
+                return;
+            }
+            foreach (Module::allEnabled() as $module) {
+                $path = $module->getPath() . '/lang';
+                if (is_dir($path)) {
+                    $loader->addPath($path);
+                }
+            }
+        });
 
         // Register @moduleSlot Blade directive for module view injection.
         Blade::directive('moduleSlot', function (string $expression): string {
