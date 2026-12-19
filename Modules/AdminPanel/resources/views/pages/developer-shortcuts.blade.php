@@ -102,6 +102,8 @@
             </div>
         </div>
 
+        {{-- Orion module, shown while it is enabled. --}}
+        @if ($orionEnabled)
         <div class="card">
             <h2>{{ __('t_ingame.admin.dev_orion') }}</h2>
             <div class="field">
@@ -119,6 +121,7 @@
                 </div>
             </div>
         </div>
+        @endif
 
         <div class="card">
             <h2>{{ __('t_ingame.admin.dev_reset_planet') }}</h2>

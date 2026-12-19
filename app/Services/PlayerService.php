@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\DB;
 use OGame\Contracts\Lifeforms;
 use OGame\Enums\LifeformSpecies;
 use OGame\Enums\Officer;
-use OGame\GameConstants\OrionConstants;
+use OGame\Factories\GameMissionFactory;
 use OGame\GameObjects\Models\Calculations\CalculationType;
 use OGame\Models\BuildingQueue;
 use OGame\Models\FleetMission;
@@ -657,8 +657,10 @@ class PlayerService
                 return false;
             }
 
-            // Exclude the Anomaly Reward Delivery (Orion): an NPC transport, not a player fleet
-            if ($mission->mission_type === OrionConstants::MISSION_ANOMALY_REWARD_DELIVERY) {
+            // Exclude missions that take no fleet slot (e.g. the Orion reward delivery: an NPC transport, not a
+            // player fleet)
+            $missionClass = GameMissionFactory::getMissionClass($mission->mission_type);
+            if ($missionClass !== null && !$missionClass::usesFleetSlot()) {
                 return false;
             }
 

@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\ParallelTesting;
 use OGame\Factories\GameMessageFactory;
 use OGame\Factories\GameMissionFactory;
 use OGame\Models\Planet\Coordinate;
+use OGame\Services\ItemService;
 use OGame\Services\ModuleSlotService;
 use OGame\Services\ObjectService;
 use OGame\Services\SettingsService;
@@ -31,6 +32,7 @@ abstract class TestCase extends BaseTestCase
         GameMissionFactory::resetRegistered();
         GameMessageFactory::resetRegistered();
         ObjectService::resetRegisteredObjects();
+        ItemService::resetRegisteredItems();
 
         $app = require __DIR__ . '/../bootstrap/app.php';
 

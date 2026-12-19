@@ -115,6 +115,8 @@
                                     </div>
                                 </div>
 
+                                {{-- Orion module, shown while it is enabled. --}}
+                                @if ($orionEnabled)
                                 <p class="box_highlight textCenter no_buddies">{{ __('t_ingame.admin.dev_orion') }}</p>
                                 <div class="group bborder" style="display: block;">
                                     <div class="fieldwrapper">
@@ -132,6 +134,7 @@
                                         <input type="submit" class="btn_blue" name="add_orion_lithium" value="{{ __('t_ingame.admin.dev_orion_add_lithium') }}">
                                     </div>
                                 </div>
+                                @endif
 
                                 <p class="box_highlight textCenter no_buddies">{{ __('t_ingame.admin.dev_reset_planet') }}</p>
                                 <div class="group bborder" style="display: block;">

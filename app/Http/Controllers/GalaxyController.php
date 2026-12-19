@@ -9,21 +9,17 @@ use Illuminate\Support\Facades\Date;
 use Illuminate\View\View;
 use Log;
 use OGame\Contracts\Lifeforms;
+use OGame\Contracts\Orion;
 use OGame\Enums\AllianceClass;
 use OGame\Facades\AppUtil;
 use OGame\Factories\PlanetServiceFactory;
-use OGame\GameConstants\OrionConstants;
 use OGame\Models\Alliance;
-use OGame\Models\Anomaly;
 use OGame\Models\Enums\PlanetType;
 use OGame\Models\FleetMission;
 use OGame\Models\Highscore;
 use OGame\Models\Planet;
 use OGame\Models\Planet\Coordinate;
-use OGame\Models\User;
 use OGame\Services\AllianceClassService;
-use OGame\Services\AnomalyScannerService;
-use OGame\Services\AnomalyService;
 use OGame\Services\BuddyService;
 use OGame\Services\CharacterClassService;
 use OGame\Services\CoordinateDistanceCalculator;
@@ -83,7 +79,7 @@ class GalaxyController extends OGameController
         }
 
         return view('ingame.galaxy.index')->with([
-            'orionEnabled' => app(SettingsService::class)->orionEnabled(),
+            'orionEnabled' => resolve(Orion::class)->enabled(),
             'current_galaxy' => $galaxy,
             'current_system' => $system,
             'espionage_probe_count' => $planet->getObjectAmount('espionage_probe'),
@@ -820,75 +816,8 @@ class GalaxyController extends OGameController
                 'toGalaxyLink' => route('galaxy.index', ['galaxy' => $galaxy, 'system' => $system]),
                 'usedFleetSlots' => $usedFleetSlots,
             ],
-            'orionAnomalies' => $this->getOrionAnomalies((int)$galaxy, (int)$system, $player),
+            'orionAnomalies' => resolve(Orion::class)->getGalaxyAnomalies((int)$galaxy, (int)$system, $player),
         ]);
-    }
-
-    /**
-     * Anomalies in space in a system (Orion). Everyone sees them (live); the owner gets a link to send
-     * a fleet from the IAS page. How the live galaxy row looks has not been captured.
-     *
-     * @return array<int, array<string, mixed>>
-     */
-    private function getOrionAnomalies(int $galaxy, int $system, PlayerService $player): array
-    {
-        if (!app(SettingsService::class)->orionEnabled()) {
-            return [];
-        }
-
-        $anomalies = [];
-        foreach (app(AnomalyService::class)->getInSpaceInSystem($galaxy, $system) as $anomaly) {
-            $own = $anomaly->user_id === $player->getId();
-            $wavesLeft = $anomaly->waveRows()->where('processed', false)->count();
-            $anomalies[] = [
-                'position' => $anomaly->position,
-                'name' => __('t_orion.galaxy_anomaly'),
-                'level' => $anomaly->level,
-                'title' => $anomaly->getTypeName(),
-                'stars' => $anomaly->stars,
-                'pvp' => (bool)$anomaly->pvp,
-                'waves' => $anomaly->waves,
-                'wavesLeft' => $wavesLeft,
-                'owner' => User::where('id', $anomaly->user_id)->value('username') ?? '',
-                // Listed rewards for the owner (Control Centre and class bonus as the owner has them).
-                'rewards' => $own ? $this->formatAnomalyRewards($player, $anomaly) : null,
-                'own' => $own,
-                // The fleet page on the anomaly with Anomaly Encounter, as Reinforce Mission.
-                'sendFleetLink' => $own ? route('fleet.index', ['galaxy' => $anomaly->galaxy, 'system' => $anomaly->system, 'position' => $anomaly->position, 'type' => PlanetType::DeepSpace->value, 'mission' => OrionConstants::MISSION_ANOMALY_ENCOUNTER]) : null,
-                'sendFleetLabel' => __('t_orion.send_fleet'),
-            ];
-        }
-
-        return $anomalies;
-    }
-
-    /**
-     * Listed anomaly rewards as text for the galaxy tooltip, e.g. "Crystal ≈43,016,882".
-     */
-    private function formatAnomalyRewards(PlayerService $player, Anomaly $anomaly): string
-    {
-        $scanner = app(AnomalyScannerService::class);
-        $rewards = $scanner->getShownRewards($player, $anomaly->getPossibleRewards(), (bool)$anomaly->pvp);
-
-        $parts = [];
-        foreach (['metal', 'crystal', 'deuterium'] as $resource) {
-            if ($rewards->{$resource}->get() > 0) {
-                $parts[] = __('t_orion.' . $resource) . ' ≈' . AppUtil::formatNumber($rewards->{$resource}->get());
-            }
-        }
-
-        $waveFleets = [];
-        foreach ($anomaly->waveRows()->get() as $wave) {
-            if ($wave->npc_fleet !== null) {
-                $waveFleets[$wave->wave] = $wave->npc_fleet;
-            }
-        }
-        $ships = $scanner->getShownShipRange($player->getId(), $waveFleets, (float)$anomaly->ship_share);
-        if ($ships !== null) {
-            $parts[] = __('t_orion.random_ships', ['min' => AppUtil::formatNumber($ships['min']), 'max' => AppUtil::formatNumber($ships['max'])]);
-        }
-
-        return implode(', ', $parts);
     }
 
     /**

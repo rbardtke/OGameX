@@ -80,6 +80,7 @@ class ModuleSlotServiceTest extends TestCase
             'admin.menu',
             'alliance.tabs',
             'ingame.menu',
+            'ingame.menu.facilities',
             'ingame.menu.research',
             'ingame.menu.shop',
             'ingame.commanderbar',

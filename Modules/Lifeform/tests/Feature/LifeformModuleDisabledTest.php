@@ -3,13 +3,13 @@
 namespace Modules\Lifeform\Tests\Feature;
 
 use Exception;
+use Modules\Orion\Models\AnomalyOffer;
+use Modules\Orion\Services\AnomalyOfferGenerator;
+use Modules\Orion\Services\AnomalyService;
 use OGame\Contracts\Lifeforms;
 use OGame\Factories\GameMessageFactory;
 use OGame\Factories\GameMissionFactory;
 use OGame\Factories\PlayerServiceFactory;
-use OGame\Models\AnomalyOffer;
-use OGame\Services\AnomalyOfferGenerator;
-use OGame\Services\AnomalyService;
 use OGame\Services\NullLifeforms;
 use OGame\Services\ObjectService;
 use OGame\Services\SettingsService;
@@ -26,7 +26,7 @@ class LifeformModuleDisabledTest extends IsolatedAccountTestCase
 
     protected function moduleStatuses(): array
     {
-        return ['Lifeform' => false];
+        return ['Lifeform' => false, 'Orion' => true];
     }
 
     public function testCoreFallsBackToNullLifeforms(): void
@@ -82,7 +82,6 @@ class LifeformModuleDisabledTest extends IsolatedAccountTestCase
         }
 
         // A Rescue offer scanned while lifeforms were on cannot be started and is removed.
-        resolve(SettingsService::class)->set('orion_enabled', 1);
         $coordinate = $this->planetService->getPlanetCoordinates();
         $fleet = ['units' => ['light_fighter' => 10], 'weapon' => 0, 'shield' => 0, 'armor' => 0];
         $offer = AnomalyOffer::create([

@@ -9,6 +9,7 @@ use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use OGame\Contracts\Lifeforms;
+use OGame\Contracts\Orion;
 use OGame\Factories\PlanetServiceFactory;
 use OGame\Factories\PlayerServiceFactory;
 use OGame\GameObjects\Models\Enums\LifeformEffectType;
@@ -23,7 +24,6 @@ use OGame\Services\CharacterClassService;
 use OGame\Services\ExpeditionFindService;
 use OGame\Services\FleetMissionService;
 use OGame\Services\ItemActivationService;
-use OGame\Services\LithiumConversionService;
 use OGame\Services\ObjectService;
 use OGame\Services\PlanetService;
 use OGame\Services\PlayerService;
@@ -89,8 +89,9 @@ class ExpoRun extends Command
             return self::FAILURE;
         }
 
-        resolve(LithiumConversionService::class)->settleAllPlanets($this->player());
-        LithiumConversionService::suspendSettling(true);
+        $orion = resolve(Orion::class);
+        $orion->settleAllPlanets($this->player());
+        $orion->suspendSettling(true);
         $start = (int)Date::now()->timestamp;
         $end = $start + $hours * 3600;
         DB::beginTransaction();
@@ -127,12 +128,12 @@ class ExpoRun extends Command
         } catch (Throwable $e) {
             DB::rollBack();
             Date::setTestNow();
-            LithiumConversionService::suspendSettling(false);
+            resolve(Orion::class)->suspendSettling(false);
             throw $e;
         }
         DB::rollBack();
         Date::setTestNow();
-        LithiumConversionService::suspendSettling(false);
+        resolve(Orion::class)->suspendSettling(false);
         $this->info('Simulation only: rolled back.');
 
         return self::SUCCESS;

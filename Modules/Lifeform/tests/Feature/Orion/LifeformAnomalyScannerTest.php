@@ -3,19 +3,32 @@
 namespace Modules\Lifeform\Tests\Feature\Orion;
 
 use Modules\Lifeform\Services\LifeformService;
+use Modules\Orion\Services\AnomalyScannerService;
 use OGame\Enums\CharacterClass;
 use OGame\Enums\LifeformSpecies;
 use OGame\Models\User;
-use OGame\Services\AnomalyScannerService;
 use OGame\Services\PlayerService;
 use OGame\Services\SettingsService;
 use Tests\IsolatedAccountTestCase;
+use Tests\OverridesModuleStatuses;
 
 /**
  * The Interstellar Anomaly Scanner's listed rewards with a lifeform class enhancement.
  */
 class LifeformAnomalyScannerTest extends IsolatedAccountTestCase
 {
+    use OverridesModuleStatuses;
+
+    /**
+     * Needs the Orion module as well (off by default).
+     *
+     * @return array<string, bool>
+     */
+    protected function moduleStatuses(): array
+    {
+        return ['Orion' => true];
+    }
+
     private AnomalyScannerService $scanner;
 
     protected function setUp(): void
@@ -57,7 +70,6 @@ class LifeformAnomalyScannerTest extends IsolatedAccountTestCase
     private function enableOrion(): void
     {
         $settings = resolve(SettingsService::class);
-        $settings->set('orion_enabled', 1);
         $settings->set('economy_speed', 1);
     }
 

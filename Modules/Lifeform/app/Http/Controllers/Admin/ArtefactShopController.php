@@ -10,7 +10,6 @@ use Illuminate\View\View;
 use Modules\Lifeform\GameConstants\ArtefactShopConstants;
 use Modules\Lifeform\Services\ArtefactShopService;
 use OGame\Facades\AppUtil;
-use OGame\GameConstants\ItemConstants;
 use OGame\Http\Controllers\OGameController;
 use OGame\Models\User;
 use OGame\Services\ItemService;
@@ -24,7 +23,7 @@ class ArtefactShopController extends OGameController
     {
         $config = $shop->config();
         $options = [];
-        foreach (array_keys(ItemConstants::ITEMS) as $ref) {
+        foreach (array_keys(ItemService::items()) as $ref) {
             $item = $itemService->get($ref);
             $duration = match (true) {
                 $item['duration'] === null => __('t_items.duration_permanent'),

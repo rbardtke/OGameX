@@ -7,6 +7,7 @@ use Modules\Lifeform\GameConstants\DiscoveryConstants;
 use Modules\Lifeform\GameObjects\LifeformResearchObjects;
 use Modules\Lifeform\Models\LifeformQueue;
 use OGame\Contracts\Lifeforms;
+use OGame\Contracts\Orion;
 use OGame\Enums\LifeformQueueKind;
 use OGame\Enums\LifeformSpecies;
 use OGame\Facades\AppUtil;
@@ -15,7 +16,6 @@ use OGame\Models\Planet\Coordinate;
 use OGame\Models\ProductionIndex;
 use OGame\Models\Resources;
 use OGame\Models\User;
-use OGame\Services\LithiumConversionService;
 use OGame\Services\ObjectService;
 use OGame\Services\PlanetService;
 use OGame\Services\PlayerService;
@@ -137,7 +137,7 @@ class LifeformsBridge implements Lifeforms
             return 0.0;
         }
 
-        return $this->population()->settle($planet, $hours, resolve(LithiumConversionService::class)->getFoodDrainPerHour($planet));
+        return $this->population()->settle($planet, $hours, resolve(Orion::class)->getFoodDrainPerHour($planet));
     }
 
     public function refundFood(PlanetService $planet, float $food): void
@@ -293,7 +293,7 @@ class LifeformsBridge implements Lifeforms
         $population = $populationService->getPopulation($planet);
         $made = $populationService->getFoodProductionPerHour($planet) / 3600;
         $eaten = $population * $populationService->getFoodPerLifeformPerHour($planet) / 3600;
-        $converted = resolve(LithiumConversionService::class)->getFoodDrainPerHour($planet) / 3600;
+        $converted = resolve(Orion::class)->getFoodDrainPerHour($planet) / 3600;
         $food = $populationService->getFood($planet);
         $net = $made - $eaten - $converted;
         $satisfied = min($population, $populationService->getCapableToFeed($planet));

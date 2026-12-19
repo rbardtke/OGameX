@@ -1040,8 +1040,9 @@
     </div>
     @endif
 
-    {{-- Orion: anomalies in space are shown at their position for everyone, in the AM column after the debris
-         column (live). Hovering shows the anomaly; the owner can open its mission from there. --}}
+    {{-- Orion (while the Orion module is enabled): anomalies in space are shown at their position for everyone, in the
+         AM column after the debris column (live). Hovering shows the anomaly; the owner can open its mission from there. --}}
+    @if ($orionEnabled ?? false)
     <style>
         #galaxyContent .cellAnomaly { width: 38px; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; }
         #galaxyContent .orionAnomalyIcon { width: 22px; height: 22px; border-radius: 50%; background: radial-gradient(circle, #ffcf6b 0%, #e06d00 45%, #3a1a00 75%); cursor: pointer; }
@@ -1074,4 +1075,5 @@
             });
         });
     </script>
+    @endif
 @endsection

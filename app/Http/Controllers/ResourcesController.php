@@ -9,6 +9,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Date;
 use Illuminate\View\View;
 use OGame\Contracts\Lifeforms;
+use OGame\Contracts\Orion;
 use OGame\GameObjects\Models\Enums\GameObjectType;
 use OGame\Http\Controllers\Abstracts\AbstractBuildingsController;
 use OGame\Models\{
@@ -18,7 +19,6 @@ use OGame\Models\{
 use OGame\Services\AllianceClassService;
 use OGame\Services\BuildingQueueService;
 use OGame\Services\CharacterClassService;
-use OGame\Services\LithiumConversionService;
 use OGame\Services\ObjectService;
 use OGame\Services\PlayerService;
 use OGame\Services\SettingsService;
@@ -198,8 +198,8 @@ class ResourcesController extends AbstractBuildingsController
         // Orion: what the scanner's Lithium conversion drains from the chosen resource per hour. Shown as its own
         // row only; the totals below are the planet's production, the conversion is settled on top of it.
         $conversion = new Resources();
-        $conversionService = app(LithiumConversionService::class);
-        $drain = $conversionService->getResourceDrainPerHour($this->planet);
+        $orion = resolve(Orion::class);
+        $drain = $orion->getResourceDrainPerHour($this->planet);
         if ($drain > 0) {
             $conversion->{$this->planet->getLithiumConversionResource()->value}->set(-floor($drain));
         }
@@ -231,7 +231,7 @@ class ResourcesController extends AbstractBuildingsController
             'unit_energy_rows' => $unit_energy_rows,
             'lifeform_rows' => $lifeform_rows,
             'show_lifeform_tech_bonus' => $lifeforms->enabled(),
-            'show_conversion' => $settingsService->orionEnabled(),
+            'show_conversion' => $orion->enabled(),
             'alliance_class' => app(AllianceClassService::class)->getAllianceClass($player->getUser()),
             'conversion' => $conversion,
             'energy_production_total' => $energy_production_total,

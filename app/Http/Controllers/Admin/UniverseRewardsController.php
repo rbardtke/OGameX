@@ -7,7 +7,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Date;
 use Illuminate\View\View;
 use OGame\Enums\Officer;
-use OGame\GameConstants\ItemConstants;
 use OGame\Http\Controllers\OGameController;
 use OGame\Services\ItemService;
 use OGame\Services\ObjectService;
@@ -32,7 +31,7 @@ class UniverseRewardsController extends OGameController
             $rewardOptions['officer:' . $officer->value] = (string)__('t_rewards.officer_' . $officer->value);
         }
         $items = [];
-        foreach (array_keys(ItemConstants::ITEMS) as $ref) {
+        foreach (array_keys(ItemService::items()) as $ref) {
             $item = $itemService->get($ref);
             $duration = $item['duration'] === null || $item['duration'] === 0 ? '' : ' (' . intdiv($item['duration'], 86400) . 'd)';
             $items['item:' . $ref] = $item['title'] . $duration;

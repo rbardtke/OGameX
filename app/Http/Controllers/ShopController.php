@@ -7,9 +7,8 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Date;
 use Illuminate\View\View;
+use OGame\Contracts\Orion;
 use OGame\Facades\AppUtil;
-use OGame\GameConstants\ItemConstants;
-use OGame\Models\OrionBooster;
 use OGame\Services\ItemActivationService;
 use OGame\Services\ItemPurchaseService;
 use OGame\Services\ItemService;
@@ -48,7 +47,7 @@ class ShopController extends OGameController
                 $message = $purchaseService->buyAndActivate($player, $player->planets->current(), $ref);
             } else {
                 $purchaseService->buy($player->getId(), $ref);
-                $message = __('t_items.shop.bought', ['item' => __('t_items.' . ItemConstants::ITEMS[$ref]['type'] . '.title')]);
+                $message = __('t_items.shop.bought', ['item' => __('t_items.' . ItemService::items()[$ref]['type'] . '.title')]);
             }
         } catch (RuntimeException $e) {
             return response()->json(['error' => true, 'message' => $e->getMessage()]);
@@ -72,7 +71,7 @@ class ShopController extends OGameController
         $darkMatter = (int)$player->getUser()->dark_matter;
         $body = $player->planets->current();
         $inventory = $itemService->inventory($player->getId());
-        foreach (array_keys(ItemConstants::ITEMS) as $ref) {
+        foreach (array_keys(ItemService::items()) as $ref) {
             $item = $itemService->get($ref);
             if ($item['price'] === null || $categories->isHidden($item)) {
                 continue;
@@ -177,7 +176,7 @@ class ShopController extends OGameController
      */
     private function packageInfo(PlayerService $player, string $ref, ItemActivationService $activationService): array
     {
-        $type = ItemConstants::TYPES[ItemConstants::ITEMS[$ref]['type']];
+        $type = ItemService::types()[ItemService::items()[$ref]['type']];
         if ($type['category'] !== 'resource_package') {
             return ['package_text' => null, 'storage_warning' => false];
         }
@@ -263,10 +262,10 @@ class ShopController extends OGameController
                 'where' => $where,
             ];
         }
-        foreach (OrionBooster::query()->where('user_id', $player->getId())->where('expires_at', '>', $now)->get() as $booster) {
+        foreach (resolve(Orion::class)->getRunningBoosters($player->getId()) as $booster) {
             $rows[] = [
-                'title' => __('t_items.' . $booster->item . '.title'),
-                'time_left' => AppUtil::formatTimeDuration($booster->expires_at - $now),
+                'title' => __('t_items.' . $booster['item'] . '.title'),
+                'time_left' => AppUtil::formatTimeDuration($booster['expires_at'] - $now),
                 'where' => null,
             ];
         }

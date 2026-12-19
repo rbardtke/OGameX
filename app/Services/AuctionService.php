@@ -7,7 +7,6 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use OGame\GameConstants\AuctionConstants;
-use OGame\GameConstants\ItemConstants;
 use OGame\Models\Auction;
 use OGame\Models\AuctionBid;
 use OGame\Models\User;
@@ -250,11 +249,11 @@ class AuctionService
         }
         $total = 0;
         foreach ($pool as $ref) {
-            $total += AuctionConstants::RARITY_WEIGHTS[ItemConstants::ITEMS[$ref]['rarity']];
+            $total += AuctionConstants::RARITY_WEIGHTS[ItemService::items()[$ref]['rarity']];
         }
         $roll = $this->randomizer->getInt(1, $total);
         foreach ($pool as $ref) {
-            $roll -= AuctionConstants::RARITY_WEIGHTS[ItemConstants::ITEMS[$ref]['rarity']];
+            $roll -= AuctionConstants::RARITY_WEIGHTS[ItemService::items()[$ref]['rarity']];
             if ($roll <= 0) {
                 return $ref;
             }

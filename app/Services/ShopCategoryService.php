@@ -181,11 +181,11 @@ class ShopCategoryService
         return match ($item['category']) {
             'character_class', 'alliance_class' => 'class_selection',
             'time_reduction', 'planet_fields', 'moon_fields', 'moons', 'robotics_factory_plus',
-            'fleet_slots', 'expedition_slots', 'expedition_computer', 'anomaly_computer', 'expedition_turbo' => 'construction',
+            'fleet_slots', 'expedition_slots', 'expedition_computer', 'expedition_turbo' => 'construction',
             'production_booster', 'energy_booster', 'resource_package', 'expedition_resource_booster',
-            'orion_resource_booster', 'orion_ship_booster', 'lithium_production', 'scrap_merchant_offer',
-            'lifeform_experience', 'artefact_package' => 'resources',
-            default => null,
+            'scrap_merchant_offer', 'lifeform_experience', 'artefact_package' => 'resources',
+            // Items of modules (e.g. Orion's boosters): the group their module registered.
+            default => ItemService::registeredShopCategory($item['category']),
         };
     }
 

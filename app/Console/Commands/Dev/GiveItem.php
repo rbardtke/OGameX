@@ -5,7 +5,6 @@ namespace OGame\Console\Commands\Dev;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
-use OGame\GameConstants\ItemConstants;
 use OGame\Models\User;
 use OGame\Services\ItemService;
 
@@ -39,7 +38,7 @@ class GiveItem extends Command
         $ref = (string)$item;
         if (!$itemService->exists($ref)) {
             $days = $this->option('days') === null ? null : (int)$this->option('days');
-            $candidates = array_filter(ItemConstants::ITEMS, fn (array $i): bool => $i['type'] === $ref && ($days === null || $i['duration'] === $days * 86400));
+            $candidates = array_filter(ItemService::items(), fn (array $i): bool => $i['type'] === $ref && ($days === null || $i['duration'] === $days * 86400));
             uasort($candidates, fn (array $a, array $b): int => ($a['duration'] ?? PHP_INT_MAX) <=> ($b['duration'] ?? PHP_INT_MAX));
             if ($candidates === []) {
                 $this->error('Unknown item: ' . $ref);

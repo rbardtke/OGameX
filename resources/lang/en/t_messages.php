@@ -92,16 +92,6 @@ Metal: :metal Crystal: :crystal Deuterium: :deuterium',
 
     // ------------------------
     // ------------------------
-    // Orion: "Anomaly dissipating" (Fleet Command) is the live subject; the body has not been captured.
-    'anomaly_dissipating' => [
-        'from' => 'Fleet Command',
-        'subject' => 'Anomaly dissipating',
-        // TODO: verify against original OGame text
-        'body' => 'The anomaly at :coordinates is dissipating. Your fleets there are returning. Rewards not collected by :time will be lost.',
-    ],
-
-    // Orion: "Anomaly reward arrived" (Fleet Command), one message per collection. The first sentence and
-    // "Reward Received" are live (one message); the resource lines are a plain functional layout.
     // Lifeform discovery missions. Wording of artefacts, lifeform, xp and lost from a community proposal (not verified
     // against live); nothing, artefacts_full and the subject are written to fit.
     'lifeform_discovery' => [
@@ -122,18 +112,6 @@ Artefacts found: :artefacts',
             'xp' => 'We already knew about this lifeform. However, our envoys were able to improve our knowledge about them by :xp XP.',
             'lost' => 'The exploration fleet flew into an ambush laid by a belligerent alien species and was lost.',
         ],
-    ],
-
-    'anomaly_reward_arrived' => [
-        'from' => 'Fleet Command',
-        'subject' => 'Anomaly reward arrived',
-        // TODO: verify against original OGame text (punctuation and the resource lines)
-        'body' => 'Your reward from the :anomaly anomaly mission has arrived at :planet
-
-Reward Received
-Metal: :metal
-Crystal: :crystal
-Deuterium: :deuterium:ships',
     ],
 
     'acs_defend_arrival_sender' => [

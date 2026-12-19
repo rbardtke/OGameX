@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
+use OGame\Factories\GameMissionFactory;
 
 /**
  *
@@ -147,20 +148,15 @@ class FleetMission extends Model
     }
 
     /**
-     * Mission types whose holding time is part of time_arrival: ACS Defend (5) and Anomaly Encounter
-     * (14). Such a mission is processed when its holding time ends; the fleet physically arrives at
-     * time_arrival - time_holding.
-     *
-     * @var array<int>
-     */
-    public const array HOLDING_INCLUDED_IN_ARRIVAL_TYPES = [5, 14];
-
-    /**
-     * Whether the holding time of a mission type is part of its time_arrival.
+     * Whether the holding time of a mission type is part of its time_arrival (GameMission::isHoldingIncludedInArrival(),
+     * e.g. ACS Defend and Anomaly Encounter). Such a mission is processed when its holding time ends; the fleet
+     * physically arrives at time_arrival - time_holding. False for a mission type that is not registered.
      */
     public static function isHoldingIncludedInArrival(int $missionType): bool
     {
-        return in_array($missionType, self::HOLDING_INCLUDED_IN_ARRIVAL_TYPES, true);
+        $class = GameMissionFactory::getMissionClass($missionType);
+
+        return $class !== null && $class::isHoldingIncludedInArrival();
     }
 
     /**

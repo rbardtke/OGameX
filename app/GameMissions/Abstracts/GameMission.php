@@ -71,6 +71,31 @@ abstract class GameMission
     protected static bool $recallable = true;
 
     /**
+     * @var bool Whether the fleet takes one of the player's fleet slots while it is underway (an NPC transport such as
+     *  the Orion reward delivery does not).
+     */
+    protected static bool $usesFleetSlot = true;
+
+    /**
+     * @var bool Whether the holding time is part of time_arrival (ACS Defend, Anomaly Encounter): the mission is
+     *  processed when its holding time ends and the fleet physically arrives at time_arrival - time_holding.
+     */
+    protected static bool $holdingIncludedInArrival = false;
+
+    /**
+     * @var bool Whether the fleet holds at its target until the target ends (Anomaly Encounter: the anomaly's last
+     *  wave): there are no holding hours to choose (a sent holding time is ignored), and the way back takes as long
+     *  as the way there. The fleet page shows the return time from the target's end.
+     */
+    protected static bool $holdsUntilTargetEnds = false;
+
+    /**
+     * @var FleetMissionStatus|null The status the event list shows for this mission whoever sent it (e.g. Neutral
+     *  for an NPC transport bringing the player something); null: decided by the sender and the mission type.
+     */
+    protected static FleetMissionStatus|null $eventListStatus = null;
+
+    /**
      * @param FleetMissionService $fleetMissionService
      * @param MessageService $messageService
      * @param PlanetServiceFactory $planetServiceFactory
@@ -119,6 +144,46 @@ abstract class GameMission
     public static function isRecallable(): bool
     {
         return static::$recallable;
+    }
+
+    /**
+     * Whether the fleet takes one of the player's fleet slots while it is underway.
+     *
+     * @return bool
+     */
+    public static function usesFleetSlot(): bool
+    {
+        return static::$usesFleetSlot;
+    }
+
+    /**
+     * Whether the holding time of this mission is part of its time_arrival.
+     *
+     * @return bool
+     */
+    public static function isHoldingIncludedInArrival(): bool
+    {
+        return static::$holdingIncludedInArrival;
+    }
+
+    /**
+     * Whether the fleet holds at its target until the target ends, without holding hours to choose.
+     *
+     * @return bool
+     */
+    public static function holdsUntilTargetEnds(): bool
+    {
+        return static::$holdsUntilTargetEnds;
+    }
+
+    /**
+     * The status the event list shows for this mission whoever sent it, or null when it depends on the sender.
+     *
+     * @return FleetMissionStatus|null
+     */
+    public static function getEventListStatus(): FleetMissionStatus|null
+    {
+        return static::$eventListStatus;
     }
 
     /**
@@ -366,7 +431,7 @@ abstract class GameMission
             $mission->time_holding = $holdingHours * 3600;
             $targetType = PlanetType::DeepSpace;
             $mission->time_arrival = $time_end;
-        } elseif (FleetMission::isHoldingIncludedInArrival(static::$typeId)) {
+        } elseif (static::$holdingIncludedInArrival) {
             $holdingSeconds = $this->getHoldingSeconds($holdingHours, $time_end, $targetCoordinate, $planet);
             $mission->time_holding = $holdingSeconds;
             // For ACS Defend (and Anomaly Encounter), time_arrival includes the hold time.

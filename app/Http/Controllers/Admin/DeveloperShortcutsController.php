@@ -7,6 +7,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Date;
 use Illuminate\View\View;
+use OGame\Contracts\Orion;
 use OGame\Enums\Officer;
 use OGame\Facades\AppUtil;
 use OGame\Factories\PlanetServiceFactory;
@@ -17,7 +18,6 @@ use OGame\Models\Resources;
 use OGame\Models\User;
 use OGame\Services\DarkMatterService;
 use OGame\Services\DebrisFieldService;
-use OGame\Services\LithiumService;
 use OGame\Services\ObjectService;
 use OGame\Services\PlayerService;
 use OGame\Services\SettingsService;
@@ -42,6 +42,8 @@ class DeveloperShortcutsController extends OGameController
             'officers' => Officer::cases(),
             'playerService' => $playerService,
             'settings' => $settingsService,
+            // Orion shortcuts (Orion module): shown while the module is enabled.
+            'orionEnabled' => resolve(Orion::class)->enabled(),
             'orionMissionLevel' => $playerService->getUser()->orion_max_completed_mission_level,
         ]);
     }
@@ -52,11 +54,10 @@ class DeveloperShortcutsController extends OGameController
      * @param Request $request
      * @param PlayerService $playerService
      * @param SettingsService $settingsService
-     * @param LithiumService $lithiumService
      * @return RedirectResponse
      * @throws Exception
      */
-    public function update(Request $request, PlayerService $playerService, SettingsService $settingsService, LithiumService $lithiumService): RedirectResponse
+    public function update(Request $request, PlayerService $playerService, SettingsService $settingsService): RedirectResponse
     {
         $officers = $this->requestedOfficers($request);
         if ($officers !== []) {
@@ -103,7 +104,7 @@ class DeveloperShortcutsController extends OGameController
         } elseif ($request->has('add_orion_lithium')) {
             $amount = (int)AppUtil::parseResourceValue($request->input('orion_lithium', 0));
             if ($amount > 0) {
-                $lithiumService->creditIgnoringCap($playerService->getUser(), $amount);
+                resolve(Orion::class)->creditLithiumIgnoringCap($playerService->getUser(), $amount);
             }
             return redirect()->back()->with('success', __('Changes saved!'));
         } elseif ($request->has('set_mines')) {

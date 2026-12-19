@@ -196,7 +196,8 @@
                 "MISSION_RECYCLE": 8,
                 "MISSION_DESTROY": 9,
                 "MISSION_MISSILEATTACK": 10,
-                "MISSION_ANOMALY": {{ \OGame\GameConstants\OrionConstants::MISSION_ANOMALY_ENCOUNTER }},
+                {{-- The mission that holds until its target ends (Orion's Anomaly Encounter); -1 (no mission) while none is registered. --}}
+                "MISSION_ANOMALY": {{ $holdUntilTargetEndsMission ?? -1 }},
                 "MISSION_EXPEDITION": 15
             };
             var orderNames = {
@@ -210,7 +211,9 @@
                 "1": "{{ __('t_ingame.fleet.mission_attack') }}",
                 "2": "{{ __('t_ingame.fleet.mission_acs_attack') }}",
                 "9": "{{ __('t_ingame.fleet.mission_destroy_moon') }}",
-                "14": "{{ __('t_ingame.fleet.mission_anomaly_encounter') }}"
+                @if ($holdUntilTargetEndsMission !== null)
+                "{{ $holdUntilTargetEndsMission }}": "{{ __('t_ingame.fleet.mission_anomaly_encounter') }}"
+                @endif
             };
             var orderDescriptions = {
                 "1": "{{ __('t_ingame.fleet.desc_attack') }}",
@@ -222,7 +225,9 @@
                 "7": "{{ __('t_ingame.fleet.desc_colonise') }}",
                 "8": "{{ __('t_ingame.fleet.desc_recycle') }}",
                 "9": "{{ __('t_ingame.fleet.desc_destroy_moon') }}",
-                "14": "{{ __('t_ingame.fleet.desc_anomaly_encounter') }}",
+                @if ($holdUntilTargetEndsMission !== null)
+                "{{ $holdUntilTargetEndsMission }}": "{{ __('t_ingame.fleet.desc_anomaly_encounter') }}",
+                @endif
                 "15": "{{ __('t_ingame.fleet.desc_expedition') }}"
             };
 
@@ -1215,9 +1220,9 @@
                                         <span class="textlabel">{{ __('t_ingame.fleet.mission_destroy_moon') }}</span>
                                     </a>
                                 </li>
-                                @if ($settings->orionEnabled())
-                                <li id="button14" class="off">
-                                    <a id="missionButton14" href="" data-mission="14">
+                                @if ($holdUntilTargetEndsMission !== null)
+                                <li id="button{{ $holdUntilTargetEndsMission }}" class="off">
+                                    <a id="missionButton{{ $holdUntilTargetEndsMission }}" href="" data-mission="{{ $holdUntilTargetEndsMission }}">
                                         <span class="textlabel">{{ __('t_ingame.fleet.mission_anomaly_encounter') }}</span>
                                     </a>
                                 </li>

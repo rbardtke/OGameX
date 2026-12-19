@@ -6,8 +6,8 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Date;
 use Illuminate\View\View;
 use OGame\Enums\FleetMissionStatus;
+use OGame\Factories\GameMissionFactory;
 use OGame\Factories\PlanetServiceFactory;
-use OGame\GameConstants\OrionConstants;
 use OGame\Models\Enums\PlanetType;
 use OGame\Models\FleetMission;
 use OGame\Models\FleetUnion;
@@ -282,8 +282,9 @@ class FleetEventsController extends OGameController
                 // Missile attacks (mission type 10) cannot be recalled.
                 // Planet relocation ship transfers (deployment to self) cannot be recalled.
                 $isRelocationTransfer = ($row->mission_type === 4 && $row->planet_id_from === $row->planet_id_to);
-                // The Anomaly Reward Delivery (Orion) is an NPC transport and cannot be recalled.
-                if ($row->mission_type !== 10 && $row->mission_type !== OrionConstants::MISSION_ANOMALY_REWARD_DELIVERY && !$isRelocationTransfer) {
+                // Missions that cannot be recalled (e.g. an NPC transport, or a mission whose module is disabled) neither.
+                $missionClass = GameMissionFactory::getMissionClass($row->mission_type);
+                if ($row->mission_type !== 10 && $missionClass !== null && $missionClass::isRecallable() && !$isRelocationTransfer) {
                     $eventRowViewModel->is_recallable = true;
                 }
             }
@@ -587,9 +588,12 @@ class FleetEventsController extends OGameController
      */
     private function determineFriendly(FleetMission $mission, PlayerService $player): FleetMissionStatus
     {
-        // The Orion reward transport is an NPC fleet bringing the player's rewards: a foreign friendly fleet (live).
-        if ($mission->mission_type === OrionConstants::MISSION_ANOMALY_REWARD_DELIVERY) {
-            return FleetMissionStatus::Neutral;
+        // Missions shown with a fixed status whoever sent them, e.g. the Orion reward transport: an NPC fleet
+        // bringing the player's rewards, a foreign friendly fleet (live).
+        $missionClass = GameMissionFactory::getMissionClass($mission->mission_type);
+        $fixedStatus = $missionClass !== null ? $missionClass::getEventListStatus() : null;
+        if ($fixedStatus !== null) {
+            return $fixedStatus;
         }
 
         // Determine if the next mission is a friendly, hostile or neutral mission

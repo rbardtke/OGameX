@@ -1,0 +1,16 @@
+{
+    "name": "Orion",
+    "alias": "orion",
+    "description": "Live OGame's Orion: the Interstellar Anomaly Scanner, Lithium and its conversion, anomalies with their waves and reward deliveries, the Control Centre buildings and the Orion boosters. Disabled, the universe plays without Orion.",
+    "keywords": [
+        "orion",
+        "anomaly",
+        "lithium",
+        "ogamex"
+    ],
+    "priority": 0,
+    "providers": [
+        "Modules\\Orion\\Providers\\OrionServiceProvider"
+    ],
+    "files": []
+}

@@ -15,15 +15,15 @@ use OGame\Services\PlayerService;
  * the Control Centre buildings, Orion boosters) only through this interface. Two implementations exist:
  * - OGame\Services\NullOrion (core): used when no Orion provider binds the real implementation. Every method returns
  *   its neutral value (documented per method below): false, 0.0, null, empty lists and no-ops for hooks.
- * - OGame\Services\OrionBridge: delegates to the Orion services. Bound by OGame\Providers\OrionServiceProvider for
- *   now; both move into Modules/Orion later.
+ * - Modules\Orion\Services\OrionBridge: delegates to the Orion services. Bound by the Orion module's provider while
+ *   the module is enabled.
  *
- * enabled() is the universe setting orion_enabled (SettingsService::orionEnabled()) for the bridge and false for
- * NullOrion. Gating is copied per method from the code each method replaces and documented per method; callers must
- * not add an enabled() check of their own unless a method's documentation says the call site used one.
+ * enabled() is true for the bridge (the module's on/off is Orion's on/off; SettingsService::orionEnabled() reads it)
+ * and false for NullOrion. Gating is copied per method from the code each method replaces and documented per method;
+ * callers must not add an enabled() check of their own unless a method's documentation says the call site used one.
  *
  * Only core types appear in signatures: the Orion models (Anomaly, AnomalyOffer, AnomalyWave, OrionBooster) and
- * OrionConstants move into the module, so data comes back as scalars or documented array shapes.
+ * OrionConstants live in the Orion module, so data comes back as scalars or documented array shapes.
  *
  * Method names and parameter order follow the existing Orion service methods where the call is a plain delegation,
  * so call sites can switch from resolve(XxxService::class) to resolve(Orion::class) without other changes. The
@@ -39,8 +39,8 @@ interface Orion
     // ------------------------------------------------------------------
 
     /**
-     * Whether Orion is enabled in this universe (menu entry, Facilities scanner tile, galaxy anomaly column, fleet
-     * mission button, resource settings conversion row, item activation). Was SettingsService::orionEnabled().
+     * Whether Orion is enabled in this universe: the Orion module is enabled (galaxy anomaly column, resource settings
+     * conversion row, admin Orion settings).
      *
      * Neutral: false.
      *
@@ -80,6 +80,17 @@ interface Orion
      */
     public function getFixedConstructionTime(string $machine_name): int|null;
 
+    /**
+     * Machine names of the Orion objects the Facilities page lists on a planet (the Interstellar Anomaly Scanner;
+     * the Control Centre buildings are on the Orion page only). Was the orionEnabled() append in
+     * FacilitiesController::index().
+     *
+     * Neutral: [].
+     *
+     * @return array<int, string>
+     */
+    public function getFacilitiesObjects(): array;
+
     // ------------------------------------------------------------------
     // Lithium and its conversion
     // ------------------------------------------------------------------
@@ -88,7 +99,7 @@ interface Orion
      * Settle the scanner's resource conversion of a time span on a planet: replaces the change of the converted
      * resource in $add_resources with production minus conversion and credits the Lithium. The caller holds the
      * planet row lock and saves the planet. Was LithiumConversionService::settle(); gated inside
-     * (LithiumConversionService::isConverting() checks orion_enabled).
+     * (LithiumConversionService::isConverting()).
      *
      * Neutral: no-op ($add_resources unchanged).
      *
@@ -184,17 +195,6 @@ interface Orion
     public function processDueWavesForUser(int $userId): void;
 
     /**
-     * Settle the due waves of one anomaly (before an Anomaly Encounter fleet is recalled). Was
-     * AnomalyWaveService::processDueWaves(). Not gated.
-     *
-     * Neutral: no-op.
-     *
-     * @param int $anomalyId
-     * @return void
-     */
-    public function processDueWaves(int $anomalyId): void;
-
-    /**
      * Anomalies in space in a galaxy system for the galaxy view (everyone sees them; the owner also gets the
      * rewards text and the send-fleet link). Was GalaxyController::getOrionAnomalies() (and formatAnomalyRewards());
      * gated by enabled() as it was.
@@ -226,20 +226,6 @@ interface Orion
     // ------------------------------------------------------------------
     // Orion boosters (items)
     // ------------------------------------------------------------------
-
-    /**
-     * Activate an Orion booster item (Orion Resource/Ship Booster, Anomaly Computer, Lithium Production) for a
-     * number of days. Was OrionBoosterService::activate(); its exceptions (unknown item, another booster of the
-     * kind active) still propagate. Not gated here (ItemActivationService::refusal() checks enabled() first).
-     *
-     * Neutral: false: nothing activated; the caller must throw so the item is not used up.
-     *
-     * @param int $userId
-     * @param string $item Item type, e.g. 'orion_resource_booster_10'.
-     * @param int $days
-     * @return bool True when activated (or extended).
-     */
-    public function activateBooster(int $userId, string $item, int $days): bool;
 
     /**
      * The player's running Orion boosters (Shop "active items" list, Overview item tiles). Was

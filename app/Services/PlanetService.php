@@ -8,10 +8,10 @@ use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use OGame\Contracts\Lifeforms;
+use OGame\Contracts\Orion;
 use OGame\Enums\LifeformSpecies;
 use OGame\Factories\PlanetServiceFactory;
 use OGame\Factories\PlayerServiceFactory;
-use OGame\GameConstants\OrionConstants;
 use OGame\GameObjects\Models\Abstracts\GameObject;
 use OGame\GameObjects\Models\Enums\GameObjectType;
 use OGame\GameObjects\Models\Units\UnitCollection;
@@ -52,6 +52,17 @@ class PlanetService
      * below a whole number).
      */
     private const ENERGY_EPSILON = 1e-9;
+
+    /**
+     * Value of planets.lithium_conversion_resource when the Interstellar Anomaly Scanner (Orion module) converts
+     * lifeform food instead of metal, crystal or deuterium. The conversion columns are core planet columns.
+     */
+    public const string LITHIUM_CONVERSION_FOOD = 'food';
+
+    /**
+     * Highest Lithium conversion workload step: 10 = 100% (10% steps).
+     */
+    public const int LITHIUM_CONVERSION_MAX_PERCENT_STEP = 10;
 
     /**
      * The planet object from the model.
@@ -1009,8 +1020,9 @@ class PlanetService
     public function getBuildingConstructionTime(string $machine_name, int|null $level = null): int
     {
         // Orion Control Centre levels always build in 1 second (live).
-        if (ObjectService::isControlCentreObject($machine_name)) {
-            return OrionConstants::CONTROL_CENTRE_BUILD_TIME_SECONDS;
+        $fixed = resolve(Orion::class)->getFixedConstructionTime($machine_name);
+        if ($fixed !== null) {
+            return $fixed;
         }
 
         // $level: the level to build (default the next one).
@@ -1071,8 +1083,9 @@ class PlanetService
     public function getBuildingDowngradeTime(string $machine_name, int|null $target_level = null): int
     {
         // Orion Control Centre levels build in 1 second (live); tearing one down is assumed to match.
-        if (ObjectService::isControlCentreObject($machine_name)) {
-            return OrionConstants::CONTROL_CENTRE_BUILD_TIME_SECONDS;
+        $fixed = resolve(Orion::class)->getFixedConstructionTime($machine_name);
+        if ($fixed !== null) {
+            return $fixed;
         }
 
         $current_level = $this->getObjectLevel($machine_name);
@@ -1535,12 +1548,12 @@ class PlanetService
 
             // Orion: the Interstellar Anomaly Scanner converts one resource into account-wide Lithium.
             // This replaces the computed change of that resource with production minus conversion.
-            $conversionService = app(LithiumConversionService::class);
-            $conversionService->settle($this, $hours_difference, $add_resources);
+            $orion = resolve(Orion::class);
+            $orion->settleConversion($this, $hours_difference, $add_resources);
 
             // Lifeforms: population grows and eats, food is made (and converted to Lithium when the scanner
             // converts food). Nothing is settled unless lifeforms are enabled and this is a planet.
-            $conversionService->creditFoodConversion($this, resolve(Lifeforms::class)->settlePopulation($this, $hours_difference));
+            $orion->creditFoodConversion($this, resolve(Lifeforms::class)->settlePopulation($this, $hours_difference));
 
             $this->addResources($add_resources, $save_planet);
             $this->planet->time_last_update = $until_time;
@@ -1899,7 +1912,7 @@ class PlanetService
      */
     public function isLithiumConversionFood(): bool
     {
-        return $this->planet->lithium_conversion_resource === OrionConstants::CONVERSION_FOOD;
+        return $this->planet->lithium_conversion_resource === self::LITHIUM_CONVERSION_FOOD;
     }
 
     /**
@@ -1912,8 +1925,8 @@ class PlanetService
      */
     public function setLithiumConversionFood(int $percent, bool $active, bool $save_planet = true): void
     {
-        $this->planet->lithium_conversion_resource = OrionConstants::CONVERSION_FOOD;
-        $this->planet->lithium_conversion_percent = max(0, min(OrionConstants::CONVERSION_MAX_PERCENT_STEP, $percent));
+        $this->planet->lithium_conversion_resource = self::LITHIUM_CONVERSION_FOOD;
+        $this->planet->lithium_conversion_percent = max(0, min(self::LITHIUM_CONVERSION_MAX_PERCENT_STEP, $percent));
         $this->planet->lithium_conversion_active = $active;
 
         if ($save_planet) {
@@ -1953,7 +1966,7 @@ class PlanetService
     public function setLithiumConversion(ResourceType $resource, int $percent, bool $active, bool $save_planet = true): void
     {
         $this->planet->lithium_conversion_resource = $resource->value;
-        $this->planet->lithium_conversion_percent = max(0, min(OrionConstants::CONVERSION_MAX_PERCENT_STEP, $percent));
+        $this->planet->lithium_conversion_percent = max(0, min(self::LITHIUM_CONVERSION_MAX_PERCENT_STEP, $percent));
         $this->planet->lithium_conversion_active = $active;
 
         if ($save_planet) {

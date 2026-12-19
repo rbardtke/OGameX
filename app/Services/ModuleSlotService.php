@@ -20,6 +20,7 @@ use InvalidArgumentException;
  *   admin.modules — a module's admin controls, rendered on the Modules admin page
  *   admin.menu    — extra links in the classic admin bar; each renderer returns one or more <li> items
  *   ingame.menu   — extra entries at the end of the game's left menu, as <li> items in the menu's markup
+ *   ingame.menu.facilities — extra left menu entries right after Facilities (same <li> markup as ingame.menu)
  *   ingame.menu.research — extra left menu entries right after Research (same <li> markup as ingame.menu)
  *   ingame.menu.shop     — extra left menu entries right after the Shop (same <li> markup as ingame.menu)
  *   ingame.commanderbar  — extra icons at the start of the commander bar (left of the class icon), each a
@@ -41,6 +42,7 @@ class ModuleSlotService
         'admin.menu',
         'alliance.tabs',
         'ingame.menu',
+        'ingame.menu.facilities',
         'ingame.menu.research',
         'ingame.menu.shop',
         'ingame.commanderbar',

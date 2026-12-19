@@ -1773,8 +1773,6 @@ return [
         'lifeform_reset_dark_matter_desc' => 'Dark Matter price of resetting a lifeform research tier during its free-reset cooldown (a paid reset starts no cooldown). 0 turns the paid reset off. OGame does not publish this price.',
         'lifeform_population_required_desc' => 'When enabled, a lifeform research is only active while the planet has the population its slot needs (tier 1, 2 or 3), as in OGame. When disabled, every slot is always active.',
         'moon_chance'                  => 'Maximum moon chance:',
-        'orion_enabled'                => 'Orion (Interstellar Anomaly Scanner):',
-        'orion_enabled_desc'           => 'Enables the Interstellar Anomaly Scanner, Lithium and the Control Centre in this universe.',
         'orion_lithium_per_dm'         => 'Lithium per Dark Matter (default 546):',
         // OGameX admin label (no live counterpart).
         'orion_chaos_mission_factor'   => 'Chaos Mission reward factor (25 or 32):',

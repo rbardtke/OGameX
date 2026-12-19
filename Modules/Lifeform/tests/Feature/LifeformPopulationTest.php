@@ -4,14 +4,15 @@ namespace Modules\Lifeform\Tests\Feature;
 
 use Modules\Lifeform\Services\LifeformPopulationService;
 use Modules\Lifeform\Services\LifeformService;
+use Modules\Orion\GameConstants\OrionConstants;
 use OGame\Enums\LifeformSpecies;
 use OGame\Facades\AppUtil;
 use OGame\Factories\PlayerServiceFactory;
-use OGame\GameConstants\OrionConstants;
 use OGame\Models\User;
 use OGame\Services\PlanetService;
 use OGame\Services\SettingsService;
 use Tests\IsolatedAccountTestCase;
+use Tests\OverridesModuleStatuses;
 
 /**
  * Lifeform population and food, checked against a live Rock'tal planet (economy x10): Meditation Enclave 75,
@@ -20,6 +21,18 @@ use Tests\IsolatedAccountTestCase;
  */
 class LifeformPopulationTest extends IsolatedAccountTestCase
 {
+    use OverridesModuleStatuses;
+
+    /**
+     * Needs the Orion module as well (off by default).
+     *
+     * @return array<string, bool>
+     */
+    protected function moduleStatuses(): array
+    {
+        return ['Orion' => true];
+    }
+
     private LifeformPopulationService $population;
 
     protected function setUp(): void
@@ -157,7 +170,6 @@ class LifeformPopulationTest extends IsolatedAccountTestCase
      */
     public function testScannerConvertsFood(): void
     {
-        resolve(SettingsService::class)->set('orion_enabled', 1);
         $this->planetSetObjectLevel(OrionConstants::IAS_MACHINE_NAME, 35);
         $this->planetService->setLithiumConversionFood(10, true);
         $this->planetService->update();

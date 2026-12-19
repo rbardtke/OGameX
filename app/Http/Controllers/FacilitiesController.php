@@ -6,7 +6,7 @@ use Exception;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
-use OGame\GameConstants\OrionConstants;
+use OGame\Contracts\Orion;
 use OGame\Http\Controllers\Abstracts\AbstractBuildingsController;
 use OGame\Services\BuildingQueueService;
 use OGame\Services\HalvingService;
@@ -19,7 +19,7 @@ class FacilitiesController extends AbstractBuildingsController
     /**
      * ResourcesController constructor.
      */
-    public function __construct(BuildingQueueService $queue, private WreckFieldService $wreckFieldService, private SettingsService $settingsService)
+    public function __construct(BuildingQueueService $queue, private WreckFieldService $wreckFieldService)
     {
         $this->route_view_index = 'facilities.index';
         parent::__construct($queue);
@@ -49,10 +49,8 @@ class FacilitiesController extends AbstractBuildingsController
                 ['robot_factory', 'shipyard', 'research_lab', 'alliance_depot', 'missile_silo', 'nano_factory', 'terraformer', 'space_dock'],
             ];
 
-            // The Interstellar Anomaly Scanner only exists in universes with Orion enabled.
-            if ($this->settingsService->orionEnabled()) {
-                $this->objects[0][] = OrionConstants::IAS_MACHINE_NAME;
-            }
+            // Orion: the Interstellar Anomaly Scanner, while Orion is enabled.
+            array_push($this->objects[0], ...resolve(Orion::class)->getFacilitiesObjects());
         } elseif ($this->planet->isMoon()) {
             $this->header_filename_objects = [41, 42, 43];
             $this->objects = [

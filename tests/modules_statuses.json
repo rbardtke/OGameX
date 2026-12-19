@@ -2,5 +2,6 @@
     "HelloWorld": false,
     "AdminPanel": false,
     "Empire": false,
-    "Lifeform": true
+    "Lifeform": true,
+    "Orion": false
 }

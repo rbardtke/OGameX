@@ -22,6 +22,7 @@ class AcsDefendMission extends GameMission
     protected static bool $hasReturnMission = true;
     protected static FleetSpeedType $fleetSpeedType = FleetSpeedType::holding;
     protected static FleetMissionStatus $friendlyStatus = FleetMissionStatus::Friendly;
+    protected static bool $holdingIncludedInArrival = true;
 
     /**
      * @inheritdoc

@@ -4,7 +4,6 @@ namespace Tests\Feature\Merchant;
 
 use Illuminate\Support\Facades\Date;
 use OGame\GameConstants\AuctionConstants;
-use OGame\GameConstants\ItemConstants;
 use OGame\Models\ImportExportOffer;
 use OGame\Models\Resources;
 use OGame\Models\User;
@@ -57,7 +56,7 @@ class ImportExportTest extends IsolatedAccountTestCase
         $offer = $service->buy($this->player(), [$this->planetService->getPlanetId() => ['metal' => 2_000_000]]);
 
         $this->assertNotNull($offer->item_ref);
-        $this->assertSame($offer->rarity, ItemConstants::ITEMS[$offer->item_ref]['rarity']);
+        $this->assertSame($offer->rarity, ItemService::items()[$offer->item_ref]['rarity']);
         $this->planetService->reloadPlanet();
         $this->assertEqualsWithDelta($metalBefore - $offer->price, $this->planetService->metal()->get(), 1);
 

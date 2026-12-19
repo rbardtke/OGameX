@@ -5,8 +5,6 @@ namespace Tests\Feature\Items;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use OGame\Enums\CharacterClass;
-use OGame\GameConstants\ItemConstants;
-use OGame\GameConstants\OrionBoosterConstants;
 use OGame\Models\BuildingQueue;
 use OGame\Models\ResearchQueue;
 use OGame\Models\Resources;
@@ -14,9 +12,7 @@ use OGame\Models\UnitQueue;
 use OGame\Models\User;
 use OGame\Services\ItemActivationService;
 use OGame\Services\ItemService;
-use OGame\Services\OrionBoosterService;
 use OGame\Services\PlayerService;
-use OGame\Services\SettingsService;
 use RuntimeException;
 use Tests\IsolatedAccountTestCase;
 
@@ -37,7 +33,6 @@ class ItemActivationTest extends IsolatedAccountTestCase
     private const string DETROID_BRONZE = 'd3d541ecc23e4daa0c698e44c32f04afd2037d84';
     private const string GENERAL = '77eff880829027daf23b755e14820a60c4c6fd93';
     private const string EXPEDITION_BOOSTER_40_1W = '505fa6275e34b816d5059e26632dcaa8c18bde9a';
-    private const string ORION_RESOURCE_40_1W = '41400eec82b57cc49093beb73c06d52f3d50fd5e';
     private const string PLATINUM_METAL_30D = 'c690f492cffe5f9f2952337e8eed307a8a62d6cf';
     private const string SCRAP_OFFER_81 = 'c33a18b50a1e80049a42569ffcfffe86e99b2c64';
 
@@ -83,32 +78,6 @@ class ItemActivationTest extends IsolatedAccountTestCase
     private function held(string $ref): int
     {
         return resolve(ItemService::class)->count($this->currentUserId, $ref);
-    }
-
-    /**
-     * Every Orion item of the catalogue is an Orion booster item, and activating one starts the booster.
-     */
-    public function testOrionItemsStartTheBooster(): void
-    {
-        foreach (ItemConstants::ITEMS as $item) {
-            $category = ItemConstants::TYPES[$item['type']]['category'];
-            if (in_array($category, ['orion_resource_booster', 'orion_ship_booster', 'anomaly_computer', 'lithium_production'], true)) {
-                $this->assertArrayHasKey($item['type'], OrionBoosterConstants::items());
-            }
-        }
-
-        $this->give(self::ORION_RESOURCE_40_1W);
-        try {
-            $this->activate(self::ORION_RESOURCE_40_1W);
-            $this->fail('Orion items must be refused while Orion is off.');
-        } catch (RuntimeException) {
-        }
-        $this->assertSame(1, $this->held(self::ORION_RESOURCE_40_1W));
-
-        resolve(SettingsService::class)->set('orion_enabled', 1);
-        $this->activate(self::ORION_RESOURCE_40_1W);
-        $this->assertEqualsWithDelta(1.4, resolve(OrionBoosterService::class)->getResourceRewardFactor($this->currentUserId), 1e-9);
-        $this->assertSame(0, $this->held(self::ORION_RESOURCE_40_1W));
     }
 
     /**

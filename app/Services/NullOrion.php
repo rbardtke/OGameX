@@ -31,6 +31,11 @@ class NullOrion implements Orion
         return null;
     }
 
+    public function getFacilitiesObjects(): array
+    {
+        return [];
+    }
+
     public function settleConversion(PlanetService $planet, float $hours, Resources $add_resources): void
     {
     }
@@ -65,10 +70,6 @@ class NullOrion implements Orion
     {
     }
 
-    public function processDueWaves(int $anomalyId): void
-    {
-    }
-
     public function getGalaxyAnomalies(int $galaxy, int $system, PlayerService $player): array
     {
         return [];
@@ -77,11 +78,6 @@ class NullOrion implements Orion
     public function getAnomalyLastWaveAt(int $galaxy, int $system, int $position): int|null
     {
         return null;
-    }
-
-    public function activateBooster(int $userId, string $item, int $days): bool
-    {
-        return false;
     }
 
     public function getRunningBoosters(int $userId): array

@@ -1,0 +1,10 @@
+{
+    "name": "ogamex/orion",
+    "description": "Live OGame's Orion: the Interstellar Anomaly Scanner, Lithium, anomalies and the Control Centre.",
+    "type": "library",
+    "autoload": {
+        "psr-4": {
+            "Modules\\Orion\\": "app/"
+        }
+    }
+}

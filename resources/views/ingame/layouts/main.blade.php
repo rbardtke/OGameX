@@ -575,20 +575,7 @@
                         </a>
                     </li>
 
-                    @if (app(\OGame\Services\SettingsService::class)->orionEnabled())
-                        <li>
-                            <span class="menu_icon">
-                                <div class="menuImage station {{(Request::is('orion') ? 'highlighted' : '') }}"></div>
-                            </span>
-                            <a class="menubutton {{(Request::is('orion') ? 'selected' : '') }}"
-                               href="{{ route('orion.index') }}"
-                               accesskey=""
-                               target="_self"
-                            >
-                                <span class="textlabel">{{ __('t_ingame.layout.menu_ias') }}</span>
-                            </a>
-                        </li>
-                    @endif
+                    @moduleSlot('ingame.menu.facilities')
 
                     <li>
                         <span class="menu_icon">

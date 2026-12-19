@@ -32,7 +32,7 @@ class BuildingQueueService
     public function retrieveFinished(int $planet_id): Collection
     {
         // Fetch queue items from model
-        return BuildingQueue::where([
+        return self::withoutUnknownObjects(BuildingQueue::where([
             ['planet_id', $planet_id],
             ['time_end', '<=', Date::now()->timestamp],
             ['building', 1],
@@ -40,7 +40,7 @@ class BuildingQueueService
             ['canceled', 0],
         ])
             ->orderBy('time_start', 'asc')
-            ->get();
+            ->get());
     }
 
     /**
@@ -52,13 +52,25 @@ class BuildingQueueService
     {
         // Fetch queue items from model
         // For items not yet started (time_start = 0), order by ID to maintain queue order
-        return BuildingQueue::where([
+        return self::withoutUnknownObjects(BuildingQueue::where([
             ['planet_id', $planet->getPlanetId()],
             ['processed', 0],
             ['canceled', 0],
         ])
             ->orderBy('id', 'asc') // Primary sort by ID (insertion order)
-            ->get();
+            ->get());
+    }
+
+    /**
+     * Leave out queue items of objects that do not exist (e.g. an Orion building while the Orion module is disabled):
+     * they are held as they are, neither shown, started nor finished, until their object exists again.
+     *
+     * @param Collection<int, BuildingQueue> $items
+     * @return Collection<int, BuildingQueue>
+     */
+    private static function withoutUnknownObjects(Collection $items): Collection
+    {
+        return $items->filter(fn (BuildingQueue $item): bool => ObjectService::hasObjectId($item->object_id))->values();
     }
 
     /**
@@ -451,14 +463,14 @@ class BuildingQueueService
         }
 
         // TODO: add unittest for case described above with $time_start.
-        $queue_items = BuildingQueue::where([
+        $queue_items = self::withoutUnknownObjects(BuildingQueue::where([
             ['planet_id', $planet->getPlanetId()],
             ['canceled', 0],
             ['processed', 0],
             ['building', 0],
         ])
             ->orderBy('id', 'asc')
-            ->get();
+            ->get());
 
         foreach ($queue_items as $queue_item) {
             $object = ObjectService::getObjectById($queue_item->object_id);

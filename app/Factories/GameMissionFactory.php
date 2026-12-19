@@ -6,8 +6,6 @@ use OGame\Enums\FleetMissionStatus;
 use OGame\Enums\FleetSpeedType;
 use OGame\GameMissions\Abstracts\GameMission;
 use OGame\GameMissions\AcsDefendMission;
-use OGame\GameMissions\AnomalyEncounterMission;
-use OGame\GameMissions\AnomalyRewardDeliveryMission;
 use OGame\GameMissions\AttackMission;
 use OGame\GameMissions\ColonisationMission;
 use OGame\GameMissions\DeploymentMission;
@@ -43,9 +41,7 @@ class GameMissionFactory
      *   "8": "Recycle Debris Field",
      *   "9": "Moon Destruction",
      *   "10": "Missile Attack",
-     *   "14": "Anomaly Encounter",
-     *   "15": "Expedition",
-     *   "20": "Anomaly Reward Delivery"
+     *   "15": "Expedition"
      * }
      *
      * @var array<int, class-string<GameMission>>
@@ -61,9 +57,7 @@ class GameMissionFactory
         8 => RecycleMission::class,
         9 => MoonDestructionMission::class,
         10 => MissileMission::class,
-        14 => AnomalyEncounterMission::class,
         15 => ExpeditionMission::class,
-        20 => AnomalyRewardDeliveryMission::class,
     ];
 
     /**

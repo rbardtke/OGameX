@@ -2,6 +2,7 @@
 
 namespace OGame\Services;
 
+use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Date;
 use InvalidArgumentException;
@@ -10,16 +11,137 @@ use OGame\GameConstants\ItemConstants;
 use OGame\Models\UserItem;
 
 /**
- * The item catalogue and players' item inventories. Activating items is not built yet.
+ * The item catalogue and players' item inventories.
+ *
+ * The catalogue is ItemConstants plus the items modules register (registerItems(), e.g. Orion's boosters). Read it
+ * through items() and types(), never ItemConstants directly: a registered item exists only while its module is
+ * enabled. Stored references of items that no longer exist (inventory rows, auction pools, rewards) are skipped by
+ * their readers.
  */
 class ItemService
 {
+    /**
+     * Items registered by modules, per registration key.
+     *
+     * @var array<string, array{types: array<string, array{category: string, resource: string|null, value: int|null}>, items: array<string, array{type: string, rarity: string, duration: int|null, price: int|null, image: string, image_fallback: string}>, shop_categories: array<string, string>, activate: (Closure(int, string, int): void)|null}>
+     */
+    private static array $registered = [];
+
+    /**
+     * The merged catalogue, built on first use and reset whenever items are (re)registered.
+     *
+     * @var array{types: array<string, array{category: string, resource: string|null, value: int|null}>, items: array<string, array{type: string, rarity: string, duration: int|null, price: int|null, image: string, image_fallback: string}>}|null
+     */
+    private static array|null $catalogue = null;
+
+    /**
+     * Register extra items (e.g. from a module's service provider), in the shapes of ItemConstants::TYPES and
+     * ItemConstants::ITEMS. Registering again under the same key replaces the earlier registration, so this is safe
+     * to call on every application boot. Core items cannot be replaced.
+     *
+     * @param string $key
+     * @param array<string, array{category: string, resource: string|null, value: int|null}> $types
+     * @param array<string, array{type: string, rarity: string, duration: int|null, price: int|null, image: string, image_fallback: string}> $items
+     * @param array<string, string> $shopCategories Default shop/inventory group (ShopCategoryService) per item category of
+     *     the registered types, e.g. ['orion_ship_booster' => 'resources']; categories not listed have none.
+     * @param (Closure(int $userId, string $type, int $durationSeconds): void)|null $activate Activates one of the items
+     *     for the player (ItemActivationService); it may throw to refuse. Null: the items cannot be activated.
+     * @return void
+     */
+    public static function registerItems(string $key, array $types, array $items, array $shopCategories = [], Closure|null $activate = null): void
+    {
+        self::$registered[$key] = ['types' => $types, 'items' => $items, 'shop_categories' => $shopCategories, 'activate' => $activate];
+        self::$catalogue = null;
+    }
+
+    /**
+     * Forget every registered item (tests: an application booted with a module disabled must not see the items an
+     * earlier application in the same process registered).
+     *
+     * @return void
+     */
+    public static function resetRegisteredItems(): void
+    {
+        self::$registered = [];
+        self::$catalogue = null;
+    }
+
+    /**
+     * Every item of the catalogue: reference => type, rarity, duration, price and images (ItemConstants::ITEMS shape).
+     *
+     * @return array<string, array{type: string, rarity: string, duration: int|null, price: int|null, image: string, image_fallback: string}>
+     */
+    public static function items(): array
+    {
+        return self::catalogue()['items'];
+    }
+
+    /**
+     * Every item type of the catalogue: key => category, resource and value (ItemConstants::TYPES shape).
+     *
+     * @return array<string, array{category: string, resource: string|null, value: int|null}>
+     */
+    public static function types(): array
+    {
+        return self::catalogue()['types'];
+    }
+
+    /**
+     * The default shop/inventory group a module registered for an item category, or null (core categories, or none
+     * given).
+     */
+    public static function registeredShopCategory(string $category): string|null
+    {
+        foreach (self::$registered as $registration) {
+            if (isset($registration['shop_categories'][$category])) {
+                return $registration['shop_categories'][$category];
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * How a module activates its item type (see registerItems()), or null (core types, or not activatable).
+     *
+     * @return (Closure(int, string, int): void)|null
+     */
+    public static function registeredActivation(string $type): Closure|null
+    {
+        foreach (self::$registered as $registration) {
+            if (isset($registration['types'][$type])) {
+                return $registration['activate'];
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * @return array{types: array<string, array{category: string, resource: string|null, value: int|null}>, items: array<string, array{type: string, rarity: string, duration: int|null, price: int|null, image: string, image_fallback: string}>}
+     */
+    private static function catalogue(): array
+    {
+        if (self::$catalogue === null) {
+            $types = ItemConstants::TYPES;
+            $items = ItemConstants::ITEMS;
+            foreach (self::$registered as $registration) {
+                // Core entries take precedence.
+                $types += $registration['types'];
+                $items += $registration['items'];
+            }
+            self::$catalogue = ['types' => $types, 'items' => $items];
+        }
+
+        return self::$catalogue;
+    }
+
     /**
      * Whether a reference names an item of the catalogue.
      */
     public function exists(string $ref): bool
     {
-        return isset(ItemConstants::ITEMS[$ref]);
+        return isset(self::items()[$ref]);
     }
 
     /**
@@ -32,12 +154,12 @@ class ItemService
         if (!$this->exists($ref)) {
             throw new InvalidArgumentException('Unknown item: ' . $ref);
         }
-        $item = ItemConstants::ITEMS[$ref];
+        $item = self::items()[$ref];
 
         return [
             'ref' => $ref,
             'type' => $item['type'],
-            'category' => ItemConstants::TYPES[$item['type']]['category'],
+            'category' => self::types()[$item['type']]['category'],
             'rarity' => $item['rarity'],
             'duration' => $item['duration'],
             'price' => $item['price'],
@@ -96,7 +218,10 @@ class ItemService
         if (isset(self::LARGE_PICTURES[$ref])) {
             return ['/img/item-images/' . self::LARGE_PICTURES[$ref]];
         }
-        $item = ItemConstants::ITEMS[$ref];
+        $item = self::items()[$ref] ?? null;
+        if ($item === null) {
+            return [];
+        }
 
         return ['/img/item-images/' . $item['image'], '/img/item-images/' . $item['image_fallback']];
     }
@@ -108,16 +233,20 @@ class ItemService
      */
     public function refs(): array
     {
-        return array_keys(ItemConstants::ITEMS);
+        return array_keys(self::items());
     }
 
     /**
      * Put items into a player's inventory, permanent or until a time (time-limited items get a row per expiry).
      * Call inside a transaction when it goes with a payment.
+     *
+     * A stored reference of an item that does not exist now (a disabled module's item, e.g. an auction won or a
+     * reward granted while the Orion module is off) is still put into the inventory: readers skip it, and it is there
+     * again once the module is enabled. Anything that does not look like an item reference is refused.
      */
     public function add(int $userId, string $ref, int $amount = 1, int|null $expiresAt = null): void
     {
-        if (!$this->exists($ref) || $amount < 1) {
+        if ((!$this->exists($ref) && preg_match('/^[0-9a-f]{40}$/', $ref) !== 1) || $amount < 1) {
             throw new InvalidArgumentException('Unknown item or amount: ' . $ref);
         }
         $query = UserItem::query()->where('user_id', $userId)->where('item_ref', $ref);

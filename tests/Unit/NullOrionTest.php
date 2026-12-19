@@ -3,11 +3,11 @@
 namespace Tests\Unit;
 
 use OGame\Contracts\Orion;
+use OGame\GameObjects\Models\StationObject;
 use OGame\Models\Resources;
 use OGame\Models\User;
 use OGame\Services\NullOrion;
-use OGame\Services\ObjectService;
-use OGame\Services\OrionBridge;
+use Tests\OverridesModuleStatuses;
 use Tests\UnitTestCase;
 
 /**
@@ -15,6 +15,13 @@ use Tests\UnitTestCase;
  */
 class NullOrionTest extends UnitTestCase
 {
+    use OverridesModuleStatuses;
+
+    protected function moduleStatuses(): array
+    {
+        return ['Orion' => false];
+    }
+
     public function testNeutralValues(): void
     {
         $orion = new NullOrion();
@@ -23,10 +30,12 @@ class NullOrionTest extends UnitTestCase
 
         $this->assertFalse($orion->enabled());
 
-        $this->assertFalse($orion->objectConditionsMet(ObjectService::getObjectByMachineName('interstellar_anomaly_scanner'), $planet));
-        $this->assertFalse($orion->objectConditionsMet(ObjectService::getObjectByMachineName('catalytic_convertor'), $planet));
+        $scanner = new StationObject();
+        $scanner->machine_name = 'interstellar_anomaly_scanner';
+        $this->assertFalse($orion->objectConditionsMet($scanner, $planet));
         $this->assertNull($orion->getFixedConstructionTime('catalytic_convertor'));
         $this->assertNull($orion->getFixedConstructionTime('metal_mine'));
+        $this->assertSame([], $orion->getFacilitiesObjects());
 
         $add = new Resources(100, 200, 300, 0);
         $orion->settleConversion($planet, 1.0, $add);
@@ -42,16 +51,17 @@ class NullOrionTest extends UnitTestCase
         $orion->creditLithiumIgnoringCap(new User(), 1000);
 
         $orion->processDueWavesForUser(1);
-        $orion->processDueWaves(1);
         $this->assertSame([], $orion->getGalaxyAnomalies(1, 1, $player));
         $this->assertNull($orion->getAnomalyLastWaveAt(1, 1, 16));
 
-        $this->assertFalse($orion->activateBooster(1, 'orion_resource_booster_10', 7));
         $this->assertSame([], $orion->getRunningBoosters(1));
     }
 
-    public function testCoreBindsTheBridgeWhileOrionLivesInCore(): void
+    /**
+     * Core binds NullOrion while the Orion module is disabled (the default).
+     */
+    public function testCoreBindsNullOrionWithoutTheModule(): void
     {
-        $this->assertInstanceOf(OrionBridge::class, resolve(Orion::class));
+        $this->assertInstanceOf(NullOrion::class, resolve(Orion::class));
     }
 }

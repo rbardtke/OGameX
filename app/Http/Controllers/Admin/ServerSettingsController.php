@@ -6,10 +6,11 @@ use Cache;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
 use OGame\Contracts\Lifeforms;
+use OGame\Contracts\Orion;
 use OGame\Enums\HighscoreTypeEnum;
 use OGame\Facades\AppUtil;
-use OGame\GameConstants\ItemConstants;
 use OGame\Http\Controllers\OGameController;
+use OGame\Services\ItemService;
 use OGame\Services\OfficerHireService;
 use OGame\Services\PlayerService;
 use OGame\Services\SettingsService;
@@ -41,7 +42,8 @@ class ServerSettingsController extends OGameController
             'dark_matter_bonus' => $settingsService->darkMatterBonus(),
             'alliance_combat_system_on' => $settingsService->allianceCombatSystemOn(),
             'alliance_cooldown_days' => $settingsService->allianceCooldownDays(),
-            'orion_enabled' => $settingsService->orionEnabled(),
+            // The Orion settings section is shown while the Orion module is enabled.
+            'orion_enabled' => app(Orion::class)->enabled(),
             'orion_lithium_per_dark_matter' => $settingsService->orionLithiumPerDarkMatter(),
             'orion_chaos_mission_factor' => $settingsService->orionChaosMissionFactor(),
             'officer_prices' => resolve(OfficerHireService::class)->prices(),
@@ -128,9 +130,12 @@ class ServerSettingsController extends OGameController
         $settingsService->set('dark_matter_bonus', request('dark_matter_bonus'));
         $settingsService->set('alliance_combat_system_on', request('alliance_combat_system_on', 0));
         $settingsService->set('alliance_cooldown_days', request('alliance_cooldown_days', 3));
-        $settingsService->set('orion_enabled', request('orion_enabled', 0));
-        $settingsService->set('orion_lithium_per_dark_matter', max(1, (int)request('orion_lithium_per_dark_matter', 546)));
-        $settingsService->set('orion_chaos_mission_factor', (int)request('orion_chaos_mission_factor', 25) === 32 ? 32 : 25);
+        // Orion settings (Orion module): only on the form while the module is enabled, so a save with the module
+        // off keeps them.
+        if (app(Orion::class)->enabled()) {
+            $settingsService->set('orion_lithium_per_dark_matter', max(1, (int)request('orion_lithium_per_dark_matter', 546)));
+            $settingsService->set('orion_chaos_mission_factor', (int)request('orion_chaos_mission_factor', 25) === 32 ? 32 : 25);
+        }
         foreach (OfficerHireService::PRICES as $officer => $durations) {
             foreach (array_keys($durations) as $duration) {
                 $price = request('officer_prices.' . $officer . '.' . $duration);
@@ -140,7 +145,7 @@ class ServerSettingsController extends OGameController
             }
         }
         if (request()->has('auction_items_present')) {
-            $allowed = array_values(array_intersect(array_keys(ItemConstants::ITEMS), array_filter((array)request('auction_items', []), 'is_string')));
+            $allowed = array_values(array_intersect(array_keys(ItemService::items()), array_filter((array)request('auction_items', []), 'is_string')));
             $settingsService->set('auction_items', (string)json_encode($allowed));
         }
         $settingsService->set('debris_field_from_ships', request('debris_field_from_ships'));
@@ -247,7 +252,7 @@ class ServerSettingsController extends OGameController
     {
         $allowed = array_flip($settingsService->auctionItemPool());
         $rows = [];
-        foreach (ItemConstants::ITEMS as $ref => $item) {
+        foreach (ItemService::items() as $ref => $item) {
             $rows[$item['type']]['title'] = __('t_items.' . $item['type'] . '.title');
             $rows[$item['type']]['items'][] = [
                 'ref' => $ref,
@@ -257,7 +262,7 @@ class ServerSettingsController extends OGameController
             ];
         }
         foreach ($rows as &$row) {
-            usort($row['items'], fn (array $a, array $b): int => ItemConstants::ITEMS[$a['ref']]['duration'] <=> ItemConstants::ITEMS[$b['ref']]['duration']);
+            usort($row['items'], fn (array $a, array $b): int => ItemService::items()[$a['ref']]['duration'] <=> ItemService::items()[$b['ref']]['duration']);
         }
 
         return array_values($rows);

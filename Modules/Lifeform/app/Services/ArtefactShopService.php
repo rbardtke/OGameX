@@ -6,7 +6,6 @@ use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Modules\Lifeform\GameConstants\ArtefactShopConstants;
 use Modules\Lifeform\Models\ArtefactShopClaim;
-use OGame\GameConstants\ItemConstants;
 use OGame\Models\User;
 use OGame\Services\ItemService;
 use OGame\Services\PlayerService;
@@ -334,7 +333,7 @@ class ArtefactShopService
      */
     private function cleanReward(mixed $reward): array|null
     {
-        if (!is_array($reward) || !isset(ItemConstants::ITEMS[(string)($reward['ref'] ?? '')])) {
+        if (!is_array($reward) || !isset(ItemService::items()[(string)($reward['ref'] ?? '')])) {
             return null;
         }
 

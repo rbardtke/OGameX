@@ -3,7 +3,6 @@
 namespace OGame\GameMessages;
 
 use OGame\Facades\AppUtil;
-use OGame\GameConstants\OrionConstants;
 use OGame\GameMessages\Abstracts\GameMessage;
 use OGame\GameMissions\BattleEngine\Models\BattleResultRound;
 use OGame\GameObjects\Models\Units\UnitCollection;
@@ -11,6 +10,7 @@ use OGame\Models\Enums\PlanetType;
 use OGame\Models\Planet\Coordinate;
 use OGame\Models\Resources;
 use OGame\Services\DebrisFieldService;
+use OGame\Services\NPCPlayerService;
 use OGame\Services\ObjectService;
 use Throwable;
 
@@ -178,7 +178,7 @@ class BattleReport extends GameMessage
             $attacker_name = match($attackerPlayerId) {
                 -1 => __('Pirates'),
                 -2 => __('Aliens'),
-                OrionConstants::WAVE_NPC_PLAYER_ID => __('Deep space'),
+                NPCPlayerService::DEEP_SPACE_PLAYER_ID => __('Deep space'),
                 default => __('Unknown'),
             };
         } else {

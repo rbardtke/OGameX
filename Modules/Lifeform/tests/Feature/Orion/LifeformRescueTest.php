@@ -3,21 +3,21 @@
 namespace Modules\Lifeform\Tests\Feature\Orion;
 
 use Illuminate\Support\Facades\Date;
+use Modules\Orion\GameConstants\OrionConstants;
+use Modules\Orion\Models\Anomaly;
+use Modules\Orion\Models\AnomalyOffer;
+use Modules\Orion\Models\AnomalyWave;
+use Modules\Orion\Services\AnomalyOfferGenerator;
+use Modules\Orion\Services\AnomalyRewardService;
+use Modules\Orion\Services\AnomalyScannerService;
+use Modules\Orion\Services\AnomalyService;
+use Modules\Orion\Services\AnomalyWaveService;
 use OGame\Enums\LifeformSpecies;
-use OGame\GameConstants\OrionConstants;
-use OGame\Models\Anomaly;
-use OGame\Models\AnomalyOffer;
-use OGame\Models\AnomalyWave;
 use OGame\Models\FleetMission;
 use OGame\Models\Message;
 use OGame\Models\Planet;
 use OGame\Models\User;
 use OGame\Models\UserLifeformXp;
-use OGame\Services\AnomalyOfferGenerator;
-use OGame\Services\AnomalyRewardService;
-use OGame\Services\AnomalyScannerService;
-use OGame\Services\AnomalyService;
-use OGame\Services\AnomalyWaveService;
 use OGame\Services\FleetMissionService;
 use OGame\Services\PlayerService;
 use OGame\Services\SettingsService;
@@ -25,6 +25,7 @@ use Random\Engine\Mt19937;
 use Random\Randomizer;
 use ReflectionMethod;
 use Tests\IsolatedAccountTestCase;
+use Tests\OverridesModuleStatuses;
 
 /**
  * Lifeform Rescue (live): every won wave pays lifeform experience, some waves pay artefacts instead of resources;
@@ -32,13 +33,24 @@ use Tests\IsolatedAccountTestCase;
  */
 class LifeformRescueTest extends IsolatedAccountTestCase
 {
+    use OverridesModuleStatuses;
+
+    /**
+     * Needs the Orion module as well (off by default).
+     *
+     * @return array<string, bool>
+     */
+    protected function moduleStatuses(): array
+    {
+        return ['Orion' => true];
+    }
+
     private const int START = 1_800_000_000;
 
     protected function setUp(): void
     {
         parent::setUp();
         $settings = resolve(SettingsService::class);
-        $settings->set('orion_enabled', 1);
         $settings->set('economy_speed', 1);
         $this->travelTo(Date::createFromTimestamp(self::START));
     }

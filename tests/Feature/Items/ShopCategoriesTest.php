@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Items;
 
+use OGame\Contracts\Orion;
 use OGame\Models\User;
 use OGame\Services\ShopCategoryService;
 use Tests\IsolatedAccountTestCase;
@@ -34,7 +35,9 @@ class ShopCategoriesTest extends IsolatedAccountTestCase
 
         // Avatars are left out everywhere.
         $this->assertTrue($service->isHidden(['category' => 'avatar']));
-        $this->get('/shop')->assertDontSee('Profile (', false)->assertSee('all (<span class="amount">171</span>)', false);
+        // 171 items for sale with the Orion module's 48 items, 123 without.
+        $this->get('/shop')->assertDontSee('Profile (', false)
+            ->assertSee('all (<span class="amount">' . (resolve(Orion::class)->enabled() ? 171 : 123) . '</span>)', false);
     }
 
     /**

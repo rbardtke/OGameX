@@ -4,6 +4,7 @@ namespace Modules\Empire\Tests\Feature;
 
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Date;
+use OGame\Contracts\Orion;
 use OGame\Enums\Officer;
 use OGame\Factories\PlayerServiceFactory;
 use OGame\Services\ModuleSlotService;
@@ -66,8 +67,14 @@ class EmpireViewTest extends IsolatedAccountTestCase
         foreach ($player->planets->allPlanets() as $planet) {
             $response->assertSee($planet->getPlanetName());
         }
-        $response->assertSee('Empire View')->assertSee('Storage Space')->assertSee('Control Centre')
+        $response->assertSee('Empire View')->assertSee('Storage Space')
             ->assertSee('Metal Mine')->assertSee('Robotics Factory')->assertSee('Light Fighter');
+        // The Control Centre section exists only while the Orion module provides its buildings.
+        if (resolve(Orion::class)->enabled()) {
+            $response->assertSee('Control Centre')->assertSee('Interstellar Anomaly Scanner');
+        } else {
+            $response->assertDontSee('Control Centre')->assertDontSee('Interstellar Anomaly Scanner');
+        }
         $this->assertMatchesRegularExpression('#Light Fighter</td>\s*<td class="v[^"]*">12</td>#', (string)$response->getContent());
 
         // The game's left menu links to it.

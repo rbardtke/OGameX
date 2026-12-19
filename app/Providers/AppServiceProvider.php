@@ -92,7 +92,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bindIf(Lifeforms::class, NullLifeforms::class);
 
         // Orion: core's neutral fallback (Orion off, no conversion, no anomalies, no-op hooks) when no Orion provider
-        // binds the real implementation (OrionServiceProvider for now, the Orion module later).
+        // binds the real implementation (the Orion module, while it is enabled).
         $this->app->bindIf(Orion::class, NullOrion::class);
 
         // Caches the player's activated items for one request or queued job.

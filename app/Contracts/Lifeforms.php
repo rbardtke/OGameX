@@ -262,10 +262,10 @@ interface Lifeforms
 
     /**
      * Resource accrual step: population grows and eats, food is made, and food is converted at the planet's
-     * Lithium conversion food drain (LithiumConversionService::getFoodDrainPerHour(), read by the implementation).
+     * Lithium conversion food drain (Orion::getFoodDrainPerHour(), read by the implementation).
      * Does nothing and returns 0.0 unless lifeforms are enabled and the body is a planet: absorbs the
      * `isEnabled() && isPlanet()` check of PlanetService. Core credits the returned food with
-     * LithiumConversionService::creditFoodConversion() (a no-op for 0). Was LifeformPopulationService::settle().
+     * Orion::creditFoodConversion() (a no-op for 0). Was LifeformPopulationService::settle().
      *
      * Neutral: 0.0 (nothing settled).
      *
@@ -278,7 +278,7 @@ interface Lifeforms
     /**
      * Give food back to the planet's stock (food a full Lithium storage did not take). Does not save the planet;
      * the caller holds the planet lock and saves. Was the inline setLifeformPopulationAndFood() call in
-     * LithiumConversionService::creditFoodConversion().
+     * Orion::creditFoodConversion().
      *
      * Neutral: no-op.
      *
@@ -370,7 +370,7 @@ interface Lifeforms
 
     /**
      * Grant lifeform XP (Orion Lifeform Rescue delivery): to the species of the preferred body, else of the
-     * player's first planet with a species. Was inline in AnomalyRewardDeliveryMission. Not gated.
+     * player's first planet with a species. Was inline in the Orion module's AnomalyRewardDeliveryMission. Not gated.
      *
      * Neutral: LifeformSpecies::None (no XP granted; the caller omits its message line).
      *

@@ -6,18 +6,16 @@ use Exception;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Date;
 use Illuminate\View\View;
 use OGame\Contracts\Lifeforms;
+use OGame\Contracts\Orion;
 use OGame\Factories\GameMissionFactory;
 use OGame\Factories\PlanetServiceFactory;
-use OGame\GameConstants\OrionConstants;
 use OGame\GameConstants\UniverseConstants;
 use OGame\GameMessages\FleetUnionInvite as FleetUnionInviteMessage;
 use OGame\GameMissions\BattleEngine\Services\TacticalRetreatService;
 use OGame\GameObjects\Models\Units\UnitCollection;
 use OGame\GameObjects\Services\Properties\SpeedPropertyService;
-use OGame\Models\Anomaly;
 use OGame\Models\Enums\PlanetType;
 use OGame\Models\FleetMission;
 use OGame\Models\FleetTemplate;
@@ -104,17 +102,24 @@ class FleetController extends OGameController
         // Sent to an anomaly (Reinforce Mission), the fleet holds until the anomaly's last wave: the page
         // shows the return time from it.
         $anomalyLastWaveAt = null;
-        if ((int)$request->get('type') === PlanetType::DeepSpace->value && $settings->orionEnabled()) {
-            $now = (int)Date::now()->timestamp;
-            $anomaly = Anomaly::where('galaxy', (int)$request->get('galaxy'))->where('system', (int)$request->get('system'))
-                ->where('position', (int)$request->get('position'))->whereNull('removed_at')
-                ->where('last_wave_at', '>', $now)->orderByDesc('id')->first();
-            $anomalyLastWaveAt = $anomaly?->last_wave_at;
+        if ((int)$request->get('type') === PlanetType::DeepSpace->value) {
+            $anomalyLastWaveAt = resolve(Orion::class)->getAnomalyLastWaveAt((int)$request->get('galaxy'), (int)$request->get('system'), (int)$request->get('position'));
+        }
+
+        // The mission that holds until its target ends (Orion's Anomaly Encounter), while one is registered: its
+        // button and the fleet script's hold and speed rules.
+        $holdUntilTargetEndsMission = null;
+        foreach (GameMissionFactory::getMissionClasses() as $typeId => $class) {
+            if ($class::holdsUntilTargetEnds()) {
+                $holdUntilTargetEndsMission = $typeId;
+                break;
+            }
         }
 
         return view('ingame.fleet.index')->with([
             'player' => $player,
             'anomalyLastWaveAt' => $anomalyLastWaveAt,
+            'holdUntilTargetEndsMission' => $holdUntilTargetEndsMission,
             'planet' => $planet,
             'units' => $units,
             'objects' => ObjectService::getShipObjects(),
@@ -238,8 +243,8 @@ class FleetController extends OGameController
             // Missile attacks (mission type 10) cannot be recalled.
             // Planet relocation ship transfers (deployment to self) cannot be recalled.
             $isRelocationTransfer = ($row->mission_type === 4 && $row->planet_id_from === $row->planet_id_to);
-            // The Anomaly Reward Delivery (Orion) is an NPC transport and cannot be recalled.
-            $eventRowViewModel->is_recallable = ($row->mission_type !== 10 && $row->mission_type !== OrionConstants::MISSION_ANOMALY_REWARD_DELIVERY && !$isRelocationTransfer);
+            // Missions that cannot be recalled (e.g. an NPC transport, or a mission whose module is disabled) neither.
+            $eventRowViewModel->is_recallable = ($row->mission_type !== 10 && $mission::isRecallable() && !$isRelocationTransfer);
 
             // Track union membership for ACS Attack grouping
             $eventRowViewModel->union_id = $row->union_id;
@@ -263,7 +268,7 @@ class FleetController extends OGameController
             // Add return trip info to the same row (not as separate row) if the mission has a return mission
             if ($fleetMissionService->missionHasReturnMission($eventRowViewModel->mission_type) && !$eventRowViewModel->is_return_trip) {
                 $eventRowViewModel->has_return_trip = true;
-                if ($row->mission_type === OrionConstants::MISSION_ANOMALY_ENCOUNTER) {
+                if ($mission::holdsUntilTargetEnds()) {
                     // time_arrival includes the holding time: the way back takes as long as the way there.
                     $eventRowViewModel->return_time_arrival = $row->time_arrival + ($row->time_arrival - ($row->time_holding ?? 0) - $row->time_departure);
                 } else {
@@ -547,9 +552,10 @@ class FleetController extends OGameController
         // Extract mission type from the request
         $mission_type = (int)request()->input('mission');
 
-        // An Anomaly Encounter has no holding time: the fleet holds until the anomaly's last wave, and
-        // the hold costs no fuel.
-        if ($mission_type === OrionConstants::MISSION_ANOMALY_ENCOUNTER) {
+        // A mission that holds until its target ends (Anomaly Encounter: the anomaly's last wave) has no holding
+        // time, and the hold costs no fuel.
+        $missionClass = GameMissionFactory::getMissionClass($mission_type);
+        if ($missionClass !== null && $missionClass::holdsUntilTargetEnds()) {
             $holding_hours = 0;
         }
 

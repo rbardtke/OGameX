@@ -4,9 +4,9 @@ namespace OGame\Services;
 
 use Illuminate\Support\Facades\Date;
 use OGame\Contracts\Lifeforms;
+use OGame\Contracts\Orion;
 use OGame\Factories\GameMissionFactory;
 use OGame\GameConstants\AuctionConstants;
-use OGame\GameConstants\ItemConstants;
 use OGame\GameConstants\UniverseConstants;
 use OGame\Models\Setting;
 
@@ -241,15 +241,16 @@ class SettingsService
     }
 
     /**
-     * Returns whether Orion (the Interstellar Anomaly Scanner, Lithium and the Control Centre) is
-     * enabled in this universe. Live OGame has it only on universes opened from 6 Nov 2026, so it is
-     * a per-universe switch that defaults to off.
+     * Returns whether Orion (the Interstellar Anomaly Scanner, Lithium and the Control Centre) is enabled in this
+     * universe: whether the Orion module is enabled (off by default; live OGame has Orion only on universes opened
+     * from 6 Nov 2026). The module binds the Orion contract while it is enabled; without it core uses NullOrion.
+     * There is no separate setting.
      *
      * @return bool
      */
     public function orionEnabled(): bool
     {
-        return (bool)$this->get('orion_enabled', 0);
+        return app(Orion::class)->enabled();
     }
 
     /**
@@ -287,7 +288,7 @@ class SettingsService
         $refs = $raw === '' ? null : json_decode($raw, true);
         $refs = is_array($refs) ? array_filter($refs, 'is_string') : AuctionConstants::DEFAULT_POOL;
 
-        return array_values(array_intersect(array_keys(ItemConstants::ITEMS), $refs));
+        return array_values(array_intersect(array_keys(ItemService::items()), $refs));
     }
 
     /**

@@ -9,7 +9,6 @@ use OGame\Contracts\Lifeforms;
 use OGame\Enums\FleetSpeedType;
 use OGame\Factories\GameMissionFactory;
 use OGame\Factories\PlanetServiceFactory;
-use OGame\GameConstants\OrionConstants;
 use OGame\GameMessages\AcsDefendArrivalHost;
 use OGame\GameMessages\AcsDefendArrivalSender;
 use OGame\GameMissions\Abstracts\GameMission;
@@ -694,12 +693,7 @@ class FleetMissionService
             return;
         }
 
-        // The Anomaly Reward Delivery (Orion) is an NPC transport and cannot be recalled.
-        if ($mission->mission_type === OrionConstants::MISSION_ANOMALY_REWARD_DELIVERY) {
-            return;
-        }
-
-        // Missions that cannot be recalled (e.g. lifeform discovery), and fleets whose mission type is no longer
+        // Missions that cannot be recalled (e.g. lifeform discovery, the Orion reward delivery), and fleets whose mission type is no longer
         // registered (e.g. its module was disabled), stay underway.
         $missionClass = GameMissionFactory::getMissionClass($mission->mission_type);
         if ($missionClass === null || !$missionClass::isRecallable()) {
@@ -742,13 +736,6 @@ class FleetMissionService
             $this->sendAcsDefendArrivalMessages($mission);
             $mission->processed_hold = 1;
             $mission->save();
-        }
-
-        // Orion: the waves an Anomaly Encounter fleet held so far must be settled before the recall
-        // changes its holding time, because a wave is decided by the fleets holding at its arrival.
-        if ($mission->mission_type === OrionConstants::MISSION_ANOMALY_ENCOUNTER && $mission->anomaly_id !== null) {
-            resolve(AnomalyWaveService::class)->processDueWaves($mission->anomaly_id);
-            $mission->refresh();
         }
 
         $missionObject = $this->gameMissionFactory->getMissionById($mission->mission_type, [

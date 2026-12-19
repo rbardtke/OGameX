@@ -7,7 +7,6 @@ use Illuminate\Support\Facades\DB;
 use OGame\Contracts\Lifeforms;
 use OGame\Enums\CharacterClass;
 use OGame\Enums\LifeformQueueKind;
-use OGame\GameConstants\ItemConstants;
 use OGame\Models\BuildingQueue;
 use OGame\Models\ItemActivation;
 use OGame\Models\ResearchQueue;
@@ -44,7 +43,6 @@ class ItemActivationService
 
     public function __construct(
         private ItemService $itemService,
-        private OrionBoosterService $orionBoosterService,
         private HalvingService $halvingService,
         private CharacterClassService $characterClassService,
     ) {
@@ -75,7 +73,7 @@ class ItemActivationService
             return $message;
         });
         $this->cache = [];
-        if (in_array(ItemConstants::TYPES[ItemConstants::ITEMS[$ref]['type']]['category'], ['production_booster', 'energy_booster'], true)) {
+        if (in_array(ItemService::types()[ItemService::items()[$ref]['type']]['category'], ['production_booster', 'energy_booster'], true)) {
             $body->updateResourceProductionStats();
         }
 
@@ -87,11 +85,10 @@ class ItemActivationService
      */
     public function refusal(string $ref, PlanetService $body): string|null
     {
-        $category = ItemConstants::TYPES[ItemConstants::ITEMS[$ref]['type']]['category'];
+        $category = ItemService::types()[ItemService::items()[$ref]['type']]['category'];
 
         $key = match ($category) {
             'avatar', 'moons', 'expedition_computer', 'alliance_class', 'lifeform_experience', 'robotics_factory_plus' => 'error_not_built',
-            'orion_resource_booster', 'orion_ship_booster', 'anomaly_computer', 'lithium_production' => resolve(SettingsService::class)->orionEnabled() ? null : 'error_not_built',
             'moon_fields' => $body->isMoon() ? null : 'error_planet',
             'planet_fields', 'production_booster', 'energy_booster', 'resource_package' => $body->isMoon() ? 'error_moon' : null,
             default => null,
@@ -191,7 +188,7 @@ class ItemActivationService
      */
     public function packageResources(PlayerService $player, string $ref): Resources
     {
-        $type = ItemConstants::TYPES[ItemConstants::ITEMS[$ref]['type']];
+        $type = ItemService::types()[ItemService::items()[$ref]['type']];
         $hours = (int)($type['value'] ?? 24);
         $resource = $type['resource'];
         $metal = $crystal = $deuterium = 0.0;
@@ -214,8 +211,8 @@ class ItemActivationService
 
     private function apply(PlayerService $player, PlanetService $body, string $ref): string
     {
-        $item = ItemConstants::ITEMS[$ref];
-        $type = ItemConstants::TYPES[$item['type']];
+        $item = ItemService::items()[$ref];
+        $type = ItemService::types()[$item['type']];
         $now = (int)Date::now()->timestamp;
         $title = __('t_items.' . $item['type'] . '.title');
         $done = __('t_items.activation.activated', ['item' => $title]);
@@ -226,14 +223,15 @@ class ItemActivationService
             return $done;
         }
 
-        switch ($type['category']) {
-            case 'orion_resource_booster':
-            case 'orion_ship_booster':
-            case 'anomaly_computer':
-            case 'lithium_production':
-                $this->orionBoosterService->activate($player->getId(), $item['type'], intdiv((int)$item['duration'], 86400));
+        // Items a module registered (e.g. Orion's boosters) are activated by the module.
+        $activate = ItemService::registeredActivation($item['type']);
+        if ($activate !== null) {
+            $activate($player->getId(), $item['type'], (int)$item['duration']);
 
-                return $done;
+            return $done;
+        }
+
+        switch ($type['category']) {
             case 'resource_package':
                 // Live: a day of the production of all the player's planets (or the hours the package names, e.g.
                 // "Metal Package (20 h)"), onto this planet; only what its storage can hold, surpluses are lost.
@@ -289,7 +287,7 @@ class ItemActivationService
             ->where(fn ($q) => $planetId === null ? $q->whereNull('planet_id') : $q->where('planet_id', $planetId))
             ->where('expires_at', '>', $now)->lockForUpdate()->first();
         if ($running !== null) {
-            if (ItemConstants::ITEMS[$running->item_ref]['type'] !== ItemConstants::ITEMS[$ref]['type']) {
+            if ((ItemService::items()[$running->item_ref]['type'] ?? null) !== ItemService::items()[$ref]['type']) {
                 throw new RuntimeException(__('t_items.activation.error_other_active'));
             }
             $running->expires_at = (int)$running->expires_at + $duration;
@@ -358,7 +356,7 @@ class ItemActivationService
 
     private function value(string $ref): int
     {
-        return (int)(ItemConstants::TYPES[ItemConstants::ITEMS[$ref]['type']]['value'] ?? 0);
+        return (int)(ItemService::types()[ItemService::items()[$ref]['type']]['value'] ?? 0);
     }
 
     /**

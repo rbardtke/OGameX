@@ -14,7 +14,9 @@
                 @if ($lifeforms_enabled)
                 <a data-tab="lifeforms">{{ rtrim(__('t_ingame.admin.section_lifeforms'), '.') }}</a>
                 @endif
+                @if ($orion_enabled)
                 <a data-tab="orion">{{ rtrim(__('t_ingame.admin.section_orion'), '.') }}</a>
+                @endif
                 <a data-tab="officers">{{ rtrim(__('t_ingame.admin.section_officers'), '.') }}</a>
                 <a data-tab="auctioneer">{{ rtrim(__('t_ingame.admin.section_auctioneer'), '.') }}</a>
                 <a data-tab="galaxy">{{ rtrim(__('t_ingame.admin.section_galaxy'), '.') }}</a>
@@ -402,15 +404,11 @@
             </section>
             @endif
 
-            {{-- Orion --}}
+            {{-- Orion (Orion module, shown while it is enabled) --}}
+            @if ($orion_enabled)
             <section data-tab-panel="orion">
                 <div class="card">
                     <h2>{{ __('t_ingame.admin.section_orion') }}</h2>
-                    <div class="field">
-                        <label for="orion_enabled">{{ __('t_ingame.admin.orion_enabled') }}</label>
-                        <div><input type="checkbox" id="orion_enabled" name="orion_enabled" value="1" {{ $orion_enabled ? 'checked' : '' }}></div>
-                        <div class="hint">{{ __('t_ingame.admin.orion_enabled_desc') }}</div>
-                    </div>
                     <div class="field">
                         <label>{{ __('t_ingame.admin.orion_lithium_per_dm') }}</label>
                         <div><input type="text" pattern="^[0-9]+$" size="8" name="orion_lithium_per_dark_matter" value="{{ $orion_lithium_per_dark_matter }}"></div>
@@ -426,6 +424,7 @@
                     </div>
                 </div>
             </section>
+            @endif
 
             {{-- Officers --}}
             <section data-tab-panel="officers">

@@ -5,7 +5,7 @@ namespace OGame\Services;
 use Closure;
 use Exception;
 use OGame\Contracts\Lifeforms;
-use OGame\GameConstants\OrionConstants;
+use OGame\Contracts\Orion;
 use OGame\GameObjects\BuildingObjects;
 use OGame\GameObjects\CivilShipObjects;
 use OGame\GameObjects\DefenseObjects;
@@ -57,6 +57,13 @@ class ObjectService
     private static array $objectProviders = [];
 
     /**
+     * Keys of the registrations whose objects join the core object lists (see registerObjects()).
+     *
+     * @var array<string, true>
+     */
+    private static array $joinedKeys = [];
+
+    /**
      * Registered objects by id and by machine name, per locale (titles are translated). Built once per process and
      * reset whenever objects are (re)registered.
      *
@@ -65,14 +72,22 @@ class ObjectService
     private static array $registeredObjectCache = [];
 
     /**
+     * Registered objects that join the core lists, per locale: in registration order, and their machine names by
+     * registration key. Reset whenever objects are (re)registered.
+     *
+     * @var array<string, array{objects: array<int, GameObject>, keys: array<string, array<string, true>>}>
+     */
+    private static array $joinedObjectCache = [];
+
+    /**
      * Get all objects.
      *
      * @return array<GameObject>
      */
     public static function getObjects(): array
     {
-        return [...BuildingObjects::get(), ...StationObjects::get(), ...ResearchObjects::get(),
-                ...MilitaryShipObjects::get(), ...CivilShipObjects::get(), ...DefenseObjects::get()];
+        return [...self::getBuildingObjects(), ...self::getStationObjects(), ...self::getResearchObjects(),
+                ...self::getMilitaryShipObjects(), ...self::getCivilShipObjects(), ...self::getDefenseObjects()];
     }
 
     /**
@@ -82,18 +97,31 @@ class ObjectService
      * the translator is available) or a list of objects. Registering again under the same key replaces the earlier
      * registration, so this is safe to call from a service provider's register() on every application boot.
      *
-     * Registered objects are deliberately not part of getObjects(), getObjectById() or getObjectByMachineName(): the
-     * generic building/research code paths must not see them. They are found by the lifeform getters and by the
-     * pricing helpers (getObjectRawPrice(), getObjectCumulativeCost()).
+     * By default registered objects are deliberately not part of getObjects(), getObjectById() or
+     * getObjectByMachineName(): the generic building/research code paths must not see them. They are found by the
+     * lifeform getters and by the pricing helpers (getObjectRawPrice(), getObjectCumulativeCost()).
+     *
+     * With $joinCoreLists the objects instead join the core lists of their type (getBuildingObjects(),
+     * getStationObjects(), getResearchObjects(), the ship and defense lists, getObjects()) and are found by
+     * getObjectById() and getObjectByMachineName(), after the core objects: they are ordinary planet objects (their
+     * levels are core planet columns) that count for points, fields and the build queue while they are registered,
+     * and do not exist otherwise (e.g. the Orion module's Interstellar Anomaly Scanner and Control Centre).
      *
      * @param string $key
      * @param (Closure(): array<GameObject>)|array<GameObject> $objects
+     * @param bool $joinCoreLists
      * @return void
      */
-    public static function registerObjects(string $key, Closure|array $objects): void
+    public static function registerObjects(string $key, Closure|array $objects, bool $joinCoreLists = false): void
     {
         self::$objectProviders[$key] = $objects;
+        if ($joinCoreLists) {
+            self::$joinedKeys[$key] = true;
+        } else {
+            unset(self::$joinedKeys[$key]);
+        }
         self::$registeredObjectCache = [];
+        self::$joinedObjectCache = [];
     }
 
     /**
@@ -105,11 +133,27 @@ class ObjectService
     public static function resetRegisteredObjects(): void
     {
         self::$objectProviders = [];
+        self::$joinedKeys = [];
         self::$registeredObjectCache = [];
+        self::$joinedObjectCache = [];
     }
 
     /**
-     * Registry of the registered objects for the current locale. Empty when nothing is registered.
+     * Whether an object of this machine name is registered under a key that joins the core lists (see
+     * registerObjects()).
+     *
+     * @param string $key
+     * @param string $machine_name
+     * @return bool
+     */
+    public static function isJoinedObject(string $key, string $machine_name): bool
+    {
+        return isset(self::joinedObjects()['keys'][$key][$machine_name]);
+    }
+
+    /**
+     * Registry of the registered objects that do not join the core lists, for the current locale. Empty when
+     * nothing is registered.
      *
      * @return array{byId: array<int, GameObject>, byMachineName: array<string, GameObject>}
      */
@@ -123,7 +167,10 @@ class ObjectService
         if (!isset(self::$registeredObjectCache[$locale])) {
             $byId = [];
             $byMachineName = [];
-            foreach (self::$objectProviders as $provider) {
+            foreach (self::$objectProviders as $key => $provider) {
+                if (isset(self::$joinedKeys[$key])) {
+                    continue;
+                }
                 $objects = $provider instanceof Closure ? $provider() : $provider;
                 foreach ($objects as $object) {
                     $byId[$object->id] = $object;
@@ -135,6 +182,58 @@ class ObjectService
         }
 
         return self::$registeredObjectCache[$locale];
+    }
+
+    /**
+     * The registered objects that join the core lists, for the current locale.
+     *
+     * @return array{objects: array<int, GameObject>, keys: array<string, array<string, true>>}
+     */
+    private static function joinedObjects(): array
+    {
+        if (self::$joinedKeys === []) {
+            return ['objects' => [], 'keys' => []];
+        }
+
+        $locale = app()->getLocale();
+        if (!isset(self::$joinedObjectCache[$locale])) {
+            $objects = [];
+            $keys = [];
+            foreach (self::$joinedKeys as $key => $true) {
+                $provider = self::$objectProviders[$key];
+                foreach ($provider instanceof Closure ? $provider() : $provider as $object) {
+                    $objects[] = $object;
+                    $keys[$key][$object->machine_name] = true;
+                }
+            }
+            self::$joinedObjectCache[$locale] = ['objects' => $objects, 'keys' => $keys];
+        }
+
+        return self::$joinedObjectCache[$locale];
+    }
+
+    /**
+     * The registered objects of a type that join the core lists.
+     *
+     * @template T of GameObject
+     * @param GameObjectType $type
+     * @param class-string<T> $class
+     * @return array<T>
+     */
+    private static function joinedObjectsOfType(GameObjectType $type, string $class): array
+    {
+        if (self::$joinedKeys === []) {
+            return [];
+        }
+
+        $objects = [];
+        foreach (self::joinedObjects()['objects'] as $object) {
+            if ($object->type === $type && $object instanceof $class) {
+                $objects[] = $object;
+            }
+        }
+
+        return $objects;
     }
 
     /**
@@ -251,7 +350,7 @@ class ObjectService
      */
     public static function getBuildingObjects(): array
     {
-        return BuildingObjects::get();
+        return [...BuildingObjects::get(), ...self::joinedObjectsOfType(GameObjectType::Building, BuildingObject::class)];
     }
 
     /**
@@ -261,7 +360,7 @@ class ObjectService
      */
     public static function getStationObjects(): array
     {
-        return StationObjects::get();
+        return [...StationObjects::get(), ...self::joinedObjectsOfType(GameObjectType::Station, StationObject::class)];
     }
 
     /**
@@ -271,7 +370,7 @@ class ObjectService
      */
     public static function getResearchObjects(): array
     {
-        return ResearchObjects::get();
+        return [...ResearchObjects::get(), ...self::joinedObjectsOfType(GameObjectType::Research, ResearchObject::class)];
     }
 
     /**
@@ -281,7 +380,7 @@ class ObjectService
      */
     public static function getUnitObjects(): array
     {
-        return [...MilitaryShipObjects::get(), ...CivilShipObjects::get(), ...DefenseObjects::get()];
+        return [...self::getShipObjects(), ...self::getDefenseObjects()];
     }
 
     /**
@@ -291,7 +390,7 @@ class ObjectService
      */
     public static function getShipObjects(): array
     {
-        return [...MilitaryShipObjects::get(), ...CivilShipObjects::get()];
+        return [...self::getMilitaryShipObjects(), ...self::getCivilShipObjects()];
     }
 
     /**
@@ -301,7 +400,7 @@ class ObjectService
      */
     public static function getDefenseObjects(): array
     {
-        return DefenseObjects::get();
+        return [...DefenseObjects::get(), ...self::joinedObjectsOfType(GameObjectType::Defense, DefenseObject::class)];
     }
 
     /**
@@ -321,7 +420,7 @@ class ObjectService
      */
     public static function getCivilShipObjects(): array
     {
-        return CivilShipObjects::get();
+        return [...CivilShipObjects::get(), ...self::joinedObjectsOfType(GameObjectType::Ship, ShipObject::class)];
     }
 
     /**
@@ -333,7 +432,7 @@ class ObjectService
     public static function getBuildingObjectByMachineName(string $machine_name): BuildingObject
     {
         // Loop through all buildings and return the one with the matching UID
-        foreach (BuildingObjects::get() as $building) {
+        foreach (self::getBuildingObjects() as $building) {
             if ($building->machine_name === $machine_name) {
                 return $building;
             }
@@ -350,7 +449,7 @@ class ObjectService
      */
     public static function getShipObjectByMachineName(string $machine_name): ShipObject
     {
-        $shipObjects = [...MilitaryShipObjects::get(), ...CivilShipObjects::get()];
+        $shipObjects = self::getShipObjects();
         // Loop through all buildings and return the one with the matching UID
         foreach ($shipObjects as $ship) {
             if ($ship->machine_name === $machine_name) {
@@ -362,6 +461,23 @@ class ObjectService
     }
 
     /**
+     * Whether a game object (core or joining the core lists) of this id exists.
+     *
+     * @param int $object_id
+     * @return bool
+     */
+    public static function hasObjectId(int $object_id): bool
+    {
+        foreach (self::getObjects() as $object) {
+            if ($object->id === $object_id) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * Get specific game object.
      *
      * @param int $object_id
@@ -369,8 +485,7 @@ class ObjectService
      */
     public static function getObjectById(int $object_id): GameObject
     {
-        $allObjects = [...BuildingObjects::get(), ...StationObjects::get(), ...ResearchObjects::get(),
-                       ...MilitaryShipObjects::get(), ...CivilShipObjects::get(), ...DefenseObjects::get()];
+        $allObjects = self::getObjects();
 
         // Loop through all buildings and return the one with the matching UID
         foreach ($allObjects as $object) {
@@ -390,8 +505,7 @@ class ObjectService
      */
     public static function getObjectByMachineName(string $machine_name): GameObject
     {
-        $allObjects = [...BuildingObjects::get(), ...StationObjects::get(), ...ResearchObjects::get(),
-                       ...MilitaryShipObjects::get(), ...CivilShipObjects::get(), ...DefenseObjects::get()];
+        $allObjects = self::getObjects();
 
         // Loop through all buildings and return the one with the matching UID
         foreach ($allObjects as $object) {
@@ -412,7 +526,7 @@ class ObjectService
     public static function getResearchObjectByMachineName(string $machine_name): ResearchObject
     {
         // Loop through all buildings and return the one with the matching UID
-        $allObjects = ResearchObjects::get();
+        $allObjects = self::getResearchObjects();
         foreach ($allObjects as $object) {
             if ($object->machine_name === $machine_name) {
                 return $object;
@@ -431,7 +545,7 @@ class ObjectService
     public static function getResearchObjectById(int $object_id): ResearchObject
     {
         // Loop through all buildings and return the one with the matching UID
-        $allObjects = ResearchObjects::get();
+        $allObjects = self::getResearchObjects();
         foreach ($allObjects as $object) {
             if ($object->id === $object_id) {
                 return $object;
@@ -449,7 +563,7 @@ class ObjectService
      */
     public static function getUnitObjectById(int $object_id): UnitObject
     {
-        $allObjects = [...MilitaryShipObjects::get(), ...CivilShipObjects::get(), ...DefenseObjects::get()];
+        $allObjects = self::getUnitObjects();
         foreach ($allObjects as $object) {
             if ($object->id === $object_id) {
                 return $object;
@@ -467,7 +581,7 @@ class ObjectService
      */
     public static function getUnitObjectByMachineName(string $machine_name): UnitObject
     {
-        $allObjects = [...MilitaryShipObjects::get(), ...CivilShipObjects::get(), ...DefenseObjects::get()];
+        $allObjects = self::getUnitObjects();
 
         // Loop through all buildings and return the one with the matching UID
         foreach ($allObjects as $object) {
@@ -523,7 +637,7 @@ class ObjectService
     {
         $return = array();
 
-        foreach (BuildingObjects::get() as $value) {
+        foreach (self::getBuildingObjects() as $value) {
             if (!empty(($value->storage))) {
                 $return[] = $value;
             }
@@ -648,25 +762,37 @@ class ObjectService
     }
 
     /**
-     * Check if an object is part of Orion (the Interstellar Anomaly Scanner or a Control Centre building).
+     * Registration key (registerObjects()) of the Orion module's Interstellar Anomaly Scanner.
+     */
+    public const string ORION_SCANNER_KEY = 'orion_scanner';
+
+    /**
+     * Registration key (registerObjects()) of the Orion module's Control Centre buildings.
+     */
+    public const string ORION_CONTROL_CENTRE_KEY = 'orion_control_centre';
+
+    /**
+     * Check if an object is part of Orion (the Interstellar Anomaly Scanner or a Control Centre building). False for
+     * every object while the Orion module is disabled (its objects are not registered then).
      *
      * @param string $machine_name
      * @return bool
      */
     public static function isOrionObject(string $machine_name): bool
     {
-        return $machine_name === OrionConstants::IAS_MACHINE_NAME || self::isControlCentreObject($machine_name);
+        return self::isJoinedObject(self::ORION_SCANNER_KEY, $machine_name) || self::isControlCentreObject($machine_name);
     }
 
     /**
-     * Check if an object is one of the Orion Control Centre buildings (ids 4001–4007).
+     * Check if an object is one of the Orion Control Centre buildings (ids 4001–4007): no "+5", no tear-down. False
+     * for every object while the Orion module is disabled.
      *
      * @param string $machine_name
      * @return bool
      */
     public static function isControlCentreObject(string $machine_name): bool
     {
-        return array_key_exists($machine_name, OrionConstants::CONTROL_CENTRE_UNLOCK_MISSION_LEVEL);
+        return self::isJoinedObject(self::ORION_CONTROL_CENTRE_KEY, $machine_name);
     }
 
     /**
@@ -684,20 +810,7 @@ class ObjectService
             return true;
         }
 
-        if (!app(SettingsService::class)->orionEnabled()) {
-            return false;
-        }
-
-        if (self::isControlCentreObject($object->machine_name)) {
-            $player = $planet->getPlayer();
-            if ($player === null) {
-                return false;
-            }
-
-            return app(ControlCentreService::class)->isUnlocked($player->getUser(), $object->machine_name);
-        }
-
-        return true;
+        return resolve(Orion::class)->objectConditionsMet($object, $planet);
     }
 
     /**

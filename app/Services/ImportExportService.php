@@ -8,7 +8,6 @@ use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use OGame\Enums\DarkMatterTransactionType;
 use OGame\GameConstants\AuctionConstants;
-use OGame\GameConstants\ItemConstants;
 use OGame\Models\ImportExportOffer;
 use OGame\Models\User;
 use Random\Randomizer;
@@ -172,7 +171,7 @@ class ImportExportService
     {
         $present = [];
         foreach ($this->pool() as $ref) {
-            $present[ItemConstants::ITEMS[$ref]['rarity']] = true;
+            $present[ItemService::items()[$ref]['rarity']] = true;
         }
         $weights = array_intersect_key(AuctionConstants::RARITY_WEIGHTS, $present) ?: ['common' => 1];
         $roll = $this->randomizer->getInt(1, (int)array_sum($weights));
@@ -188,7 +187,7 @@ class ImportExportService
 
     private function pickItem(string $rarity, string|null $not): string
     {
-        $candidates = array_values(array_filter($this->pool(), fn (string $ref): bool => ItemConstants::ITEMS[$ref]['rarity'] === $rarity));
+        $candidates = array_values(array_filter($this->pool(), fn (string $ref): bool => ItemService::items()[$ref]['rarity'] === $rarity));
         if ($candidates === []) {
             $candidates = $this->pool();
         }

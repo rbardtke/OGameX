@@ -6,10 +6,9 @@ use Cache;
 use Exception;
 use Illuminate\Support\Facades\Date;
 use Illuminate\View\View;
+use OGame\Contracts\Orion;
 use OGame\Facades\AppUtil;
-use OGame\GameConstants\ItemConstants;
 use OGame\Models\Highscore;
-use OGame\Models\OrionBooster;
 use OGame\Models\User;
 use OGame\Services\BuildingQueueService;
 use OGame\Services\FleetMissionService;
@@ -179,13 +178,13 @@ class OverviewController extends OGameController
                 $add($activation->item_ref, $activation->activated_at, (int)$activation->expires_at);
             }
         }
-        foreach (OrionBooster::query()->where('user_id', $player->getId())->where('expires_at', '>', $now)->get() as $booster) {
-            $days = intdiv($booster->expires_at - $booster->activated_at, 86400);
-            $refs = array_keys(array_filter(ItemConstants::ITEMS, fn (array $item): bool => $item['type'] === $booster->item));
-            $match = array_values(array_filter($refs, fn (string $ref): bool => intdiv((int)ItemConstants::ITEMS[$ref]['duration'], 86400) === $days));
+        foreach (resolve(Orion::class)->getRunningBoosters($player->getId()) as $booster) {
+            $days = intdiv($booster['expires_at'] - $booster['activated_at'], 86400);
+            $refs = array_keys(array_filter(ItemService::items(), fn (array $item): bool => $item['type'] === $booster['item']));
+            $match = array_values(array_filter($refs, fn (string $ref): bool => intdiv((int)ItemService::items()[$ref]['duration'], 86400) === $days));
             $ref = $match[0] ?? $refs[0] ?? null;
             if ($ref !== null) {
-                $add($ref, $booster->activated_at, $booster->expires_at);
+                $add($ref, $booster['activated_at'], $booster['expires_at']);
             }
         }
 

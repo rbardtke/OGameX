@@ -2,8 +2,6 @@
 
 namespace OGame\Services;
 
-use OGame\GameConstants\OrionConstants;
-
 /**
  * NPCPlayerService - A minimal PlayerService for NPC players used in expedition battles.
  *
@@ -12,6 +10,11 @@ use OGame\GameConstants\OrionConstants;
  */
 class NPCPlayerService extends PlayerService
 {
+    /**
+     * Player id of the 'Deep space' NPC: the fleets of Orion anomaly waves (battle reports name it 'Deep space').
+     */
+    public const int DEEP_SPACE_PLAYER_ID = -3;
+
     /**
      * Create an NPC player with specified tech levels.
      *
@@ -54,7 +57,7 @@ class NPCPlayerService extends PlayerService
         // Use negative IDs to distinguish NPCs from real players
         return match ($this->npcType) {
             'pirate' => -1,
-            'anomaly' => OrionConstants::WAVE_NPC_PLAYER_ID,
+            'anomaly' => self::DEEP_SPACE_PLAYER_ID,
             default => -2,
         };
     }

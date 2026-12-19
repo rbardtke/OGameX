@@ -6,7 +6,6 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 use OGame\Facades\AppUtil;
-use OGame\GameConstants\ItemConstants;
 use OGame\Http\Controllers\OGameController;
 use OGame\Services\ItemService;
 use OGame\Services\ShopCategoryService;
@@ -28,7 +27,7 @@ class ShopCategoriesController extends OGameController
         }
 
         $items = [];
-        foreach (array_keys(ItemConstants::ITEMS) as $ref) {
+        foreach (array_keys(ItemService::items()) as $ref) {
             $item = $itemService->get($ref);
             if ($categories->isHidden($item)) {
                 continue;
