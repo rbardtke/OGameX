@@ -10,7 +10,9 @@ use Modules\Lifeform\GameMissions\LifeformDiscoveryMission;
 use Modules\Lifeform\GameObjects\LifeformBuildingObjects;
 use Modules\Lifeform\GameObjects\LifeformResearchObjects;
 use Modules\Lifeform\Services\ArtefactShopService;
+use Modules\Lifeform\Services\LifeformPopulationService;
 use Modules\Lifeform\Services\LifeformsBridge;
+use Modules\Lifeform\Services\LifeformService;
 use Nwidart\Modules\Support\ModuleServiceProvider;
 use OGame\Contracts\Lifeforms;
 use OGame\Enums\LifeformQueueKind;
@@ -55,10 +57,12 @@ class LifeformServiceProvider extends ModuleServiceProvider
         ObjectService::registerObjects('lifeform_buildings', LifeformBuildingObjects::get(...));
         ObjectService::registerObjects('lifeform_research', LifeformResearchObjects::get(...));
 
-        // Transient like the lifeform services it delegates to (none of them is shared; their caches live on
-        // PlanetService / PlayerService). A plain bind() replaces AppServiceProvider's bindIf() NullLifeforms
-        // fallback whichever provider registers first.
-        $this->app->bind(Lifeforms::class, LifeformsBridge::class);
+        // Shared per request / queue job (scoped): the services keep no per-planet state (those caches live on
+        // PlanetService / PlayerService), and production asks them thousands of times per page. A plain scoped()
+        // binding replaces AppServiceProvider's bindIf() NullLifeforms fallback whichever provider registers first.
+        $this->app->scoped(Lifeforms::class, LifeformsBridge::class);
+        $this->app->scoped(LifeformService::class);
+        $this->app->scoped(LifeformPopulationService::class);
     }
 
     public function boot(): void

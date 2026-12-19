@@ -109,6 +109,13 @@ class PlayerService
     private array|null $lifeformResearchWeights = null;
 
     /**
+     * Officer expiry timestamps by column, with the stored value they were parsed from (see hasOfficer()).
+     *
+     * @var array<string, array{0: mixed, 1: int|null}>
+     */
+    private array $officerExpiryTimestamps = [];
+
+    /**
      * Player constructor.
      *
      * @param int $player_id
@@ -1088,9 +1095,32 @@ class PlayerService
      */
     public function hasOfficer(Officer $officer): bool
     {
-        $until = $this->getOfficerExpiry($officer);
+        $until = $this->getOfficerExpiryTimestamp($officer);
 
-        return $until !== null && $until->timestamp > ($this->officerReferenceTime ?? Date::now()->timestamp);
+        return $until !== null && $until > ($this->officerReferenceTime ?? Date::now()->timestamp);
+    }
+
+    /**
+     * Expiry of an officer as a timestamp (null: never hired), parsed once per stored value: production asks for the
+     * officers many times per planet update, and the date cast parses the column on every read.
+     *
+     * @param Officer $officer
+     * @return int|null
+     */
+    private function getOfficerExpiryTimestamp(Officer $officer): int|null
+    {
+        $column = $officer->expiryColumn();
+        $raw = $this->user->getAttributes()[$column] ?? null;
+        $cached = $this->officerExpiryTimestamps[$column] ?? null;
+        if ($cached !== null && $cached[0] === $raw) {
+            return $cached[1];
+        }
+
+        $until = $this->getOfficerExpiry($officer);
+        $timestamp = $until?->getTimestamp();
+        $this->officerExpiryTimestamps[$column] = [$raw, $timestamp];
+
+        return $timestamp;
     }
 
     /**

@@ -85,6 +85,14 @@ class LifeformService
      */
     public const TIME_REDUCTION_MAX = 0.99;
 
+    /**
+     * sumResearchEffect() results per player, valid for the research weights they were summed from (a sum only
+     * depends on the weights and its arguments).
+     *
+     * @var array<int, array{weights: array<int, float>, sums: array<string, float>}>
+     */
+    private array $researchEffectSums = [];
+
     public function __construct(private SettingsService $settingsService, private PlanetLockService $planetLockService)
     {
     }
@@ -1115,8 +1123,18 @@ class LifeformService
             return 0.0;
         }
 
+        $weights = $this->getResearchWeights($player);
+        $playerKey = spl_object_id($player);
+        if (($this->researchEffectSums[$playerKey]['weights'] ?? null) !== $weights) {
+            $this->researchEffectSums[$playerKey] = ['weights' => $weights, 'sums' => []];
+        }
+        $sumKey = $type->value . '|' . ($target ?? '') . '|' . ($cap_each ? 1 : 0);
+        if (isset($this->researchEffectSums[$playerKey]['sums'][$sumKey])) {
+            return $this->researchEffectSums[$playerKey]['sums'][$sumKey];
+        }
+
         $sum = 0.0;
-        foreach ($this->getResearchWeights($player) as $objectId => $weight) {
+        foreach ($weights as $objectId => $weight) {
             foreach (ObjectService::getLifeformResearchObjectById($objectId)->getEffects($type) as $effect) {
                 if (!$effect->appliesTo($target) || $effect->perLevel === null) {
                     continue;
@@ -1129,6 +1147,8 @@ class LifeformService
                 $sum += $value;
             }
         }
+
+        $this->researchEffectSums[$playerKey]['sums'][$sumKey] = $sum;
 
         return $sum;
     }

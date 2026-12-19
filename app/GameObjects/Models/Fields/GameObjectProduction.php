@@ -116,6 +116,21 @@ class GameObjectProduction
     private int $plasma_technology_level = 0;
 
     /**
+     * Energy bonus shares of the calculate() call in progress: every bonus step reads them, and they do not change
+     * within one calculation. Null outside calculate().
+     *
+     * @var array{engineer: float, character_class: float, commanding_staff: float, alliance_class: float, lifeform_buildings: float, lifeform_research: float, items: float}|null
+     */
+    private array|null $energyBonusSharesMemo = null;
+
+    /**
+     * Whether a calculate() call is in progress (the energy bonus shares are kept for its duration only).
+     *
+     * @var bool
+     */
+    private bool $calculating = false;
+
+    /**
      * Calculates the production index, a listing of production values from each source.
      *
      * Rounding follows live OGame:
@@ -145,6 +160,29 @@ class GameObjectProduction
             return $productionIndex;
         }
 
+        $this->energyBonusSharesMemo = null;
+        $this->calculating = true;
+        try {
+            $this->calculateSteps($productionIndex, $level, $building_percentage, $production_factor);
+        } finally {
+            $this->calculating = false;
+            $this->energyBonusSharesMemo = null;
+        }
+
+        return $productionIndex;
+    }
+
+    /**
+     * The steps of calculate(); the energy bonus shares are computed at most once.
+     *
+     * @param ProductionIndex $productionIndex
+     * @param int $level
+     * @param float $building_percentage
+     * @param float $production_factor
+     * @return void
+     */
+    private function calculateSteps(ProductionIndex $productionIndex, int $level, float $building_percentage, float $production_factor): void
+    {
         $this->calculateMine($productionIndex, $level, $building_percentage);
         $this->calculatePlasmaTech($productionIndex);
         $this->calculateEngineer($productionIndex);
@@ -158,8 +196,6 @@ class GameObjectProduction
         $this->calculateLifeformResearch($productionIndex);
         $this->applyProductionFactor($productionIndex, $production_factor);
         $this->calculateTotal($productionIndex);
-
-        return $productionIndex;
     }
 
     /**
@@ -180,6 +216,10 @@ class GameObjectProduction
      */
     private function getEnergyBonusShares(): array
     {
+        if ($this->energyBonusSharesMemo !== null) {
+            return $this->energyBonusSharesMemo;
+        }
+
         $shares = ['engineer' => 0.0, 'character_class' => 0.0, 'commanding_staff' => 0.0, 'alliance_class' => 0.0, 'lifeform_buildings' => 0.0, 'lifeform_research' => 0.0, 'items' => 0.0];
 
         if ($this->playerService->hasEngineer()) {
@@ -208,6 +248,10 @@ class GameObjectProduction
 
         // Energy Booster on this planet (assumed to join the same sum as the other energy bonuses).
         $shares['items'] = resolve(ItemActivationService::class)->energyShare($this->playerService->getId(), $this->planetService->getPlanetId(), $this->playerService->getReferenceTime());
+
+        if ($this->calculating) {
+            $this->energyBonusSharesMemo = $shares;
+        }
 
         return $shares;
     }

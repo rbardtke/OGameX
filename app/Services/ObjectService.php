@@ -4,6 +4,7 @@ namespace OGame\Services;
 
 use Closure;
 use Exception;
+use Illuminate\Contracts\Translation\Translator;
 use OGame\Contracts\Lifeforms;
 use OGame\Contracts\Orion;
 use OGame\GameObjects\BuildingObjects;
@@ -89,6 +90,24 @@ class ObjectService
     private static array $listCache = [];
 
     /**
+     * The translator, whose locale keys the caches (object texts are translated with it). Kept so lookups do not
+     * resolve it from the container every time; forgotten with the registered objects (a new application).
+     */
+    private static Translator|null $translator = null;
+
+    /**
+     * The locale object texts are currently translated in.
+     *
+     * @return string
+     */
+    private static function locale(): string
+    {
+        self::$translator ??= app('translator');
+
+        return self::$translator->getLocale();
+    }
+
+    /**
      * A cached object list for the current locale, built on first use.
      *
      * @template T of GameObject
@@ -98,7 +117,7 @@ class ObjectService
      */
     private static function cachedList(string $name, Closure $build): array
     {
-        $key = app()->getLocale() . '|' . $name;
+        $key = self::locale() . '|' . $name;
         if (!isset(self::$listCache[$key])) {
             self::$listCache[$key] = $build();
         }
@@ -167,6 +186,7 @@ class ObjectService
         self::$registeredObjectCache = [];
         self::$joinedObjectCache = [];
         self::$listCache = [];
+        self::$translator = null;
     }
 
     /**
@@ -194,7 +214,7 @@ class ObjectService
             return ['byId' => [], 'byMachineName' => []];
         }
 
-        $locale = app()->getLocale();
+        $locale = self::locale();
         if (!isset(self::$registeredObjectCache[$locale])) {
             $byId = [];
             $byMachineName = [];
@@ -226,7 +246,7 @@ class ObjectService
             return ['objects' => [], 'keys' => []];
         }
 
-        $locale = app()->getLocale();
+        $locale = self::locale();
         if (!isset(self::$joinedObjectCache[$locale])) {
             $objects = [];
             $keys = [];
