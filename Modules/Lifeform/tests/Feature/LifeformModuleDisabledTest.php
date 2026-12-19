@@ -2,9 +2,14 @@
 
 namespace Modules\Lifeform\Tests\Feature;
 
+use Exception;
 use OGame\Contracts\Lifeforms;
 use OGame\Factories\GameMessageFactory;
 use OGame\Factories\GameMissionFactory;
+use OGame\Factories\PlayerServiceFactory;
+use OGame\Models\AnomalyOffer;
+use OGame\Services\AnomalyOfferGenerator;
+use OGame\Services\AnomalyService;
 use OGame\Services\NullLifeforms;
 use OGame\Services\ObjectService;
 use OGame\Services\SettingsService;
@@ -67,5 +72,45 @@ class LifeformModuleDisabledTest extends IsolatedAccountTestCase
         foreach (['/resources', '/facilities', '/research', '/shipyard', '/defense', '/fleet', '/highscore'] as $page) {
             $this->get($page)->assertStatus(200);
         }
+    }
+
+    public function testNoLifeformRescueOffersWithoutLifeforms(): void
+    {
+        $generator = resolve(AnomalyOfferGenerator::class);
+        for ($i = 0; $i < 2000; $i++) {
+            $this->assertNotSame('lifeform_rescue', $generator->pickTypeAndPvp()[0]);
+        }
+
+        // A Rescue offer scanned while lifeforms were on cannot be started and is removed.
+        resolve(SettingsService::class)->set('orion_enabled', 1);
+        $coordinate = $this->planetService->getPlanetCoordinates();
+        $fleet = ['units' => ['light_fighter' => 10], 'weapon' => 0, 'shield' => 0, 'armor' => 0];
+        $offer = AnomalyOffer::create([
+            'user_id' => $this->currentUserId,
+            'planet_id' => $this->planetService->getPlanetId(),
+            'galaxy' => $coordinate->galaxy,
+            'system' => $coordinate->system >= 490 ? $coordinate->system - 3 : $coordinate->system + 3,
+            'position' => 8,
+            'level' => 100,
+            'highest_level' => 100,
+            'type' => 'lifeform_rescue',
+            'pvp' => false,
+            'stars' => 3,
+            'waves' => 1,
+            'wave_offsets' => [1 => 1800],
+            'wave_fleets' => [1 => $fleet + ['ships' => false, 'artefacts' => true]],
+            'claim_cost' => 1_000_000,
+            'reward_metal' => 1_000_000,
+            'reward_crystal' => 0,
+            'reward_deuterium' => 0,
+            'ship_share' => 0.0,
+        ]);
+        try {
+            resolve(AnomalyService::class)->investigate(resolve(PlayerServiceFactory::class)->make($this->currentUserId, true), $offer->id);
+            $this->fail('A Lifeform Rescue offer was started without lifeforms.');
+        } catch (Exception $e) {
+            $this->assertSame(__('t_orion.offer_needs_lifeforms'), $e->getMessage());
+        }
+        $this->assertNull(AnomalyOffer::find($offer->id));
     }
 }

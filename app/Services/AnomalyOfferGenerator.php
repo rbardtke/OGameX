@@ -2,6 +2,7 @@
 
 namespace OGame\Services;
 
+use OGame\Contracts\Lifeforms;
 use OGame\GameConstants\OrionConstants;
 use Random\Randomizer;
 
@@ -213,13 +214,21 @@ class AnomalyOfferGenerator
      */
     public function pickTypeAndPvp(): array
     {
+        // Offers that pay lifeform experience and artefacts (Lifeform Rescue) only come with lifeforms.
+        $lifeforms = resolve(Lifeforms::class)->enabled();
+        $types = array_filter(
+            self::TYPE_WEIGHTS,
+            fn (string $type): bool => $lifeforms || !(OrionConstants::OFFER_TYPES[$type]['lifeform'] ?? false),
+            ARRAY_FILTER_USE_KEY
+        );
+
         $total = 0;
-        foreach (self::TYPE_WEIGHTS as $weights) {
+        foreach ($types as $weights) {
             $total += $weights[0] + $weights[1];
         }
 
         $roll = $this->random->getInt(1, $total);
-        foreach (self::TYPE_WEIGHTS as $type => $weights) {
+        foreach ($types as $type => $weights) {
             foreach ([0, 1] as $pvp) {
                 $roll -= $weights[$pvp];
                 if ($roll <= 0) {
@@ -228,7 +237,7 @@ class AnomalyOfferGenerator
             }
         }
 
-        return [(string)array_key_first(self::TYPE_WEIGHTS), false];
+        return [(string)array_key_first($types), false];
     }
 
     /**

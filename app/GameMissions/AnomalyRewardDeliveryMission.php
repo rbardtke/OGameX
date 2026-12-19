@@ -90,8 +90,11 @@ class AnomalyRewardDeliveryMission extends GameMission
         }
         $artefacts = (int)($mission->anomaly_reward_artefacts ?? 0);
         if ($artefacts > 0) {
-            $added = resolve(Lifeforms::class)->grantArtefacts($player->getId(), $artefacts);
-            $lines .= "\n" . __('t_orion.artefacts_line', ['amount' => AppUtil::formatNumber($added)]);
+            // Without lifeforms no artefacts are paid, so the line is left out.
+            if (resolve(Lifeforms::class)->enabled()) {
+                $added = resolve(Lifeforms::class)->grantArtefacts($player->getId(), $artefacts);
+                $lines .= "\n" . __('t_orion.artefacts_line', ['amount' => AppUtil::formatNumber($added)]);
+            }
         }
 
         $anomaly = $mission->anomaly_id !== null ? Anomaly::find($mission->anomaly_id) : null;

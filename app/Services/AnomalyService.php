@@ -6,6 +6,7 @@ use Exception;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use OGame\Contracts\Lifeforms;
 use OGame\GameConstants\OrionConstants;
 use OGame\Models\Anomaly;
 use OGame\Models\AnomalyOffer;
@@ -122,6 +123,14 @@ class AnomalyService
         $userId = $player->getId();
 
         $fromId = $from !== null && $from->getPlayer()?->getId() === $userId ? $from->getPlanetId() : null;
+
+        // A Lifeform Rescue offer scanned while lifeforms were on cannot be started without them; it is removed
+        // (outside the transaction below, so the removal is kept).
+        $stale = AnomalyOffer::where('id', $offerId)->where('user_id', $userId)->first();
+        if ($stale !== null && (OrionConstants::OFFER_TYPES[$stale->type]['lifeform'] ?? false) && !resolve(Lifeforms::class)->enabled()) {
+            $stale->delete();
+            throw new Exception(__('t_orion.offer_needs_lifeforms'));
+        }
         /** @var Anomaly $anomaly */
         $anomaly = DB::transaction(function () use ($userId, $offerId, $fromId) {
             $user = User::where('id', $userId)->lockForUpdate()->first();

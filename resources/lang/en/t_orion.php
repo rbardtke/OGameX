@@ -74,6 +74,8 @@ return [
     'no_free_mission_slot'     => 'All anomaly mission slots are in use.',
     // TODO: verify against original OGame text
     'offer_position_taken'     => 'This position is no longer free.',
+    // Not in live OGame (lifeforms are always on there).
+    'offer_needs_lifeforms'    => 'This mission needs lifeforms, which are not active in this universe.',
     // TODO: verify against original OGame text
     'anomaly_not_found'        => 'This anomaly mission does not exist.',
     // TODO: verify against original OGame text
