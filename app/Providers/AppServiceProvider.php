@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Translation\FileLoader;
 use Nwidart\Modules\Facades\Module;
+use OGame\Contracts\Lifeforms;
 use OGame\Exceptions\Handler;
 use OGame\Factories\GameMessageFactory;
 use OGame\Factories\GameMissionFactory;
@@ -21,6 +22,7 @@ use OGame\GameMissions\LifeformDiscoveryMission;
 use OGame\Models\User;
 use OGame\Observers\UserObserver;
 use OGame\Services\ItemActivationService;
+use OGame\Services\NullLifeforms;
 use OGame\Services\SettingsService;
 
 class AppServiceProvider extends ServiceProvider
@@ -94,6 +96,10 @@ class AppServiceProvider extends ServiceProvider
                 $app->make(PlayerServiceFactory::class)
             );
         });
+
+        // Lifeforms: core's neutral fallback (no bonuses, no species, no-op hooks) when no lifeform provider
+        // binds the real implementation (LifeformObjectsServiceProvider, later the Lifeform module).
+        $this->app->bindIf(Lifeforms::class, NullLifeforms::class);
 
         // Caches the player's activated items for one request or queued job.
         $this->app->scoped(ItemActivationService::class);
