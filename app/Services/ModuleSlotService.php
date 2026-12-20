@@ -28,6 +28,8 @@ use InvalidArgumentException;
  *   overview.buildings   — extra boxes under the overview page's buildings box; data: planet (PlanetService)
  *   overview.research    — extra boxes under the overview page's research box; data: planet (PlanetService)
  *   resources.settings   — extra <tr> rows (7 columns) at the top of the resource settings table
+ *   messages.espionage.actions — extra footer buttons of an espionage report (each a <gradient-button sq28>), after
+ *                   its API button; data: api_key (string), message_id (int).
  *   alliance.tabs — extra tabs on the player's own alliance page; data: alliance (Alliance), member (AllianceMember|null).
  *                   A tab is an <li> whose link has the core `navi` class and a `rel` URL returning the tab's HTML.
  */
@@ -49,6 +51,7 @@ class ModuleSlotService
         'overview.buildings',
         'overview.research',
         'resources.settings',
+        'messages.espionage.actions',
     ];
 
     /** @var array<string, array<callable>> */

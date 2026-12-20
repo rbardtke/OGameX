@@ -127,6 +127,19 @@ class EspionageReportApiKeyTest extends FleetDispatchTestCase
         $response->assertSee($key);
         $response->assertSee('This data can be entered into a compatible combat simulator:', false);
         $response->assertSee('General');
+
+        // Live's footer buttons, left to right; the combat simulator's only with its module on (off in tests).
+        $response->assertSeeInOrder(['msgFavouriteBtn', 'msgApiKeyBtn', 'msgShareBtn', 'msgAttackBtn', 'msgEspionageBtn'], false);
+        $coordinates = $foreignPlanet->getPlanetCoordinates();
+        $response->assertSee(e(route('fleet.index', ['galaxy' => $coordinates->galaxy, 'system' => $coordinates->system, 'position' => $coordinates->position, 'type' => 1, 'mission' => 1])), false);
+        $response->assertSee('sendShipsWithPopup(6,' . $coordinates->galaxy . ',' . $coordinates->system . ',' . $coordinates->position . ',1,0)', false);
+        $response->assertDontSee('msgCombatSimBtn', false);
+
+        // The message list shows the same buttons in the message's footer.
+        $list = $this->get('/ajax/messages?tab=fleets&subtab=espionage');
+        $list->assertStatus(200);
+        $list->assertSeeInOrder(['msgFavouriteBtn', 'msgApiKeyBtn', 'msgShareBtn', 'msgAttackBtn', 'msgEspionageBtn'], false);
+        $list->assertSee($key, false);
     }
 
     private function createReport(): EspionageReport

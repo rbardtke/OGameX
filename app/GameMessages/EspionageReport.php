@@ -111,6 +111,40 @@ class EspionageReport extends GameMessage
     /**
      * @inheritdoc
      */
+    /**
+     * The report's footer buttons, as live: favourite, API key, the modules' buttons (combat simulator), share, attack
+     * and espionage.
+     *
+     * @return string
+     */
+    public function getFooterActions(): string
+    {
+        $report = $this->loadEspionageReportModel();
+        if ($report->id === null) {
+            return '';
+        }
+
+        return view('ingame.messages.partials.espionage_report_actions', $this->actionParams($report))->render();
+    }
+
+    /**
+     * Parameters of the footer buttons.
+     *
+     * @param \OGame\Models\EspionageReport $report
+     * @return array<string, int|string|null>
+     */
+    private function actionParams(\OGame\Models\EspionageReport $report): array
+    {
+        return [
+            'message_id' => $this->message->id,
+            'api_key' => resolve(ReportApiKeyService::class)->espionageReportKey($report),
+            'galaxy' => $report->planet_galaxy,
+            'system' => $report->planet_system,
+            'position' => $report->planet_position,
+            'planet_type' => $report->planet_type,
+        ];
+    }
+
     public function getFooterDetails(): string
     {
         // Show more details link in the footer of the espionage report.
@@ -219,6 +253,7 @@ class EspionageReport extends GameMessage
         }
 
         return [
+            'actions' => $this->actionParams($espionageReportModel),
             'api_key' => resolve(ReportApiKeyService::class)->espionageReportKey($espionageReportModel),
             'character_class' => $this->characterClassName($espionageReportModel),
             'alliance_class' => AllianceClass::tryFrom((int)($espionageReportModel->player_info['alliance_class'] ?? 0)),

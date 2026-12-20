@@ -8,36 +8,21 @@
 
     <!-- only if comments are allowed (Only shared reports and broadcasts have comments): -->
 
-    <div class="msg_actions clearfix">
-        @if ($api_key)
-        <div class="icon_nf_link fleft">
-                    <span class="icon_nf icon_apikey tooltipCustom tooltip-width:400 fleft"
-                          title="{{ __('t_ingame.messages.api_key_tooltip') }}<br/><input value='{{ $api_key }}' readonly onclick='select()' style='width:360px'></input>"></span>
-        </div>
-        @endif
-        <a href="#TODOpage=shareReportOverlay&messageId=1645218"
-           data-overlay-title="{{ __('t_ingame.messages.battle_share') }}" title='{{ __('t_ingame.messages.battle_share') }}'
-           class="icon_nf_link fleft overlay tooltip js_hideTipOnMobile"
-        >
-                    <span class="icon_nf icon_share tooltip js_hideTipOnMobile"
-                          title='{{ __('t_ingame.messages.battle_share') }}'></span>
-        </a>
-
-        <a href="{{ route('fleet.index', ['galaxy' => $galaxy, 'system' => $system, 'position' => $position, 'type' => $planet_type, 'mission' => 1]) }}" class="icon_nf_link fleft">
-                    <span class="icon_nf icon_attack tooltip js_hideTipOnMobile" title='{{ __('t_ingame.messages.battle_attack') }}'>
-                                                </span>
-        </a>
-        <a href="#" onClick="sendShipsWithPopup(6,1,4,10,1,0); return false;" class="icon_nf_link fleft">
-                    <span class="icon_nf icon_espionage tooltip js_hideTipOnMobile"
-                          title='{{ __('t_ingame.messages.battle_espionage') }}'>
-                                                </span>
-        </a>
-        <a href="javascript:void(0);" class="icon_nf_link fright">
+    <div class="footerHolder">
+        <message-footer class="msg_actions">
+            <message-footer-actions>
+                @include('ingame.messages.partials.espionage_report_actions', $actions)
+            </message-footer-actions>
+            <message-footer-delete>
+                <a href="javascript:void(0);" class="icon_nf_link fright">
                     <span class="icon_nf icon_refuse js_actionKillDetail tooltip js_hideTipOnMobile"
                           title='{{ __('t_ingame.messages.battle_delete') }}'></span>
-        </a>
+                </a>
+            </message-footer-delete>
+        </message-footer>
     </div>
 </div>
+
 <div class="detail_msg_ctn">
 
     <div class="detail_txt">

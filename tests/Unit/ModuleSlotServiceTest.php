@@ -87,6 +87,7 @@ class ModuleSlotServiceTest extends TestCase
             'overview.buildings',
             'overview.research',
             'resources.settings',
+            'messages.espionage.actions',
         ], ModuleSlotService::SLOTS);
     }
 
