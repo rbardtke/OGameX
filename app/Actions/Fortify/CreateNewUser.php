@@ -156,22 +156,38 @@ class CreateNewUser implements CreatesNewUsers
             'password' => $this->passwordRules(),
         ])->validateWithBag('register');
 
+        return $this->createPlayer($input['email'], Hash::make($input['password']));
+    }
+
+    /**
+     * Create a player with planets, tech record and welcome message in the current universe.
+     *
+     * @param string $email
+     * @param string $passwordHash Already hashed password.
+     * @param string $lang
+     * @param bool|null $admin True or false to set the admin role; null gives it to the universe's first player.
+     * @throws Exception
+     */
+    public function createPlayer(string $email, string $passwordHash, string $lang = 'en', bool|null $admin = null): User
+    {
         // Add try/catch to retry creating user 5 times because exception could be triggered
         // if the username is already taken.
         for ($attempt = 0; $attempt < 5; $attempt++) {
             try {
                 $user = User::create([
-                    'lang' => 'en',
+                    'lang' => $lang,
                     'username' => $this->generateUniqueName(),
-                    'email' => $input['email'],
-                    'password' => Hash::make($input['password']),
+                    'email' => $email,
+                    'password' => $passwordHash,
                 ]);
 
                 // Check if the user is the first registered user
-                if (User::count() === 1) {
+                if ($admin ?? User::count() === 1) {
                     $user->assignRole('admin');
-                    $user->username = 'Admin';
-                    $user->save();
+                    if ($admin === null) {
+                        $user->username = 'Admin';
+                        $user->save();
+                    }
                 }
 
                 $this->createInitialGameDataForUser($user);

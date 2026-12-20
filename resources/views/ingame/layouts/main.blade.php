@@ -27,7 +27,8 @@
     <meta name="ogame-session" content="3c442273a6de4c8f79549e78f4c3ca50e7ea7580"/>
     <meta name="ogame-version" content="{{ \OGame\Facades\GitInfoUtil::getAppVersion() }}"/>
     <meta name="ogame-timestamp" content="1513426692"/>
-    <meta name="ogame-universe" content="s1"/>
+    <meta name="ogame-universe" content="{{ $universeSlug ?? 's1' }}"/>
+    <meta name="ogamex-chat-channel-prefix" content="{{ config('broadcasting.channel_prefix') }}"/>
     <meta name="ogame-universe-name" content="{{ $settings->universeName() }}"/>
     <meta name="ogame-universe-speed" content="{{ $settings->economySpeed() }}"/>
     <meta name="ogame-universe-speed-fleet" content="{{ $settings->fleetSpeed() }}"/>

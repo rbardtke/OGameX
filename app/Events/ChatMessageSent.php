@@ -32,12 +32,12 @@ class ChatMessageSent implements ShouldBroadcast
 
         if ($this->message->recipient_id) {
             // Direct message - broadcast to recipient's private channel
-            $channels[] = new PrivateChannel('chat.user.' . $this->message->recipient_id);
+            $channels[] = new PrivateChannel(config('broadcasting.channel_prefix') . 'chat.user.' . $this->message->recipient_id);
         }
 
         if ($this->message->alliance_id) {
             // Alliance message - broadcast to alliance channel
-            $channels[] = new PrivateChannel('chat.alliance.' . $this->message->alliance_id);
+            $channels[] = new PrivateChannel(config('broadcasting.channel_prefix') . 'chat.alliance.' . $this->message->alliance_id);
         }
 
         return $channels;

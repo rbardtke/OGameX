@@ -1,0 +1,10 @@
+{
+    "name": "ogamex/multiuniverse",
+    "description": "Several universes in one OGameX install with one lobby account.",
+    "type": "library",
+    "autoload": {
+        "psr-4": {
+            "Modules\\MultiUniverse\\": "app/"
+        }
+    }
+}

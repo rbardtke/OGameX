@@ -1,0 +1,15 @@
+{
+    "name": "MultiUniverse",
+    "alias": "multiuniverse",
+    "description": "Several universes in one install, like live OGame: one lobby account for all universes, a separate player in each. Every universe has its own database and server settings. Players pick the universe on the login page or use its own address.",
+    "keywords": [
+        "universe",
+        "lobby",
+        "ogamex"
+    ],
+    "priority": 100,
+    "providers": [
+        "Modules\\MultiUniverse\\Providers\\MultiUniverseServiceProvider"
+    ],
+    "files": []
+}

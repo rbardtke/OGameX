@@ -73923,15 +73923,19 @@ ogame.chat = {
                 return;
             }
 
+            // Channel names carry the universe when several universes share the chat server.
+            var prefixMeta = document.querySelector('meta[name="ogamex-chat-channel-prefix"]');
+            var prefix = prefixMeta ? prefixMeta.getAttribute('content') : '';
+
             // Subscribe to user's private channel for direct messages
-            window.Echo.private('chat.user.' + c.playerId)
+            window.Echo.private(prefix + 'chat.user.' + c.playerId)
                 .listen('ChatMessageSent', function (e) {
                     c.messageReceived(e);
                 });
 
             // If user has alliance, subscribe to alliance channel
             if (c.associationId) {
-                window.Echo.private('chat.alliance.' + c.associationId)
+                window.Echo.private(prefix + 'chat.alliance.' + c.associationId)
                     .listen('ChatMessageSent', function (e) {
                         c.messageReceived(e);
                     });

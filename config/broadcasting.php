@@ -1,7 +1,6 @@
 <?php
 
 return [
-
     /*
     |--------------------------------------------------------------------------
     | Default Broadcaster
@@ -17,6 +16,10 @@ return [
 
     'default' => env('BROADCAST_CONNECTION', 'log'),
 
+    // Put in front of the chat channel names. Empty for a single universe; the MultiUniverse
+    // module sets one per universe, because player and alliance ids repeat across universes.
+    'channel_prefix' => '',
+
     /*
     |--------------------------------------------------------------------------
     | Broadcast Connections
@@ -29,7 +32,6 @@ return [
     */
 
     'connections' => [
-
         'reverb' => [
             'driver' => 'reverb',
             'key' => env('REVERB_APP_KEY'),
@@ -71,7 +73,5 @@ return [
         'null' => [
             'driver' => 'null',
         ],
-
     ],
-
 ];

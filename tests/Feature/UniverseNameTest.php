@@ -44,7 +44,7 @@ class UniverseNameTest extends AccountTestCase
         $response = $this->get('/login');
 
         $response->assertStatus(200);
-        $this->assertMatchesRegularExpression('/<option value="s1">\s*Buzz\s*<\/option>/', (string) $response->getContent());
+        $this->assertMatchesRegularExpression('/<option value="s1"[^>]*>\s*Buzz\s*<\/option>/', (string) $response->getContent());
         $response->assertSee('<title>Buzz - ', false);
     }
 }

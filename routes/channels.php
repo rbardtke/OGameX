@@ -26,3 +26,13 @@ Broadcast::channel('chat.user.{userId}', function ($user, $userId) {
 Broadcast::channel('chat.alliance.{allianceId}', function ($user, $allianceId) {
     return $user->alliance_id === (int) $allianceId;
 });
+
+// The same chat channels with a universe in front, used when the MultiUniverse module runs several
+// universes: a player may only listen in the universe of the request.
+Broadcast::channel('u.{universe}.chat.user.{userId}', function ($user, $universe, $userId) {
+    return config('broadcasting.channel_prefix') === 'u.' . $universe . '.' && (int) $user->id === (int) $userId;
+});
+
+Broadcast::channel('u.{universe}.chat.alliance.{allianceId}', function ($user, $universe, $allianceId) {
+    return config('broadcasting.channel_prefix') === 'u.' . $universe . '.' && $user->alliance_id === (int) $allianceId;
+});

@@ -1,0 +1,133 @@
+<?php
+
+namespace Modules\MultiUniverse\Services;
+
+use Exception;
+use Illuminate\Support\Facades\Hash;
+use Modules\MultiUniverse\Models\LobbyAccount;
+use Modules\MultiUniverse\Models\LobbyLoginToken;
+use Modules\MultiUniverse\Models\LobbyPlayer;
+use Modules\MultiUniverse\Models\LobbyUniverse;
+use OGame\Actions\Fortify\CreateNewUser;
+use OGame\Models\User;
+
+/**
+ * Lobby accounts and their players in the universes.
+ */
+class LobbyService
+{
+    private const TOKEN_LIFETIME_SECONDS = 60;
+
+    public function __construct(private UniverseContext $context)
+    {
+    }
+
+    /**
+     * The lobby account with this email and password, or null.
+     */
+    public function authenticate(string $email, string $password): LobbyAccount|null
+    {
+        $account = LobbyAccount::query()->where('email', $email)->first();
+        if ($account === null || !Hash::check($password, $account->password)) {
+            return null;
+        }
+
+        return $account;
+    }
+
+    public function createAccount(string $email, string $passwordHash, string $lang = 'en'): LobbyAccount
+    {
+        return LobbyAccount::query()->create([
+            'email' => $email,
+            'password' => $passwordHash,
+            'lang' => $lang,
+            // The install's first account runs it, like the first registered player does without the module.
+            'is_admin' => !LobbyAccount::query()->exists(),
+        ]);
+    }
+
+    /**
+     * The account's player in the universe, created with planets on the first visit.
+     *
+     * Switches the process to that universe.
+     *
+     * @throws Exception
+     */
+    public function playerFor(LobbyAccount $account, LobbyUniverse $universe): User
+    {
+        $this->context->switchTo($universe);
+
+        $link = LobbyPlayer::query()->where('account_id', $account->id)->where('universe_id', $universe->id)->first();
+        if ($link !== null) {
+            $user = User::query()->find($link->user_id);
+            if ($user !== null) {
+                return $user;
+            }
+            // The player was deleted in the universe: start a new one.
+            $link->delete();
+        }
+
+        // Players are linked to their account when they are made or imported, never by email alone:
+        // a player of the universe could have changed to the email of somebody else's account.
+        $user = resolve(CreateNewUser::class)->createPlayer($account->email, $account->password, $account->lang, $account->is_admin);
+
+        LobbyPlayer::query()->create([
+            'account_id' => $account->id,
+            'universe_id' => $universe->id,
+            'user_id' => $user->id,
+        ]);
+
+        return $user;
+    }
+
+    /**
+     * The lobby account of a player of the given universe.
+     */
+    public function accountFor(LobbyUniverse $universe, int $userId): LobbyAccount|null
+    {
+        $link = LobbyPlayer::query()->where('universe_id', $universe->id)->where('user_id', $userId)->first();
+
+        return $link === null ? null : LobbyAccount::query()->find($link->account_id);
+    }
+
+    /**
+     * A one-time token that logs the account in on the universe's own address.
+     */
+    public function createLoginToken(LobbyAccount $account, LobbyUniverse $universe): string
+    {
+        LobbyLoginToken::query()->where('expires_at', '<', time())->delete();
+
+        $token = bin2hex(random_bytes(32));
+        LobbyLoginToken::query()->create([
+            'token_hash' => hash('sha256', $token),
+            'account_id' => $account->id,
+            'universe_id' => $universe->id,
+            'expires_at' => time() + self::TOKEN_LIFETIME_SECONDS,
+        ]);
+
+        return $token;
+    }
+
+    /**
+     * Use up a login token: the account and universe it was made for, or null when unknown or expired.
+     *
+     * @return array{0: LobbyAccount, 1: LobbyUniverse}|null
+     */
+    public function consumeLoginToken(string $token): array|null
+    {
+        $row = LobbyLoginToken::query()->where('token_hash', hash('sha256', $token))->first();
+        if ($row === null) {
+            return null;
+        }
+        // Delete first, so a token works only once even for two requests at the same time.
+        $deleted = LobbyLoginToken::query()->where('id', $row->id)->delete();
+        if ($deleted !== 1 || $row->expires_at < time()) {
+            return null;
+        }
+
+        $account = LobbyAccount::query()->find($row->account_id);
+        $universe = $this->context->findById($row->universe_id);
+
+        return $account === null || $universe === null ? null : [$account, $universe];
+    }
+}

@@ -1,3 +1,12 @@
+@php
+    // Universes in the login and registration forms; the MultiUniverse module supplies every universe.
+    $outgameUniverses = $loginUniverses ?? [[
+        'slug' => 's1',
+        'name' => app(\OGame\Services\SettingsService::class)->universeName(),
+        'open' => true,
+    ]];
+    $outgameSelectedUniverse = $selectedUniverse ?? $outgameUniverses[0]['slug'];
+@endphp
 <!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN""http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
 <html lang="{{ app()->getLocale() }}">
 <head>
@@ -199,9 +208,11 @@
                         {{ __('t_external.login.universe_label') }} </label>
                     <div class="black-border">
                         <select class="js_uniUrl" id="serverLogin" name="uni">
-                            <option value="s1">
-                                {{ app(\OGame\Services\SettingsService::class)->universeName() }}
-                            </option>
+                            @foreach ($outgameUniverses as $outgameUniverse)
+                                <option value="{{ $outgameUniverse['slug'] }}" @selected($outgameUniverse['slug'] === $outgameSelectedUniverse)>
+                                    {{ $outgameUniverse['name'] }}
+                                </option>
+                            @endforeach
                         </select>
                     </div>
                 </div>
@@ -267,6 +278,17 @@
                 </div>
                 <div class="input-wrap first">
                     <label for="server">{{ __('t_external.register.universe_label') }} (<a class="overlay" data-type="ajax" href="/ajax/main/distinctions">{{ __('t_external.register.distinctions') }}</a>)</label>
+                    @if (count($outgameUniverses) > 1)
+                        <div class="black-border">
+                            <select id="serverRegister" name="uni">
+                                @foreach ($outgameUniverses as $outgameUniverse)
+                                    @if ($outgameUniverse['open'])
+                                        <option value="{{ $outgameUniverse['slug'] }}" @selected($outgameUniverse['slug'] === $outgameSelectedUniverse)>{{ $outgameUniverse['name'] }}</option>
+                                    @endif
+                                @endforeach
+                            </select>
+                        </div>
+                    @endif
                 </div>
                 <div class="input-wrap expand">
                     <input type="hidden" id="agb" name="agb" value="on"/>
