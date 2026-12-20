@@ -37,6 +37,7 @@ class AdminClassSettingsTest extends AccountTestCase
         foreach (self::CLASS_SETTINGS as $key => $default) {
             $settings->set($key, $default);
         }
+        $settings->set('universe_name', 'Universe');
 
         parent::tearDown();
     }
@@ -118,12 +119,14 @@ class AdminClassSettingsTest extends AccountTestCase
             'explorer_bonus_increased_research_speed' => '0.3',
             'warrior_bonus_recycler_cargo_capacity' => '0.4',
             'officer_prices' => ['geologist' => ['week' => '9000', 'three_months' => '90000']],
+            'universe_name' => '  Buzz  ',
         ];
 
         $response = $this->post(route('admin.serversettings.update'), $payload);
         $response->assertRedirect(route('admin.serversettings.index'));
 
         $this->reloadApplication();
+        $this->assertSame('Buzz', resolve(SettingsService::class)->universeName());
         $this->assertSame(9000, resolve(OfficerHireService::class)->price('geologist', 'week'));
         $this->assertSame(90000, resolve(OfficerHireService::class)->price('geologist', 'three_months'));
         $this->assertSame(10000, resolve(OfficerHireService::class)->price('commander', 'week'));
