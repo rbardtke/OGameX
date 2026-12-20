@@ -2,6 +2,7 @@
 
 namespace OGame\GameMessages;
 
+use OGame\Services\BbCodeParserService;
 use Throwable;
 
 /**
@@ -61,7 +62,7 @@ class SharedEspionageReport extends EspionageReport
     }
 
     /**
-     * The sharer's comment, escaped (players write it).
+     * The sharer's comment: BBCode from the share dialog's editor, the text escaped first (players write it).
      *
      * @return string
      */
@@ -72,6 +73,6 @@ class SharedEspionageReport extends EspionageReport
             return '';
         }
 
-        return '<div class="msg_shared_comment" style="margin-bottom: 8px;">' . nl2br(e($text)) . '</div>';
+        return '<div class="msg_shared_comment" style="margin-bottom: 8px;">' . resolve(BbCodeParserService::class)->parse($text) . '</div>';
     }
 }

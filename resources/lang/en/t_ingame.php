@@ -658,16 +658,12 @@ return [
         'too_few_chars'      => 'Too few characters! Please put in at least 2 characters.',
 
         // Favourites and sharing reports
+        'share_preview'        => 'Shared report preview:',
+        'share_send'           => 'Send',
         // AI-TRANSLATED: verify against original OGame text
         'favourites_full'      => 'You have no free favourite slots left.',
         // AI-TRANSLATED: verify against original OGame text
-        'share_alliance'       => 'Alliance',
-        // AI-TRANSLATED: verify against original OGame text
-        'share_all_members'    => 'all members',
-        // AI-TRANSLATED: verify against original OGame text
-        'share_buddies'        => 'Buddies',
-        // AI-TRANSLATED: verify against original OGame text
-        'share_nobody'         => 'You have no buddies or alliance members to share this message with.',
+        'share_unknown_player' => 'There is no player named ":name".',
         // AI-TRANSLATED: verify against original OGame text
         'share_no_recipient'   => 'Please choose at least one recipient.',
         // AI-TRANSLATED: verify against original OGame text

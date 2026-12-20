@@ -81,23 +81,26 @@ class MessageFavouriteShareTest extends AccountTestCase
         $this->assertFalse((bool)$message->refresh()->favourite);
 
         $this->get('/ajax/messages/' . $message->id . '/share')->assertStatus(404);
-        $this->post('/messages/share', ['messageId' => $message->id, 'recipients' => ['alliance']])
+        $this->post('/messages/share', ['messageId' => $message->id, 'recipients' => ['all']])
             ->assertJsonPath('error', true);
     }
 
     /**
-     * A shared report goes to the chosen buddies and alliance members only, with the sharer as sender and their
-     * comment escaped, under Communication, "Shared Espionage Reports".
+     * As live: "all players" is every alliance member (buddies only when named), and any player can be added by
+     * name. Recipients get the report with the sharer as sender and the comment escaped (BBCode applied), under
+     * Communication, "Shared Espionage Reports". Players who ignore the sharer get nothing.
      */
-    public function testShareWithBuddiesAndAlliance(): void
+    public function testShareWithAllianceAndPlayersByName(): void
     {
         $buddy = User::factory()->create();
         $member = User::factory()->create();
         $stranger = User::factory()->create();
+        $ignoring = User::factory()->create();
 
         $buddyService = resolve(BuddyService::class);
         $request = $buddyService->sendRequest($buddy->id, $this->currentUserId);
         $buddyService->acceptRequest($request->id, $this->currentUserId);
+        $buddyService->ignorePlayer($ignoring->id, $this->currentUserId);
 
         $allianceService = resolve(AllianceService::class);
         $alliance = $allianceService->createAlliance($this->currentUserId, 'S' . random_int(10000, 99999), 'Sharers ' . random_int(100000, 999999));
@@ -109,23 +112,34 @@ class MessageFavouriteShareTest extends AccountTestCase
 
         $dialog = $this->get('/ajax/messages/' . $message->id . '/share');
         $dialog->assertStatus(200);
-        $dialog->assertSee($buddy->username);
-        $dialog->assertSee($member->username);
-        $dialog->assertDontSee($stranger->username);
+        $dialog->assertSee(__('t_ingame.messages.share_preview'));
+        $dialog->assertSee('<option value="all" selected>', false);
 
-        // Without a recipient nothing is sent.
+        // Without a recipient, or with an unknown name, nothing is sent.
         $this->post('/messages/share', ['messageId' => $message->id, 'recipients' => []])
             ->assertJsonPath('error', true);
+        $this->post('/messages/share', ['messageId' => $message->id, 'recipients' => [$stranger->username, 'No Such Player 7f3a']])
+            ->assertJsonPath('error', true);
+        $this->assertSame(0, Message::where('user_id', $stranger->id)->count());
 
+        // "all players": the alliance member only.
+        $this->post('/messages/share', ['messageId' => $message->id, 'recipients' => ['all'], 'text' => 'one'])
+            ->assertJsonPath('error', false);
+        $this->assertSame(1, Message::where('user_id', $member->id)->where('key', 'shared_espionage_report')->count());
+        $this->assertSame(0, Message::where('user_id', $buddy->id)->where('key', 'shared_espionage_report')->count());
+        Message::where('user_id', $member->id)->delete();
+
+        // Any player by name, the sharer's own name skipped, a player who ignores the sharer skipped.
         $response = $this->post('/messages/share', [
             'messageId' => $message->id,
-            'recipients' => [(string)$buddy->id, (string)$stranger->id, 'alliance'],
-            'text' => '<b>farm</b>',
+            'recipients' => [$stranger->username, ' ' . $buddy->username . ' ', $this->currentUsername, $ignoring->username],
+            'text' => '<b>farm</b> [b]now[/b] [url=javascript:alert(1)]x[/url]',
         ]);
         $response->assertJsonPath('error', false);
 
-        $this->assertSame(0, Message::where('user_id', $stranger->id)->count());
-        foreach ([$buddy->id, $member->id] as $userId) {
+        $this->assertSame(0, Message::where('user_id', $ignoring->id)->count());
+        $this->assertSame(0, Message::where('user_id', $this->currentUserId)->where('key', 'shared_espionage_report')->count());
+        foreach ([$stranger->id, $buddy->id] as $userId) {
             $shared = Message::where('user_id', $userId)->where('key', 'shared_espionage_report')->first();
             $this->assertNotNull($shared);
             $this->assertSame($this->currentUserId, $shared->sender_user_id);
@@ -138,19 +152,22 @@ class MessageFavouriteShareTest extends AccountTestCase
             $body = $gameMessage->getBody();
             $this->assertStringContainsString('&lt;b&gt;farm&lt;/b&gt;', $body);
             $this->assertStringNotContainsString('<b>farm</b>', $body);
+            $this->assertStringContainsString('<strong style="font-weight:bold">now</strong>', $body);
+            $this->assertStringNotContainsString('href="javascript', $body);
         }
     }
 
     /**
-     * Without buddies or alliance the dialog says there is nobody to share with.
+     * Without an alliance there is no "all players"; players can still be named.
      */
-    public function testShareDialogWithoutRecipients(): void
+    public function testShareDialogWithoutAlliance(): void
     {
         $message = $this->createReportMessage();
 
         $dialog = $this->get('/ajax/messages/' . $message->id . '/share');
         $dialog->assertStatus(200);
-        $dialog->assertSee(__('t_ingame.messages.share_nobody'));
+        $dialog->assertSee('js_share_recipients', false);
+        $dialog->assertDontSee('<option value="all"', false);
     }
 
     /**

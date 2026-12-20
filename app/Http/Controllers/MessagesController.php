@@ -5,6 +5,7 @@ namespace OGame\Http\Controllers;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
+use OGame\Factories\GameMessageFactory;
 use OGame\Services\MessageService;
 use RuntimeException;
 
@@ -203,7 +204,8 @@ class MessagesController extends OGameController
     }
 
     /**
-     * The "share message" dialog of a report: buddies and alliance members to send it to, and a comment.
+     * The "share message" dialog of a report, as live: a preview of the report, the recipients ("all players" for the
+     * alliance, or any player by name) and a comment in the BBCode editor.
      *
      * @param int $messageId
      * @param MessageService $messageService
@@ -211,17 +213,19 @@ class MessagesController extends OGameController
      */
     public function shareOverlay(int $messageId, MessageService $messageService): View
     {
-        abort_if($messageService->getShareableMessage($messageId) === null, 404);
+        $message = $messageService->getShareableMessage($messageId);
+        abort_if($message === null, 404);
 
         return view('ingame.messages.share')->with([
             'messageId' => $messageId,
-            'recipients' => $messageService->getShareRecipients(),
+            'preview' => GameMessageFactory::createGameMessage($message),
+            'inAlliance' => $messageService->getAllianceMembersToShareWith() !== [],
             'maxLength' => MessageService::SHARE_TEXT_MAX_LENGTH,
         ]);
     }
 
     /**
-     * Shares a report with the chosen buddies and alliance members.
+     * Shares a report with the alliance ("all players") and the players named.
      *
      * @param Request $request
      * @param MessageService $messageService

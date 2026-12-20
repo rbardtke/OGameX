@@ -37,8 +37,9 @@ class BbCodeParserService
             '/\[sub\](.*?)\[\/sub\]/is' => '<sub>$1</sub>',
             '/\[color=([a-zA-Z0-9#]+)\](.*?)\[\/color\]/is' => '<span style="color:$1">$2</span>',
             '/\[size=(\d+)\](.*?)\[\/size\]/is' => '<span style="font-size:$1px">$2</span>',
-            '/\[url=(.*?)\](.*?)\[\/url\]/is' => '<a href="$1" target="_blank" rel="noopener noreferrer" style="color:#6f9fc8;text-decoration:underline">$2</a>',
-            '/\[url\](.*?)\[\/url\]/is' => '<a href="$1" target="_blank" rel="noopener noreferrer" style="color:#6f9fc8;text-decoration:underline">$1</a>',
+            // Only web links: anything else (javascript: and the like) stays plain text.
+            '/\[url=(https?:\/\/[^\s\]]+)\](.*?)\[\/url\]/is' => '<a href="$1" target="_blank" rel="noopener noreferrer" style="color:#6f9fc8;text-decoration:underline">$2</a>',
+            '/\[url\](https?:\/\/[^\s\[]+)\[\/url\]/is' => '<a href="$1" target="_blank" rel="noopener noreferrer" style="color:#6f9fc8;text-decoration:underline">$1</a>',
         ];
 
         foreach ($patterns as $pattern => $replacement) {

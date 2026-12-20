@@ -1,46 +1,74 @@
-{{-- The "share message" dialog of a report: the buddies and alliance members it can go to, and a comment. --}}
+{{-- The "share message" dialog of a report, as live: the shared report's preview, the recipients ("all players" for
+     every alliance member, and any player typed in by name) with the send button, and a comment in the game's BBCode
+     editor. --}}
 @php
     /** @var int $messageId */
-    /** @var array{buddies: array<int, string>, alliance: array<int, string>} $recipients */
+    /** @var \OGame\GameMessages\Abstracts\GameMessage $preview */
+    /** @var bool $inAlliance */
     /** @var int $maxLength */
 @endphp
-<div id="sharereport" class="shareReport-{{ $messageId }}" style="width: 340px; padding: 10px;">
-    @if ($recipients['buddies'] === [] && $recipients['alliance'] === [])
-        <p>{{ __('t_ingame.messages.share_nobody') }}</p>
-    @else
-        <textarea id="shareMessageContent-{{ $messageId }}" maxlength="{{ $maxLength }}" rows="5" style="width: 330px;"></textarea>
-        <div class="shareMessageContainer">
-            <span>{{ __('t_ingame.messages.to') }}:</span>
-            <div class="selectHolder shareRecipients" style="max-height: 180px; overflow-y: auto; padding: 4px; border: 1px solid #1d2731;">
-                @if ($recipients['alliance'] !== [])
-                    <div style="font-weight: bold; margin: 2px 0;">{{ __('t_ingame.messages.share_alliance') }}</div>
-                    <label style="display: block;"><input type="checkbox" class="js_share_recipient js_share_alliance" value="alliance"> {{ __('t_ingame.messages.share_all_members') }}</label>
-                    @foreach ($recipients['alliance'] as $userId => $name)
-                        <label style="display: block;"><input type="checkbox" class="js_share_recipient js_share_member" value="{{ $userId }}"> {{ $name }}</label>
-                    @endforeach
-                @endif
-                @if ($recipients['buddies'] !== [])
-                    <div style="font-weight: bold; margin: 6px 0 2px;">{{ __('t_ingame.messages.share_buddies') }}</div>
-                    @foreach ($recipients['buddies'] as $userId => $name)
-                        <label style="display: block;"><input type="checkbox" class="js_share_recipient" value="{{ $userId }}"> {{ $name }}</label>
-                    @endforeach
-                @endif
+<div id="sharereport" class="shareReport-{{ $messageId }}" style="width: 700px; padding: 10px;">
+    <div class="miniHeading">{{ __('t_ingame.messages.share_preview') }}</div>
+    <div class="messageDetails">
+        <ul class="tab_inner">
+            <li class="msg" data-msg-id="{{ $messageId }}">
+                <div class="msg_status"></div>
+                <div class="msg_head">
+                    @if ($preview->hasHtmlSubject())
+                        <span class="msg_title blue_txt">{!! $preview->getSubject() !!}</span>
+                    @else
+                        <span class="msg_title blue_txt">{{ $preview->getSubject() }}</span>
+                    @endif
+                    <span class="fright"><span class="msg_date fright">{{ $preview->getDateFormatted() }}</span></span>
+                    <br>
+                    <span class="msg_sender_label">{{ __('t_ingame.messages.from') }}:</span>
+                    <span class="msg_sender">{{ $preview->getFrom() }}</span>
+                </div>
+                <span class="msg_content">{!! $preview->getBody() !!}</span>
+                <message-footer class="msg_actions">
+                    <message-footer-actions>{!! $preview->getFooterActions() !!}</message-footer-actions>
+                    <message-footer-details>{!! $preview->getFooterDetails() !!}</message-footer-details>
+                </message-footer>
+            </li>
+        </ul>
+    </div>
+        {{-- The recipient field as live: one grey line with the chips and a small handle; the list opens on the page,
+             above the dialog. --}}
+        <style>
+            body > .select2-container--open { z-index: 100000; }
+            body > .select2-container--open .select2-dropdown,
+            body > .select2-container--open .select2-results__option { color: #000; background-color: #b3c3cb; }
+            body > .select2-container--open .select2-results__option--highlighted { background-color: #6f9fc8; color: #fff; }
+            #sharereport .select2-selection--multiple { background-color: #b3c3cb; min-height: 26px; }
+            #sharereport .select2-selection__rendered { display: flex; flex-wrap: wrap; align-items: center; }
+            #sharereport .select2-search--inline { width: auto !important; }
+        </style>
+        <form id="newSharedReportForm-{{ $messageId }}" onsubmit="return false;">
+            <div class="shareMessageContainer">
+                <span>{{ __('t_ingame.messages.to') }}:</span>
+                <div class="selectHolder">
+                    <select multiple class="js_share_recipients" style="width: 310px;">
+                        @if ($inAlliance)
+                            <option value="all" selected>{{ __('t_ingame.messages.all_players') }}</option>
+                        @endif
+                    </select>
+                </div>
+                <button type="button" class="btn_blue js_share_send">{{ __('t_ingame.messages.share_send') }}</button>
             </div>
-            <button type="button" class="btn_blue js_share_send">{{ __('t_ingame.messages.send') }}</button>
-        </div>
+            <div class="editor_wrap">
+                <textarea name="text" id="shareMessageContent-{{ $messageId }}" class="share_msg_textarea"></textarea>
+            </div>
+        </form>
         <script type="text/javascript">
             (function () {
                 var $box = $('.shareReport-{{ $messageId }}');
-                // "All members" covers every alliance member.
-                $box.on('change', '.js_share_alliance', function () {
-                    $box.find('.js_share_member').prop('checked', this.checked).prop('disabled', this.checked);
-                });
+                var $recipients = $box.find('.js_share_recipients');
+                // "all players" or any player's name, typed in.
+                $recipients.select2({tags: true});
+                initBBCodeEditor(locaKeys, itemNames, false, '#shareMessageContent-{{ $messageId }}', {{ $maxLength }}, true);
                 $box.on('click', '.js_share_send', function (e) {
                     e.preventDefault();
                     var $button = $(this);
-                    var recipients = $box.find('.js_share_recipient:checked:not(:disabled)').map(function () {
-                        return this.value;
-                    }).get();
                     $button.prop('disabled', true);
                     $.ajax({
                         type: 'POST',
@@ -48,7 +76,7 @@
                         dataType: 'json',
                         data: {
                             messageId: {{ $messageId }},
-                            recipients: recipients,
+                            recipients: $recipients.val() || [],
                             text: $('#shareMessageContent-{{ $messageId }}').val(),
                             _token: '{{ csrf_token() }}'
                         },
@@ -68,5 +96,4 @@
                 });
             })();
         </script>
-    @endif
 </div>

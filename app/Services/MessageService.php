@@ -13,6 +13,7 @@ use OGame\GameMessages\FleetLostContact;
 use OGame\GameMessages\SharedEspionageReport;
 use OGame\GameMessages\WelcomeMessage;
 use OGame\Models\Message;
+use OGame\Models\User;
 use RuntimeException;
 
 /**
@@ -452,44 +453,35 @@ class MessageService
     }
 
     /**
-     * The players the current player can share a report with: buddies and alliance members, by user id.
+     * The current player's alliance members (without the player), by user id: whom "all players" covers when a
+     * report is shared, as in alliance broadcasts.
      *
-     * @return array{buddies: array<int, string>, alliance: array<int, string>}
+     * @return array<int, string>
      */
-    public function getShareRecipients(): array
+    public function getAllianceMembersToShareWith(): array
     {
-        $playerId = $this->player->getId();
-
-        $buddies = [];
-        foreach (resolve(BuddyService::class)->getBuddies($playerId) as $request) {
-            $buddy = $request->sender_user_id === $playerId ? $request->receiver : $request->sender;
-            if ($buddy !== null) {
-                $buddies[$buddy->id] = $buddy->username;
-            }
-        }
-
-        $alliance = [];
         $allianceId = $this->player->getUser()->alliance_id;
-        if ($allianceId !== null) {
-            foreach (resolve(AllianceService::class)->getAllianceMembers($allianceId) as $member) {
-                if ($member->user_id !== $playerId && $member->user !== null) {
-                    $alliance[$member->user_id] = $member->user->username;
-                }
+        if ($allianceId === null) {
+            return [];
+        }
+
+        $members = [];
+        foreach (resolve(AllianceService::class)->getAllianceMembers($allianceId) as $member) {
+            if ($member->user_id !== $this->player->getId() && $member->user !== null) {
+                $members[$member->user_id] = $member->user->username;
             }
         }
 
-        natcasesort($buddies);
-        natcasesort($alliance);
-
-        return ['buddies' => $buddies, 'alliance' => $alliance];
+        return $members;
     }
 
     /**
-     * Shares one of the current player's espionage reports with buddies and alliance members. Each recipient gets it
-     * under Communication, "Shared Espionage Reports", with the sharer's comment.
+     * Shares one of the current player's espionage reports, as live: with "all players" (every alliance member) and
+     * any player named. Each recipient gets it under Communication, "Shared Espionage Reports", with the sharer's
+     * comment.
      *
      * @param int $messageId
-     * @param array<int, mixed> $recipients 'alliance' (every alliance member) or user ids.
+     * @param array<int, mixed> $recipients 'all' ("all players": every alliance member) or player names.
      * @param string $text
      * @return int How many players it was sent to.
      * @throws RuntimeException With a message for the player when nothing was sent.
@@ -505,21 +497,30 @@ class MessageService
             throw new RuntimeException(__('t_ingame.messages.share_text_too_long', ['max' => self::SHARE_TEXT_MAX_LENGTH]));
         }
 
-        // Only buddies and alliance members can get it, whatever the request names.
-        $allowed = $this->getShareRecipients();
         $userIds = [];
         foreach ($recipients as $recipient) {
-            if ($recipient === 'alliance') {
-                foreach (array_keys($allowed['alliance']) as $userId) {
-                    $userIds[$userId] = true;
-                }
-            } elseif (is_scalar($recipient) && ctype_digit((string)$recipient)) {
-                $userId = (int)$recipient;
-                if (isset($allowed['buddies'][$userId]) || isset($allowed['alliance'][$userId])) {
-                    $userIds[$userId] = true;
-                }
+            if (!is_string($recipient) || trim($recipient) === '') {
+                continue;
             }
+
+            if ($recipient === 'all') {
+                foreach (array_keys($this->getAllianceMembersToShareWith()) as $userId) {
+                    $userIds[$userId] = true;
+                }
+                continue;
+            }
+
+            $name = trim($recipient);
+            $userId = User::where('username', $name)->value('id');
+            if ($userId === null) {
+                throw new RuntimeException(__('t_ingame.messages.share_unknown_player', ['name' => $name]));
+            }
+
+            $userIds[(int)$userId] = true;
         }
+
+        // Not to the sharer.
+        unset($userIds[$this->player->getId()]);
 
         if ($userIds === []) {
             throw new RuntimeException(__('t_ingame.messages.share_no_recipient'));
