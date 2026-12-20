@@ -308,6 +308,7 @@
                 @endforeach
             </ul>
             <br class="clearfloat">
+            @include('ingame.messages.templates.partials.battle-report-fleets', ['fleets' => $attacker_fleets ?? []])
         </div>
         <!-- END Attacker -->
 
@@ -401,6 +402,8 @@
                     </li>
                 @endforeach
             </ul>
+            <br class="clearfloat">
+            @include('ingame.messages.templates.partials.battle-report-fleets', ['fleets' => $defender_fleets ?? []])
         </div>
         <!-- END Defender -->
         <br class="clearfloat">

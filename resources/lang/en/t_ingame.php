@@ -750,6 +750,10 @@ return [
         'battle_rounds'          => 'Rounds',
         'battle_start'           => 'Start',
         'battle_player_from'     => 'from',
+        // AI-TRANSLATED: verify against original OGame text
+        'battle_fleets'          => 'Participating fleets',
+        // AI-TRANSLATED: verify against original OGame text
+        'battle_moon'            => 'Moon',
         'battle_attacker_fires'  => 'The :attacker fires a total of :hits shots at the :defender with a total strength of :strength. The :defender2\'s shields absorb :absorbed points of damage.',
         'battle_defender_fires'  => 'The :defender fires a total of :hits shots at the :attacker with a total strength of :strength. The :attacker2\'s shields absorb :absorbed points of damage.',
     ],

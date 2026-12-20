@@ -284,6 +284,12 @@ class FleetDispatchMultiDefenderBattleTest extends FleetDispatchTestCase
         $defenderStartUnits = $battleReport->defender['units'] ?? [];
         $totalDefenderUnits = array_sum($defenderStartUnits);
         $this->assertGreaterThan(25, $totalDefenderUnits, 'ACS defend fleet should participate in battle');
+
+        // The report lists the planet owner and the holding fleet separately, and the holding fleet's owner gets it.
+        $fleets = $battleReport->defender['fleets'] ?? [];
+        $this->assertCount(2, $fleets);
+        $this->assertContains($acsDefender['user']->id, array_column($fleets, 'player_id'));
+        $this->assertTrue(Message::where('user_id', $acsDefender['user']->id)->where('battle_report_id', $battleReport->id)->exists(), 'The holding fleet owner gets the battle report');
     }
 
     /**

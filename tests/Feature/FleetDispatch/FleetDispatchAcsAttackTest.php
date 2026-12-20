@@ -13,6 +13,7 @@ use OGame\Models\Enums\PlanetType;
 use OGame\Models\FleetMission;
 use OGame\Models\FleetUnion;
 use OGame\Models\FleetUnionInvite;
+use OGame\Models\Message;
 use OGame\Models\Planet;
 use OGame\Models\Resources;
 use OGame\Models\User;
@@ -551,6 +552,22 @@ class FleetDispatchAcsAttackTest extends FleetDispatchTestCase
         $attackerStartUnits = $battleReport->attacker['units'] ?? [];
         $totalAttackerUnits = array_sum($attackerStartUnits);
         $this->assertGreaterThanOrEqual(35, $totalAttackerUnits, 'Both fleets should participate in battle (at least 20 + 15 light fighters)');
+
+        // The report lists each attacking fleet with its owner, and every participant receives it (live: one entry
+        // per fleet; the report goes to each attacker and the defender).
+        $fleets = $battleReport->attacker['fleets'] ?? [];
+        $this->assertCount(2, $fleets);
+        $this->assertEqualsCanonicalizing([$this->currentUserId, $this->allyUser()->id], array_column($fleets, 'player_id'));
+        foreach ([$this->currentUserId, $this->allyUser()->id, $this->targetUser()->id] as $participant) {
+            $this->assertTrue(
+                Message::where('user_id', $participant)->where('battle_report_id', $battleReport->id)->exists(),
+                'Every participant gets the battle report (user ' . $participant . ')'
+            );
+        }
+
+        // The report page shows the fleet list with both attackers.
+        $message = Message::where('user_id', $this->currentUserId)->where('battle_report_id', $battleReport->id)->firstOrFail();
+        $this->get('/ajax/messages/' . $message->id)->assertSee(__('t_ingame.messages.battle_fleets'))->assertSee($this->allyUser()->username);
     }
 
     /**

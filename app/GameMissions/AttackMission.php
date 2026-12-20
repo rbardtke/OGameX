@@ -7,6 +7,7 @@ use OGame\Enums\FleetSpeedType;
 use OGame\GameMessages\DebrisFieldHarvest;
 use OGame\GameMessages\FleetLostContact;
 use OGame\GameMissions\Abstracts\GameMission;
+use OGame\GameMissions\BattleEngine\BattleEngine;
 use OGame\GameMissions\BattleEngine\Models\BattleResult;
 use OGame\GameMissions\BattleEngine\PhpBattleEngine;
 use OGame\GameMissions\BattleEngine\RustBattleEngine;
@@ -389,25 +390,33 @@ class AttackMission extends GameMission
             }
         }
 
-        // TODO: In multi-attacker ACS battles, send battle report to all participating players,
-        // not just the initiator. Currently only the initiator and defender receive it.
-        if ($attackerDestroyedFirstRound) {
-            // Send simplified "fleet lost contact" message to attacker (no fleet or tech info)
-            $coordinates = '[coordinates]' . $defenderPlanet->getPlanetCoordinates()->asString() . '[/coordinates]';
-            $this->messageService->sendSystemMessageToPlayer($attackerPlayer, FleetLostContact::class, [
-                'coordinates' => $coordinates,
-            ]);
-
-            // Send full battle report to defender
-            $reportId = $this->createBattleReport($attackerPlayer, $defenderPlanet, $battleResult, $collectedDebris, $attackerCollectedDebris, $defenderCollectedDebris);
-            $this->messageService->sendBattleReportMessageToPlayer($defenderPlayer, $reportId);
-        } else {
-            // Normal behavior: send battle report to both attacker and defender
-            $reportId = $this->createBattleReport($attackerPlayer, $defenderPlanet, $battleResult, $collectedDebris, $attackerCollectedDebris, $defenderCollectedDebris);
-            // Send to attacker.
-            $this->messageService->sendBattleReportMessageToPlayer($attackerPlayer, $reportId);
-            // Send to defender.
-            $this->messageService->sendBattleReportMessageToPlayer($defenderPlayer, $reportId);
+        // The battle report goes to every participant: each attacking player (ACS attack: every union member) and
+        // each defending player (the planet owner and the owners of holding ACS defend fleets). Attackers wiped out
+        // in the first round only learn that contact was lost.
+        $reportId = $this->createBattleReport($attackerPlayer, $defenderPlanet, $battleResult, $collectedDebris, $attackerCollectedDebris, $defenderCollectedDebris);
+        $attackerIds = array_values(array_unique(array_map(fn ($fleetResult) => $fleetResult->playerId, $battleResult->attackerFleetResults)));
+        if ($attackerIds === []) {
+            $attackerIds = [$attackerPlayer->getId()];
+        }
+        foreach ($attackerIds as $attackerId) {
+            $participant = $attackerId === $attackerPlayer->getId() ? $attackerPlayer : $this->playerServiceFactory->make($attackerId);
+            if ($attackerDestroyedFirstRound) {
+                $this->messageService->sendSystemMessageToPlayer($participant, FleetLostContact::class, [
+                    'coordinates' => '[coordinates]' . $defenderPlanet->getPlanetCoordinates()->asString() . '[/coordinates]',
+                ]);
+            } else {
+                $this->messageService->sendBattleReportMessageToPlayer($participant, $reportId);
+            }
+        }
+        $defenderIds = [$defenderPlayer->getId()];
+        foreach ($battleResult->defenderFleetResults as $fleetResult) {
+            if ($fleetResult->fleetMissionId !== 0 && !in_array($fleetResult->ownerId, $defenderIds, true) && !in_array($fleetResult->ownerId, $attackerIds, true)) {
+                $defenderIds[] = $fleetResult->ownerId;
+            }
+        }
+        foreach ($defenderIds as $defenderId) {
+            $participant = $defenderId === $defenderPlayer->getId() ? $defenderPlayer : $this->playerServiceFactory->make($defenderId);
+            $this->messageService->sendBattleReportMessageToPlayer($participant, $reportId);
         }
 
         // Send Reaper auto-collection message to attacker if debris was collected
@@ -708,15 +717,20 @@ class AttackMission extends GameMission
             'character_class' => $attackerCharacterClass?->getName(),
         ];
 
-        // TODO: Enhance battle reports to show individual participating fleets/defenders
-        // Currently shows aggregated defender data (combined units, planet owner's tech, single player_id)
-        // Should show:
-        // - Combined fleet totals (current behavior)
-        // - Dropdown/expandable sections for each participating fleet:
-        //   - Planet owner's stationary forces (ships + defenses with their tech levels)
-        //   - Each ACS Defend fleet (units, owner, tech levels)
-        // - Per-fleet losses and survivors
-        // Data available in: $battleResult->defenderFleetResults
+        // Every fleet on each side with its owner, origin and the owner's own tech (live lists each fleet of an ACS
+        // attack or an ACS defend separately).
+        $attackerFleets = [];
+        foreach ($battleResult->attackerFleetResults as $fleetResult) {
+            $attackerFleets[] = $this->reportFleet($fleetResult->fleetMissionId, $fleetResult->playerId, $fleetResult->unitsStart, $fleetResult->unitsResult, null);
+        }
+        $defenderFleets = [];
+        foreach ($battleResult->defenderFleetResults as $fleetResult) {
+            $defenderFleets[] = $this->reportFleet($fleetResult->fleetMissionId, $fleetResult->ownerId, $fleetResult->unitsStart, $fleetResult->unitsResult, $fleetResult->fleetMissionId === 0 ? $defenderPlanet : null);
+        }
+        $attacker = $report->attacker;
+        $attacker['fleets'] = $attackerFleets;
+        $report->attacker = $attacker;
+
         $report->defender = [
             'player_id' => $defenderPlayer->getId(),
             'resource_loss' => $battleResult->defenderResourceLoss->sum(),
@@ -725,6 +739,7 @@ class AttackMission extends GameMission
             'shielding_technology' => $battleResult->defenderShieldLevel,
             'armor_technology' => $battleResult->defenderArmorLevel,
             'character_class' => $defenderCharacterClass?->getName(),
+            'fleets' => $defenderFleets,
         ];
 
         $report->loot = [
@@ -803,5 +818,46 @@ class AttackMission extends GameMission
         $report->save();
 
         return $report->id;
+    }
+
+    /**
+     * One fleet of a battle report: owner, origin (the fleet's planet or moon; the defended planet for its owner's
+     * stationary forces), the owner's combat research levels and the ships before and after the battle.
+     *
+     * @param int $fleetMissionId 0 for the planet owner's stationary forces.
+     * @param int $playerId
+     * @param UnitCollection $unitsStart
+     * @param UnitCollection $unitsResult
+     * @param PlanetService|null $home The defended planet for its owner's forces, otherwise null.
+     * @return array<string, mixed>
+     */
+    private function reportFleet(int $fleetMissionId, int $playerId, UnitCollection $unitsStart, UnitCollection $unitsResult, PlanetService|null $home): array
+    {
+        $owner = $this->playerServiceFactory->make($playerId);
+        $levels = BattleEngine::combatResearchLevels($owner);
+        $coordinates = null;
+        $planetType = null;
+        if ($home !== null) {
+            $coordinates = $home->getPlanetCoordinates()->asString();
+            $planetType = $home->getPlanetType()->value;
+        } else {
+            $fleetMission = FleetMission::find($fleetMissionId);
+            if ($fleetMission !== null && $fleetMission->galaxy_from !== null) {
+                $coordinates = $fleetMission->galaxy_from . ':' . $fleetMission->system_from . ':' . $fleetMission->position_from;
+                $planetType = (int)$fleetMission->type_from;
+            }
+        }
+
+        return [
+            'fleet_mission_id' => $fleetMissionId,
+            'player_id' => $playerId,
+            'coordinates' => $coordinates,
+            'planet_type' => $planetType,
+            'weapon_technology' => $levels['weapon'],
+            'shielding_technology' => $levels['shield'],
+            'armor_technology' => $levels['armor'],
+            'units_start' => $unitsStart->toArray(),
+            'units_result' => $unitsResult->toArray(),
+        ];
     }
 }

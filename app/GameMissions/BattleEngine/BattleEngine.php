@@ -123,7 +123,7 @@ abstract class BattleEngine
         $primaryAttacker = $this->attackers[0];
         $attackerPlayer = $primaryAttacker->player;
 
-        // Get base research levels
+        // Get base research levels (see combatResearchLevels(), which gives the same per fleet owner)
         $attackerWeaponBase = $attackerPlayer->getResearchLevel('weapon_technology');
         $attackerShieldBase = $attackerPlayer->getResearchLevel('shielding_technology');
         $attackerArmorBase = $attackerPlayer->getResearchLevel('armor_technology');
@@ -849,5 +849,24 @@ abstract class BattleEngine
     {
         $dice = random_int(1, 100);
         return $dice <= $moonChance;
+    }
+
+    /**
+     * A player's combat research levels as a battle report shows them: weapons, shields and armour technology plus
+     * the General's (and the alliance class's) extra combat levels.
+     *
+     * @param PlayerService $player
+     * @return array{weapon: int, shield: int, armor: int}
+     */
+    public static function combatResearchLevels(PlayerService $player): array
+    {
+        $bonus = app(CharacterClassService::class)->getAdditionalCombatResearchLevels($player->getUser(), resolve(Lifeforms::class)->getClassEnhancement($player))
+            + app(AllianceClassService::class)->getAdditionalCombatResearchLevels($player->getUser());
+
+        return [
+            'weapon' => $player->getResearchLevel('weapon_technology') + $bonus,
+            'shield' => $player->getResearchLevel('shielding_technology') + $bonus,
+            'armor' => $player->getResearchLevel('armor_technology') + $bonus,
+        ];
     }
 }

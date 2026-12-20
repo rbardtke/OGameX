@@ -428,9 +428,18 @@ class BattleReport extends GameMessage
 
         // Determine if the message recipient is the attacker or the defender.
         // This is used to show only the relevant wreckage section to each player.
-        $viewerIsAttacker = (int)$this->message->user_id === (int)($battleReportModel->attacker['player_id'] ?? 0);
+        /** @var array<int, array<string, mixed>> $attackerFleetData */
+        $attackerFleetData = (array)($battleReportModel->attacker['fleets'] ?? []);
+        /** @var array<int, array<string, mixed>> $defenderFleetData */
+        $defenderFleetData = (array)($battleReportModel->defender['fleets'] ?? []);
+        $attackerPlayerIds = array_map(fn (array $fleet): int => (int)$fleet['player_id'], $attackerFleetData);
+        $viewerIsAttacker = (int)$this->message->user_id === (int)($battleReportModel->attacker['player_id'] ?? 0)
+            || in_array((int)$this->message->user_id, $attackerPlayerIds, true);
 
         return [
+            // ACS: every fleet of a side with its owner, origin and tech (shown when a side has several fleets).
+            'attacker_fleets' => count($attackerFleetData) > 1 ? $this->fleetRows($attackerFleetData) : [],
+            'defender_fleets' => count($defenderFleetData) > 1 ? $this->fleetRows($defenderFleetData) : [],
             'subject' => $this->getSubject(),
             'from' => $this->getFrom(),
             'viewer_is_attacker' => $viewerIsAttacker,
@@ -488,5 +497,44 @@ class BattleReport extends GameMessage
             'defender_units_start' => $defender_units,
             'rounds' => $rounds,
         ];
+    }
+
+    /**
+     * The fleets of one side of an ACS battle for the report: owner name, origin, weapons / shields / armour in
+     * percent and each ship type before and after the battle.
+     *
+     * @param array<int, array<string, mixed>> $fleets
+     * @return list<array{name: string, coordinates: string|null, moon: bool, weapons: int, shields: int, armor: int, ships: list<array{title: string, start: int, end: int}>}>
+     */
+    private function fleetRows(array $fleets): array
+    {
+        $rows = [];
+        foreach ($fleets as $fleet) {
+            try {
+                $name = $this->playerServiceFactory->make((int)$fleet['player_id'])->getUsername(false);
+            } catch (Throwable) {
+                $name = (string)__('Unknown');
+            }
+            $ships = [];
+            foreach ((array)($fleet['units_start'] ?? []) as $machineName => $amount) {
+                try {
+                    $title = ObjectService::getUnitObjectByMachineName((string)$machineName)->title;
+                } catch (Throwable) {
+                    $title = (string)$machineName;
+                }
+                $ships[] = ['title' => $title, 'start' => (int)$amount, 'end' => (int)(($fleet['units_result'] ?? [])[$machineName] ?? 0)];
+            }
+            $rows[] = [
+                'name' => $name,
+                'coordinates' => $fleet['coordinates'] ?? null,
+                'moon' => (int)($fleet['planet_type'] ?? 1) === PlanetType::Moon->value,
+                'weapons' => (int)($fleet['weapon_technology'] ?? 0) * 10,
+                'shields' => (int)($fleet['shielding_technology'] ?? 0) * 10,
+                'armor' => (int)($fleet['armor_technology'] ?? 0) * 10,
+                'ships' => $ships,
+            ];
+        }
+
+        return $rows;
     }
 }
