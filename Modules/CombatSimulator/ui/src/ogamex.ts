@@ -23,6 +23,16 @@ export interface GameUnit {
   base_speed: number
   base_fuel: number
   mobile: boolean
+  military: boolean
+}
+
+export interface GameMissile {
+  id: number
+  machine_name: string
+  title: string
+  attack: number
+  structural_integrity: number
+  price: { metal: number; crystal: number; deuterium: number }
 }
 
 /** Lifeform bonuses as the game reads them: fractions of the base value. */
@@ -70,6 +80,7 @@ export interface GameWave {
 
 export interface GameConfig {
   units: GameUnit[]
+  missiles: GameMissile[]
   own: GameOwn
   server: ServerSettings
   reports: { key: string; label: string }[]
@@ -116,6 +127,20 @@ export function applyGameUnits() {
       d.fuel = u.base_fuel
     }
     d.rapidfire_against = { ...u.rapidfire }
+    // Fleet escape points (TacticalRetreatService): military ships their cost / 1000, civil ships a quarter of it,
+    // probes, satellites, crawlers and defence nothing.
+    const cost = u.price.metal + u.price.crystal + u.price.deuterium
+    d.ratio_value = u.type !== 'ship' || ['espionage_probe', 'solar_satellite', 'crawler'].includes(u.machine_name) ? 0 : (u.military ? cost : cost * 0.25) / 1000
+  }
+  for (const m of config.missiles ?? []) {
+    idByMachine[m.machine_name] = m.id
+    const d = UNITS[m.id]
+    if (!d) continue
+    d.key = m.machine_name
+    d.name = m.title
+    d.cost = { metal: m.price.metal, crystal: m.price.crystal, deuterium: m.price.deuterium, energy: d.cost.energy }
+    d.weapon = m.attack
+    d.structural_integrity = m.structural_integrity
   }
   for (const d of Object.values(UNITS)) d.rapidfire_from = {}
   for (const d of Object.values(UNITS)) {
@@ -170,6 +195,8 @@ export function ownPlayer(): Player {
   p.allianceClass = (own.alliance_class ?? 0) as Player['allianceClass']
   techsOf(own.techs, p)
   bonusesOf(own.lifeform, p)
+  // The Space Dock of the current planet (a General's wreck field forms at the origin).
+  p.spaceDock = Number(own.buildings?.space_dock) || 0
   return p
 }
 
@@ -217,6 +244,7 @@ export function reportImport(r: GameReport): ReportImport {
     label: `${r.player.name ?? ''} [${coords}] ${c.type === 3 ? 'moon' : 'planet'}`.trim(),
     owner: r.player.name ?? '',
     missing,
+    moon: c.type === 3,
   }
 }
 

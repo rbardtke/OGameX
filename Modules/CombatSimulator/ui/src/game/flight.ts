@@ -122,7 +122,8 @@ export function fleetFlight(f: Fleet, target: Coords, s: ServerSettings, holding
   // Fuel of a fixed-speed moon destruction is not confirmed: the game's formula with its
   // duration at universe speed x1 (nothing shows it yet; the moon modal shows the duration).
   const fuelUni = fs.fixed ? 1 : s.speedFleetWar
-  const fuel = ids.reduce((a, id) => a + consumption(dist, duration, speeds[id], fuelUni, f.ships[id], fuelOf(id, f.player, s)), 0)
+  // A flight with ships costs at least 1 deuterium (FleetMissionService::calculateConsumption).
+  const fuel = Math.max(1, ids.reduce((a, id) => a + consumption(dist, duration, speeds[id], fuelUni, f.ships[id], fuelOf(id, f.player, s)), 0))
   return { distance: dist, duration, fuel, cargo, slowest: fs.speed }
 }
 

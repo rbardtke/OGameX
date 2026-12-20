@@ -128,6 +128,8 @@ export interface ReportImport {
   owner: string
   /** Report sections the spy could not see. */
   missing: string[]
+  /** The report is of a moon. */
+  moon?: boolean
 }
 
 /** Reset a fleet and apply imported data (ships, player, origin). */

@@ -1,4 +1,4 @@
-// Unit data (generated from section 1.2). Do not edit by hand.
+// Built-in unit data (live OGame values). The page lays the game's own values over it (ogamex.ts: applyGameUnits).
 
 export type UnitKind = 'civil_ship' | 'warship' | 'defense' | 'missile'
 export type Drive = 'combustion' | 'impulse' | 'hyperspace'

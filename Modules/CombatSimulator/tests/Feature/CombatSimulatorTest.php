@@ -70,6 +70,12 @@ class CombatSimulatorTest extends IsolatedAccountTestCase
         $this->assertNotContains('interplanetary_missile', array_column($data['units'], 'machine_name'));
         $this->assertSame(resolve(SettingsService::class)->maximumMoonChance(), $data['server']['maxMoonChance']);
         $this->assertSame('Combat simulator', $data['i18n']['app.title']);
+        // Missiles come separately (names and values for the IPM simulator).
+        $this->assertSame(['interplanetary_missile', 'anti_ballistic_missile'], array_column($data['missiles'], 'machine_name'));
+        // Fleet escape points: military ships in full, civil ships (the Pathfinder too) a quarter.
+        $military = array_column($data['units'], 'military', 'machine_name');
+        $this->assertTrue($military['cruiser']);
+        $this->assertFalse($military['pathfinder']);
 
         $this->assertMatchesRegularExpression('#href="' . preg_quote(route('combatsimulator.index'), '#') . '"[^>]*target="_blank"#', (string)$this->get('/overview')->getContent());
     }

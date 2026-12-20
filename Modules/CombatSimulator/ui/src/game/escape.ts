@@ -53,7 +53,8 @@ export function escapeCheck(w: Wave, s: ServerSettings): EscapeCheck {
     const neighbour = { ...o, position: o.position < 15 ? o.position + 1 : o.position - 1 }
     deuteriumNeeded = Math.ceil(1.5 * fleetFlight({ ...d1, ships: fleeing, speed: 100 }, neighbour, s, false).fuel)
   }
-  const ratioMet = def > 0 && atk >= threshold * def
+  // TacticalRetreatService: from `threshold` times the defenders' points; without defender points any attacker will do.
+  const ratioMet = def > 0 ? atk >= threshold * def : atk > 0
   const deuteriumOnPlanet = w.resources.deuterium
   const possible = ratioMet && Object.keys(fleeing).length > 0 && (deuteriumNeeded === null || deuteriumOnPlanet >= deuteriumNeeded)
   return { atk, def, threshold, ratioMet, fleeing, deuteriumNeeded, deuteriumOnPlanet, possible }

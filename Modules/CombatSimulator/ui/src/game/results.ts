@@ -118,21 +118,8 @@ export function repairQuota(s: ServerSettings, engineer: boolean): number {
  * crystal and deuterium in that order (whole units).
  */
 export function gameLoot(available: Res, fleetCargo: number, survivingCargo: number): Res {
-  const loot = { metal: available.metal, crystal: available.crystal, deuterium: available.deuterium }
+  const fitted = gameFit(available, fleetCargo)
   const keys = ['metal', 'crystal', 'deuterium'] as const
-  const sum = (r: typeof loot) => r.metal + r.crystal + r.deuterium
-  let fitted = { ...loot }
-  if (fleetCargo < sum(loot)) {
-    const per = Math.floor(fleetCargo / 3)
-    fitted = { metal: Math.min(loot.metal, per), crystal: Math.min(loot.crystal, per), deuterium: Math.min(loot.deuterium, per) }
-    let left = fleetCargo - sum(fitted)
-    while (left > 0) {
-      const open = keys.filter((k) => loot[k] > fitted[k]).length
-      if (!open) break
-      for (const k of keys) if (loot[k] > fitted[k]) fitted[k] = Math.min(loot[k], fitted[k] + left / open)
-      left = fleetCargo - sum(fitted)
-    }
-  }
   let space = Math.max(0, survivingCargo)
   const taken = { metal: 0, crystal: 0, deuterium: 0 }
   for (const k of keys) {
@@ -140,6 +127,27 @@ export function gameLoot(available: Res, fleetCargo: number, survivingCargo: num
     space -= taken[k]
   }
   return res(taken.metal, taken.crystal, taken.deuterium)
+}
+
+/**
+ * LootService::distributeLoot: resources that do not fit in `capacity` are spread evenly over metal, crystal and
+ * deuterium (a third each, the rest filled up from whatever is left).
+ */
+export function gameFit(available: Res, capacity: number): Res {
+  const loot = { metal: available.metal, crystal: available.crystal, deuterium: available.deuterium }
+  const keys = ['metal', 'crystal', 'deuterium'] as const
+  const sum = (r: typeof loot) => r.metal + r.crystal + r.deuterium
+  if (capacity >= sum(loot)) return res(loot.metal, loot.crystal, loot.deuterium)
+  const per = Math.floor(capacity / 3)
+  const fitted = { metal: Math.min(loot.metal, per), crystal: Math.min(loot.crystal, per), deuterium: Math.min(loot.deuterium, per) }
+  let left = capacity - sum(fitted)
+  while (left > 0) {
+    const open = keys.filter((k) => loot[k] > fitted[k]).length
+    if (!open) break
+    for (const k of keys) if (loot[k] > fitted[k]) fitted[k] = Math.min(loot[k], fitted[k] + left / open)
+    left = capacity - sum(fitted)
+  }
+  return res(fitted.metal, fitted.crystal, fitted.deuterium)
 }
 
 /** Resource-based plunder fill (metal 1/3, crystal 1/2, deuterium, then leftovers, then food). */
@@ -206,10 +214,23 @@ export function wreckfieldShare(p: Fleet['player'], s: ServerSettings, basic: nu
 
 const EXCLUDED_FROM_WRECKFIELD = (id: number) => id === 210 || id === 212 || id === 217 || id > 400
 
-function wreckfieldOf(ctx: Context, f: Fleet, lost: Units, start: Units): Record<number, WreckEntry> | null {
+/** WreckFieldService::SPACE_DOCK_WRECKAGE_MULTIPLIERS (levels 1 to 15). */
+const SPACE_DOCK_MULTIPLIERS = [0.45, 0.48, 0.49, 0.5, 0.51, 0.52, 0.53, 0.53, 0.54, 0.54, 0.55, 0.55, 0.55, 0.56, 0.56]
+
+/** Share of lost ships in the game's wreck field (WreckFieldService::getRecoverableWreckFieldPercentage). */
+export function gameWreckShare(spaceDock: number, s: ServerSettings): number {
+  const level = Math.max(1, Math.min(15, spaceDock))
+  return Math.round(Math.max(0, 100 - 100 * s.debrisFactor) * SPACE_DOCK_MULTIPLIERS[level - 1] * 10) / 10 / 100
+}
+
+/**
+ * A fleet's wreck field. The game: the attacked planet always (from Space Dock level 1, also without one), a General
+ * attacker only with a Space Dock at the origin.
+ */
+function wreckfieldOf(ctx: Context, f: Fleet, lost: Units, start: Units, attacker = false): Record<number, WreckEntry> | null {
   const { s, corrected } = ctx
   const p = f.player
-  if (p.spaceDock <= 0) return null
+  if (p.spaceDock <= 0 && (!corrected || attacker)) return null
   const ids = Object.keys(lost).map(Number).filter((id) => !EXCLUDED_FROM_WRECKFIELD(id))
   if (!ids.length) return null
 
@@ -219,7 +240,14 @@ function wreckfieldOf(ctx: Context, f: Fleet, lost: Units, start: Units): Record
     const lostRes = ids.reduce((a, id) => a + total(costOf(id, lost[id])), 0)
     const fleetRes = Object.entries(start).reduce((a, [k, n]) => a + (EXCLUDED_FROM_WRECKFIELD(+k) ? 0 : total(costOf(+k, n))), 0)
     if (lostRes < s.wfMinimumRessLost || !fleetRes || (100 * lostRes) / fleetRes < s.wfMinimumLossPercentage) return null
-    basic = s.wfBasicPercentageRepairable
+    // WreckFieldService: the non-debris share times the Space Dock's multiplier, rounded to 0.1%; no lifeform bonus.
+    const frac = gameWreckShare(Math.max(1, p.spaceDock), s)
+    const out: Record<number, WreckEntry> = {}
+    for (const id of ids) {
+      const k = Math.floor(frac * lost[id])
+      if (k > 0) out[id] = { amount: k, resources: costOf(id, k) }
+    }
+    return Object.keys(out).length ? out : null
   } else {
     const lostPts = ids.reduce((a, id) => a + UNITS[id].points * lost[id], 0)
     const value = Object.entries(start).reduce((a, [k, n]) => a + (+k < 400 ? UNITS[+k].ratio_value * n : 0), 0)
@@ -300,12 +328,13 @@ function postprocess(ctx: Context, raw: RawResult, capturedOverride?: Res): Pars
   // Moon chance (before any harvesting).
   const T = total(debris)
   // 1% per 100,000 units of debris, up to the universe's highest moon chance (BattleEngine::calculateMoonChance).
-  const moonChance = anomaly ? 0 : Math.min(Math.floor(T / 100_000), s.maxMoonChance)
+  const moonChance = anomaly || w.moonExists ? 0 : Math.min(Math.floor(T / 100_000), s.maxMoonChance)
 
   // Surviving cargo and Reaper cargo per side.
   let atkCargo = 0
   const reaperCargo = { atk: 0, def: 0 }
-  const reaperOwner = (f: Fleet) => !corrected || f.player.playerClass === PlayerClass.General
+  // The game lets every player's Reapers harvest (CharacterClassService::getReaperDebrisCollectionPercentage).
+  const reaperOwner = (_f: Fleet) => true
   raw.remaining.attackers.forEach((units, i) => {
     const f = w.attackers[i]
     for (const [k, n] of Object.entries(units)) atkCargo += cargoOf(+k, f.player, s) * n
@@ -322,8 +351,16 @@ function postprocess(ctx: Context, raw: RawResult, capturedOverride?: Res): Pars
   if (s.combatDebrisFieldLimit > 0 && T > 0) {
     const cap = T * s.combatDebrisFieldLimit
     for (const side of ['atk', 'def'] as const) {
-      const takeAmount = Math.min(cap, reaperCargo[side])
-      const h = res(Math.floor((takeAmount * debris.metal) / T), Math.floor((takeAmount * debris.crystal) / T), Math.floor((takeAmount * debris.deuterium) / T))
+      let h: Res
+      if (corrected) {
+        // AttackMission::reaperHarvest: the limit's share of each resource, floored, fitted into the Reapers' cargo.
+        if (reaperCargo[side] <= 0) continue
+        const share = res(Math.floor(debris.metal * s.combatDebrisFieldLimit), Math.floor(debris.crystal * s.combatDebrisFieldLimit), Math.floor(debris.deuterium * s.combatDebrisFieldLimit))
+        h = floorRes(gameFit(share, reaperCargo[side]))
+      } else {
+        const takeAmount = Math.min(cap, reaperCargo[side])
+        h = res(Math.floor((takeAmount * debris.metal) / T), Math.floor((takeAmount * debris.crystal) / T), Math.floor((takeAmount * debris.deuterium) / T))
+      }
       reapers[side] = h
       remainingDebris = sub(remainingDebris, h)
     }
@@ -332,7 +369,8 @@ function postprocess(ctx: Context, raw: RawResult, capturedOverride?: Res): Pars
 
   // Advanced Recycling Plant on the attacked planet.
   let arp = res()
-  const arpLevel = anomaly ? 0 : w.defenders[0].player.advancedRecyclingPlant
+  // The game applies no Advanced Recycling Plant to a fight's debris; only the other rules do.
+  const arpLevel = anomaly || corrected ? 0 : w.defenders[0].player.advancedRecyclingPlant
   if (arpLevel > 0) {
     const x = mul(debris, 0.006 * arpLevel)
     arp = roundRes(x)
@@ -352,7 +390,7 @@ function postprocess(ctx: Context, raw: RawResult, capturedOverride?: Res): Pars
   const wreckfield: ParsedResult['wreckfield'] = { atk: {}, def: {} }
   w.attackers.forEach((f, i) => {
     if (f.player.playerClass !== PlayerClass.General) return
-    const wf = wreckfieldOf(ctx, f, lost.attackers[i], ctx.start.attackers[i])
+    const wf = wreckfieldOf(ctx, f, lost.attackers[i], ctx.start.attackers[i], true)
     if (wf) wreckfield.atk[i] = wf
   })
   const d1 = anomaly ? null : wreckfieldOf(ctx, w.defenders[0], lost.defenders[0], ctx.start.defenders[0])

@@ -34,6 +34,7 @@ class CombatSimulatorController extends Controller
         return view('combatsimulator::index', [
             'simulatorData' => [
                 'units' => $data->units($player),
+                'missiles' => $data->missiles(),
                 'own' => $data->ownSide($player, $planet),
                 'server' => $data->serverSettings(),
                 'waves' => $data->anomalyWaves($player),

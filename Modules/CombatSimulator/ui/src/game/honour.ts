@@ -1,8 +1,6 @@
-// Honour points of a fight (game-rules.md §"Honour points"). Each side gets
+// Honour points of a fight (HonourService). Each side gets
 // floor(value^0.9 / 1000), the value being what it destroyed of the other side: every unit at its
 // full cost (metal + crystal + deuterium), civil ships left out, defence only what is not rebuilt.
-// Reproduced by 401 real combat reports (22 attacker and 273 defender honour values, all exact).
-//
 // Whether a side gains, gets nothing or (the attacker only) loses depends on the fight:
 // honourable, dishonourable or neutral (military points, ranks, Bandits, inactive players, allies
 // and buddies), which the fleets do not tell, so the player picks it. Losing honour in a

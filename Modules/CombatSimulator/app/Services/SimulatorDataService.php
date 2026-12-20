@@ -53,6 +53,7 @@ class SimulatorDataService
     public function units(PlayerService $player): array
     {
         $units = [];
+        $militaryShips = array_map(static fn (UnitObject $ship): string => $ship->machine_name, ObjectService::getMilitaryShipObjects());
         foreach ([...ObjectService::getShipObjects(), ...ObjectService::getDefenseObjects()] as $unit) {
             if (!self::fightsInBattle($unit)) {
                 continue;
@@ -64,6 +65,7 @@ class SimulatorDataService
             }
 
             $isShip = $unit->type === GameObjectType::Ship;
+            $isMilitary = in_array($unit->machine_name, $militaryShips, true);
             $units[] = [
                 'id' => $unit->id,
                 'machine_name' => $unit->machine_name,
@@ -80,6 +82,8 @@ class SimulatorDataService
                 ],
                 // Ships without a drive (Solar Satellite, Crawler) only defend.
                 'mobile' => $isShip && $unit->properties->speed->rawValue > 0,
+                // Military ships count in full for fleet escape points, civil ships a quarter (TacticalRetreatService).
+                'military' => $isMilitary,
                 'base_cargo' => $isShip ? $unit->properties->capacity->rawValue : 0,
                 'base_speed' => $isShip ? $unit->properties->speed->rawValue : 0,
                 'base_fuel' => $isShip ? $unit->properties->fuel->rawValue : 0,
@@ -88,6 +92,33 @@ class SimulatorDataService
         }
 
         return $units;
+    }
+
+    /**
+     * The missiles (they never fight in a battle): names, prices and values for the IPM simulator.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function missiles(): array
+    {
+        $missiles = [];
+        foreach (self::NON_COMBAT_DEFENSE as $machineName) {
+            $missile = ObjectService::getUnitObjectByMachineName($machineName);
+            $missiles[] = [
+                'id' => $missile->id,
+                'machine_name' => $missile->machine_name,
+                'title' => $missile->title,
+                'attack' => $missile->properties->attack->rawValue,
+                'structural_integrity' => $missile->properties->structural_integrity->rawValue,
+                'price' => [
+                    'metal' => (int)$missile->price->resources->metal->get(),
+                    'crystal' => (int)$missile->price->resources->crystal->get(),
+                    'deuterium' => (int)$missile->price->resources->deuterium->get(),
+                ],
+            ];
+        }
+
+        return $missiles;
     }
 
     /**

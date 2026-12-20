@@ -86,6 +86,8 @@ export interface Wave {
   ipmDef: Res
   /** Fleet escape: the defender uses it (escape on, active, under 500k points, not honourable); 3:1 with an Admiral. */
   escape?: { on: boolean; admiral: boolean }
+  /** The target is a moon or its planet has one: no moon chance (BattleEngine::simulateBattle). */
+  moonExists?: boolean
   /** Moon diameter in km, for the moon destruction chance (display only). */
   moonDiameter?: number
   /** How the fight counts for honour, per side (display only; honour.ts). */

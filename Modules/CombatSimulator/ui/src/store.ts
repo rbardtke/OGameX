@@ -30,6 +30,7 @@ function load(): SimState {
   return newSimState()
 }
 
+
 export const state = reactive<SimState>(load())
 // Settings added after a state was saved get their defaults.
 state.settings = { ...DEFAULT_SIM_SETTINGS, ...state.settings }
@@ -153,6 +154,7 @@ export async function importInto(side: 'atk' | 'def', index: number, text: strin
       if (side === 'def' && index === 0) {
         wave.value.resources = r.resources
         wave.value.plunder = r.plunder
+        wave.value.moonExists = !!r.moon
       }
       if (r.missing.length) notify(t('import.missing', r.missing.join(', ')), 'info')
     } else {
@@ -214,7 +216,8 @@ export const plan = computed(() => {
     auto,
     perWorker: memoryPerWorker(input),
     workers: plannedWorkers(input, state.settings.workers, auto ? AUTO_MAX_RUNS : state.settings.simulations, state.settings.memoryGb),
-    ready: input.attacker_fleets.some((f) => Object.keys(f.units).length) && input.defender_fleets.some((f) => Object.keys(f.units).length),
+    // A target without ships or defence is fine: no rounds, the attackers win and plunder (as the game fights it).
+    ready: input.attacker_fleets.some((f) => Object.keys(f.units).length),
   }
 })
 
@@ -340,7 +343,7 @@ export function newSimulation() {
   notify(t('nav.newDone'), 'info', { label: t('nav.undo'), run: () => Object.assign(state, previous) })
 }
 
-// --- quick profile (userscript quick info) --------------------------------------------------
+// --- quick profile ---------------------------------------------------------------------------
 
 export function saveQuickProfile() {
   saveProfile(wave.value.attackers)

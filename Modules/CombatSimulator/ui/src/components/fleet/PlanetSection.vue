@@ -59,6 +59,9 @@ const deutText = computed(() => {
         <span class="w-24 text-muted">{{ t('fleet.planet') }}</span>
         <input v-model.lazy="coordsText" class="field field-left w-32 font-mono" placeholder="1:234:8" />
       </label>
+      <label class="flex items-center gap-2 text-xs" :title="t('planet.moonExistsHint')">
+        <input v-model="w.moonExists" type="checkbox" class="h-4 w-4 accent-[var(--color-accent)]" data-test="moon-exists" />{{ t('planet.moonExists') }}
+      </label>
       <div>
         <div class="label mb-1">{{ t('planet.resources') }}</div>
         <div class="grid grid-cols-2 gap-1.5">
@@ -88,9 +91,12 @@ const deutText = computed(() => {
         <div class="grid grid-cols-2 gap-1.5 text-xs">
           <label class="flex items-center gap-2"><input v-model="p.engineer" type="checkbox" class="h-4 w-4 accent-[var(--color-accent)]" />{{ t('planet.engineer') }}</label>
           <label class="flex items-center gap-2"><span class="flex-1 text-muted">{{ t('planet.spaceDock') }}</span><NumberInput v-model="p.spaceDock" :max="40" compact class="w-14" /></label>
-          <label class="flex items-center gap-2"><span class="flex-1 text-muted">{{ t('planet.arp') }}</span><NumberInput v-model="p.advancedRecyclingPlant" :max="100" compact class="w-14" /></label>
-          <label class="flex items-center gap-2"><span class="flex-1 text-muted">{{ t('planet.nrb') }}</span><NumberInput v-model="p.nanoRepairBots" :max="100" compact class="w-14" /></label>
-          <label class="flex items-center gap-2" :title="t('planet.wfBonusHint')"><span class="flex-1 text-muted">{{ t('planet.wfBonus') }}</span><NumberInput :model-value="p.spaceDockBonus ?? 0" decimals compact class="w-16" @update:model-value="(v: number) => (p.spaceDockBonus = v)" /></label>
+          <!-- The game applies no recycling plant or lifeform wreck field bonus in fights: only the other rules use them. -->
+          <template v-if="!state.settings.corrected">
+            <label class="flex items-center gap-2"><span class="flex-1 text-muted">{{ t('planet.arp') }}</span><NumberInput v-model="p.advancedRecyclingPlant" :max="100" compact class="w-14" /></label>
+            <label class="flex items-center gap-2"><span class="flex-1 text-muted">{{ t('planet.nrb') }}</span><NumberInput v-model="p.nanoRepairBots" :max="100" compact class="w-14" /></label>
+            <label class="flex items-center gap-2" :title="t('planet.wfBonusHint')"><span class="flex-1 text-muted">{{ t('planet.wfBonus') }}</span><NumberInput :model-value="p.spaceDockBonus ?? 0" decimals compact class="w-16" @update:model-value="(v: number) => (p.spaceDockBonus = v)" /></label>
+          </template>
         </div>
       </div>
       <div data-test="escape">
