@@ -19,6 +19,7 @@ use OGame\Models\Resources;
  *
  * @property int $id
  * @property int $user_id
+ * @property int|null $holder_user_id The player holding the remaining waves after a PvP takeover (null: the owner).
  * @property int|null $planet_id
  * @property int $galaxy
  * @property int $system
@@ -75,6 +76,15 @@ class Anomaly extends Model
     public function isCombat(): bool
     {
         return OrionConstants::OFFER_TYPES[$this->type]['combat'] ?? false;
+    }
+
+    /**
+     * The player whose fleets hold the anomaly and who earns its remaining waves: the scanner's owner, or on
+     * PvP the player who wiped out the holding fleets.
+     */
+    public function getHolderId(): int
+    {
+        return $this->holder_user_id ?? $this->user_id;
     }
 
     public function getCoordinate(): Coordinate

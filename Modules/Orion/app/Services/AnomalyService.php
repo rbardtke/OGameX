@@ -67,6 +67,25 @@ class AnomalyService
     }
 
     /**
+     * The anomalies the Missions tab lists for a user: their own, those they hold after a PvP takeover, and
+     * those with waves they won and can still collect. Not removed and rewards not expired.
+     *
+     * @return Collection<int, Anomaly>
+     */
+    public function getMissionAnomalies(int $userId): Collection
+    {
+        return Anomaly::where(function ($query) use ($userId) {
+            $query->where('user_id', $userId)
+                ->orWhere('holder_user_id', $userId)
+                ->orWhereHas('waveRows', fn ($query) => $query->where('earned_by_user_id', $userId));
+        })
+            ->whereNull('removed_at')
+            ->where('expires_at', '>', $this->now())
+            ->orderBy('started_at')
+            ->get();
+    }
+
+    /**
      * The anomaly in space at a position, if any.
      */
     public function findInSpaceAt(Coordinate $coordinate): Anomaly|null
@@ -80,11 +99,14 @@ class AnomalyService
     }
 
     /**
-     * A user's own anomaly in space at a position, if any.
+     * The anomaly in space at a position that a user holds (their own, or one they took over on PvP), if any.
      */
-    public function findOwnInSpaceAt(int $userId, Coordinate $coordinate): Anomaly|null
+    public function findHeldInSpaceAt(int $userId, Coordinate $coordinate): Anomaly|null
     {
-        return Anomaly::where('user_id', $userId)
+        return Anomaly::where(function ($query) use ($userId) {
+            $query->where('holder_user_id', $userId)
+                ->orWhere(fn ($query) => $query->whereNull('holder_user_id')->where('user_id', $userId));
+        })
             ->where('galaxy', $coordinate->galaxy)
             ->where('system', $coordinate->system)
             ->where('position', $coordinate->position)
@@ -260,7 +282,8 @@ class AnomalyService
      */
     public function remove(PlayerService $player, int $anomalyId): void
     {
-        $anomaly = Anomaly::where('id', $anomalyId)->where('user_id', $player->getId())->first();
+        // After a PvP takeover the owner can no longer remove it (assumed).
+        $anomaly = Anomaly::where('id', $anomalyId)->where('user_id', $player->getId())->whereNull('holder_user_id')->first();
         if ($anomaly === null) {
             throw new Exception(__('t_orion.anomaly_not_found'));
         }

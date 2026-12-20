@@ -1080,12 +1080,14 @@
                     + '<tr><td>' + @json(__('t_orion.waves')) + '</td><td>' + anomaly.wavesLeft + ' / ' + anomaly.waves + '</td></tr>'
                     + '<tr><td>' + @json(__('t_orion.owner')) + '</td><td>' + $('<span>').text(anomaly.owner).html() + '</td></tr>'
                     + (anomaly.rewards ? '<tr><td>' + @json(__('t_orion.possible_rewards_title')) + '</td><td>' + $('<span>').text(anomaly.rewards).html() + '</td></tr>' : '')
+                    + (anomaly.holder ? '<tr><td>' + @json(__('t_orion.holder')) + '</td><td>' + $('<span>').text(anomaly.holder).html() + '</td></tr>' : '')
                     + (anomaly.sendFleetLink ? '<tr><td colspan="2"><a href="' + anomaly.sendFleetLink + '">' + $('<span>').text(anomaly.sendFleetLabel).html() + '</a></td></tr>' : '')
+                    + (anomaly.attackLink ? '<tr><td colspan="2"><a href="' + anomaly.attackLink + '">' + $('<span>').text(anomaly.attackLabel).html() + '</a></td></tr>' : '')
                     + '</table>';
                 var icon = $('<a class="orionAnomalyIcon tooltipHTML tooltipClick"></a>')
                     .toggleClass('pvp', anomaly.pvp)
                     .attr('title', anomaly.name + '|' + details)
-                    .attr('href', anomaly.sendFleetLink || 'javascript:void(0);');
+                    .attr('href', anomaly.sendFleetLink || anomaly.attackLink || 'javascript:void(0);');
                 cell.append(icon, $('<span class="orionAnomalyLevel"></span>').text(anomaly.level));
             });
         });

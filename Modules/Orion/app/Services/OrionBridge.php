@@ -12,6 +12,7 @@ use OGame\GameObjects\Models\Abstracts\GameObject;
 use OGame\GameObjects\Models\Units\UnitCollection;
 use OGame\Models\Enums\PlanetType;
 use OGame\Models\FleetMission;
+use OGame\Models\Planet\Coordinate;
 use OGame\Models\Resources;
 use OGame\Models\User;
 use OGame\Services\FleetMissionService;
@@ -119,6 +120,8 @@ class OrionBridge implements Orion
         $anomalies = [];
         foreach (resolve(AnomalyService::class)->getInSpaceInSystem($galaxy, $system) as $anomaly) {
             $own = $anomaly->user_id === $player->getId();
+            $holds = $anomaly->getHolderId() === $player->getId();
+            $coordinates = ['galaxy' => $anomaly->galaxy, 'system' => $anomaly->system, 'position' => $anomaly->position, 'type' => PlanetType::DeepSpace->value];
             $wavesLeft = $anomaly->waveRows()->where('processed', false)->count();
             $anomalies[] = [
                 'position' => $anomaly->position,
@@ -130,16 +133,40 @@ class OrionBridge implements Orion
                 'waves' => $anomaly->waves,
                 'wavesLeft' => $wavesLeft,
                 'owner' => User::where('id', $anomaly->user_id)->value('username') ?? '',
+                // After a PvP takeover: who holds it now.
+                'holder' => $anomaly->holder_user_id !== null ? (User::where('id', $anomaly->holder_user_id)->value('username') ?? '') : null,
                 // Listed rewards for the owner (Control Centre and class bonus as the owner has them).
                 'rewards' => $own ? $this->formatAnomalyRewards($player, $anomaly) : null,
                 'own' => $own,
                 // The fleet page on the anomaly with Anomaly Encounter, as Reinforce Mission.
-                'sendFleetLink' => $own ? route('fleet.index', ['galaxy' => $anomaly->galaxy, 'system' => $anomaly->system, 'position' => $anomaly->position, 'type' => PlanetType::DeepSpace->value, 'mission' => OrionConstants::MISSION_ANOMALY_ENCOUNTER]) : null,
+                'sendFleetLink' => $holds ? route('fleet.index', $coordinates + ['mission' => OrionConstants::MISSION_ANOMALY_ENCOUNTER]) : null,
                 'sendFleetLabel' => __('t_orion.send_fleet'),
+                // PvP: anyone but the holder may attack the fleets holding it.
+                'attackLink' => $anomaly->pvp && !$holds ? route('fleet.index', $coordinates + ['mission' => OrionConstants::MISSION_ATTACK]) : null,
+                'attackLabel' => __('t_orion.attack_holders'),
             ];
         }
 
         return $anomalies;
+    }
+
+    public function canAttackAnomalyAt(PlanetService $planet, Coordinate $target): bool
+    {
+        return resolve(AnomalyPvpService::class)->canAttack($planet, $target);
+    }
+
+    public function getAnomalyIdAt(Coordinate $target): int|null
+    {
+        if (!$this->enabled()) {
+            return null;
+        }
+
+        return resolve(AnomalyService::class)->findInSpaceAt($target)?->id;
+    }
+
+    public function resolveAnomalyAttack(FleetMission $mission): array
+    {
+        return resolve(AnomalyPvpService::class)->resolveAttack($mission);
     }
 
     public function getAnomalyLastWaveAt(int $galaxy, int $system, int $position): int|null
@@ -177,7 +204,11 @@ class OrionBridge implements Orion
         $now = (int)Date::now()->timestamp;
         $fleetMissionService = resolve(FleetMissionService::class, ['player' => $player]);
         $waves = [];
-        foreach (resolve(AnomalyService::class)->getActiveAnomalies($player->getId()) as $anomaly) {
+        foreach (resolve(AnomalyService::class)->getMissionAnomalies($player->getId()) as $anomaly) {
+            // Only the anomalies the player holds: their waves fight the player's fleets.
+            if ($anomaly->getHolderId() !== $player->getId()) {
+                continue;
+            }
             // The player's own Anomaly Encounter fleets on their way out or holding there (not returning).
             $fleet = new UnitCollection();
             $missions = FleetMission::where('anomaly_id', $anomaly->id)->where('user_id', $player->getId())

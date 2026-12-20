@@ -117,6 +117,12 @@ class AnomalyEncounterMission extends GameMission
             ->exists()) {
             return;
         }
+        // So are PvP attacks on the holders that arrived before the hold ended.
+        if ($mission->anomaly_id !== null && resolve(AnomalyWaveService::class)->pendingAttacks($mission->anomaly_id)
+            ->where('time_arrival', '<=', $mission->time_arrival)
+            ->exists()) {
+            return;
+        }
 
         // Called when the holding time is over: the fleet returns with what it took along.
         $this->startReturn($mission, $this->fleetMissionService->getResources($mission), $this->fleetMissionService->getFleetUnits($mission));
@@ -156,7 +162,7 @@ class AnomalyEncounterMission extends GameMission
     }
 
     /**
-     * The sender's own anomaly in space at the target, if any.
+     * The anomaly in space at the target that the sender holds (their own, or one taken over on PvP), if any.
      */
     private function findTargetAnomaly(PlanetService $planet, Coordinate $targetCoordinate): Anomaly|null
     {
@@ -166,7 +172,7 @@ class AnomalyEncounterMission extends GameMission
         }
 
         // Not removed and its last wave not passed.
-        $anomaly = resolve(AnomalyService::class)->findOwnInSpaceAt($userId, $targetCoordinate);
+        $anomaly = resolve(AnomalyService::class)->findHeldInSpaceAt($userId, $targetCoordinate);
 
         return $anomaly;
     }

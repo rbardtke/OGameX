@@ -3,6 +3,9 @@
 namespace OGame\Contracts;
 
 use OGame\GameObjects\Models\Abstracts\GameObject;
+use OGame\GameObjects\Models\Units\UnitCollection;
+use OGame\Models\FleetMission;
+use OGame\Models\Planet\Coordinate;
 use OGame\Models\Resources;
 use OGame\Models\User;
 use OGame\Services\PlanetService;
@@ -205,7 +208,9 @@ interface Orion
      * @param int $system
      * @param PlayerService $player The viewing player.
      * @return array<int, array<string, mixed>> One row per anomaly: position, name, level, title, stars, pvp, waves,
-     *     wavesLeft, owner, rewards (string|null), own, sendFleetLink (string|null), sendFleetLabel.
+     *     wavesLeft, owner, holder (string|null: who holds it after a PvP takeover), rewards (string|null), own,
+     *     sendFleetLink (string|null: for the player holding it), sendFleetLabel, attackLink (string|null: PvP, for
+     *     everyone else), attackLabel.
      */
     public function getGalaxyAnomalies(int $galaxy, int $system, PlayerService $player): array;
 
@@ -222,6 +227,41 @@ interface Orion
      * @return int|null
      */
     public function getAnomalyLastWaveAt(int $galaxy, int $system, int $position): int|null;
+
+    /**
+     * Whether a fleet from $planet may attack the anomaly at a deep-space position: the anomaly is PvP, in space, and
+     * held by another player (live: anyone may attack the fleets holding a PvP anomaly). Asked by
+     * AttackMission::isMissionPossible() for deep-space targets.
+     *
+     * Neutral: false.
+     *
+     * @param PlanetService $planet The planet the fleet is sent from.
+     * @param Coordinate $target
+     * @return bool
+     */
+    public function canAttackAnomalyAt(PlanetService $planet, Coordinate $target): bool;
+
+    /**
+     * Id of the anomaly in space at a deep-space position, or null. AttackMission stores it on an Attack sent there.
+     *
+     * Neutral: null.
+     *
+     * @param Coordinate $target
+     * @return int|null
+     */
+    public function getAnomalyIdAt(Coordinate $target): int|null;
+
+    /**
+     * An Attack on an anomaly has arrived: settle what happened at the anomaly before it, fight the fleets holding it
+     * and, when they are all destroyed, let the attacker take over its remaining waves. Returns what flies home: the
+     * surviving ships (none when the fleet was destroyed) and their cargo. AttackMission starts the return.
+     *
+     * Neutral: the fleet flies home unchanged.
+     *
+     * @param FleetMission $mission The Attack mission (deep-space target, anomaly_id set).
+     * @return array{units: UnitCollection, cargo: Resources}
+     */
+    public function resolveAnomalyAttack(FleetMission $mission): array;
 
     // ------------------------------------------------------------------
     // Orion boosters (items)

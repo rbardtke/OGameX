@@ -330,6 +330,14 @@ return [
     'pvp' => 'PvP',
     // TODO: verify against original OGame text
     'owner' => 'Owner',
+    // AI-TRANSLATED: verify against original OGame text
+    'holder' => 'Held by',
+    // AI-TRANSLATED: verify against original OGame text
+    'attack_holders' => 'Attack',
+    // AI-TRANSLATED: verify against original OGame text
+    'taken_over_by' => ':name destroyed your fleets here and holds the remaining waves.',
+    // AI-TRANSLATED: verify against original OGame text
+    'attack_incoming' => 'Attack on your fleets: :name from [:coordinates] arrives in',
     // TODO: verify against original OGame text
     'combat' => 'Combat',
     // TODO: verify against original OGame text

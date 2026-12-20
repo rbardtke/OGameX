@@ -504,6 +504,11 @@ final class OrionConstants
     public const int MISSION_ANOMALY_REWARD_DELIVERY = 20;
 
     /**
+     * Mission id of "Attack": on a PvP anomaly it attacks the fleets holding it (live).
+     */
+    public const int MISSION_ATTACK = 1;
+
+    /**
      * The reward transport starts at this position (deep space) of the receiving body's system. Live.
      */
     public const int REWARD_DELIVERY_POSITION = 16;

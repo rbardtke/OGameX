@@ -64,7 +64,7 @@ class AnomalyBattleService
             return false;
         }
 
-        $holder = $this->playerServiceFactory->make($anomaly->user_id, true);
+        $holder = $this->playerServiceFactory->make($anomaly->getHolderId(), true);
         $defenders = [];
         foreach ($fleets as $fleet) {
             $defenders[] = DefenderFleet::fromFleetMission($fleet, $this->fleetMissionService, $this->playerServiceFactory);
@@ -96,6 +96,76 @@ class AnomalyBattleService
      *
      * @param array{units: array<string, int>, weapon: int, shield: int, armor: int} $npcFleet
      */
+    /**
+     * A player's Attack on a PvP anomaly fights the fleets holding it (live: anyone may attack the holders). The
+     * attacking fleet is the attacker, the holding fleets the defenders, at the anomaly (no planet: no loot, no
+     * defences, no moon chance; assumed). Both sides' ship losses form the debris field at the anomaly as in any
+     * fleet battle; the attacker's Reapers harvest their share of it. The combat report goes to the attacker and
+     * to every holding fleet's owner. The holders' losses are applied here; the attacker's survivors are returned
+     * for AttackMission to send home.
+     *
+     * @param Collection<int, FleetMission> $holders
+     * @return array{result: BattleResult, units: UnitCollection, cargo: Resources}
+     */
+    public function fightAttack(Anomaly $anomaly, FleetMission $attack, Collection $holders): array
+    {
+        $holder = $this->playerServiceFactory->make($anomaly->getHolderId(), true);
+        $attacker = AttackerFleet::fromFleetMission($attack, $this->fleetMissionService, $this->playerServiceFactory, true);
+        $defenders = [];
+        foreach ($holders as $fleet) {
+            $defenders[] = DefenderFleet::fromFleetMission($fleet, $this->fleetMissionService, $this->playerServiceFactory);
+        }
+
+        $site = new AnomalySitePlanetService($this->playerServiceFactory, $this->settings, $holder, $anomaly->getCoordinate());
+        $result = $this->makeEngine([$attacker], $site, $defenders)->simulateBattle();
+        $result->attackerPlanetId = $attack->planet_id_from;
+
+        $this->applyHolderLosses($anomaly, $result);
+
+        // The attacker's Reapers take their share of the field, as far as the surviving cargo space allows.
+        $attackerPlayer = $attacker->player;
+        $fleetResult = $result->attackerFleetResults[0] ?? null;
+        $survivingCargo = $fleetResult !== null ? $fleetResult->survivingCargo : new Resources(0, 0, 0, 0);
+        $harvest = new Resources(0, 0, 0, 0);
+        $reapers = $result->attackerUnitsResult->getAmountByMachineName('reaper');
+        if ($reapers > 0) {
+            $reaper = ObjectService::getShipObjectByMachineName('reaper');
+            $harvest = AttackMission::reaperHarvest(
+                $result->debris,
+                app(CharacterClassService::class)->getReaperDebrisCollectionPercentage($attackerPlayer->getUser()),
+                (int)($reaper->properties->capacity->calculate($attackerPlayer)->totalValue * $reapers)
+            );
+            $free = max(0, (int)($result->attackerUnitsResult->getTotalCargoCapacity($attackerPlayer) - $survivingCargo->sum()));
+            if ($harvest->sum() > $free) {
+                $harvest = LootService::distributeLoot($harvest, $free);
+            }
+        }
+        $this->addDebris($anomaly, new Resources(
+            $result->debris->metal->get() - $harvest->metal->get(),
+            $result->debris->crystal->get() - $harvest->crystal->get(),
+            $result->debris->deuterium->get() - $harvest->deuterium->get(),
+            0
+        ));
+
+        $reportId = $this->createAttackReport($anomaly, $attackerPlayer, $holder, $result, $harvest);
+        $recipients = [$attackerPlayer->getId() => $attackerPlayer];
+        foreach ($result->defenderFleetResults as $defenderResult) {
+            $recipients[$defenderResult->ownerId] ??= $this->playerServiceFactory->make($defenderResult->ownerId, true);
+        }
+        foreach ($recipients as $recipient) {
+            resolve(MessageService::class, ['player' => $recipient])->sendBattleReportMessageToPlayer($recipient, $reportId);
+        }
+
+        $cargo = new Resources(
+            $survivingCargo->metal->get() + $harvest->metal->get(),
+            $survivingCargo->crystal->get() + $harvest->crystal->get(),
+            $survivingCargo->deuterium->get() + $harvest->deuterium->get(),
+            0
+        );
+
+        return ['result' => $result, 'units' => $result->attackerUnitsResult, 'cargo' => $cargo];
+    }
+
     public function simulate(PlayerService $holder, Coordinate $coordinate, array $npcFleet, UnitCollection $units): BattleResult
     {
         $defender = new DefenderFleet();
@@ -315,6 +385,99 @@ class AnomalyBattleService
     /**
      * A normal combat report: the NPC attacker from "Deep space" at the anomaly, the holders defending.
      */
+    /**
+     * The combat report of a player's attack on the fleets holding an anomaly.
+     */
+    private function createAttackReport(Anomaly $anomaly, PlayerService $attacker, PlayerService $holder, BattleResult $result, Resources $harvested): int
+    {
+        $coordinate = $anomaly->getCoordinate();
+        $characterClass = app(CharacterClassService::class);
+
+        $report = new BattleReport();
+        $report->planet_galaxy = $coordinate->galaxy;
+        $report->planet_system = $coordinate->system;
+        $report->planet_position = $coordinate->position;
+        $report->planet_type = PlanetType::DeepSpace->value;
+        $report->planet_user_id = $holder->getId();
+
+        $report->general = [
+            'moon_existed' => false,
+            'moon_chance' => 0,
+            'moon_created' => false,
+            'anomaly_battle' => true,
+            'anomaly_id' => $anomaly->id,
+        ];
+
+        $report->attacker = [
+            'player_id' => $attacker->getId(),
+            'planet_id' => $result->attackerPlanetId,
+            'resource_loss' => $result->attackerResourceLoss->sum(),
+            'units' => $result->attackerUnitsStart->toArray(),
+            'weapon_technology' => $result->attackerWeaponLevel,
+            'shielding_technology' => $result->attackerShieldLevel,
+            'armor_technology' => $result->attackerArmorLevel,
+            'character_class' => $characterClass->getCharacterClass($attacker->getUser())?->getName(),
+        ];
+
+        $report->defender = [
+            'player_id' => $holder->getId(),
+            'resource_loss' => $result->defenderResourceLoss->sum(),
+            'units' => $result->defenderUnitsStart->toArray(),
+            'weapon_technology' => $result->defenderWeaponLevel,
+            'shielding_technology' => $result->defenderShieldLevel,
+            'armor_technology' => $result->defenderArmorLevel,
+            'character_class' => $characterClass->getCharacterClass($holder->getUser())?->getName(),
+        ];
+
+        $report->loot = ['percentage' => 0, 'metal' => 0, 'crystal' => 0, 'deuterium' => 0];
+
+        $report->debris = [
+            'metal' => $result->debris->metal->get(),
+            'crystal' => $result->debris->crystal->get(),
+            'deuterium' => $result->debris->deuterium->get(),
+            'collected_metal' => $harvested->metal->get(),
+            'collected_crystal' => $harvested->crystal->get(),
+            'collected_deuterium' => $harvested->deuterium->get(),
+            'attacker_collected_metal' => $harvested->metal->get(),
+            'attacker_collected_crystal' => $harvested->crystal->get(),
+            'attacker_collected_deuterium' => $harvested->deuterium->get(),
+            'defender_collected_metal' => 0,
+            'defender_collected_crystal' => 0,
+            'defender_collected_deuterium' => 0,
+        ];
+        $report->repaired_defenses = [];
+        $report->rounds = $this->reportRounds($result);
+        $report->save();
+
+        return $report->id;
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private function reportRounds(BattleResult $result): array
+    {
+        $rounds = [];
+        foreach ($result->rounds as $round) {
+            $rounds[] = [
+                'attacker_ships' => $round->attackerShips->toArray(),
+                'defender_ships' => $round->defenderShips->toArray(),
+                'attacker_losses' => $round->attackerLosses->toArray(),
+                'defender_losses' => $round->defenderLosses->toArray(),
+                'attacker_losses_in_this_round' => $round->attackerLossesInRound->toArray(),
+                'defender_losses_in_this_round' => $round->defenderLossesInRound->toArray(),
+                'absorbed_damage_attacker' => $round->absorbedDamageAttacker,
+                'absorbed_damage_defender' => $round->absorbedDamageDefender,
+                'full_strength_attacker' => $round->fullStrengthAttacker,
+                'full_strength_defender' => $round->fullStrengthDefender,
+                'hits_attacker' => $round->hitsAttacker,
+                'hits_defender' => $round->hitsDefender,
+            ];
+        }
+
+        return $rounds;
+    }
+
     private function createBattleReport(Anomaly $anomaly, PlayerService $holder, BattleResult $result, Resources $debris, Resources $harvested): int
     {
         $coordinate = $anomaly->getCoordinate();
@@ -374,24 +537,7 @@ class AnomalyBattleService
         ];
         $report->repaired_defenses = [];
 
-        $rounds = [];
-        foreach ($result->rounds as $round) {
-            $rounds[] = [
-                'attacker_ships' => $round->attackerShips->toArray(),
-                'defender_ships' => $round->defenderShips->toArray(),
-                'attacker_losses' => $round->attackerLosses->toArray(),
-                'defender_losses' => $round->defenderLosses->toArray(),
-                'attacker_losses_in_this_round' => $round->attackerLossesInRound->toArray(),
-                'defender_losses_in_this_round' => $round->defenderLossesInRound->toArray(),
-                'absorbed_damage_attacker' => $round->absorbedDamageAttacker,
-                'absorbed_damage_defender' => $round->absorbedDamageDefender,
-                'full_strength_attacker' => $round->fullStrengthAttacker,
-                'full_strength_defender' => $round->fullStrengthDefender,
-                'hits_attacker' => $round->hitsAttacker,
-                'hits_defender' => $round->hitsDefender,
-            ];
-        }
-        $report->rounds = $rounds;
+        $report->rounds = $this->reportRounds($result);
         $report->save();
 
         return $report->id;

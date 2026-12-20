@@ -505,7 +505,7 @@ abstract class GameMission
             // Target planet was relocated — return fleet (or cancel if no return trip).
             // Only applies to mission types that normally target an existing planet/moon. Missions that legitimately
             // have a null planet_id_to (colonisation, recycle, expedition, ...) set $allowsEmptyTarget.
-            if ($mission->planet_id_to === null && !static::$allowsEmptyTarget) {
+            if ($mission->planet_id_to === null && !$this->allowsEmptyTargetFor($mission)) {
                 $mission->processed = 1;
                 $mission->save();
                 if (static::$hasReturnMission) {
@@ -521,6 +521,18 @@ abstract class GameMission
             // This is a return mission as it has a parent mission.
             $this->processReturn($mission);
         }
+    }
+
+    /**
+     * Whether this fleet may arrive without a target planet or moon (see $allowsEmptyTarget). A mission can allow it
+     * for some of its fleets only.
+     *
+     * @param FleetMission $mission
+     * @return bool
+     */
+    protected function allowsEmptyTargetFor(FleetMission $mission): bool
+    {
+        return static::$allowsEmptyTarget;
     }
 
     /**

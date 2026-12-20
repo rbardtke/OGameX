@@ -12,6 +12,7 @@ use Modules\Orion\GameConstants\OrionConstants;
 use Modules\Orion\Services\AnomalyRewardService;
 use Modules\Orion\Services\AnomalyScannerService;
 use Modules\Orion\Services\AnomalyService;
+use Modules\Orion\Services\AnomalyWaveService;
 use Modules\Orion\Services\ControlCentreService;
 use Modules\Orion\Services\LithiumConversionService;
 use Modules\Orion\Services\LithiumService;
@@ -21,7 +22,9 @@ use OGame\Http\Controllers\FacilitiesController;
 use OGame\Http\Controllers\OGameController;
 use OGame\Models\Enums\ResourceType;
 use OGame\Models\FleetMission;
+use OGame\Models\Planet\Coordinate;
 use OGame\Models\Resources;
+use OGame\Models\User;
 use OGame\Services\BuildingQueueService;
 use OGame\Services\FleetMissionService;
 use OGame\Services\ObjectService;
@@ -319,10 +322,23 @@ class OrionController extends OGameController
         $now = (int)Date::now()->timestamp;
 
         $missions = [];
-        foreach ($this->anomalyService->getActiveAnomalies($user->id) as $anomaly) {
+        foreach ($this->anomalyService->getMissionAnomalies($user->id) as $anomaly) {
             $waves = $anomaly->waveRows()->get();
             $next = $waves->first(fn ($wave) => !$wave->processed && $wave->arrives_at > $now);
-            $collectable = $this->rewardService->getCollectableWaves($anomaly);
+            $collectable = $this->rewardService->getCollectableWaves($anomaly, $user->id);
+            $holds = $anomaly->getHolderId() === $user->id;
+
+            // PvP: attacks on the holder's fleets show here only (live: no red alarm).
+            $attacks = [];
+            if ($holds) {
+                foreach (resolve(AnomalyWaveService::class)->pendingAttacks($anomaly->id)->where('time_arrival', '>', $now)->orderBy('time_arrival')->get() as $attack) {
+                    $attacks[] = [
+                        'arrival' => $attack->time_arrival,
+                        'attacker' => User::where('id', $attack->user_id)->value('username') ?? '',
+                        'origin' => (new Coordinate($attack->galaxy_from, $attack->system_from, $attack->position_from))->asString(),
+                    ];
+                }
+            }
             $earned = new Resources(0, 0, 0, 0);
             foreach ($collectable as $wave) {
                 $earned->add($wave->getRewards());
@@ -388,6 +404,11 @@ class OrionController extends OGameController
                 'upcoming_waves' => $waves->filter(fn ($wave) => !$wave->processed && $wave->arrives_at > $now && $wave->id !== $next?->id)->values(),
                 'in_space' => $anomaly->isInSpace($now),
                 'collectable_count' => $collectable->count(),
+                'collectable' => $collectable,
+                // PvP: whether the player holds the anomaly (may send fleets to it), and who does if not.
+                'holds' => $holds,
+                'holder_name' => $holds ? null : (User::where('id', $anomaly->getHolderId())->value('username') ?? ''),
+                'attacks' => $attacks,
                 'earned' => $earned,
                 'collected' => $collected,
                 'fleets' => $fleets,

@@ -201,10 +201,23 @@
             @else
                 <span class="btn_blue" style="opacity: 0.5; cursor: default;">{{ __('t_orion.no_rewards_available') }}</span>
             @endif
-            @if ($mission['in_space'])
+            @if ($mission['in_space'] && $mission['holds'])
                 <a href="{{ route('fleet.index', ['galaxy' => $anomaly->galaxy, 'system' => $anomaly->system, 'position' => $anomaly->position, 'type' => \OGame\Models\Enums\PlanetType::DeepSpace->value, 'mission' => \Modules\Orion\GameConstants\OrionConstants::MISSION_ANOMALY_ENCOUNTER]) }}" class="btn_blue" style="background: #2dad40; color: #fff;">{{ __('t_orion.reinforce_mission') }}</a>
             @endif
         </div>
+
+        @if (!$mission['holds'] && $mission['in_space'])
+            {{-- PvP: another player wiped out the holding fleets and holds the remaining waves. --}}
+            <div class="orionText" style="color: #d43635;">{{ __('t_orion.taken_over_by', ['name' => $mission['holder_name']]) }}</div>
+        @endif
+        @foreach ($mission['attacks'] as $attack)
+            {{-- PvP: an attack on the holding fleets shows here only (live: no red alarm). --}}
+            <div class="orionText" style="color: #d43635;">
+                {{ __('t_orion.attack_incoming', ['name' => $attack['attacker'], 'coordinates' => $attack['origin']]) }}
+                <span class="js_orion_countdown" id="{{ $timerId }}_attack{{ $loop->index }}" data-seconds="{{ max(0, $attack['arrival'] - $now) }}" data-reload="1">{{ $countdown($attack['arrival'] - $now) }}</span>
+                ({{ $clock($attack['arrival']) }} {{ __('t_ingame.fleet.clock') }})
+            </div>
+        @endforeach
 
         <div class="orionMissionDetails">
             {{-- Missions --}}
@@ -287,7 +300,7 @@
                 @php
                     // The collect dialog: what the first n waves still to collect pay, in wave order, and their cost.
                     $collectWaves = [];
-                    foreach ($mission['waves']->filter(fn ($wave) => $wave->paid && !$wave->collected)->sortBy('wave') as $wave) {
+                    foreach ($mission['collectable'] as $wave) {
                         $ships = [];
                         foreach ($wave->reward_ships ?? [] as $machineName => $amount) {
                             $ships[\OGame\Services\ObjectService::getUnitObjectByMachineName($machineName)->title] = (int)$amount;

@@ -14,6 +14,7 @@ use OGame\Factories\PlayerServiceFactory;
 use OGame\GameObjects\Models\Units\UnitCollection;
 use OGame\Models\FleetMission;
 use OGame\Models\Resources;
+use OGame\Services\FleetMissionService;
 use OGame\Services\MessageService;
 use OGame\Services\ObjectService;
 use OGame\Services\PlayerService;
@@ -100,7 +101,9 @@ class AnomalyWaveService
             return;
         }
 
-        $ids = $this->dueAnomalies()->where('user_id', $userId)->pluck('id');
+        $ids = $this->dueAnomalies()->where(function ($query) use ($userId) {
+            $query->where('user_id', $userId)->orWhere('holder_user_id', $userId);
+        })->pluck('id');
 
         foreach ($ids as $id) {
             $this->processDueWaves((int)$id);
@@ -130,15 +133,15 @@ class AnomalyWaveService
      *
      * @throws Throwable
      */
-    public function processDueWaves(int $anomalyId): void
+    public function processDueWaves(int $anomalyId, int|null $upTo = null, int|null $exceptAttackId = null): void
     {
-        DB::transaction(function () use ($anomalyId) {
+        DB::transaction(function () use ($anomalyId, $upTo, $exceptAttackId) {
             $anomaly = Anomaly::where('id', $anomalyId)->lockForUpdate()->first();
             if ($anomaly === null || $anomaly->removed_at !== null) {
                 return;
             }
 
-            $now = $this->now();
+            $now = $upTo ?? $this->now();
             /** @var Collection<int, AnomalyWave> $waves */
             $waves = AnomalyWave::where('anomaly_id', $anomaly->id)
                 ->where('processed', false)
@@ -147,13 +150,58 @@ class AnomalyWaveService
                 ->get();
 
             foreach ($waves as $wave) {
+                // A PvP attack that arrived before the wave fights the holding fleets first.
+                $this->processAttacksBefore($anomaly, $wave->arrives_at, $exceptAttackId);
+                $anomaly->refresh();
                 $this->settleWave($anomaly, $wave);
             }
+
+            if ($upTo !== null) {
+                return;
+            }
+            // Attacks that arrived after the last settled wave, up to now.
+            $this->processAttacksBefore($anomaly, $now + 1, $exceptAttackId);
+            $anomaly->refresh();
 
             if (!$anomaly->dissipated && $anomaly->last_wave_at <= $now) {
                 $this->dissipate($anomaly);
             }
         });
+    }
+
+    /**
+     * Process the Attack missions on the anomaly that arrived before $time and are not processed yet, in
+     * arrival order, so the waves and the attacks happen in the order they arrived. Each is processed as
+     * its owner's fleet mission (AttackMission → AnomalyPvpService::resolveAttack()). The caller holds the
+     * anomaly row lock.
+     */
+    private function processAttacksBefore(Anomaly $anomaly, int $time, int|null $exceptAttackId): void
+    {
+        $attacks = $this->pendingAttacks($anomaly->id)
+            ->where('time_arrival', '<', $time)
+            ->when($exceptAttackId !== null, fn ($query) => $query->where('id', '!=', $exceptAttackId))
+            ->orderBy('time_arrival')
+            ->orderBy('id')
+            ->get();
+
+        foreach ($attacks as $attack) {
+            $owner = $this->playerServiceFactory->make($attack->user_id, true);
+            resolve(FleetMissionService::class, ['player' => $owner])->updateMission($attack);
+        }
+    }
+
+    /**
+     * The Attack missions on an anomaly that have not arrived or not been processed yet.
+     *
+     * @return Builder<FleetMission>
+     */
+    public function pendingAttacks(int $anomalyId): Builder
+    {
+        return FleetMission::where('anomaly_id', $anomalyId)
+            ->where('mission_type', OrionConstants::MISSION_ATTACK)
+            ->whereNull('parent_id')
+            ->where('processed', 0)
+            ->where('canceled', 0);
     }
 
     /**
@@ -181,27 +229,33 @@ class AnomalyWaveService
         $anomaly->dissipated = true;
         $anomaly->save();
 
-        // A mission counts as completed when its waves are over and at least one of them paid (assumed).
-        $paid = AnomalyWave::where('anomaly_id', $anomaly->id)->where('paid', true)->exists();
-        if ($completed && $paid) {
-            DB::table('users')
-                ->where('id', $anomaly->user_id)
-                ->where('orion_max_completed_mission_level', '<', $anomaly->level)
-                ->update(['orion_max_completed_mission_level' => $anomaly->level]);
+        // A mission counts as completed when its waves are over and at least one of them paid (assumed); after a
+        // PvP takeover, for each player who earned a paid wave (assumed).
+        $earners = AnomalyWave::where('anomaly_id', $anomaly->id)->where('paid', true)->get()
+            ->map(fn (AnomalyWave $wave): int => $wave->earned_by_user_id ?? $anomaly->user_id)->unique();
+        if ($completed) {
+            foreach ($earners as $earner) {
+                DB::table('users')
+                    ->where('id', $earner)
+                    ->where('orion_max_completed_mission_level', '<', $anomaly->level)
+                    ->update(['orion_max_completed_mission_level' => $anomaly->level]);
+            }
         }
 
-        $player = $this->playerServiceFactory->make($anomaly->user_id, true);
-        $messageService = resolve(MessageService::class, ['player' => $player]);
         $expires = $anomaly->removed_at !== null ? $anomaly->removed_at : $anomaly->expires_at;
-        $messageService->sendSystemMessageToPlayer($player, AnomalyDissipating::class, [
-            'coordinates' => '[coordinates]' . $anomaly->getCoordinate()->asString() . '[/coordinates]',
-            'time' => Date::createFromTimestamp($expires)->format('d.m.Y H:i:s'),
-        ]);
+        foreach (array_unique([$anomaly->user_id, $anomaly->getHolderId()]) as $userId) {
+            $player = $this->playerServiceFactory->make($userId, true);
+            $messageService = resolve(MessageService::class, ['player' => $player]);
+            $messageService->sendSystemMessageToPlayer($player, AnomalyDissipating::class, [
+                'coordinates' => '[coordinates]' . $anomaly->getCoordinate()->asString() . '[/coordinates]',
+                'time' => Date::createFromTimestamp($expires)->format('d.m.Y H:i:s'),
+            ]);
+        }
     }
 
     /**
-     * The Anomaly Encounter fleets of the owner that hold the anomaly at a moment: physically
-     * arrived and their holding time not over.
+     * The Anomaly Encounter fleets of the holder (the owner, or after a PvP takeover the attacker) that hold
+     * the anomaly at a moment: physically arrived and their holding time not over.
      *
      * @return Collection<int, FleetMission>
      */
@@ -209,7 +263,7 @@ class AnomalyWaveService
     {
         return FleetMission::where('anomaly_id', $anomaly->id)
             ->where('mission_type', OrionConstants::MISSION_ANOMALY_ENCOUNTER)
-            ->where('user_id', $anomaly->user_id)
+            ->where('user_id', $anomaly->getHolderId())
             ->whereNull('parent_id')
             ->whereRaw('time_arrival - COALESCE(time_holding, 0) <= ?', [$time])
             ->where('time_arrival', '>=', $time)
@@ -231,7 +285,13 @@ class AnomalyWaveService
                     $query->where('processed', false)->where('arrives_at', '<=', $now);
                 })->orWhere(function ($query) use ($now) {
                     $query->where('dissipated', false)->where('last_wave_at', '<=', $now);
-                });
+                })->orWhereIn('id', FleetMission::select('anomaly_id')
+                    ->whereNotNull('anomaly_id')
+                    ->where('mission_type', OrionConstants::MISSION_ATTACK)
+                    ->whereNull('parent_id')
+                    ->where('processed', 0)
+                    ->where('canceled', 0)
+                    ->where('time_arrival', '<=', $now));
             });
     }
 
@@ -246,7 +306,7 @@ class AnomalyWaveService
         if ($anomaly->isCombat()) {
             $this->settleCombatWave($anomaly, $wave, $fleets);
         } elseif ($fleets->isNotEmpty()) {
-            $player = $this->playerServiceFactory->make($anomaly->user_id, true);
+            $player = $this->playerServiceFactory->make($anomaly->getHolderId(), true);
             $capacity = 0;
             $warship = false;
             foreach ($fleets as $fleet) {
@@ -267,7 +327,7 @@ class AnomalyWaveService
                 if ($wave->npc_fleet['ships'] ?? false) {
                     // A delivery's ship wave pays a share of its convoy's ships, as a combat wave of its fleet.
                     $scanner = resolve(AnomalyScannerService::class);
-                    $wave->reward_ships = $scanner->getWaveShipRewards($wave->npc_fleet['units'], $scanner->getShipRewardShare($anomaly->user_id, 1.0));
+                    $wave->reward_ships = $scanner->getWaveShipRewards($wave->npc_fleet['units'], $scanner->getShipRewardShare($anomaly->getHolderId(), 1.0));
                 }
             }
         }
@@ -297,22 +357,31 @@ class AnomalyWaveService
             return;
         }
 
-        $player = $this->playerServiceFactory->make($anomaly->user_id, true);
+        $player = $this->playerServiceFactory->make($anomaly->getHolderId(), true);
         $this->payResources($anomaly, $wave, $player);
 
         $scanner = resolve(AnomalyScannerService::class);
-        $wave->reward_ships = $scanner->getWaveShipRewards($npcFleet['units'], $scanner->getShipRewardShare($anomaly->user_id, $scanner->getWaveShipShare($npcFleet, (float)$anomaly->ship_share)));
+        $wave->reward_ships = $scanner->getWaveShipRewards($npcFleet['units'], $scanner->getShipRewardShare($anomaly->getHolderId(), $scanner->getWaveShipShare($npcFleet, (float)$anomaly->ship_share)));
         if (OrionConstants::OFFER_TYPES[$anomaly->type]['lifeform'] ?? false) {
             // Lifeform Rescue: every won wave pays lifeform experience, an artefact wave also artefacts.
             $generator = resolve(AnomalyOfferGenerator::class);
-            $xp = $scanner->getLifeformXpRange($anomaly->user_id, $anomaly->level, $anomaly->stars);
+            $xp = $scanner->getLifeformXpRange($anomaly->getHolderId(), $anomaly->level, $anomaly->stars);
             $wave->reward_lifeform_xp = $generator->pickAmount($xp['min'], $xp['max']);
             if ($npcFleet['artefacts'] ?? false) {
-                $artefacts = $scanner->getLifeformArtefactRange($anomaly->user_id, $anomaly->level);
+                $artefacts = $scanner->getLifeformArtefactRange($anomaly->getHolderId(), $anomaly->level);
                 $wave->reward_artefacts = $generator->pickAmount($artefacts['min'], $artefacts['max']);
             }
         }
         $wave->paid = true;
+        $wave->earned_by_user_id = $this->earnerId($anomaly);
+    }
+
+    /**
+     * Who earns a wave paid now: null for the scanner's owner, else the player who took the anomaly over.
+     */
+    private function earnerId(Anomaly $anomaly): int|null
+    {
+        return $anomaly->getHolderId() === $anomaly->user_id ? null : $anomaly->getHolderId();
     }
 
     /**
@@ -337,6 +406,7 @@ class AnomalyWaveService
             $index = array_search($wave->wave, $resourceWaves, true);
             if ($index === false) {
                 $wave->paid = true;
+                $wave->earned_by_user_id = $this->earnerId($anomaly);
                 return;
             }
             $share = $this->getWaveShare($anomaly->getPossibleRewards(), count($resourceWaves), $index + 1);
@@ -350,8 +420,9 @@ class AnomalyWaveService
             $share->deuterium->get() * $classFactor,
             0
         );
-        $payout = $this->getWavePayout($share, $anomaly->user_id);
+        $payout = $this->getWavePayout($share, $anomaly->getHolderId());
         $wave->paid = true;
+        $wave->earned_by_user_id = $this->earnerId($anomaly);
         $wave->metal = (int)$payout->metal->get();
         $wave->crystal = (int)$payout->crystal->get();
         $wave->deuterium = (int)$payout->deuterium->get();

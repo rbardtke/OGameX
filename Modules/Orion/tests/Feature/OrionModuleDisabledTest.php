@@ -90,6 +90,20 @@ class OrionModuleDisabledTest extends IsolatedAccountTestCase
         $this->assertFalse($response->viewData('show_conversion'));
     }
 
+    /**
+     * Without Orion, an Attack cannot target deep space (there are no anomalies to attack).
+     */
+    public function testAttackCannotTargetDeepSpace(): void
+    {
+        $this->assertInstanceOf(NullOrion::class, resolve(Orion::class));
+        $coordinate = $this->planetService->getPlanetCoordinates();
+        $attack = GameMissionFactory::getMissionById(1, []);
+        $units = new \OGame\GameObjects\Models\Units\UnitCollection();
+        $units->addUnit(ObjectService::getShipObjectByMachineName('light_fighter'), 1);
+        $possible = $attack->isMissionPossible($this->planetService, new \OGame\Models\Planet\Coordinate($coordinate->galaxy, $coordinate->system, 8), \OGame\Models\Enums\PlanetType::DeepSpace, $units);
+        $this->assertFalse($possible->possible);
+    }
+
     public function testAdminShowsNoOrionSettings(): void
     {
         $user = auth()->user();

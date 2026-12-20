@@ -29,6 +29,7 @@ use OGame\Models\Resources;
  * @property int $reward_lifeform_xp
  * @property int $reward_artefacts
  * @property int|null $battle_report_id
+ * @property int|null $earned_by_user_id Who earned the paid wave (null: the anomaly's owner); only they collect it.
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read Anomaly $anomaly

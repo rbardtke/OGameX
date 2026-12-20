@@ -50,11 +50,18 @@ class AnomalyRewardService
      *
      * @return Collection<int, AnomalyWave>
      */
-    public function getCollectableWaves(Anomaly $anomaly): Collection
+    public function getCollectableWaves(Anomaly $anomaly, int|null $userId = null): Collection
     {
         return AnomalyWave::where('anomaly_id', $anomaly->id)
             ->where('paid', true)
             ->where('collected', false)
+            // After a PvP takeover each player collects only the waves they won.
+            ->when($userId !== null, fn ($query) => $query->where(function ($query) use ($anomaly, $userId) {
+                $query->where('earned_by_user_id', $userId);
+                if ($anomaly->user_id === $userId) {
+                    $query->orWhereNull('earned_by_user_id');
+                }
+            }))
             ->orderBy('wave')
             ->get();
     }
@@ -140,7 +147,7 @@ class AnomalyRewardService
 
         /** @var FleetMission $transport */
         $transport = DB::transaction(function () use ($player, $anomalyId, $waves) {
-            $anomaly = Anomaly::where('id', $anomalyId)->where('user_id', $player->getId())->lockForUpdate()->first();
+            $anomaly = Anomaly::where('id', $anomalyId)->lockForUpdate()->first();
             if ($anomaly === null) {
                 throw new Exception(__('t_orion.anomaly_not_found'));
             }
@@ -149,7 +156,7 @@ class AnomalyRewardService
                 throw new Exception(__('t_orion.collect_expired'));
             }
 
-            $collectable = $this->getCollectableWaves($anomaly);
+            $collectable = $this->getCollectableWaves($anomaly, $player->getId());
             if ($collectable->count() < $waves) {
                 throw new Exception(__('t_orion.collect_nothing'));
             }

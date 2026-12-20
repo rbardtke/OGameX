@@ -3,7 +3,10 @@
 namespace OGame\Services;
 
 use OGame\Contracts\Orion;
+use OGame\Factories\PlayerServiceFactory;
 use OGame\GameObjects\Models\Abstracts\GameObject;
+use OGame\Models\FleetMission;
+use OGame\Models\Planet\Coordinate;
 use OGame\Models\Resources;
 use OGame\Models\User;
 
@@ -78,6 +81,24 @@ class NullOrion implements Orion
     public function getAnomalyLastWaveAt(int $galaxy, int $system, int $position): int|null
     {
         return null;
+    }
+
+    public function canAttackAnomalyAt(PlanetService $planet, Coordinate $target): bool
+    {
+        return false;
+    }
+
+    public function getAnomalyIdAt(Coordinate $target): int|null
+    {
+        return null;
+    }
+
+    public function resolveAnomalyAttack(FleetMission $mission): array
+    {
+        $owner = resolve(PlayerServiceFactory::class)->make($mission->user_id, true);
+        $fleetMissionService = resolve(FleetMissionService::class, ['player' => $owner]);
+
+        return ['units' => $fleetMissionService->getFleetUnits($mission), 'cargo' => $fleetMissionService->getResources($mission)];
     }
 
     public function getRunningBoosters(int $userId): array

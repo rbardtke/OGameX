@@ -3,6 +3,7 @@
 namespace OGame\GameMissions;
 
 use OGame\Contracts\Lifeforms;
+use OGame\Contracts\Orion;
 use OGame\Enums\FleetMissionStatus;
 use OGame\Enums\FleetSpeedType;
 use OGame\GameMessages\BattleReport as BattleReportMessage;
@@ -53,6 +54,11 @@ class AttackMission extends GameMission
             return $parentCheck;
         }
 
+        // Deep space: the fleets holding a PvP anomaly (Orion) can be attacked.
+        if ($targetType === PlanetType::DeepSpace) {
+            return new MissionPossibleStatus(resolve(Orion::class)->canAttackAnomalyAt($planet, $targetCoordinate));
+        }
+
         // Attack mission is only possible for planets and moons.
         if (!in_array($targetType, [PlanetType::Planet, PlanetType::Moon])) {
             return new MissionPossibleStatus(false);
@@ -85,6 +91,26 @@ class AttackMission extends GameMission
 
     /**
      * @inheritdoc
+     */
+    protected function allowsEmptyTargetFor(FleetMission $mission): bool
+    {
+        // An attack on the fleets holding an anomaly (Orion) has no target planet.
+        return $mission->type_to === PlanetType::DeepSpace->value || parent::allowsEmptyTargetFor($mission);
+    }
+
+    /**
+     * @inheritdoc
+     */
+    protected function prepareMission(FleetMission $mission, PlanetService $planet, Coordinate $targetCoordinate): void
+    {
+        // An attack on an anomaly (Orion) records which anomaly it flies to.
+        if ($mission->type_to === PlanetType::DeepSpace->value) {
+            $mission->anomaly_id = resolve(Orion::class)->getAnomalyIdAt($targetCoordinate);
+        }
+    }
+
+    /**
+     * @inheritdoc
      * @throws Throwable
      */
     protected function processArrival(FleetMission $mission): void
@@ -93,6 +119,22 @@ class AttackMission extends GameMission
         // Non-initiator missions are collected by collectAttackingFleets() and their
         // return missions are handled by the multi-attacker processing block.
         if ($mission->isInUnion() && $mission->union_slot !== 1) {
+            return;
+        }
+
+        // An attack on the fleets holding an anomaly (Orion): Orion fights it; the survivors fly home.
+        if ($mission->type_to === PlanetType::DeepSpace->value) {
+            $outcome = resolve(Orion::class)->resolveAnomalyAttack($mission);
+            $mission->refresh();
+            if ($mission->processed) {
+                return;
+            }
+            if ($outcome['units']->getAmount() > 0) {
+                $this->startReturn($mission, $outcome['cargo'], $outcome['units']);
+            }
+            $mission->processed = 1;
+            $mission->save();
+
             return;
         }
 
