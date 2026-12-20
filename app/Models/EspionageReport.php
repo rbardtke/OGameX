@@ -6,11 +6,13 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
+use OGame\Services\ReportApiKeyService;
 
 /**
  *
  *
  * @property int $id
+ * @property string|null $api_key
  * @property int $planet_galaxy
  * @property int $planet_system
  * @property int $planet_position
@@ -58,6 +60,18 @@ class EspionageReport extends Model
         'ships' => 'array',
         'defense' => 'array',
     ];
+
+    /**
+     * Every new report gets the random hash of its API key (see ReportApiKeyService).
+     */
+    protected static function booted(): void
+    {
+        static::creating(function (EspionageReport $report): void {
+            if (empty($report->api_key)) {
+                $report->api_key = ReportApiKeyService::generateHash();
+            }
+        });
+    }
 
     /**
      * Get the player that owns the planet that this espionage report is about.

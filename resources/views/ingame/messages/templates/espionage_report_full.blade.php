@@ -9,10 +9,12 @@
     <!-- only if comments are allowed (Only shared reports and broadcasts have comments): -->
 
     <div class="msg_actions clearfix">
+        @if ($api_key)
         <div class="icon_nf_link fleft">
                     <span class="icon_nf icon_apikey tooltipCustom tooltip-width:400 fleft"
-                          title="This data can be entered into a compatible combat simulator:<br/><input value='sr-en-256-265b38b75e565e12526a560bf4f5c83bfce4c5c5' readonly onclick='select()' style='width:360px'></input>"></span>
+                          title="{{ __('t_ingame.messages.api_key_tooltip') }}<br/><input value='{{ $api_key }}' readonly onclick='select()' style='width:360px'></input>"></span>
         </div>
+        @endif
         <a href="#TODOpage=shareReportOverlay&messageId=1645218"
            data-overlay-title="{{ __('t_ingame.messages.battle_share') }}" title='{{ __('t_ingame.messages.battle_share') }}'
            class="icon_nf_link fleft overlay tooltip js_hideTipOnMobile"
@@ -42,7 +44,7 @@
         <span>{{ __('t_ingame.messages.spy_player') }}&nbsp;&nbsp;<span class="status_abbr_active">{!! $playername !!}</span></span>
     </div>
     <div class="detail_txt">
-        <span>{{ __('t_ingame.messages.spy_class') }}:<span class="status_abbr_inactive">&nbsp;{{ __('t_ingame.messages.spy_unknown') }}</span></span>
+        <span>{{ __('t_ingame.messages.spy_class') }}:@if ($character_class)<span>&nbsp;{{ $character_class }}</span>@else<span class="status_abbr_inactive">&nbsp;{{ __('t_ingame.messages.spy_unknown') }}</span>@endif</span>
     </div>
     <div class="detail_txt">
         <span>{{ __('t_ingame.messages.spy_alliance_class') }}:&nbsp;<span class="alliance_class small none">{{ __('t_ingame.messages.spy_no_alliance_class') }}</span></span>

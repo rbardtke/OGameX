@@ -445,9 +445,11 @@ class EspionageMission extends GameMission
 
         $report->planet_user_id = $targetPlayer->getId();
 
+        // The class as the report showed it ('' for none), kept so the report and its API key data never change.
         $report->player_info = [
             'player_id' => (string)$targetPlayer->getId(),
             'player_name' => $targetPlayer->getUsername(),
+            'character_class' => (string)($targetPlayer->getUser()->getCharacterClassEnum()->value ?? ''),
         ];
 
         // Resources

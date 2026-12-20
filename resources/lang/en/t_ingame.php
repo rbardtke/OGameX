@@ -697,6 +697,7 @@ return [
         'bbcode_repeat_y'       => 'Repeat vertically',
 
         // Espionage report
+        'api_key_tooltip'     => 'This data can be entered into a compatible combat simulator:',
         'spy_player'          => 'Player',
         'spy_activity'        => 'Activity',
         'spy_minutes_ago'     => 'minutes ago',

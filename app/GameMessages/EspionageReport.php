@@ -2,11 +2,13 @@
 
 namespace OGame\GameMessages;
 
+use OGame\Enums\CharacterClass;
 use OGame\GameMessages\Abstracts\GameMessage;
 use OGame\Models\Enums\PlanetType;
 use OGame\Models\Planet\Coordinate;
 use OGame\Models\Resources;
 use OGame\Services\ObjectService;
+use OGame\Services\ReportApiKeyService;
 use OGame\ViewModels\UnitViewModel;
 
 class EspionageReport extends GameMessage
@@ -216,6 +218,8 @@ class EspionageReport extends GameMessage
         }
 
         return [
+            'api_key' => resolve(ReportApiKeyService::class)->espionageReportKey($espionageReportModel),
+            'character_class' => $this->characterClassName($espionageReportModel),
             'subject' => $this->getSubject(),
             'from' => $this->getFrom(),
             'playername' => $player->getUsername(),
@@ -232,5 +236,21 @@ class EspionageReport extends GameMessage
             'position' => $espionageReportModel->planet_position,
             'planet_type' => $espionageReportModel->planet_type,
         ];
+    }
+
+    /**
+     * Translated name of the class the report recorded, or null if it recorded none (no class, or an older report).
+     *
+     * @param \OGame\Models\EspionageReport $report
+     * @return string|null
+     */
+    private function characterClassName(\OGame\Models\EspionageReport $report): string|null
+    {
+        $class = CharacterClass::tryFrom((int)($report->player_info['character_class'] ?? 0));
+        if ($class === null) {
+            return null;
+        }
+
+        return __('t_items.' . strtolower($class->getName()) . '.title');
     }
 }
