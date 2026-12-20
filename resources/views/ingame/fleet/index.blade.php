@@ -182,7 +182,7 @@
             var LOOT_PRIO_METAL = 2;
             var LOOT_PRIO_CRYSTAL = 3;
             var LOOT_PRIO_DEUTERIUM = 4;
-            // var LOOT_PRIO_FOOD = 1;
+            var LOOT_PRIO_FOOD = 1;
 
             var missions = {
                 "MISSION_NONE": 0,
@@ -282,11 +282,12 @@
             var expeditionTime = 0;
             // To an anomaly: when its last wave arrives (ms), until which the fleet holds.
             var anomalyLastWaveAt = {{ ($anomalyLastWaveAt ?? null) !== null ? $anomalyLastWaveAt * 1000 : 'null' }};
-            // var lifeformEnabled = true;
+            // Lifeforms on: food can be loaded like the resources.
+            var lifeformEnabled = {{ resolve(\OGame\Contracts\Lifeforms::class)->enabled() ? 'true' : 'false' }};
             var metalOnPlanet = {{ (int) floor($planet->metal()->get()) }};
             var crystalOnPlanet = {{ (int) floor($planet->crystal()->get()) }};
             var deuteriumOnPlanet = {{ (int) floor($planet->deuterium()->get()) }};
-            // var foodOnPlanet = 0;
+            var foodOnPlanet = {{ (int) floor(resolve(\OGame\Contracts\Lifeforms::class)->getFood($planet)) }};
 
             var fleetCount = {{ $fleetSlotsInUse }};
             var maxFleetCount = {{ $fleetSlotsMax }};
@@ -379,7 +380,7 @@
                 "LOCA_ALL_METAL": "{{ __('t_ingame.fleet.metal') }}",
                 "LOCA_ALL_CRYSTAL": "{{ __('t_ingame.fleet.crystal') }}",
                 "LOCA_ALL_DEUTERIUM": "{{ __('t_ingame.fleet.deuterium') }}",
-                // "LOCA_ALL_FOOD": "Food",
+                "LOCA_ALL_FOOD": "{{ __('t_ingame.resource_settings.food') }}",
                 "LOCA_FLEET_LOAD_ROOM": "{{ __('t_ingame.fleet.cargo_bay') }}",
                 "LOCA_FLEET_CARGO_SPACE": "{{ __('t_ingame.fleet.cargo_space') }}",
                 "LOCA_FLEET_SEND": "{{ __('t_ingame.fleet.send_fleet') }}",
@@ -399,7 +400,7 @@
                 "LOCA_INACTIVE_SYSTEMS": "{{ __('t_ingame.fleet.inactive_systems') }}",
                 "LOCA_NETWORK_ON": "{{ __('t_ingame.fleet.network_on') }}",
                 "LOCA_NETWORK_OFF": "{{ __('t_ingame.fleet.network_off') }}",
-                // "LOCA_LOOT_FOOD": "Plunder food",
+                "LOCA_LOOT_FOOD": "{{ __('t_ingame.fleet.plunder_food') }}",
                 "LOCA_BASHING_SYSTEM_LIMIT_REACHED_ATTACK_MISSIONS_DISABLED": "{{ __('t_ingame.fleet.bashing_disabled') }}"
             };
             var locadyn = {
@@ -1288,7 +1289,7 @@
                                         <input name="prioMetal" type="hidden" value="2">
                                         <input name="prioCrystal" type="hidden" value="3">
                                         <input name="prioDeuterium" type="hidden" value="4">
-                                        <!-- <input name="prioFood" type="hidden" value="1"> -->
+                                        <input name="prioFood" type="hidden" value="1">
 
                                     </div>
                                     <div class="missionHeader">{{ __('t_ingame.fleet.briefing') }}:</div>
@@ -1410,8 +1411,9 @@
                                                     </a>
                                                 </div>
                                             </div>
-                                            <!-- <div class="res_wrap border3px">
-                                                <div class="resourceIcon food tooltip" title="Food"></div>
+                                            @if (resolve(\OGame\Contracts\Lifeforms::class)->enabled())
+                                            <div class="res_wrap border3px">
+                                                <div class="resourceIcon food tooltip" title="{{ __('t_ingame.resource_settings.food') }}"></div>
                                                 <div class="res">
                                                     <input type="text" pattern="[0-9,.]*"
                                                            class="checkThousandSeparator hideNumberSpin" name="food"
@@ -1434,7 +1436,8 @@
                                                 <script>
 
                                                 </script>
-                                            </div> -->
+                                            </div>
+                                            @endif
                                             <div id="loadAllResources">
                                                 <div class="allResourcesWrap ipiHintable"
                                                      data-ipi-hint="ipiFleetCargoLoadAll">

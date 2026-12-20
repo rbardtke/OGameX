@@ -577,6 +577,8 @@ class FleetController extends OGameController
         $metal = (int)request()->input('metal');
         $crystal = (int)request()->input('crystal');
         $deuterium = (int)request()->input('deuterium');
+        // Lifeform food, loaded like the resources (only while lifeforms are on).
+        $food = resolve(Lifeforms::class)->enabled() ? (int)request()->input('food') : 0;
 
         // Input validation
         // Speed is sent as 1-10 range (where 1 = 10%, 10 = 100%). Live OGame (confidence: sim): 10% steps,
@@ -600,7 +602,7 @@ class FleetController extends OGameController
             return $this->validationErrorResponse($coordinateError);
         }
 
-        if ($metal < 0 || $crystal < 0 || $deuterium < 0) {
+        if ($metal < 0 || $crystal < 0 || $deuterium < 0 || $food < 0) {
             return $this->validationErrorResponse(__('Resource amounts cannot be negative.'));
         }
 
@@ -695,7 +697,8 @@ class FleetController extends OGameController
                 $speed_percent,
                 $holding_hours,
                 0,
-                $retreatAfterDefenderRetreat
+                $retreatAfterDefenderRetreat,
+                $food
             );
 
             // "Plunder food" (lifeforms): the attack also plunders the target's food.

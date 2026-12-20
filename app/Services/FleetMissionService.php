@@ -559,10 +559,11 @@ class FleetMissionService
      * @param float $speedPercent The speed percent of the fleet.
      * @param int $holdingHours The holding time of the fleet.
      * @param int $parent_id Optionally the parent mission ID if this is a follow-up mission.
+     * @param float $food Lifeform food loaded (0 without lifeforms).
      * @return FleetMission
      * @throws Exception
      */
-    public function createNewFromPlanet(PlanetService $planet, Coordinate $targetCoordinate, PlanetType $targetType, int $missionType, UnitCollection $units, Resources $resources, float $speedPercent, int $holdingHours = 0, int $parent_id = 0, bool $retreatAfterDefenderRetreat = false): FleetMission
+    public function createNewFromPlanet(PlanetService $planet, Coordinate $targetCoordinate, PlanetType $targetType, int $missionType, UnitCollection $units, Resources $resources, float $speedPercent, int $holdingHours = 0, int $parent_id = 0, bool $retreatAfterDefenderRetreat = false, float $food = 0): FleetMission
     {
         if (!GameMissionFactory::isRegistered($missionType)) {
             throw new RuntimeException('Mission not found: ' . $missionType);
@@ -572,7 +573,7 @@ class FleetMissionService
             'fleetMissionService' => $this,
             'messageService' => $this->messageService,
         ]);
-        return $missionObject->start($planet, $targetCoordinate, $targetType, $units, $resources, $speedPercent, $holdingHours, $parent_id, $retreatAfterDefenderRetreat);
+        return $missionObject->start($planet, $targetCoordinate, $targetType, $units, $resources, $speedPercent, $holdingHours, $parent_id, $retreatAfterDefenderRetreat, $food);
     }
 
     /**

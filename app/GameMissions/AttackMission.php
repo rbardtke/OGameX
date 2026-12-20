@@ -657,12 +657,6 @@ class AttackMission extends GameMission
             $target_planet->addResources($return_resources);
         }
 
-        // Plundered lifeform food goes into the origin planet's food storage.
-        if ((float)$mission->food > 0) {
-            resolve(Lifeforms::class)->refundFood($target_planet, (float)$mission->food);
-            $target_planet->save();
-        }
-
         // Create wreck field at origin planet if data exists (General class perk)
         // The wreck field is created from the attacker's lost ships and appears at the origin planet
         if (!empty($mission->wreck_field_data) && is_array($mission->wreck_field_data)) {
@@ -1080,6 +1074,7 @@ class AttackMission extends GameMission
         if ($food <= 0) {
             return;
         }
-        FleetMission::where('parent_id', $outbound->id)->where('processed', 0)->update(['food' => $food]);
+        // Added to the food the fleet carried (GameMission::process() unloads it at home).
+        FleetMission::where('parent_id', $outbound->id)->where('processed', 0)->increment('food', $food);
     }
 }

@@ -80,6 +80,7 @@ class DeploymentMission extends GameMission
         $resources->add(new Resources(0, 0, $mission->deuterium_consumption / 2, 0));
 
         $target_planet->addResources($resources);
+        $this->unloadFood($mission, $target_planet);
 
         // Add units to the target planet
         $target_planet->addUnits($this->fleetMissionService->getFleetUnits($mission));

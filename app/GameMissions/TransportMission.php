@@ -73,8 +73,9 @@ class TransportMission extends GameMission
             throw new RuntimeException('Transport mission origin or target planet has no owner.');
         }
 
-        // Add resources to the target planet
+        // Add resources (and lifeform food) to the target planet
         $target_planet->addResources($this->fleetMissionService->getResources($mission));
+        $this->unloadFood($mission, $target_planet);
 
         // Send a message to the origin player that the mission has arrived
         $this->messageService->sendSystemMessageToPlayer($originPlayer, TransportArrived::class, [

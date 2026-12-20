@@ -4,6 +4,7 @@ namespace OGame\GameMissions\Abstracts;
 
 use Exception;
 use Illuminate\Support\Facades\Date;
+use OGame\Contracts\Lifeforms;
 use OGame\Enums\FleetMissionStatus;
 use OGame\Enums\FleetSpeedType;
 use OGame\Factories\PlanetServiceFactory;
@@ -20,6 +21,7 @@ use OGame\GameObjects\Models\Units\UnitCollection;
 use OGame\Models\Enums\PlanetType;
 use OGame\Models\FleetMission;
 use OGame\Models\FleetUnion;
+use OGame\Models\Planet;
 use OGame\Models\Planet\Coordinate;
 use OGame\Models\Resources;
 use OGame\Services\FleetMissionService;
@@ -363,11 +365,21 @@ abstract class GameMission
      * @param float $speedPercent The speed percent of the fleet.
      * @param int $holdingHours The holding time of the fleet. The number represents the amount of hours the fleet will wait at the target planet and/or how long expedition will last.
      * @param int $parentId The parent mission ID if this is a follow-up mission.
+     * @param float $food Lifeform food loaded: carried like the resources, delivered by Transport and Deployment,
+     *     otherwise brought back.
      * @return FleetMission The created fleet mission.
      * @throws Exception
      */
-    public function start(PlanetService $planet, Coordinate $targetCoordinate, PlanetType $targetType, UnitCollection $units, Resources $resources, float $speedPercent, int $holdingHours = 0, int $parentId = 0, bool $retreatAfterDefenderRetreat = false): FleetMission
+    public function start(PlanetService $planet, Coordinate $targetCoordinate, PlanetType $targetType, UnitCollection $units, Resources $resources, float $speedPercent, int $holdingHours = 0, int $parentId = 0, bool $retreatAfterDefenderRetreat = false, float $food = 0): FleetMission
     {
+        $food = floor($food);
+        if ($food < 0) {
+            throw new Exception(__('Resource amounts cannot be negative.'));
+        }
+        if ($food > 0 && (!resolve(Lifeforms::class)->enabled() || $food > floor(resolve(Lifeforms::class)->getFood($planet)))) {
+            throw new Exception('Not enough resources on the planet to send the fleet.');
+        }
+
         $consumption = $this->fleetMissionService->calculateConsumption($planet, $units, $targetCoordinate, $holdingHours, $speedPercent);
         $consumption_resources = new Resources(0, 0, $consumption, 0);
 
@@ -389,7 +401,7 @@ abstract class GameMission
         }
 
         // Check if the fleet will exceed the fleet cargo capacity.
-        $total_resources = $resources->sum();
+        $total_resources = $resources->sum() + $food;
         if ($total_resources > $totalCargoCapacity) {
             throw new Exception('Resources exceed fleet cargo capacity.');
         }
@@ -477,8 +489,20 @@ abstract class GameMission
         // Let the mission add its own fields (e.g. the anomaly an Anomaly Encounter flies to).
         $this->prepareMission($mission, $planet, $targetCoordinate);
 
-        // Deduct mission resources from the planet.
-        $this->deductMissionResources($planet, $deduct_resources, $units);
+        // Deduct the food, then the mission resources from the planet (the food goes back when the rest fails).
+        if ($food > 0) {
+            $this->deductFood($planet, $food);
+            $mission->food = $food;
+        }
+        try {
+            $this->deductMissionResources($planet, $deduct_resources, $units);
+        } catch (Exception $e) {
+            if ($food > 0) {
+                Planet::where('id', $planet->getPlanetId())->increment('lifeform_food', $food);
+                $planet->setLifeformPopulationAndFood($planet->getLifeformPopulation(), ($planet->getLifeformFood() ?? 0.0) + $food, false, false);
+            }
+            throw $e;
+        }
 
         // Save the new fleet mission.
         $mission->save();
@@ -491,6 +515,37 @@ abstract class GameMission
         }
 
         return $mission;
+    }
+
+    /**
+     * Take food from the planet's stock for a fleet, atomically (concurrent dispatches cannot overdraw it).
+     *
+     * @throws Exception When the planet has not that much food.
+     */
+    private function deductFood(PlanetService $planet, float $food): void
+    {
+        $deducted = Planet::where('id', $planet->getPlanetId())->where('lifeform_food', '>=', $food)->decrement('lifeform_food', $food);
+        if ($deducted === 0) {
+            throw new Exception(__('Not enough resources or units on the planet to send the fleet.'));
+        }
+        $planet->setLifeformPopulationAndFood($planet->getLifeformPopulation(), max(0.0, ($planet->getLifeformFood() ?? 0.0) - $food), false, false);
+    }
+
+    /**
+     * Unload the food a fleet carries into a planet's food stock.
+     *
+     * @param FleetMission $mission
+     * @param PlanetService $planet
+     * @return void
+     */
+    protected function unloadFood(FleetMission $mission, PlanetService $planet): void
+    {
+        if ((float)$mission->food <= 0) {
+            return;
+        }
+        resolve(Lifeforms::class)->refundFood($planet, (float)$mission->food);
+        $planet->save();
+        $mission->food = 0;
     }
 
     /**
@@ -520,6 +575,15 @@ abstract class GameMission
         } else {
             // This is a return mission as it has a parent mission.
             $this->processReturn($mission);
+
+            // The food it brings back goes into the planet's food stock.
+            if ($mission->processed && (float)$mission->food > 0 && $mission->planet_id_to !== null) {
+                $home = $this->planetServiceFactory->make($mission->planet_id_to, true);
+                if ($home !== null) {
+                    $this->unloadFood($mission, $home);
+                    $mission->save();
+                }
+            }
         }
     }
 
@@ -678,6 +742,8 @@ abstract class GameMission
         $mission->metal = (int)$resources->metal->get();
         $mission->crystal = (int)$resources->crystal->get();
         $mission->deuterium = (int)$resources->deuterium->get();
+        // Lifeform food still aboard comes back (Transport and Deployment unload it first).
+        $mission->food = (float)$parentMission->food;
 
         // Set wreck field data if provided (for General class attacks)
         if ($wreckFieldData !== null) {
