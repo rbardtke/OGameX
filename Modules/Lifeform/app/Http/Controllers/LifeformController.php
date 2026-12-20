@@ -43,6 +43,9 @@ class LifeformController extends OGameController
     public function index(PlayerService $player): View
     {
         $planet = $this->prepare($player);
+        if (!$this->lifeformService->canHaveLifeform($planet)) {
+            return $this->moonView();
+        }
         $species = $this->lifeformService->getSpecies($planet);
         [$queues, $queuedObjectIds] = $this->getQueues($planet);
 
@@ -71,6 +74,9 @@ class LifeformController extends OGameController
     public function research(PlayerService $player): View
     {
         $planet = $this->prepare($player);
+        if (!$this->lifeformService->canHaveLifeform($planet)) {
+            return $this->moonView();
+        }
         $species = $this->lifeformService->getSpecies($planet);
         [$queues, $queuedObjectIds] = $this->getQueues($planet);
 
@@ -105,6 +111,9 @@ class LifeformController extends OGameController
     public function settings(PlayerService $player): View
     {
         $planet = $this->prepare($player);
+        if (!$this->lifeformService->canHaveLifeform($planet)) {
+            return $this->moonView();
+        }
 
         $xp = [];
         foreach (LifeformSpecies::playable() as $xpSpecies) {
@@ -122,6 +131,18 @@ class LifeformController extends OGameController
             'xpMax' => LifeformService::XP_MAX_LEVEL,
             'isAdmin' => $player->isAdmin(),
         ]);
+    }
+
+    /**
+     * What live shows on every lifeform page while a moon is selected: lifeforms only live on planets.
+     *
+     * @return View
+     */
+    private function moonView(): View
+    {
+        $this->setBodyId('lfsettings');
+
+        return view('lifeform::moon');
     }
 
     /**

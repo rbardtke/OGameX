@@ -70,6 +70,8 @@ return [
         'tier'            => 'Tier',
         'experience'      => 'Experience',
         'set'             => 'Set',
+        // Live text of the Lifeforms page on a moon.
+        'management_not_possible' => 'Lifeform management not possible.',
         // TODO: verify against original OGame text
         'development'     => 'Lifeform Development',
         // TODO: verify against original OGame text

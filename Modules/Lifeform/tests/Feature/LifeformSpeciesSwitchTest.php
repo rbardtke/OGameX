@@ -112,4 +112,21 @@ class LifeformSpeciesSwitchTest extends IsolatedAccountTestCase
         $this->expectException(Exception::class);
         $this->lifeformService->switchSpecies($moon, LifeformSpecies::Rocktal);
     }
+
+    /**
+     * Live: every lifeform page shows only "Lifeform management not possible." while a moon is selected.
+     */
+    public function testLifeformPagesOnAMoon(): void
+    {
+        $moon = resolve(PlanetServiceFactory::class)->createMoonForPlanet($this->planetService, 2000000, 20);
+
+        foreach (['/lifeform', '/lifeform/research', '/lifeform/settings'] as $url) {
+            $response = $this->get($url . '?cp=' . $moon->getPlanetId());
+            $response->assertStatus(200);
+            $response->assertSee('Lifeform management not possible.');
+            $response->assertSee('No lifeforms');
+            $response->assertDontSee('id="lifeformSpecies"', false);
+            $response->assertDontSee('id="lifeformXp"', false);
+        }
+    }
 }
