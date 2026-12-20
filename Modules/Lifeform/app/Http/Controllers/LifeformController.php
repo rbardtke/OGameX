@@ -139,8 +139,6 @@ class LifeformController extends OGameController
             'planet' => $planet,
             'species' => $this->lifeformService->getSpecies($planet),
             'rows' => $rows,
-            'xpMax' => LifeformService::XP_MAX_LEVEL,
-            'isAdmin' => $player->isAdmin(),
         ]);
     }
 
@@ -426,27 +424,6 @@ class LifeformController extends OGameController
         return $this->run(fn () => $request->input('restore')
             ? $this->lifeformService->restoreTier($planet, $tier)
             : $this->lifeformService->resetTier($planet, $tier, (bool)$request->input('paid')));
-    }
-
-    /**
-     * Set the current player's lifeform XP for a species (admins only).
-     *
-     * @param Request $request
-     * @param PlayerService $player
-     * @return RedirectResponse
-     */
-    public function setXp(Request $request, PlayerService $player): RedirectResponse
-    {
-        if (!$player->isAdmin()) {
-            abort(403);
-        }
-
-        $request->validate([
-            'species' => 'required|integer|in:1,2,3,4',
-            'level' => 'required|integer|min:0|max:' . LifeformService::XP_MAX_LEVEL,
-        ]);
-
-        return $this->run(fn () => $this->lifeformService->setXpLevel($player, LifeformSpecies::from((int)$request->input('species')), (int)$request->input('level')));
     }
 
     /**

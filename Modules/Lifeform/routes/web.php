@@ -24,7 +24,6 @@ Route::middleware(['auth', 'banned', 'globalgame', 'locale', 'firstlogin'])->gro
     Route::post('/ajax/lifeform/complete', [LifeformController::class, 'complete'])->name('lifeform.complete');
     Route::post('/lifeform/pick-research', [LifeformController::class, 'pickResearch'])->name('lifeform.pickresearch');
     Route::post('/lifeform/reset-tier', [LifeformController::class, 'resetTier'])->name('lifeform.resettier');
-    Route::post('/lifeform/xp', [LifeformController::class, 'setXp'])->name('lifeform.xp');
 
     // Lifeform Player Bonuses (button on the resource settings page)
     Route::get('/resources/lifeform-bonuses', [LifeformBonusesController::class, 'index'])->name('resources.lifeformbonuses');

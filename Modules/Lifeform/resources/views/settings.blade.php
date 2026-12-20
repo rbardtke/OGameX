@@ -19,8 +19,6 @@
         #lfsettingscomponent .lifeformTechnologyRows { display: none; width: 625px; }
         #lfsettingscomponent .lifeformTechnology.open .lifeformTechnologyRows { display: block; }
         #lfsettingscomponent .lifeformTechnology.open > h1 span::before { border-top-color: transparent; border-bottom-color: #2dad40; top: 4px; }
-        #lfsettingscomponent .lifeformXpForm { display: inline; margin-left: 6px; }
-        #lfsettingscomponent .lifeformXpForm input { width: 40px; }
     </style>
 
     <div id="lfsettingscomponent" class="maincontent">
@@ -75,15 +73,6 @@
                                                     {{ __('t_lifeforms.settings.level_xp', ['level' => $row['level'], 'xp' => $row['xp'], 'next' => $row['xpNext']]) }}
                                                 @else
                                                     {{ __('t_lifeforms.settings.level_max', ['level' => $row['level']]) }}
-                                                @endif
-                                                @if ($isAdmin)
-                                                    <form method="POST" action="{{ route('lifeform.xp') }}" class="lifeformXpForm">
-                                                        @csrf
-                                                        <input type="hidden" name="return" value="settings">
-                                                        <input type="hidden" name="species" value="{{ $row['species']->value }}">
-                                                        <input type="number" name="level" min="0" max="{{ $xpMax }}" value="{{ $row['level'] }}">
-                                                        <button type="submit" class="btn_blue">{{ __('t_lifeforms.page.set') }}</button>
-                                                    </form>
                                                 @endif
                                                 <br>{{ __('t_lifeforms.settings.tech_bonus', ['bonus' => number_format($row['bonus'], 1)]) }}
                                             </p>
