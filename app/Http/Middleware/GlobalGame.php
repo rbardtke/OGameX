@@ -15,6 +15,7 @@ use OGame\Services\PlayerService;
 use OGame\Services\ResearchQueueService;
 use OGame\Services\SettingsService;
 use OGame\Services\UnitQueueService;
+use OGame\Services\UniverseRewardsService;
 use Throwable;
 
 class GlobalGame
@@ -48,6 +49,16 @@ class GlobalGame
 
             // Update player.
             $player->update();
+
+            // Universe Rewards "Log in": once per event day and session.
+            $rewards = resolve(UniverseRewardsService::class);
+            if ($rewards->isActive() && $request->hasSession()) {
+                $mark = $rewards->config()['event_id'] . '-' . $rewards->day();
+                if ($request->session()->get('universe_rewards_login') !== $mark) {
+                    $rewards->track($player->getId(), 'login');
+                    $request->session()->put('universe_rewards_login', $mark);
+                }
+            }
 
             // Update current planet of player.
             // TODO: due to how planet update locking works, in the "load player" call above

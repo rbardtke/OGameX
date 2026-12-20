@@ -45,6 +45,10 @@ class UniverseRewardsService
         'buy_officer' => ['target' => null, 'counted' => false],
         'open_inventory' => ['target' => null, 'counted' => false],
         'speed_freak' => ['target' => null, 'counted' => false],
+        'view_techtree' => ['target' => null, 'counted' => false],
+        'login' => ['target' => null, 'counted' => false],
+        // Amount in hours of expedition time.
+        'expedition_hours' => ['target' => null, 'counted' => true],
     ];
 
     /**
@@ -63,6 +67,17 @@ class UniverseRewardsService
             ['type' => 'open_inventory', 'target' => null, 'amount' => 1, 'tritium' => 100],
             ['type' => 'start_building', 'target' => null, 'amount' => 1, 'tritium' => 200],
             ['type' => 'speed_freak', 'target' => null, 'amount' => 1, 'tritium' => 300],
+        ],
+        3 => [
+            ['type' => 'send_message', 'target' => null, 'amount' => 1, 'tritium' => 100],
+            ['type' => 'view_techtree', 'target' => null, 'amount' => 1, 'tritium' => 100],
+            ['type' => 'login', 'target' => null, 'amount' => 1, 'tritium' => 100],
+            ['type' => 'build_ships', 'target' => 'recycler', 'amount' => 20, 'tritium' => 100],
+            ['type' => 'open_inventory', 'target' => null, 'amount' => 1, 'tritium' => 100],
+            ['type' => 'view_highscore', 'target' => null, 'amount' => 1, 'tritium' => 100],
+            ['type' => 'visit_resource_market', 'target' => null, 'amount' => 1, 'tritium' => 200],
+            ['type' => 'visit_officers', 'target' => null, 'amount' => 1, 'tritium' => 200],
+            ['type' => 'expedition_hours', 'target' => null, 'amount' => 2, 'tritium' => 200],
         ],
     ];
 

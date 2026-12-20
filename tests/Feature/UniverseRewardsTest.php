@@ -213,4 +213,45 @@ class UniverseRewardsTest extends IsolatedAccountTestCase
         $this->assertStringContainsString('Begin construction on a building', $tasks);
         $this->assertStringContainsString('Speed Freak', $tasks);
     }
+
+    /**
+     * Day 3 has live's day-3 tasks: opening a techtree, logging in (once per day) and expedition hours count.
+     */
+    public function testDayThreeTasks(): void
+    {
+        $this->setStaff(false);
+        $this->service()->saveConfig([
+            'start' => (int)Date::now()->timestamp - 2 * 86400 - 3600,
+            'end' => null,
+            'staff_bonus' => 20,
+            'tiers' => UniverseRewardsService::DEFAULT_TIERS,
+            'days' => [],
+        ]);
+        $this->assertSame(3, $this->service()->day());
+
+        // Any page counts as logging in, once.
+        $this->get('/overview')->assertStatus(200);
+        $this->get('/overview')->assertStatus(200);
+        $this->assertSame(100, $this->service()->progress($this->currentUserId)->tritium);
+
+        // Technology Information: any techtree.
+        $this->get('/ajax/techtree?object_id=1&tab=1')->assertStatus(200);
+        $this->assertSame(200, $this->service()->progress($this->currentUserId)->tritium);
+
+        // Expedition Frenzy counts expedition hours: 1 of 2, then done.
+        $this->service()->record($this->currentUserId, 'expedition_hours', null, 1);
+        $this->assertSame(200, $this->service()->progress($this->currentUserId)->tritium);
+        $this->service()->record($this->currentUserId, 'expedition_hours', null, 1);
+        $this->assertSame(400, $this->service()->progress($this->currentUserId)->tritium);
+
+        $this->service()->record($this->currentUserId, 'build_ships', 'recycler', 20);
+        $this->assertSame(500, $this->service()->progress($this->currentUserId)->tritium);
+
+        $tasks = $this->get('/universe-rewards/tasks')->assertStatus(200)->json('content.rewards');
+        $this->assertStringContainsString('Technology Information', $tasks);
+        $this->assertStringContainsString('Call up any Techtree', $tasks);
+        $this->assertStringContainsString('Log into OGame', $tasks);
+        $this->assertStringContainsString('Build&nbsp;20x&nbsp;Recycler in the Shipyard', $tasks);
+        $this->assertStringContainsString('Complete expeditions for 2 hours in total', $tasks);
+    }
 }

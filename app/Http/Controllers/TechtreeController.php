@@ -13,6 +13,7 @@ use OGame\GameObjects\Models\Techtree\TechtreeRequirement;
 use OGame\Services\ObjectService;
 use OGame\Services\PlanetService;
 use OGame\Services\PlayerService;
+use OGame\Services\UniverseRewardsService;
 
 class TechtreeController extends OGameController
 {
@@ -28,6 +29,8 @@ class TechtreeController extends OGameController
     {
         $object_id = (int)$request->input('object_id');
         $tab = (int)$request->input('tab');
+
+        resolve(UniverseRewardsService::class)->track($player->getId(), 'view_techtree');
 
         // Load object
         $object = ObjectService::getObjectById($object_id);

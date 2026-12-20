@@ -172,6 +172,8 @@ class ExpeditionMission extends GameMission
         // Select a random outcome based on configuration and weights
         $outcome = $this->selectRandomOutcome($mission);
         resolve(UniverseRewardsService::class)->track($mission->user_id, 'complete_expedition');
+        // Expedition time counts in whole hours; an expedition holds at least one hour.
+        resolve(UniverseRewardsService::class)->track($mission->user_id, 'expedition_hours', null, max(1, intdiv((int)$mission->time_holding, 3600)));
 
         switch ($outcome) {
             case ExpeditionOutcomeType::Failed:

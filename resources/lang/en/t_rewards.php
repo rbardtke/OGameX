@@ -5,7 +5,8 @@
 // rank_progress, additional, the task titles and descriptions of build_ships, view_other_galaxy, send_message,
 // view_highscore, visit_officers, start_building, visit_resource_market and complete_expedition (amount 1), the day-2
 // tasks build_defense, attack_inactive, buy_officer, open_inventory, speed_freak and start_building's description_any, the
-// officer names, dark_matter and days. The rest is written to fit.
+// day-3 tasks view_techtree, login and expedition_hours (amount 2), the officer names, dark_matter and days. The rest is
+// written to fit.
 return [
     'title' => 'Universe Rewards',
     'rewards' => 'Rewards',
@@ -54,6 +55,9 @@ return [
         'attack_inactive' => ['title' => 'Easy Target', 'description' => 'Attack an inactive player'],
         'buy_officer' => ['title' => 'Recruitment', 'description' => 'Purchase something in Recruit Officers'],
         'open_inventory' => ['title' => 'Open inventory', 'description' => 'Open the inventory'],
+        'view_techtree' => ['title' => 'Technology Information', 'description' => 'Call up any Techtree'],
+        'login' => ['title' => 'Log in', 'description' => 'Log into OGame'],
+        'expedition_hours' => ['title' => 'Expedition Frenzy', 'description' => 'Complete expeditions for :amount hours in total'],
         'speed_freak' => ['title' => 'Speed Freak', 'description' => 'Immediately complete a Shipyard construction project, research or lifeform development which has been running for at least 1 minute with Dark Matter or a suitable item.'],
     ],
 
