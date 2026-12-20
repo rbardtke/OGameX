@@ -61,6 +61,7 @@ class CombatSimulatorTest extends IsolatedAccountTestCase
     public function testPageShowsOwnSideAndReports(): void
     {
         $this->planetAddUnit('cruiser', 17);
+        $this->planetAddUnit('solar_satellite', 9);
         $this->playerSetResearchLevel('weapon_technology', 6);
         $report = $this->createReport(['light_fighter' => 3], null, null);
         resolve(MessageService::class)->sendEspionageReportMessageToPlayer(resolve(PlayerServiceFactory::class)->make($this->currentUserId), $report->id);
@@ -74,9 +75,13 @@ class CombatSimulatorTest extends IsolatedAccountTestCase
 
         $data = $response->viewData('simulatorData');
         $this->assertSame(17, $data['own']['ships']->cruiser);
+        // Solar Satellites stay home: they defend, but never attack.
+        $this->assertObjectNotHasProperty('solar_satellite', $data['own']['ships']);
         $this->assertSame(6, $data['own']['weapon']);
 
-        $this->get('/overview')->assertSee(route('combatsimulator.index'), false);
+        // A standalone page (not inside the game layout), opened in a new tab from the game menu.
+        $response->assertDontSee('id="ingamepage"', false);
+        $this->assertMatchesRegularExpression('#href="' . preg_quote(route('combatsimulator.index'), '#') . '"[^>]*target="_blank"#', (string)$this->get('/overview')->getContent());
     }
 
     /**
@@ -160,6 +165,8 @@ class CombatSimulatorTest extends IsolatedAccountTestCase
         // 75% is not a step without the General's detailed speed settings; unknown ships are refused.
         $this->postJson(route('combatsimulator.flight'), ['galaxy' => 1, 'system' => 1, 'position' => 1, 'speed' => 7.5, 'ships' => ['light_fighter' => 1]])->assertStatus(422);
         $this->postJson(route('combatsimulator.flight'), ['galaxy' => 1, 'system' => 1, 'position' => 1, 'speed' => 10, 'ships' => ['rocket_launcher' => 1]])->assertStatus(422);
+        // Ships without a drive cannot fly.
+        $this->postJson(route('combatsimulator.flight'), ['galaxy' => 1, 'system' => 1, 'position' => 1, 'speed' => 10, 'ships' => ['solar_satellite' => 1]])->assertStatus(422);
     }
 
     /**

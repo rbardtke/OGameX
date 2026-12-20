@@ -104,6 +104,10 @@ class CombatSimulatorController extends Controller
             } catch (Throwable) {
                 return response()->json(['error' => __('combatsimulator::t_combatsimulator.error_unknown_ship')], 422);
             }
+            // Ships without a drive (Solar Satellite, Crawler) cannot fly.
+            if ($ship->properties->speed->rawValue <= 0) {
+                return response()->json(['error' => __('combatsimulator::t_combatsimulator.error_unknown_ship')], 422);
+            }
             $units->addUnit($ship, (int)$amount);
         }
 

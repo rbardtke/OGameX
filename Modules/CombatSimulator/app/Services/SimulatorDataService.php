@@ -73,6 +73,8 @@ class SimulatorDataService
                     'crystal' => (int)$unit->price->resources->crystal->get(),
                     'deuterium' => (int)$unit->price->resources->deuterium->get(),
                 ],
+                // Ships without a drive (Solar Satellite, Crawler) only defend.
+                'mobile' => $isShip && $unit->properties->speed->rawValue > 0,
                 'cargo' => $isShip ? $unit->properties->capacity->calculate($player)->totalValue : 0,
                 'lifeform' => [
                     'attack' => $lifeforms->sumResearchEffect($player, LifeformEffectType::ShipWeapon, $unit->id),
@@ -87,7 +89,7 @@ class SimulatorDataService
 
     /**
      * The player's own side: combat research, the extra combat levels (General, alliance class), class and the ships
-     * on the current planet.
+     * on the current planet that can fly.
      *
      * @param PlayerService $player
      * @param PlanetService $planet
@@ -101,7 +103,7 @@ class SimulatorDataService
 
         $ships = [];
         foreach ($planet->getShipUnits()->units as $entry) {
-            if ($entry->amount > 0) {
+            if ($entry->amount > 0 && $entry->unitObject->properties->speed->rawValue > 0) {
                 $ships[$entry->unitObject->machine_name] = $entry->amount;
             }
         }

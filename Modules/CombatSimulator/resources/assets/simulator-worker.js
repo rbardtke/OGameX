@@ -4,7 +4,9 @@
  *
  * Messages in:  {id, wasmUrl, input, count}  input is the battle input JSON exactly as the server sends it to the
  *               engine (see RustBattleEngine::prepareBattleInput).
- * Messages out: {id, done, results}           results: [{rounds, attacker: {unitId: left}, defender: {unitId: left}}]
+ * Messages out: {id, done, results}           results: [{rounds, attacker: {unitId: left}, defender: {unitId: left},
+ *                                             perRound: [[attacker units, defender units, attacker damage,
+ *                                             defender damage, absorbed by attacker, absorbed by defender], ...]}]
  *               {id, error}
  */
 'use strict';
@@ -37,6 +39,14 @@ function loadEngine(wasmUrl) {
     return enginePromise;
 }
 
+function unitCount(map) {
+    let count = 0;
+    for (const unitId in map) {
+        count += map[unitId].amount;
+    }
+    return count;
+}
+
 function survivors(map) {
     const left = {};
     for (const unitId in map) {
@@ -64,6 +74,14 @@ self.onmessage = async (event) => {
                 rounds: output.rounds.length,
                 attacker: last ? survivors(last.attacker_ships) : null,
                 defender: last ? survivors(last.defender_ships) : null,
+                perRound: output.rounds.map((round) => [
+                    unitCount(round.attacker_ships),
+                    unitCount(round.defender_ships),
+                    round.full_strength_attacker,
+                    round.full_strength_defender,
+                    round.absorbed_damage_attacker,
+                    round.absorbed_damage_defender,
+                ]),
             });
         }
         self.postMessage({ id, done: true, results });

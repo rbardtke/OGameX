@@ -22,8 +22,10 @@
         unitsById[unit.id] = unit;
         unitsByMachine[unit.machine_name] = unit;
     });
+    const SIDES = ['attacker', 'defender'];
     const RESOURCES = ['metal', 'crystal', 'deuterium'];
     const SHIELD_DOMES = ['small_shield_dome', 'large_shield_dome'];
+    const WORKERS = Math.max(1, Math.min(navigator.hardwareConcurrency || 2, 8));
     const numberFormat = new Intl.NumberFormat(document.documentElement.lang || 'en');
 
     // ---------------------------------------------------------------------------------------------------------------
@@ -46,6 +48,25 @@
         return numberFormat.format(Math.round(value));
     }
 
+    /** Short number: 950, 24K, 249.6K, 1.25M, 3.4B. */
+    function compact(value) {
+        const sign = value < 0 ? '-' : '';
+        const abs = Math.abs(value);
+        const steps = [[1e9, 'B'], [1e6, 'M'], [1e3, 'K']];
+        for (const [size, suffix] of steps) {
+            if (abs >= size) {
+                const scaled = abs / size;
+                const factor = scaled < 100 ? 10 : 1;
+                return sign + numberFormat.format(Math.round(scaled * factor) / factor) + suffix;
+            }
+        }
+        return sign + numberFormat.format(Math.round(abs));
+    }
+
+    function compactCell(value, className) {
+        return '<td class="' + (className || '') + '" title="' + escapeHtml(fmt(value)) + '">' + compact(value) + '</td>';
+    }
+
     function readInt(input) {
         if (!input) {
             return 0;
@@ -64,21 +85,72 @@
         return root.querySelector('[name="' + name + '"]');
     }
 
-    function unitInputs(side) {
-        return Array.from(root.querySelectorAll('input[data-side="' + side + '"][data-unit]'));
+    function unitInputs(side, type) {
+        return Array.from(root.querySelectorAll('input[data-side="' + side + '"][data-unit]' + (type ? '[data-type="' + type + '"]' : '')));
+    }
+
+    function getClass(side) {
+        const checked = root.querySelector('[name="' + side + '_class"]:checked');
+        return checked ? checked.value : '';
+    }
+
+    function setClass(side, value) {
+        const radio = root.querySelector('[name="' + side + '_class"][value="' + (value === null || value === undefined ? '' : String(value)) + '"]');
+        if (radio) {
+            radio.checked = true;
+        }
     }
 
     function formatDuration(seconds) {
         const h = Math.floor(seconds / 3600);
         const m = Math.floor((seconds % 3600) / 60);
         const s = seconds % 60;
-        return h + ':' + String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0') + ' h';
+        return h + ':' + String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
     }
 
-    function setStatus(message, isError) {
-        const status = root.querySelector('#sim-import-status');
-        status.textContent = message;
-        status.classList.toggle('sim-error', !!isError);
+    function setStatus(id, message, isError) {
+        const status = root.querySelector(id);
+        if (status) {
+            status.textContent = message;
+            status.classList.toggle('error', !!isError);
+        }
+    }
+
+    // ---------------------------------------------------------------------------------------------------------------
+    // The board: totals in the headers
+    // ---------------------------------------------------------------------------------------------------------------
+
+    function refreshTotals() {
+        let all = 0;
+        SIDES.forEach((side) => {
+            let units = 0;
+            let points = 0;
+            unitInputs(side).forEach((input) => {
+                const amount = readInt(input);
+                const unit = unitsByMachine[input.dataset.unit];
+                units += amount;
+                points += (amount * (unit.price.metal + unit.price.crystal + unit.price.deuterium)) / 1000;
+            });
+            all += units;
+            root.querySelector('[data-units-chip="' + side + '"]').textContent = compact(units);
+            root.querySelector('[data-points-chip="' + side + '"]').textContent = compact(points) + ' ' + t('points');
+            ['ship', 'defense'].forEach((type) => {
+                const sumCell = root.querySelector('[data-section-sum="' + side + '-' + type + '"]');
+                if (sumCell) {
+                    const count = unitInputs(side, type).reduce((total, input) => total + readInt(input), 0);
+                    sumCell.textContent = count ? fmt(count) : '';
+                }
+            });
+            const classRadio = root.querySelector('[name="' + side + '_class"]:checked');
+            const className = classRadio ? classRadio.parentElement.textContent.trim() : '';
+            const bonus = readInt(field(side + '_bonus'));
+            root.querySelector('[data-player-sum="' + side + '"]').textContent = className + ' · '
+                + readInt(field(side + '_weapon')) + '/' + readInt(field(side + '_shield')) + '/' + readInt(field(side + '_armour'))
+                + (bonus ? ' +' + bonus : '');
+        });
+        root.querySelector('#sim-units-total').textContent = t('units', { count: fmt(all) });
+        root.querySelector('#sim-workers').textContent = t('workers', { count: WORKERS });
+        root.querySelector('#sim-flight-cargo').textContent = compact(cargoCapacity(readSide('attacker').units));
     }
 
     // ---------------------------------------------------------------------------------------------------------------
@@ -94,17 +166,51 @@
         return String(classId) === '2' ? 2 : 0;
     }
 
+    function clearSurvivors() {
+        root.querySelectorAll('[data-surv]').forEach((cell) => {
+            cell.textContent = '';
+            cell.title = '';
+            cell.style.color = '';
+        });
+    }
+
     function loadOwnSide() {
         writeInt(field('attacker_weapon'), data.own.weapon);
         writeInt(field('attacker_shield'), data.own.shield);
         writeInt(field('attacker_armour'), data.own.armour);
-        field('attacker_class').value = data.own.class === null ? '' : String(data.own.class);
+        setClass('attacker', data.own.class);
         writeInt(field('attacker_bonus'), data.own.bonus_levels);
         unitInputs('attacker').forEach((input) => writeInt(input, data.own.ships[input.dataset.unit] || 0));
+        clearSurvivors();
+        refreshTotals();
     }
 
-    function clearSide(side) {
-        unitInputs(side).forEach((input) => writeInt(input, 0));
+    function clearSide(side, type) {
+        unitInputs(side, type).forEach((input) => writeInt(input, 0));
+        clearSurvivors();
+        refreshTotals();
+    }
+
+    function newSimulation() {
+        ['weapon', 'shield', 'armour', 'bonus', 'metal', 'crystal', 'deuterium'].forEach((name) => writeInt(field('defender_' + name), 0));
+        ['target_galaxy', 'target_system', 'target_position', 'api_key'].forEach((name) => {
+            field(name).value = '';
+        });
+        if (field('report')) {
+            field('report').value = '';
+        }
+        setClass('defender', '');
+        field('target_moon').checked = false;
+        field('moon_exists').checked = false;
+        field('defender_engineer').checked = false;
+        setPlunder(50);
+        unitInputs('defender').forEach((input) => writeInt(input, 0));
+        setStatus('#sim-import-status', '', false);
+        root.querySelector('#sim-result').innerHTML = '<div class="empty">' + escapeHtml(t('empty_outcome')) + '</div>';
+        root.querySelector('#sim-meta').textContent = '';
+        root.querySelector('#sim-flight-time').textContent = '-';
+        root.querySelector('#sim-flight-fuel').textContent = '-';
+        loadOwnSide();
     }
 
     async function loadReport(key) {
@@ -112,7 +218,7 @@
         if (key === '') {
             return;
         }
-        setStatus(t('loading'), false);
+        setStatus('#sim-import-status', t('loading'), false);
         let response;
         let payload;
         try {
@@ -122,11 +228,11 @@
             });
             payload = await response.json();
         } catch (error) {
-            setStatus(t('error_load'), true);
+            setStatus('#sim-import-status', t('error_load'), true);
             return;
         }
         if (!response.ok) {
-            setStatus(payload && payload.error ? payload.error : t('error_load'), true);
+            setStatus('#sim-import-status', payload && payload.error ? payload.error : t('error_load'), true);
             return;
         }
         applyReport(payload);
@@ -140,19 +246,20 @@
         writeInt(field('target_position'), report.coordinates.position);
         field('target_moon').checked = report.coordinates.type === 3;
 
-        const classId = report.player.class === null ? '' : String(report.player.class);
-        field('defender_class').value = classId;
-        writeInt(field('defender_bonus'), bonusLevelsForClass('defender', classId));
+        setClass('defender', report.player.class);
+        writeInt(field('defender_bonus'), bonusLevelsForClass('defender', report.player.class === null ? '' : report.player.class));
 
         if (report.research !== null) {
             writeInt(field('defender_weapon'), report.research.weapon_technology || 0);
             writeInt(field('defender_shield'), report.research.shielding_technology || 0);
             writeInt(field('defender_armour'), report.research.armor_technology || 0);
         } else {
+            // Not revealed: start from zero rather than keep an earlier target's levels.
+            ['weapon', 'shield', 'armour'].forEach((tech) => writeInt(field('defender_' + tech), 0));
             notRevealed.push(t('research'));
         }
 
-        clearSide('defender');
+        unitInputs('defender').forEach((input) => writeInt(input, 0));
         ['ships', 'defense'].forEach((section) => {
             if (report[section] === null) {
                 notRevealed.push(t(section === 'ships' ? 'ships' : 'defence'));
@@ -173,7 +280,16 @@
         if (notRevealed.length > 0) {
             message += ' ' + t('not_revealed', { sections: notRevealed.join(', ') });
         }
-        setStatus(message, false);
+        setStatus('#sim-import-status', message, false);
+        clearSurvivors();
+        refreshTotals();
+    }
+
+    function setPlunder(percent) {
+        writeInt(field('plunder'), percent);
+        root.querySelectorAll('[name="plunder_preset"]').forEach((radio) => {
+            radio.checked = Number(radio.value) === percent;
+        });
     }
 
     // ---------------------------------------------------------------------------------------------------------------
@@ -193,7 +309,7 @@
 
     function readSide(side) {
         const bonus = readInt(field(side + '_bonus'));
-        const side_ = {
+        const result = {
             weapon: readInt(field(side + '_weapon')) + bonus,
             shield: readInt(field(side + '_shield')) + bonus,
             armour: readInt(field(side + '_armour')) + bonus,
@@ -202,10 +318,10 @@
         unitInputs(side).forEach((input) => {
             const amount = readInt(input);
             if (amount > 0) {
-                side_.units[unitsByMachine[input.dataset.unit].id] = amount;
+                result.units[unitsByMachine[input.dataset.unit].id] = amount;
             }
         });
-        return side_;
+        return result;
     }
 
     function fleetInput(side, sideData, fleetMissionId, ownerId) {
@@ -242,7 +358,7 @@
 
     function runBattles(input, total, onProgress) {
         return new Promise((resolve, reject) => {
-            const poolSize = Math.max(1, Math.min(navigator.hardwareConcurrency || 2, 4, total));
+            const poolSize = Math.max(1, Math.min(WORKERS, total));
             const pool = workerPool(poolSize);
             const chunkSize = Math.max(1, Math.ceil(total / (poolSize * 10)));
             const json = JSON.stringify(input);
@@ -256,7 +372,7 @@
                 }
                 if (queued >= total) {
                     if (results.length >= total) {
-                        resolve(results);
+                        resolve({ results: results, workers: poolSize });
                     }
                     return;
                 }
@@ -308,6 +424,10 @@
         return Object.keys(map).reduce((total, key) => total + map[key], 0);
     }
 
+    function resourceTotal(resources) {
+        return resources.metal + resources.crystal + resources.deuterium;
+    }
+
     /** Destroyed defence units that are repaired: each one with the repair rate's chance (DefenseRepairService). */
     function repairedAmount(machineName, lost, rate) {
         let repaired = 0;
@@ -333,7 +453,7 @@
         return repaired;
     }
 
-    function addResources(target, unit, amount, percent) {
+    function addDebris(target, unit, amount, percent) {
         if (percent <= 0) {
             return;
         }
@@ -375,13 +495,17 @@
         return Object.keys(units).reduce((total, unitId) => total + unitsById[unitId].cargo * units[unitId], 0);
     }
 
-    function plunder(scenario, attackerLeft) {
+    function availableLoot(scenario) {
         const loot = {};
         RESOURCES.forEach((r) => {
             loot[r] = Math.max(0, scenario.resources[r]) * (scenario.lootPercent / 100);
         });
+        return loot;
+    }
+
+    function plunder(scenario, attackerLeft) {
         // The loot is first fitted into the whole attacking fleet, then into what survived (one attacking fleet).
-        const fitted = distributeLoot(loot, cargoCapacity(scenario.attacker.units));
+        const fitted = distributeLoot(availableLoot(scenario), cargoCapacity(scenario.attacker.units));
         let space = cargoCapacity(attackerLeft);
         const taken = {};
         RESOURCES.forEach((r) => {
@@ -400,8 +524,8 @@
         const outcome = {
             winner: winner(result.rounds, sum(attackerLeft), sum(defenderLeft)),
             rounds: result.rounds,
-            attackerLost: {},
-            defenderLost: {},
+            attackerLeft: attackerLeft,
+            defenderLeft: defenderLeft,
             repaired: {},
             attackerLosses: { metal: 0, crystal: 0, deuterium: 0 },
             defenderLosses: { metal: 0, crystal: 0, deuterium: 0 },
@@ -414,11 +538,10 @@
             const lost = attackerStart[unitId] - (attackerLeft[unitId] || 0);
             if (lost > 0) {
                 const unit = unitsById[unitId];
-                outcome.attackerLost[unitId] = lost;
                 RESOURCES.forEach((r) => {
                     outcome.attackerLosses[r] += unit.price[r] * lost;
                 });
-                addResources(outcome.debris, unit, lost, data.settings.debris_ships);
+                addDebris(outcome.debris, unit, lost, data.settings.debris_ships);
             }
         });
 
@@ -428,22 +551,20 @@
                 return;
             }
             const unit = unitsById[unitId];
-            outcome.defenderLost[unitId] = lost;
             RESOURCES.forEach((r) => {
                 outcome.defenderLosses[r] += unit.price[r] * lost;
             });
             if (unit.type === 'defense') {
                 const repaired = repairedAmount(unit.machine_name, lost, scenario.repairRate);
                 outcome.repaired[unitId] = repaired;
-                addResources(outcome.debris, unit, lost - repaired, data.settings.debris_defense);
+                addDebris(outcome.debris, unit, lost - repaired, data.settings.debris_defense);
             } else {
-                addResources(outcome.debris, unit, lost, data.settings.debris_ships);
+                addDebris(outcome.debris, unit, lost, data.settings.debris_ships);
             }
         });
 
         if (!scenario.moonExists) {
-            const debrisTotal = outcome.debris.metal + outcome.debris.crystal + outcome.debris.deuterium;
-            outcome.moonChance = Math.min(Math.floor(debrisTotal / 100000), data.settings.max_moon_chance);
+            outcome.moonChance = Math.min(Math.floor(resourceTotal(outcome.debris) / 100000), data.settings.max_moon_chance);
         }
 
         if (outcome.winner === 'attacker') {
@@ -459,14 +580,15 @@
             total: total,
             wins: { attacker: 0, defender: 0, draw: 0 },
             rounds: 0,
-            attackerLost: {},
-            defenderLost: {},
+            attackerLeft: {},
+            defenderLeft: {},
             repaired: {},
             attackerLosses: { metal: 0, crystal: 0, deuterium: 0 },
             defenderLosses: { metal: 0, crystal: 0, deuterium: 0 },
             debris: { metal: 0, crystal: 0, deuterium: 0 },
             plunder: { metal: 0, crystal: 0, deuterium: 0 },
             moonChance: 0,
+            perRound: [],
         };
         const add = (target, source) => Object.keys(source).forEach((key) => {
             target[key] = (target[key] || 0) + source[key] / total;
@@ -475,14 +597,21 @@
             const outcome = evaluate(scenario, result);
             summary.wins[outcome.winner]++;
             summary.rounds += outcome.rounds / total;
-            add(summary.attackerLost, outcome.attackerLost);
-            add(summary.defenderLost, outcome.defenderLost);
+            add(summary.attackerLeft, outcome.attackerLeft);
+            add(summary.defenderLeft, outcome.defenderLeft);
             add(summary.repaired, outcome.repaired);
             add(summary.attackerLosses, outcome.attackerLosses);
             add(summary.defenderLosses, outcome.defenderLosses);
             add(summary.debris, outcome.debris);
             add(summary.plunder, outcome.plunder);
             summary.moonChance += outcome.moonChance / total;
+            (result.perRound || []).forEach((values, index) => {
+                const row = summary.perRound[index] || (summary.perRound[index] = { count: 0, values: [0, 0, 0, 0, 0, 0] });
+                row.count++;
+                values.forEach((value, i) => {
+                    row.values[i] += value;
+                });
+            });
         });
         return summary;
     }
@@ -523,85 +652,138 @@
     // Results
     // ---------------------------------------------------------------------------------------------------------------
 
-    function resourceCells(resources) {
-        return RESOURCES.map((r) => '<td class="sim-num">' + fmt(resources[r]) + '</td>').join('');
-    }
-
-    function resourceTotal(resources) {
-        return resources.metal + resources.crystal + resources.deuterium;
-    }
-
-    function renderResult(scenario, summary, flight) {
-        const percent = (count) => numberFormat.format(Math.round((count / summary.total) * 1000) / 10) + '%';
-        let html = '<h3>' + escapeHtml(t('result')) + ' <span class="sim-muted">' + escapeHtml(t('averages', { count: summary.total })) + '</span></h3>';
-
-        html += '<table class="sim-table sim-outcome"><tr>'
-            + '<td class="sim-win">' + escapeHtml(t('attacker_wins')) + '<br><b>' + percent(summary.wins.attacker) + '</b></td>'
-            + '<td class="sim-draw">' + escapeHtml(t('draw')) + '<br><b>' + percent(summary.wins.draw) + '</b></td>'
-            + '<td class="sim-loss">' + escapeHtml(t('defender_wins')) + '<br><b>' + percent(summary.wins.defender) + '</b></td>'
-            + '<td>' + escapeHtml(t('rounds')) + '<br><b>' + numberFormat.format(Math.round(summary.rounds * 10) / 10) + '</b></td>'
-            + '</tr></table>';
-
-        // Units: start and average losses per side.
-        html += '<table class="sim-table"><tr><th>' + escapeHtml(t('unit')) + '</th><th colspan="2">' + escapeHtml(t('attacker'))
-            + '</th><th colspan="3">' + escapeHtml(t('defender')) + '</th></tr>'
-            + '<tr class="sim-sub"><th></th><th>' + escapeHtml(t('before')) + '</th><th>' + escapeHtml(t('lost')) + '</th><th>'
-            + escapeHtml(t('before')) + '</th><th>' + escapeHtml(t('lost')) + '</th><th>' + escapeHtml(t('repaired')) + '</th></tr>';
-        data.units.forEach((unit) => {
-            const attackerStart = scenario.attacker.units[unit.id] || 0;
-            const defenderStart = scenario.defender.units[unit.id] || 0;
-            if (!attackerStart && !defenderStart) {
-                return;
-            }
-            const cell = (value, show) => '<td class="sim-num">' + (show ? fmt(value || 0) : '') + '</td>';
-            html += '<tr><td>' + escapeHtml(unit.title) + '</td>'
-                + cell(attackerStart, attackerStart) + cell(summary.attackerLost[unit.id], attackerStart)
-                + cell(defenderStart, defenderStart) + cell(summary.defenderLost[unit.id], defenderStart)
-                + cell(summary.repaired[unit.id], defenderStart && unit.type === 'defense') + '</tr>';
+    function showSurvivors(scenario, summary) {
+        clearSurvivors();
+        SIDES.forEach((side) => {
+            const start = scenario[side].units;
+            const left = side === 'attacker' ? summary.attackerLeft : summary.defenderLeft;
+            Object.keys(start).forEach((unitId) => {
+                const cell = root.querySelector('[data-surv="' + side + '"][data-unit="' + unitsById[unitId].machine_name + '"]');
+                if (!cell) {
+                    return;
+                }
+                const remaining = left[unitId] || 0;
+                cell.textContent = compact(remaining);
+                cell.title = fmt(remaining) + ' / ' + fmt(start[unitId]);
+                cell.style.color = remaining >= start[unitId] ? 'var(--ok)' : remaining <= 0 ? 'var(--bad)' : 'var(--warn)';
+            });
         });
-        html += '</table>';
+    }
 
-        // Resources.
-        const resourceHeader = '<tr><th></th>' + RESOURCES.map((r) => '<th>' + escapeHtml(t(r)) + '</th>').join('') + '<th>' + escapeHtml(t('total')) + '</th></tr>';
-        const resourceRow = (label, resources) => '<tr><td>' + escapeHtml(label) + '</td>' + resourceCells(resources)
-            + '<td class="sim-num">' + fmt(resourceTotal(resources)) + '</td></tr>';
-        html += '<table class="sim-table">' + resourceHeader
-            + resourceRow(t('attacker_losses'), summary.attackerLosses)
-            + resourceRow(t('defender_losses'), summary.defenderLosses)
-            + resourceRow(t('debris'), summary.debris)
-            + resourceRow(t('plunder'), summary.plunder)
-            + '</table>';
+    function percent(count, total) {
+        return numberFormat.format(Math.round((count / total) * 1000) / 10) + '%';
+    }
 
-        // Extras: recyclers, cargo, moon, flight, profit.
+    function resourceRow(label, resources, signed) {
+        const cls = (value) => (signed ? (value > 0 ? 'pos' : value < 0 ? 'neg' : '') : '');
+        return '<tr><td>' + escapeHtml(label) + '</td>'
+            + RESOURCES.map((r) => compactCell(resources[r], cls(resources[r]))).join('')
+            + compactCell(resourceTotal(resources), cls(resourceTotal(resources))) + '</tr>';
+    }
+
+    function resourceHeader() {
+        return '<tr><th></th><th style="color:var(--metal)">M</th><th style="color:var(--crystal)">C</th><th style="color:var(--deut)">D</th><th>'
+            + escapeHtml(t('total')) + '</th></tr>';
+    }
+
+    function abbr(machineName) {
+        return escapeHtml((text.abbr || {})[machineName] || '');
+    }
+
+    function renderResult(scenario, summary, flight, workerCount, seconds) {
+        const total = summary.total;
+        const share = (count) => (count / total) * 100;
+        const fuel = flight ? flight.consumption : 0;
         const debrisTotal = resourceTotal(summary.debris);
+        let html = '';
+
+        // Who wins.
+        html += '<div><div class="bar">'
+            + '<span class="a" style="width:' + share(summary.wins.attacker) + '%"></span>'
+            + '<span class="d" style="width:' + share(summary.wins.draw) + '%"></span>'
+            + '<span class="v" style="width:' + share(summary.wins.defender) + '%"></span></div>'
+            + '<div class="legend">'
+            + '<span><i style="background:var(--atk)"></i>' + escapeHtml(t('attacker_wins')) + ' <b>' + percent(summary.wins.attacker, total) + '</b></span>'
+            + '<span><i style="background:var(--warn)"></i>' + escapeHtml(t('draw')) + ' <b>' + percent(summary.wins.draw, total) + '</b></span>'
+            + '<span><i style="background:var(--def)"></i>' + escapeHtml(t('defender_wins')) + ' <b>' + percent(summary.wins.defender, total) + '</b></span>'
+            + '</div></div>';
+
+        // Key figures.
+        const tile = (label, value, title) => '<div class="tile"' + (title ? ' title="' + escapeHtml(title) + '"' : '') + '><div class="label">'
+            + escapeHtml(label) + '</div><b>' + value + '</b></div>';
+        html += '<div class="tiles">'
+            + tile(t('rounds'), numberFormat.format(Math.round(summary.rounds * 10) / 10))
+            + tile(t('moon_chance'), scenario.moonExists ? '-' : numberFormat.format(Math.round(summary.moonChance * 10) / 10) + '%')
+            + tile(t('debris'), compact(debrisTotal), fmt(debrisTotal))
+            + tile(t('plunder'), compact(resourceTotal(summary.plunder)), fmt(resourceTotal(summary.plunder)))
+            + '</div>';
+
+        // Losses and profit.
+        const attackerProfit = {};
+        const defenderProfit = {};
+        RESOURCES.forEach((r) => {
+            attackerProfit[r] = summary.plunder[r] + summary.debris[r] - summary.attackerLosses[r] - (r === 'deuterium' ? fuel : 0);
+            defenderProfit[r] = summary.debris[r] - summary.defenderLosses[r] - summary.plunder[r];
+        });
+        html += '<div><div class="label" title="' + escapeHtml(t('profit_hint')) + '">' + escapeHtml(t('losses_profit')) + ' &#9432;</div>'
+            + '<table class="table">' + resourceHeader()
+            + resourceRow(t('attackers_losses'), summary.attackerLosses)
+            + resourceRow(t('defenders_losses'), summary.defenderLosses)
+            + resourceRow(t('attackers_profit'), attackerProfit, true)
+            + resourceRow(t('defenders_profit'), defenderProfit, true)
+            + '</table></div>';
+
+        // Debris field.
         const recycler = unitsByMachine.recycler;
-        const fullLoot = RESOURCES.reduce((total, r) => total + Math.max(0, scenario.resources[r]) * (scenario.lootPercent / 100), 0);
-        const rows = [];
-        if (recycler && recycler.cargo > 0) {
-            rows.push([t('recyclers'), fmt(Math.ceil(debrisTotal / recycler.cargo))]);
-        }
-        rows.push([t('cargo_capacity'), fmt(cargoCapacity(scenario.attacker.units)) + ' / ' + fmt(fullLoot)]);
-        ['small_cargo', 'large_cargo'].forEach((machineName) => {
+        html += '<div><div class="label">' + escapeHtml(t('debris')) + '</div><table class="table">' + resourceHeader()
+            + resourceRow(t('created'), summary.debris) + '</table>'
+            + (recycler && recycler.cargo > 0
+                ? '<div class="cargo-chips" style="margin-top:4px"><span class="muted">' + escapeHtml(t('recyclers')) + '</span> <b class="mono">'
+                    + fmt(Math.ceil(debrisTotal / recycler.cargo)) + '</b></div>'
+                : '')
+            + '</div>';
+
+        // Plunder.
+        const available = availableLoot(scenario);
+        html += '<div><div class="label">' + escapeHtml(t('plunder')) + ' ' + scenario.lootPercent + '%</div><table class="table">' + resourceHeader()
+            + resourceRow(t('available'), available) + resourceRow(t('captured'), summary.plunder) + '</table>'
+            + '<div class="cargo-chips" style="margin-top:4px"><span class="muted">' + escapeHtml(t('cargo_full_plunder')) + '</span>';
+        ['small_cargo', 'large_cargo', 'pathfinder'].forEach((machineName) => {
             const ship = unitsByMachine[machineName];
             if (ship && ship.cargo > 0) {
-                rows.push([t('cargo_needed', { ship: ship.title }), fmt(Math.ceil(fullLoot / ship.cargo))]);
+                html += '<span class="badge atk" style="padding:1px 5px">' + abbr(machineName) + '</span><b class="mono">'
+                    + fmt(Math.ceil(resourceTotal(available) / ship.cargo)) + '</b>';
             }
         });
-        rows.push([t('moon_chance'), scenario.moonExists ? t('moon_exists') : numberFormat.format(Math.round(summary.moonChance * 10) / 10) + '%']);
-        let fuel = 0;
-        if (flight) {
-            rows.push([t('flight_time'), formatDuration(flight.duration)]);
-            rows.push([t('fuel'), fmt(flight.consumption)]);
-            fuel = flight.consumption;
-        }
-        const profit = resourceTotal(summary.plunder) - resourceTotal(summary.attackerLosses) - fuel;
-        rows.push([t('profit'), fmt(profit)]);
-        rows.push([t('profit_debris'), fmt(profit + debrisTotal)]);
-        html += '<table class="sim-table sim-extras">' + rows.map((row) => '<tr><td>' + escapeHtml(row[0]) + '</td><td class="sim-num">' + escapeHtml(row[1]) + '</td></tr>').join('') + '</table>';
+        html += '</div></div>';
 
-        const box = root.querySelector('#sim-result');
-        box.innerHTML = html;
-        box.hidden = false;
+        // Repaired defence.
+        const repairedIds = Object.keys(summary.repaired).filter((unitId) => summary.repaired[unitId] > 0);
+        if (repairedIds.length > 0) {
+            html += '<div><div class="label">' + escapeHtml(t('repaired')) + '</div><div class="cargo-chips">'
+                + repairedIds.map((unitId) => '<span class="badge def" style="padding:1px 5px">' + abbr(unitsById[unitId].machine_name)
+                    + '</span><b class="mono" title="' + escapeHtml(unitsById[unitId].title) + '">' + fmt(summary.repaired[unitId]) + '</b>').join('')
+                + '</div></div>';
+        }
+
+        // Round by round.
+        if (summary.perRound.length > 0) {
+            html += '<div><div class="label">' + escapeHtml(t('round_by_round')) + '</div><table class="table"><tr><th>' + escapeHtml(t('round')) + '</th>'
+                + '<th class="atk-c">' + escapeHtml(t('attacker')) + '</th><th class="def-c">' + escapeHtml(t('defender')) + '</th>'
+                + '<th class="atk-c">' + escapeHtml(t('damage')) + '</th><th class="def-c">' + escapeHtml(t('damage')) + '</th>'
+                + '<th class="atk-c">' + escapeHtml(t('absorbed')) + '</th><th class="def-c">' + escapeHtml(t('absorbed')) + '</th></tr>';
+            summary.perRound.forEach((row, index) => {
+                html += '<tr><td>' + (index + 1) + '</td>' + row.values.map((value) => compactCell(value / row.count)).join('') + '</tr>';
+            });
+            html += '</table></div>';
+        }
+
+        root.querySelector('#sim-result').innerHTML = html;
+        root.querySelector('#sim-meta').textContent = t('meta', { count: fmt(total), workers: workerCount, seconds: numberFormat.format(Math.round(seconds * 100) / 100) });
+
+        root.querySelector('#sim-flight-time').textContent = flight ? formatDuration(flight.duration) : '-';
+        root.querySelector('#sim-flight-fuel').textContent = flight ? compact(flight.consumption) : '-';
+        showSurvivors(scenario, summary);
     }
 
     // ---------------------------------------------------------------------------------------------------------------
@@ -630,7 +812,7 @@
             scenario.repairRate = data.settings.defense_repair_rate_engineer;
         }
         if (sum(scenario.attacker.units) === 0) {
-            setRunStatus(t('error_no_attacker'), true);
+            setStatus('#sim-run-status', t('error_no_attacker'), true);
             return;
         }
         const total = Math.max(1, Math.min(readInt(field('simulations')) || data.settings.default_simulations, data.settings.max_simulations));
@@ -644,25 +826,20 @@
         running = true;
         const button = root.querySelector('#sim-run');
         button.disabled = true;
-        setRunStatus(t('running', { done: 0, total: total }), false);
+        setStatus('#sim-run-status', t('running', { done: 0, total: total }), false);
+        const started = performance.now();
         try {
             const flightPromise = fetchFlight(scenario);
-            const results = await runBattles(input, total, (done) => setRunStatus(t('running', { done: done, total: total }), false));
-            const summary = aggregate(scenario, results);
-            renderResult(scenario, summary, await flightPromise);
-            setRunStatus('', false);
+            const run = await runBattles(input, total, (done) => setStatus('#sim-run-status', t('running', { done: done, total: total }), false));
+            const summary = aggregate(scenario, run.results);
+            renderResult(scenario, summary, await flightPromise, run.workers, (performance.now() - started) / 1000);
+            setStatus('#sim-run-status', '', false);
         } catch (error) {
-            setRunStatus(t('error_engine', { error: error.message }), true);
+            setStatus('#sim-run-status', t('error_engine', { error: error.message }), true);
         } finally {
             running = false;
             button.disabled = false;
         }
-    }
-
-    function setRunStatus(message, isError) {
-        const status = root.querySelector('#sim-run-status');
-        status.textContent = message;
-        status.classList.toggle('sim-error', !!isError);
     }
 
     // ---------------------------------------------------------------------------------------------------------------
@@ -673,6 +850,7 @@
     field('api_key').addEventListener('keydown', (event) => {
         if (event.key === 'Enter') {
             event.preventDefault();
+            event.stopPropagation();
             loadReport(field('api_key').value);
         }
     });
@@ -686,17 +864,34 @@
         });
     }
     root.querySelector('#sim-own').addEventListener('click', loadOwnSide);
-    root.querySelectorAll('[data-clear]').forEach((button) => button.addEventListener('click', () => clearSide(button.dataset.clear)));
-    ['attacker', 'defender'].forEach((side) => {
-        field(side + '_class').addEventListener('change', () => writeInt(field(side + '_bonus'), bonusLevelsForClass(side, field(side + '_class').value)));
+    root.querySelector('#sim-new').addEventListener('click', newSimulation);
+    root.querySelectorAll('[data-clear]').forEach((button) => button.addEventListener('click', () => clearSide(button.dataset.clear, button.dataset.clearType)));
+    SIDES.forEach((side) => {
+        root.querySelectorAll('[name="' + side + '_class"]').forEach((radio) => radio.addEventListener('change', () => {
+            writeInt(field(side + '_bonus'), bonusLevelsForClass(side, getClass(side)));
+            refreshTotals();
+        }));
+    });
+    root.querySelectorAll('[name="plunder_preset"]').forEach((radio) => radio.addEventListener('change', () => setPlunder(Number(radio.value))));
+    field('plunder').addEventListener('input', () => {
+        const value = readInt(field('plunder'));
+        root.querySelectorAll('[name="plunder_preset"]').forEach((radio) => {
+            radio.checked = Number(radio.value) === value;
+        });
+    });
+    root.addEventListener('input', (event) => {
+        if (event.target.matches('input[type="text"]')) {
+            refreshTotals();
+        }
     });
     root.querySelector('#sim-run').addEventListener('click', simulate);
-
-    // The game replaces every <select> with its own dropdown on page load, which does not follow values set from
-    // script: keep the plain selects here (after the game's own ready handlers have run).
-    if (window.jQuery && window.jQuery.fn.ogameDropDown) {
-        window.jQuery(() => setTimeout(() => window.jQuery('#combatsimulator select').ogameDropDown('destroy'), 0));
-    }
+    // Enter in a number field runs the simulation (the API key field loads its report instead).
+    root.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter' && event.target.matches('input.field')) {
+            event.preventDefault();
+            simulate();
+        }
+    });
 
     loadOwnSide();
     if (data.initial_key) {
