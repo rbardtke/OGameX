@@ -7,56 +7,48 @@ use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\View\View;
 use Modules\CombatSimulator\Services\SimulatorDataService;
-use OGame\Factories\GameMissionFactory;
-use OGame\GameObjects\Models\Units\UnitCollection;
-use OGame\Models\Planet\Coordinate;
-use OGame\Services\CharacterClassService;
-use OGame\Services\FleetMissionService;
-use OGame\Services\ObjectService;
 use OGame\Services\PlayerService;
 use OGame\Services\ReportApiKeyService;
-use OGame\Services\SettingsService;
+use RuntimeException;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
-use Throwable;
 
 /**
- * The combat simulator page, the report data behind an API key, and the flight time and fuel of a simulated attack.
- * The fight itself runs in the browser (WebAssembly build of the game's battle engine).
+ * The combat simulator page (a standalone page, opened in a new tab), the report data behind an API key, and the
+ * page's built files. The fights run in the browser with the WebAssembly build of the game's battle engine.
  */
 class CombatSimulatorController extends Controller
 {
     /**
-     * Files the page loads, with their content types.
+     * Content types of the page's built files.
      */
-    private const array ASSETS = [
-        'simulator.js' => 'text/javascript',
-        'simulator-worker.js' => 'text/javascript',
-        'battle_engine.wasm' => 'application/wasm',
+    private const array CONTENT_TYPES = [
+        'js' => 'text/javascript',
+        'css' => 'text/css',
     ];
 
     public function index(Request $request, PlayerService $player, SimulatorDataService $data): View
     {
         $planet = $player->planets->current();
+        $entry = $this->manifestEntry();
 
         return view('combatsimulator::index', [
             'simulatorData' => [
                 'units' => $data->units($player),
                 'own' => $data->ownSide($player, $planet),
-                'settings' => $data->battleSettings() + [
-                    'default_simulations' => (int)config('combatsimulator.default_simulations', 50),
-                    'max_simulations' => (int)config('combatsimulator.max_simulations', 1000),
-                ],
-                'reports' => $data->ownReports($player, (int)config('combatsimulator.report_picker_limit', 50)),
+                'server' => $data->serverSettings(),
                 'waves' => $data->anomalyWaves($player),
                 'urls' => [
                     'report' => route('combatsimulator.report', ['key' => '__KEY__']),
-                    'flight' => route('combatsimulator.flight'),
-                    'worker' => $this->assetUrl('simulator-worker.js'),
-                    'wasm' => $this->assetUrl('battle_engine.wasm'),
+                    'wasm' => route('combatsimulator.engine', ['v' => (int)@filemtime(module_path('CombatSimulator', 'resources/assets/battle_engine.wasm'))]),
+                    'game' => route('overview.index'),
+                    'home' => route('combatsimulator.index'),
                 ],
                 'initial_key' => (string)$request->query('key', ''),
+                'i18n' => __('combatsimulator::t_combatsimulator_app'),
+                'locale' => app()->getLocale(),
             ],
-            'scriptUrl' => $this->assetUrl('simulator.js'),
+            'scriptUrl' => route('combatsimulator.app', ['file' => $entry['file']]),
+            'styleUrls' => array_map(static fn (string $file): string => route('combatsimulator.app', ['file' => $file]), $entry['css'] ?? []),
         ]);
     }
 
@@ -74,78 +66,44 @@ class CombatSimulatorController extends Controller
     }
 
     /**
-     * One-way flight time (seconds) and deuterium of an attack from the current planet, computed by the same
-     * service as the fleet page.
+     * A built file of the page (ui/, built into resources/assets/app). The names carry a content hash.
      */
-    public function flight(Request $request, PlayerService $player, SettingsService $settings): JsonResponse
+    public function app(string $file): BinaryFileResponse
     {
-        $validated = $request->validate([
-            'galaxy' => ['required', 'integer', 'min:1', 'max:' . $settings->numberOfGalaxies()],
-            'system' => ['required', 'integer', 'min:1', 'max:' . $settings->numberOfSystems()],
-            'position' => ['required', 'integer', 'min:1', 'max:16'],
-            'speed' => ['required', 'numeric', 'min:0.5', 'max:10'],
-            'ships' => ['array'],
-            'ships.*' => ['integer', 'min:0', 'max:1000000000'],
-        ]);
+        $path = module_path('CombatSimulator', 'resources/assets/app/' . $file);
+        $extension = pathinfo($file, PATHINFO_EXTENSION);
+        abort_unless(isset(self::CONTENT_TYPES[$extension]) && is_file($path), 404);
 
-        // Speed in tenths (10 = 100%): 10% steps, 5% steps for the General (as the fleet page allows).
-        $speed = (float)$validated['speed'];
-        $step = app(CharacterClassService::class)->hasDetailedFleetSpeedSettings($player->getUser()) ? 0.5 : 1.0;
-        if (fmod($speed, $step) !== 0.0) {
-            return response()->json(['error' => __('combatsimulator::t_combatsimulator.error_speed')], 422);
-        }
-
-        $units = new UnitCollection();
-        foreach ($validated['ships'] ?? [] as $machineName => $amount) {
-            if ($amount <= 0) {
-                continue;
-            }
-            try {
-                $ship = ObjectService::getShipObjectByMachineName((string)$machineName);
-            } catch (Throwable) {
-                return response()->json(['error' => __('combatsimulator::t_combatsimulator.error_unknown_ship')], 422);
-            }
-            // Ships without a drive (Solar Satellite, Crawler) cannot fly.
-            if ($ship->properties->speed->rawValue <= 0) {
-                return response()->json(['error' => __('combatsimulator::t_combatsimulator.error_unknown_ship')], 422);
-            }
-            $units->addUnit($ship, (int)$amount);
-        }
-
-        if ($units->getAmount() === 0) {
-            return response()->json(['duration' => 0, 'consumption' => 0]);
-        }
-
-        $planet = $player->planets->current();
-        $target = new Coordinate((int)$validated['galaxy'], (int)$validated['system'], (int)$validated['position']);
-        $fleetMissionService = resolve(FleetMissionService::class, ['player' => $player]);
-
-        return response()->json([
-            'duration' => $fleetMissionService->calculateFleetMissionDuration($planet, $target, $units, GameMissionFactory::getMissionById(1, []), $speed),
-            'consumption' => (int)$fleetMissionService->calculateConsumption($planet, $units, $target, 0, $speed),
-        ]);
-    }
-
-    /**
-     * The page's scripts and the WebAssembly battle engine.
-     */
-    public function asset(string $file): BinaryFileResponse
-    {
-        abort_unless(isset(self::ASSETS[$file]), 404);
-
-        return response()->file(module_path('CombatSimulator', 'resources/assets/' . $file), [
-            'Content-Type' => self::ASSETS[$file],
+        return response()->file($path, [
+            'Content-Type' => self::CONTENT_TYPES[$extension],
             'Cache-Control' => 'public, max-age=31536000, immutable',
         ]);
     }
 
     /**
-     * Asset URL with the file's modification time, so a rebuilt file is never served from a stale cache.
+     * The WebAssembly battle engine.
      */
-    private function assetUrl(string $file): string
+    public function engine(): BinaryFileResponse
     {
-        $mtime = (int)@filemtime(module_path('CombatSimulator', 'resources/assets/' . $file));
+        return response()->file(module_path('CombatSimulator', 'resources/assets/battle_engine.wasm'), [
+            'Content-Type' => 'application/wasm',
+            'Cache-Control' => 'public, max-age=31536000, immutable',
+        ]);
+    }
 
-        return route('combatsimulator.asset', ['file' => $file, 'v' => $mtime]);
+    /**
+     * The page's entry in the build manifest: its script and stylesheets.
+     *
+     * @return array{file: string, css?: list<string>}
+     */
+    private function manifestEntry(): array
+    {
+        $manifest = json_decode((string)@file_get_contents(module_path('CombatSimulator', 'resources/assets/app/.vite/manifest.json')), true);
+        $entry = is_array($manifest) ? ($manifest['src/main.ts'] ?? null) : null;
+        if (!is_array($entry) || !isset($entry['file'])) {
+            throw new RuntimeException('The combat simulator page is not built (Modules/CombatSimulator/ui: npm run build).');
+        }
+
+        return $entry;
     }
 }

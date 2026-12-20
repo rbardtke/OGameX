@@ -8,8 +8,8 @@ Route::middleware(['auth', 'banned', 'globalgame', 'locale', 'firstlogin'])
         Route::get('/simulator', [CombatSimulatorController::class, 'index'])->name('combatsimulator.index');
         // The data of a report, by its API key (any logged-in player with the key, as on live).
         Route::get('/simulator/report/{key}', [CombatSimulatorController::class, 'report'])->name('combatsimulator.report');
-        Route::post('/simulator/flight', [CombatSimulatorController::class, 'flight'])->name('combatsimulator.flight');
-        Route::get('/simulator/assets/{file}', [CombatSimulatorController::class, 'asset'])
-            ->where('file', '[a-z_\-]+\.(js|wasm)')
-            ->name('combatsimulator.asset');
+        Route::get('/simulator/app/{file}', [CombatSimulatorController::class, 'app'])
+            ->where('file', '[A-Za-z0-9_\-]+\.(js|css)')
+            ->name('combatsimulator.app');
+        Route::get('/simulator/engine.wasm', [CombatSimulatorController::class, 'engine'])->name('combatsimulator.engine');
     });

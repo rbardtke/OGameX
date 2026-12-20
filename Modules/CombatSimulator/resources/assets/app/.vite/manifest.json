@@ -1,0 +1,22 @@
+{
+  "src/main.ts": {
+    "file": "main-DNVm1Prq.js",
+    "name": "main",
+    "src": "src/main.ts",
+    "isEntry": true,
+    "css": [
+      "main-DGr_xbSP.css"
+    ],
+    "assets": [
+      "worker-BuS781eX.js"
+    ]
+  },
+  "_worker_worker-BuS781eX.js": {
+    "src": "src/engine/worker.ts",
+    "file": "worker-BuS781eX.js",
+    "isWorkerEntry": true,
+    "name": "worker",
+    "isDynamicEntry": false,
+    "isWorker": true
+  }
+}

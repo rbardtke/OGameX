@@ -6,13 +6,9 @@ use Modules\CombatSimulator\Services\SimulatorDataService;
 use OGame\Enums\CharacterClass;
 use OGame\Enums\LifeformSpecies;
 use OGame\Factories\GameMessageFactory;
-use OGame\Factories\GameMissionFactory;
 use OGame\Factories\PlayerServiceFactory;
 use OGame\GameMissions\BattleEngine\BattleEngine;
-use OGame\GameObjects\Models\Units\UnitCollection;
 use OGame\Models\EspionageReport;
-use OGame\Models\Planet\Coordinate;
-use OGame\Services\FleetMissionService;
 use OGame\Services\MessageService;
 use OGame\Services\ModuleSlotService;
 use OGame\Services\ObjectService;
@@ -22,7 +18,7 @@ use Tests\IsolatedAccountTestCase;
 use Tests\OverridesModuleStatuses;
 
 /**
- * The combat simulator module: its page, the report data behind an API key, flight time and fuel, and its assets.
+ * The combat simulator module: its page, the report data behind an API key, and its assets.
  */
 class CombatSimulatorTest extends IsolatedAccountTestCase
 {
@@ -49,31 +45,32 @@ class CombatSimulatorTest extends IsolatedAccountTestCase
     }
 
     /**
-     * The page shows the own fleet and research, offers the own espionage reports, and the game menu links to it.
+     * The page: a standalone page (opened in a new tab from the game menu) that mounts the simulator with the game's
+     * data: the own fleet (ships that can fly), research and lifeform bonuses, units, universe settings and texts.
      */
-    public function testPageShowsOwnSideAndReports(): void
+    public function testPageCarriesTheGameData(): void
     {
         $this->planetAddUnit('cruiser', 17);
         $this->planetAddUnit('solar_satellite', 9);
         $this->playerSetResearchLevel('weapon_technology', 6);
-        $report = $this->createReport(['light_fighter' => 3], null, null);
-        resolve(MessageService::class)->sendEspionageReportMessageToPlayer(resolve(PlayerServiceFactory::class)->make($this->currentUserId), $report->id);
+        $this->playerSetResearchLevel('impulse_drive', 4);
 
         $response = $this->get(route('combatsimulator.index'))->assertOk();
-        $response->assertSee('Combat simulator')->assertSee('Light Fighter')->assertSee('Rocket Launcher');
-        // Missiles never fight, so they are not offered.
-        $response->assertDontSee('Interplanetary Missile');
-        $response->assertSee((string)resolve(ReportApiKeyService::class)->espionageReportKey($report), false);
-        $response->assertSee(route('combatsimulator.asset', ['file' => 'simulator.js']), false);
+        $response->assertSee('<div id="app"></div>', false)->assertDontSee('id="ingamepage"', false);
+        $manifest = json_decode((string)file_get_contents(module_path('CombatSimulator', 'resources/assets/app/.vite/manifest.json')), true);
+        $response->assertSee(route('combatsimulator.app', ['file' => $manifest['src/main.ts']['file']]), false);
 
         $data = $response->viewData('simulatorData');
         $this->assertSame(17, $data['own']['ships']->cruiser);
         // Solar Satellites stay home: they defend, but never attack.
         $this->assertObjectNotHasProperty('solar_satellite', $data['own']['ships']);
-        $this->assertSame(6, $data['own']['weapon']);
+        $this->assertSame(6, $data['own']['techs']['weapon_technology']);
+        $this->assertSame(4, $data['own']['techs']['impulse_drive']);
+        // Missiles never fight, so they are not offered.
+        $this->assertNotContains('interplanetary_missile', array_column($data['units'], 'machine_name'));
+        $this->assertSame(resolve(SettingsService::class)->maximumMoonChance(), $data['server']['maxMoonChance']);
+        $this->assertSame('Combat simulator', $data['i18n']['app.title']);
 
-        // A standalone page (not inside the game layout), opened in a new tab from the game menu.
-        $response->assertDontSee('id="ingamepage"', false);
         $this->assertMatchesRegularExpression('#href="' . preg_quote(route('combatsimulator.index'), '#') . '"[^>]*target="_blank"#', (string)$this->get('/overview')->getContent());
     }
 
@@ -157,37 +154,6 @@ class CombatSimulatorTest extends IsolatedAccountTestCase
     }
 
     /**
-     * Flight time and fuel come from the fleet page's service, from the current planet.
-     */
-    public function testFlightUsesTheFleetService(): void
-    {
-        $player = resolve(PlayerServiceFactory::class)->make($this->currentUserId);
-        $coordinates = $this->planetService->getPlanetCoordinates();
-        $target = new Coordinate($coordinates->galaxy, max(1, $coordinates->system - 3), 9);
-        $units = new UnitCollection();
-        $units->addUnit(ObjectService::getShipObjectByMachineName('light_fighter'), 50);
-        $units->addUnit(ObjectService::getShipObjectByMachineName('large_cargo'), 5);
-
-        $fleetMissionService = resolve(FleetMissionService::class, ['player' => $player]);
-        $expectedDuration = $fleetMissionService->calculateFleetMissionDuration($this->planetService, $target, $units, GameMissionFactory::getMissionById(1, []), 7.0);
-        $expectedConsumption = (int)$fleetMissionService->calculateConsumption($this->planetService, $units, $target, 0, 7.0);
-
-        $this->postJson(route('combatsimulator.flight'), [
-            'galaxy' => $target->galaxy,
-            'system' => $target->system,
-            'position' => $target->position,
-            'speed' => 7,
-            'ships' => ['light_fighter' => 50, 'large_cargo' => 5, 'cruiser' => 0],
-        ])->assertOk()->assertJson(['duration' => $expectedDuration, 'consumption' => $expectedConsumption]);
-
-        // 75% is not a step without the General's detailed speed settings; unknown ships are refused.
-        $this->postJson(route('combatsimulator.flight'), ['galaxy' => 1, 'system' => 1, 'position' => 1, 'speed' => 7.5, 'ships' => ['light_fighter' => 1]])->assertStatus(422);
-        $this->postJson(route('combatsimulator.flight'), ['galaxy' => 1, 'system' => 1, 'position' => 1, 'speed' => 10, 'ships' => ['rocket_launcher' => 1]])->assertStatus(422);
-        // Ships without a drive cannot fly.
-        $this->postJson(route('combatsimulator.flight'), ['galaxy' => 1, 'system' => 1, 'position' => 1, 'speed' => 10, 'ships' => ['solar_satellite' => 1]])->assertStatus(422);
-    }
-
-    /**
      * The unit data and the own side's lifeform bonuses let the page compute exactly the combat values the server's
      * battle engines use, also with lifeform bonuses (Light Fighter Mk II, a fraction that is floored once) and the
      * General's extra levels.
@@ -224,18 +190,23 @@ class CombatSimulatorTest extends IsolatedAccountTestCase
     }
 
     /**
-     * The page's scripts and the WebAssembly engine are served; other files are not.
+     * The built page files and the WebAssembly engine are served; other files are not.
      */
     public function testAssets(): void
     {
-        $wasm = $this->get(route('combatsimulator.asset', ['file' => 'battle_engine.wasm']))->assertOk();
+        $wasm = $this->get(route('combatsimulator.engine'))->assertOk();
         $this->assertSame('application/wasm', $wasm->headers->get('Content-Type'));
         // The WebAssembly magic number.
         $this->assertSame("\0asm", substr((string)file_get_contents(module_path('CombatSimulator', 'resources/assets/battle_engine.wasm')), 0, 4));
 
-        $this->get(route('combatsimulator.asset', ['file' => 'simulator-worker.js']))->assertOk();
-        $this->get('/simulator/assets/config.js')->assertNotFound();
-        $this->get('/simulator/assets/..%2Fconfig%2Fconfig.php')->assertNotFound();
+        $manifest = json_decode((string)file_get_contents(module_path('CombatSimulator', 'resources/assets/app/.vite/manifest.json')), true);
+        $script = $this->get(route('combatsimulator.app', ['file' => $manifest['src/main.ts']['file']]))->assertOk();
+        $this->assertStringStartsWith('text/javascript', (string)$script->headers->get('Content-Type'));
+        $this->get(route('combatsimulator.app', ['file' => $manifest['src/main.ts']['css'][0]]))->assertOk();
+
+        $this->get('/simulator/app/missing.js')->assertNotFound();
+        $this->get('/simulator/app/manifest.json')->assertNotFound();
+        $this->get('/simulator/app/..%2F..%2Fconfig%2Fconfig.php')->assertNotFound();
     }
 
     /**

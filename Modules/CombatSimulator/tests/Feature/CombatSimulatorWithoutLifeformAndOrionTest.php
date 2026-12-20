@@ -38,12 +38,12 @@ class CombatSimulatorWithoutLifeformAndOrionTest extends IsolatedAccountTestCase
         $this->planetAddUnit('light_fighter', 5);
 
         $response = $this->get(route('combatsimulator.index'))->assertOk();
-        $response->assertSee('Lifeform bonuses')->assertDontSee('name="anomaly_wave"', false);
 
         $data = $response->viewData('simulatorData');
         $this->assertSame([], $data['waves']);
         $this->assertSame(0.0, $data['own']['lifeform']['class_booster']);
         $this->assertSame('{}', json_encode($data['own']['lifeform']['units']));
         $this->assertSame(5, $data['own']['ships']->light_fighter);
+        $this->assertSame(0, $data['server']['lifeforms']);
     }
 }

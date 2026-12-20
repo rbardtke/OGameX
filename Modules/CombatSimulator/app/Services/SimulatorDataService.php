@@ -3,13 +3,12 @@
 namespace Modules\CombatSimulator\Services;
 
 use Illuminate\Support\Facades\Date;
+use OGame\Contracts\Lifeforms;
 use OGame\Contracts\Orion;
 use OGame\GameMissions\BattleEngine\BattleEngine;
-use OGame\GameMissions\BattleEngine\Services\DefenseRepairService;
 use OGame\GameObjects\Models\Enums\GameObjectType;
 use OGame\GameObjects\Models\UnitObject;
 use OGame\Models\EspionageReport;
-use OGame\Models\Message;
 use OGame\Services\AllianceClassService;
 use OGame\Services\CharacterClassService;
 use OGame\Services\LifeformUnitBonusService;
@@ -33,6 +32,11 @@ class SimulatorDataService
      * Defence that never fights in a battle (it only acts in missile attacks).
      */
     private const array NON_COMBAT_DEFENSE = ['interplanetary_missile', 'anti_ballistic_missile'];
+
+    /**
+     * Research the simulator uses: combat technologies, drives (flight times and fuel) and hyperspace technology (cargo).
+     */
+    private const array TECHS = ['weapon_technology', 'shielding_technology', 'armor_technology', 'hyperspace_technology', 'combustion_drive', 'impulse_drive', 'hyperspace_drive'];
 
     public function __construct(private SettingsService $settings, private ReportApiKeyService $apiKeys)
     {
@@ -76,6 +80,9 @@ class SimulatorDataService
                 ],
                 // Ships without a drive (Solar Satellite, Crawler) only defend.
                 'mobile' => $isShip && $unit->properties->speed->rawValue > 0,
+                'base_cargo' => $isShip ? $unit->properties->capacity->rawValue : 0,
+                'base_speed' => $isShip ? $unit->properties->speed->rawValue : 0,
+                'base_fuel' => $isShip ? $unit->properties->fuel->rawValue : 0,
                 'cargo' => $isShip ? $unit->properties->capacity->calculate($player)->totalValue : 0,
             ];
         }
@@ -109,6 +116,8 @@ class SimulatorDataService
             'shield' => $player->getResearchLevel('shielding_technology'),
             'armour' => $player->getResearchLevel('armor_technology'),
             'bonus_levels' => $effective['weapon'] - $weapon,
+            'techs' => array_combine(self::TECHS, array_map(static fn (string $tech): int => $player->getResearchLevel($tech), self::TECHS)),
+            'buildings' => ['space_dock' => $planet->isMoon() ? 0 : $planet->getObjectLevel('space_dock')],
             'class' => app(CharacterClassService::class)->getCharacterClass($player->getUser())?->value,
             'alliance_class' => app(AllianceClassService::class)->getAllianceClass($player->getUser())?->value,
             'lifeform' => $this->lifeformData(resolve(LifeformUnitBonusService::class)->forPlayer($player)),
@@ -124,23 +133,51 @@ class SimulatorDataService
     }
 
     /**
-     * The universe's battle settings the simulator needs after the rounds (debris, moon chance, defence repair).
+     * The universe's settings as the simulator page reads them (its own field names): galaxy layout, fleet speeds,
+     * debris, repair, class bonuses, wreck field thresholds and the highest moon chance.
      *
-     * @return array<string, int|bool>
+     * @return array<string, int|float|string>
      */
-    public function battleSettings(): array
+    public function serverSettings(): array
     {
+        $s = $this->settings;
+
         return [
-            'debris_ships' => $this->settings->debrisFieldFromShips(),
-            'debris_defense' => $this->settings->debrisFieldFromDefense(),
-            'debris_deuterium' => (bool)$this->settings->debrisFieldDeuteriumOn(),
-            'max_moon_chance' => $this->settings->maximumMoonChance(),
-            'general_combat_levels' => CharacterClassService::GENERAL_COMBAT_RESEARCH_LEVELS,
-            'warrior_combat_levels' => AllianceClassService::WARRIOR_COMBAT_RESEARCH_LEVELS,
-            'defense_repair_rate' => $this->settings->defenseRepairRate(),
-            'defense_repair_rate_engineer' => DefenseRepairService::repairRateWithEngineer($this->settings->defenseRepairRate()),
-            'galaxies' => $this->settings->numberOfGalaxies(),
-            'systems' => $this->settings->numberOfSystems(),
+            'community' => strtolower(substr((string)config('app.fallback_locale', 'en'), 0, 2)),
+            'number' => ReportApiKeyService::SERVER_NUMBER,
+            'name' => $s->universeName(),
+            'lifeforms' => resolve(Lifeforms::class)->enabled() ? 1 : 0,
+            'galaxies' => $s->numberOfGalaxies(),
+            'systems' => $s->numberOfSystems(),
+            'donutGalaxy' => $s->galaxyWrapAround() ? 1 : 0,
+            'donutSystem' => $s->systemWrapAround() ? 1 : 0,
+            'rapidFire' => 1,
+            'speedFleetWar' => $s->fleetSpeedWar(),
+            'speedFleetPeaceful' => $s->fleetSpeedPeaceful(),
+            'speedFleetHolding' => $s->fleetSpeedHolding(),
+            'repairFactor' => $s->defenseRepairRate() / 100,
+            'globalDeuteriumSaveFactor' => 1,
+            'probeCargo' => ObjectService::getShipObjectByMachineName('espionage_probe')->properties->capacity->rawValue > 0 ? 1 : 0,
+            // Hyperspace Technology: +5% cargo per level (CapacityPropertyService).
+            'cargoHyperspaceTechMultiplier' => 5,
+            'warriorBonusFasterCombatShips' => $s->warriorBonusFasterCombatShips(),
+            'warriorBonusFasterRecyclers' => $s->warriorBonusFasterRecyclers(),
+            'warriorBonusFuelConsumption' => $s->generalFuelConsumptionReduction(),
+            'warriorBonusRecyclerFuelConsumption' => 0,
+            'warriorBonusRecyclerCargoCapacity' => $s->warriorBonusRecyclerCargoCapacity(),
+            'combatDebrisFieldLimit' => $s->combatDebrisFieldLimit(),
+            'minerBonusIncreasedCargoCapacityForTradingShips' => $s->minerBonusIncreasedCargoCapacityForTradingShips(),
+            'minerBonusFasterTradingShips' => $s->minerBonusFasterTradingShips(),
+            'debrisFactor' => $s->debrisFieldFromShips() / 100,
+            'debrisFactorDef' => $s->debrisFieldFromDefense() / 100,
+            'deuteriumInDebris' => $s->debrisFieldDeuteriumOn() ? 1 : 0,
+            'fleetIgnoreEmptySystems' => $s->ignoreEmptySystemsOn() ? 1 : 0,
+            'fleetIgnoreInactiveSystems' => $s->ignoreInactiveSystemsOn() ? 1 : 0,
+            'wfEnabled' => 1,
+            'wfMinimumRessLost' => $s->wreckFieldMinResourcesLoss(),
+            'wfMinimumLossPercentage' => $s->wreckFieldMinFleetPercentage(),
+            'wfBasicPercentageRepairable' => 45,
+            'maxMoonChance' => $s->maximumMoonChance(),
         ];
     }
 
@@ -189,42 +226,6 @@ class SimulatorDataService
             'research' => $this->section($report->research),
             'counter_espionage_chance' => $report->counter_espionage_chance,
         ];
-    }
-
-    /**
-     * The player's own espionage reports for the picker, newest first.
-     *
-     * @param PlayerService $player
-     * @param int $limit
-     * @return list<array{key: string, label: string}>
-     */
-    public function ownReports(PlayerService $player, int $limit): array
-    {
-        $reportIds = Message::where('user_id', $player->getId())
-            ->whereNotNull('espionage_report_id')
-            ->orderByDesc('id')
-            ->limit($limit)
-            ->pluck('espionage_report_id');
-
-        $reports = EspionageReport::whereIn('id', $reportIds)->orderByDesc('id')->get();
-
-        $list = [];
-        foreach ($reports as $report) {
-            $key = $this->apiKeys->espionageReportKey($report);
-            if ($key === null) {
-                continue;
-            }
-
-            $list[] = [
-                'key' => $key,
-                'label' => '[' . $report->planet_galaxy . ':' . $report->planet_system . ':' . $report->planet_position . ']'
-                    . ($report->planet_type === 3 ? ' ' . __('combatsimulator::t_combatsimulator.moon') : '')
-                    . ' ' . ($report->player_info['player_name'] ?? '')
-                    . ' - ' . $report->created_at?->format('d.m.Y H:i:s'),
-            ];
-        }
-
-        return $list;
     }
 
     /**
