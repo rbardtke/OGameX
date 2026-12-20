@@ -683,6 +683,47 @@ class FleetDispatchAcsAttackTest extends FleetDispatchTestCase
     }
 
     /**
+     * One player attacking with several fleets in a union: the report still has the dropdown, with the player and
+     * the planet the fleets came from ("from <planet> <coords>"), like live.
+     */
+    public function testAcsReportDropdownForOnePlayerWithSeveralFleets(): void
+    {
+        $this->basicSetup();
+        $this->createTargetPlayer();
+
+        $unitCollection = new UnitCollection();
+        $unitCollection->addUnit(ObjectService::getUnitObjectByMachineName('light_fighter'), 5);
+        $this->dispatchFleet($this->targetPlanet()->getPlanetCoordinates(), $unitCollection, new Resources(0, 0, 0, 0), PlanetType::Planet);
+        $first = resolve(FleetMissionService::class)->getActiveFleetMissionsForCurrentPlayer()->first();
+        if ($first === null) {
+            $this->fail('No first mission found.');
+        }
+        $this->post('/ajax/fleet/union/create', ['fleetID' => $first->id, 'groupname' => '', 'unionUsers' => '', '_token' => csrf_token()]);
+        $first->refresh();
+
+        $coordinates = $this->targetPlanet()->getPlanetCoordinates();
+        $this->post('/ajax/fleet/dispatch/send-fleet', [
+            'galaxy' => $coordinates->galaxy, 'system' => $coordinates->system, 'position' => $coordinates->position,
+            'type' => PlanetType::Planet->value, 'metal' => 0, 'crystal' => 0, 'deuterium' => 0,
+            'mission' => 2, 'speed' => 10, 'am204' => 5, 'union' => $first->union_id, 'holdingtime' => 0, '_token' => csrf_token(),
+        ])->assertJson(['success' => true]);
+        $this->assertSame(2, FleetMission::where('union_id', $first->union_id)->count());
+
+        $union = FleetUnion::find($first->union_id);
+        $this->travelTo(Date::createFromTimestamp((int)$union?->time_arrival + 10));
+        $this->reloadApplication();
+        $this->get('/overview');
+
+        $battleReport = BattleReport::orderBy('id', 'desc')->first();
+        $this->assertNotNull($battleReport);
+        $message = Message::where('user_id', $this->currentUserId)->where('battle_report_id', $battleReport->id)->firstOrFail();
+        $page = $this->get('/ajax/messages/' . $message->id);
+        $page->assertSee('<select class="participant_select" id="attacker_select_combatreport">', false);
+        $planet = $this->planetService;
+        $page->assertSee(__('t_ingame.messages.battle_player_from') . ' ' . $planet->getPlanetName() . ' ' . $planet->getPlanetCoordinates()->asString() . '</option>', false);
+    }
+
+    /**
      * ACS attack: a union member's Reapers harvest debris after the battle and carry it home on their own return
      * flight; the harvest leaves the debris field.
      */

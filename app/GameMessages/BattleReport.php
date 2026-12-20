@@ -522,7 +522,7 @@ class BattleReport extends GameMessage
      * @param array<int, array<string, mixed>> $fleets The side's fleets as stored in the report.
      * @param array<int, array<string, mixed>> $rounds The stored rounds.
      * @param array{name: string, class: mixed, coords: string, weapons: int|float, shields: int|float, armor: int|float, units: mixed} $whole
-     * @return array{json: array<string, mixed>, participants: list<array{name: string, origins: list<array{coords: string, type: int, ids: string}>}>}
+     * @return array{json: array<string, mixed>, participants: list<array{name: string, origins: list<array{coords: string, type: int, planet: string, ids: string}>}>}
      */
     private function combatSide(string $side, array $fleets, array $rounds, array $whole): array
     {
@@ -553,6 +553,7 @@ class BattleReport extends GameMessage
                 $start[$key] = $unitIds((array)($fleet['units_start'] ?? []));
                 $members[$key] = [
                     'ownerName' => $name,
+                    'ownerHomePlanet' => (string)($fleet['planet_name'] ?? ''),
                     'ownerCharacterClassName' => $fleet['character_class'] ?? '-',
                     'ownerID' => (int)$fleet['player_id'],
                     'ownerCoordinates' => $fleet['coordinates'] ?? '',
@@ -626,13 +627,14 @@ class BattleReport extends GameMessage
             $byName = [];
             foreach ($members as $key => $member) {
                 $origin = $member['ownerCoordinates'] . '|' . $member['ownerPlanetType'];
-                $byName[$names[$key]][$origin][] = (string)$key;
+                $byName[$names[$key]][$origin]['keys'][] = (string)$key;
+                $byName[$names[$key]][$origin]['planet'] = (string)($member['ownerHomePlanet'] ?? '');
             }
             foreach ($byName as $name => $origins) {
                 $rows = [];
-                foreach ($origins as $origin => $keys) {
+                foreach ($origins as $origin => $entry) {
                     [$coords, $type] = explode('|', (string)$origin);
-                    $rows[] = ['coords' => $coords, 'type' => (int)$type, 'ids' => implode(':', $keys)];
+                    $rows[] = ['coords' => $coords, 'type' => (int)$type, 'planet' => $entry['planet'], 'ids' => implode(':', $entry['keys'])];
                 }
                 $participants[] = ['name' => (string)$name, 'origins' => $rows];
             }

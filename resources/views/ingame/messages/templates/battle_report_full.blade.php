@@ -248,20 +248,20 @@
         <div class="combat_participant attacker winner">
             <div class="common_info">
 
-                @if (count($attacker_participants ?? []) > 1)
+                @if (count($attacker_participants ?? []) > 0)
                     {{-- ACS: "Everyone" shows the whole side; each player shows only their fleets. --}}
                     <select class="participant_select" id="attacker_select_combatreport">
                         <option value="all" selected>{{ __('t_ingame.messages.battle_everyone') }}</option>
                         @foreach ($attacker_participants as $participant)
                             <option value="{{ $participant['name'] }}">{{ $participant['name'] }}</option>
                             @foreach ($participant['origins'] as $origin)
-                                <option value="{{ $participant['name'] }}|{{ $origin['ids'] }}" data-coords="{{ $origin['coords'] }}" data-planettype="{{ $origin['type'] }}">&nbsp;&nbsp;{{ $origin['type'] === 3 ? __('t_ingame.messages.battle_moon_short') : '' }}[{{ $origin['coords'] }}]</option>
+                                <option value="{{ $participant['name'] }}|{{ $origin['ids'] }}" data-coords="{{ $origin['coords'] }}" data-planettype="{{ $origin['type'] }}">&nbsp;&nbsp;&nbsp;&nbsp;{{ trim(__('t_ingame.messages.battle_player_from') . ' ' . $origin['planet']) }} {{ $origin['coords'] }}</option>
                             @endforeach
                         @endforeach
                     </select>
                 @else
                 <span id="attacker_select_combatreport" data-member-name="{{ $attacker_name }}">
-                                              <span>{{ $attacker_name }} {{ __('t_ingame.messages.battle_player_from') }} {{ $attacker_planet_type }} {{ $attacker_planet_name }} [{{ $attacker_planet_coords }}]</span>
+                                              <span>{{ $attacker_name }} {{ __('t_ingame.messages.battle_player_from') }} {{ $attacker_planet_name }} {{ $attacker_planet_coords }}</span>
                                      </span>
                 @endif
                 <span class="participant_label {{ $attacker_class }}">{{ __('t_ingame.messages.battle_attacker') }}:</span>
@@ -328,19 +328,19 @@
         <!-- START Defender -->
         <div class="combat_participant defender defeated">
             <div class="common_info">
-                @if (count($defender_participants ?? []) > 1)
+                @if (count($defender_participants ?? []) > 0)
                     <select class="participant_select" id="defender_select_combatreport">
                         <option value="all" selected>{{ __('t_ingame.messages.battle_everyone') }}</option>
                         @foreach ($defender_participants as $participant)
                             <option value="{{ $participant['name'] }}">{{ $participant['name'] }}</option>
                             @foreach ($participant['origins'] as $origin)
-                                <option value="{{ $participant['name'] }}|{{ $origin['ids'] }}" data-coords="{{ $origin['coords'] }}" data-planettype="{{ $origin['type'] }}">&nbsp;&nbsp;{{ $origin['type'] === 3 ? __('t_ingame.messages.battle_moon_short') : '' }}[{{ $origin['coords'] }}]</option>
+                                <option value="{{ $participant['name'] }}|{{ $origin['ids'] }}" data-coords="{{ $origin['coords'] }}" data-planettype="{{ $origin['type'] }}">&nbsp;&nbsp;&nbsp;&nbsp;{{ trim(__('t_ingame.messages.battle_player_from') . ' ' . $origin['planet']) }} {{ $origin['coords'] }}</option>
                             @endforeach
                         @endforeach
                     </select>
                 @else
                             <span id="defender_select_combatreport" data-member-name="{{ $defender_name }}">
-                                            <span class="tooltip js_hideTipOnMobile" data-tooltip-title="{{ $defender_name }} {{ __('t_ingame.messages.battle_player_from') }} {{ $defender_planet_name }} [{{ $defender_planet_coords }}]">{{ $defender_name }}</span>
+                                            <span>{{ $defender_name }} {{ __('t_ingame.messages.battle_player_from') }} {{ $defender_planet_name }} {{ $defender_planet_coords }}</span>
                                     </span>
                 @endif
                 <span class="participant_label {{ $defender_class }}">{{ __('t_ingame.messages.battle_defender') }}:</span>

@@ -17,6 +17,7 @@ use OGame\GameObjects\Models\Units\UnitCollection;
 use OGame\Models\BattleReport;
 use OGame\Models\Enums\PlanetType;
 use OGame\Models\FleetMission;
+use OGame\Models\Planet;
 use OGame\Models\Planet\Coordinate;
 use OGame\Models\Resources;
 use OGame\Services\CharacterClassService;
@@ -912,14 +913,17 @@ class AttackMission extends GameMission
         $levels = BattleEngine::combatResearchLevels($owner);
         $coordinates = null;
         $planetType = null;
+        $planetName = null;
         if ($home !== null) {
             $coordinates = $home->getPlanetCoordinates()->asString();
             $planetType = $home->getPlanetType()->value;
+            $planetName = $home->getPlanetName();
         } else {
             $fleetMission = FleetMission::find($fleetMissionId);
             if ($fleetMission !== null && $fleetMission->galaxy_from !== null) {
                 $coordinates = $fleetMission->galaxy_from . ':' . $fleetMission->system_from . ':' . $fleetMission->position_from;
                 $planetType = (int)$fleetMission->type_from;
+                $planetName = $fleetMission->planet_id_from !== null ? Planet::whereKey($fleetMission->planet_id_from)->value('name') : null;
             }
         }
 
@@ -928,6 +932,7 @@ class AttackMission extends GameMission
             'player_id' => $playerId,
             'coordinates' => $coordinates,
             'planet_type' => $planetType,
+            'planet_name' => $planetName,
             'weapon_technology' => $levels['weapon'],
             'shielding_technology' => $levels['shield'],
             'armor_technology' => $levels['armor'],

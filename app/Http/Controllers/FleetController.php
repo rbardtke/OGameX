@@ -7,6 +7,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Date;
 use Illuminate\View\View;
 use OGame\Contracts\Lifeforms;
 use OGame\Contracts\Orion;
@@ -437,7 +438,7 @@ class FleetController extends OGameController
                     GameMissionFactory::getMissionById(1, []),
                     10 // 100% speed — fastest possible
                 );
-                $wouldArriveAt = time() + $flightDuration;
+                $wouldArriveAt = (int)Date::now()->timestamp + $flightDuration;
                 $maxArrival = $union->time_arrival + $fleetUnionService->getMaxDelayTime($union);
                 if ($wouldArriveAt <= $maxArrival) {
                     $enabledMissions[] = 2;
@@ -668,7 +669,7 @@ class FleetController extends OGameController
                 GameMissionFactory::getMissionById(1, []),
                 $speed_percent
             );
-            $wouldArriveAt = time() + $flightDuration;
+            $wouldArriveAt = (int)Date::now()->timestamp + $flightDuration;
             $maxArrival = $union->time_arrival + $fleetUnionService->getMaxDelayTime($union);
             if ($wouldArriveAt > $maxArrival) {
                 return $this->validationErrorResponse(__('t_ingame.fleet.err_union_too_slow'));
