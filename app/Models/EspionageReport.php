@@ -21,6 +21,7 @@ use OGame\Services\ReportApiKeyService;
  * @property array<string, int> $debris
  * @property array<string, int> $buildings
  * @property array<string, int> $research
+ * @property array{class_booster: float, units: array<string, array<string, float>>}|null $lifeform_bonuses
  * @property array<string, int> $ships
  * @property array<string, int> $defense
  * @property int|null $counter_espionage_chance
@@ -57,6 +58,7 @@ class EspionageReport extends Model
         'debris' => 'array',
         'buildings' => 'array',
         'research' => 'array',
+        'lifeform_bonuses' => 'array',
         'ships' => 'array',
         'defense' => 'array',
     ];

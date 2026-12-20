@@ -22,6 +22,7 @@ use OGame\Models\Resources;
 use OGame\Services\AllianceClassService;
 use OGame\Services\CounterEspionageService;
 use OGame\Services\DebrisFieldService;
+use OGame\Services\LifeformUnitBonusService;
 use OGame\Services\PlanetService;
 use OGame\Services\PlayerService;
 use RuntimeException;
@@ -445,12 +446,17 @@ class EspionageMission extends GameMission
 
         $report->planet_user_id = $targetPlayer->getId();
 
-        // The class as the report showed it ('' for none), kept so the report and its API key data never change.
+        // The classes as the report showed them ('' for none), kept so the report and its API key data never change.
         $report->player_info = [
             'player_id' => (string)$targetPlayer->getId(),
             'player_name' => $targetPlayer->getUsername(),
             'character_class' => (string)($targetPlayer->getUser()->getCharacterClassEnum()->value ?? ''),
+            'alliance_class' => (string)(app(AllianceClassService::class)->getAllianceClass($targetPlayer->getUser())->value ?? ''),
         ];
+
+        // Lifeform bonuses (class booster, per unit weapon/shield/armour/cargo/speed/fuel) for combat simulators, as
+        // live OGame's report API data carries them. Not shown on the report itself.
+        $report->lifeform_bonuses = resolve(LifeformUnitBonusService::class)->forPlayer($targetPlayer);
 
         // Resources
         $report->resources = [

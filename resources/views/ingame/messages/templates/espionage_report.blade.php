@@ -16,10 +16,9 @@
 </div>
 
 <div class="compacting">
-    <!-- TODO: implement alliance class -->
     <span class="ctn ctn4">{{ __('t_ingame.messages.spy_alliance_class') }}:</span>
     &nbsp;
-    <span class="alliance_class small none">{{ __('t_ingame.messages.spy_no_alliance_class') }}</span>
+    @if ($alliance_class)<span class="alliance_class small {{ $alliance_class->getMachineName() }}">{{ $alliance_class->getName() }}</span>@else<span class="alliance_class small none">{{ __('t_ingame.messages.spy_no_alliance_class') }}</span>@endif
 </div>
 
 <br>

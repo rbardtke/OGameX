@@ -47,7 +47,7 @@
         <span>{{ __('t_ingame.messages.spy_class') }}:@if ($character_class)<span>&nbsp;{{ $character_class }}</span>@else<span class="status_abbr_inactive">&nbsp;{{ __('t_ingame.messages.spy_unknown') }}</span>@endif</span>
     </div>
     <div class="detail_txt">
-        <span>{{ __('t_ingame.messages.spy_alliance_class') }}:&nbsp;<span class="alliance_class small none">{{ __('t_ingame.messages.spy_no_alliance_class') }}</span></span>
+        <span>{{ __('t_ingame.messages.spy_alliance_class') }}:&nbsp;@if ($alliance_class)<span class="alliance_class small {{ $alliance_class->getMachineName() }}">{{ $alliance_class->getName() }}</span>@else<span class="alliance_class small none">{{ __('t_ingame.messages.spy_no_alliance_class') }}</span>@endif</span>
     </div>
     <div class="detail_txt">
         {{ __('t_ingame.messages.spy_counter_esp') }}: {{ $counter_espionage_chance }}%

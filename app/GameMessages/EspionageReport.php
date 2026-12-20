@@ -2,6 +2,7 @@
 
 namespace OGame\GameMessages;
 
+use OGame\Enums\AllianceClass;
 use OGame\Enums\CharacterClass;
 use OGame\GameMessages\Abstracts\GameMessage;
 use OGame\Models\Enums\PlanetType;
@@ -220,6 +221,7 @@ class EspionageReport extends GameMessage
         return [
             'api_key' => resolve(ReportApiKeyService::class)->espionageReportKey($espionageReportModel),
             'character_class' => $this->characterClassName($espionageReportModel),
+            'alliance_class' => AllianceClass::tryFrom((int)($espionageReportModel->player_info['alliance_class'] ?? 0)),
             'subject' => $this->getSubject(),
             'from' => $this->getFrom(),
             'playername' => $player->getUsername(),

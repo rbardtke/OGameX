@@ -110,6 +110,11 @@ class EspionageReportApiKeyTest extends FleetDispatchTestCase
         $report = EspionageReport::orderByDesc('id')->first();
         $this->assertNotNull($report);
         $this->assertSame((string)CharacterClass::GENERAL->value, $report->player_info['character_class']);
+        // No alliance; lifeform bonuses for combat simulators are recorded (none without lifeform research).
+        $this->assertSame('', $report->player_info['alliance_class']);
+        $this->assertNotNull($report->lifeform_bonuses);
+        $this->assertSame(0.0, (float)$report->lifeform_bonuses['class_booster']);
+        $this->assertSame([], $report->lifeform_bonuses['units']);
 
         $key = resolve(ReportApiKeyService::class)->espionageReportKey($report);
         $this->assertNotNull($key);
