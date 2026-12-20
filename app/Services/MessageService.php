@@ -508,12 +508,15 @@ class MessageService
         }
 
         $userIds = [];
+        $allPlayers = false;
         foreach ($recipients as $recipient) {
             if (!is_string($recipient) || trim($recipient) === '') {
                 continue;
             }
 
-            if ($recipient === 'all') {
+            // "all players": the field's default chip ('all'), or the words typed in as a tag.
+            if ($recipient === 'all' || mb_strtolower(trim($recipient)) === mb_strtolower(__('t_ingame.messages.all_players'))) {
+                $allPlayers = true;
                 foreach (array_keys($this->getAllianceMembersToShareWith()) as $userId) {
                     $userIds[$userId] = true;
                 }
@@ -533,6 +536,11 @@ class MessageService
         unset($userIds[$this->player->getId()]);
 
         if ($userIds === []) {
+            // "all players" alone, without anyone else in the alliance: say why it reaches nobody.
+            if ($allPlayers) {
+                throw new RuntimeException(__($this->player->getUser()->alliance_id === null ? 't_ingame.messages.share_no_alliance' : 't_ingame.messages.share_alliance_empty'));
+            }
+
             throw new RuntimeException(__('t_ingame.messages.share_no_recipient'));
         }
 

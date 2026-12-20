@@ -220,7 +220,6 @@ class MessagesController extends OGameController
         return view('ingame.messages.share')->with([
             'messageId' => $messageId,
             'preview' => GameMessageFactory::createGameMessage($message),
-            'inAlliance' => $messageService->getAllianceMembersToShareWith() !== [],
             'maxLength' => MessageService::SHARE_TEXT_MAX_LENGTH,
         ]);
     }

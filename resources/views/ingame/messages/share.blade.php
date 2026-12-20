@@ -4,7 +4,6 @@
 @php
     /** @var int $messageId */
     /** @var \OGame\GameMessages\Abstracts\GameMessage $preview */
-    /** @var bool $inAlliance */
     /** @var int $maxLength */
 @endphp
 <div id="sharereport" class="shareReport-{{ $messageId }}" style="width: 700px; padding: 10px;">
@@ -48,9 +47,7 @@
                 <span>{{ __('t_ingame.messages.to') }}:</span>
                 <div class="selectHolder">
                     <select multiple class="js_share_recipients" style="width: 310px;">
-                        @if ($inAlliance)
-                            <option value="all" selected>{{ __('t_ingame.messages.all_players') }}</option>
-                        @endif
+                        <option value="all" selected>{{ __('t_ingame.messages.all_players') }}</option>
                     </select>
                 </div>
                 <button type="button" class="btn_blue js_share_send">{{ __('t_ingame.messages.share_send') }}</button>

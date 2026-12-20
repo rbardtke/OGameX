@@ -665,6 +665,10 @@ return [
         // AI-TRANSLATED: verify against original OGame text
         'share_unknown_player' => 'There is no player named ":name".',
         // AI-TRANSLATED: verify against original OGame text
+        'share_no_alliance'    => 'You are not in an alliance, so "all players" reaches nobody.',
+        // AI-TRANSLATED: verify against original OGame text
+        'share_alliance_empty' => 'There are no other members in your alliance, so "all players" reaches nobody.',
+        // AI-TRANSLATED: verify against original OGame text
         'share_no_recipient'   => 'Please choose at least one recipient.',
         // AI-TRANSLATED: verify against original OGame text
         'share_text_too_long'  => 'The comment is too long (at most :max characters).',
