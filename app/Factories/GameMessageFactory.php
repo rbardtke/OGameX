@@ -44,6 +44,7 @@ use OGame\GameMessages\MoonDestructionSuccess;
 use OGame\GameMessages\PlanetRelocationSuccess;
 use OGame\GameMessages\ReturnOfFleet;
 use OGame\GameMessages\ReturnOfFleetWithResources;
+use OGame\GameMessages\SharedEspionageReport;
 use OGame\GameMessages\TransportArrived;
 use OGame\GameMessages\TransportReceived;
 use OGame\GameMessages\WelcomeMessage;
@@ -81,6 +82,7 @@ class GameMessageFactory
         'acs_defend_arrival_sender' => AcsDefendArrivalSender::class,
         'acs_defend_arrival_host' => AcsDefendArrivalHost::class,
         'espionage_report' => EspionageReport::class,
+        'shared_espionage_report' => SharedEspionageReport::class,
         'espionage_detected' => DefenderEspionageDetected::class,
         'battle_report' => BattleReport::class,
         'fleet_lost_contact' => FleetLostContact::class,

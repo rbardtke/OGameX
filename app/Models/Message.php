@@ -19,6 +19,7 @@ use Illuminate\Support\Carbon;
  * @property int|null $sender_user_id
  * @property string $body
  * @property int $viewed
+ * @property bool $favourite
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read User $user
@@ -56,6 +57,7 @@ class Message extends Model
      */
     protected $casts = [
         'params' => 'array',
+        'favourite' => 'boolean',
     ];
 
     /**

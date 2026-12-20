@@ -49,6 +49,20 @@ class DeleteOldMessagesCommandTest extends TestCase
         $this->assertDatabaseHas('messages', ['id' => $recentMessage->id]);
     }
 
+    public function test_keeps_old_favourites(): void
+    {
+        $this->travelTo(Date::parse('2026-05-05 12:00:00'));
+
+        $favourite = $this->createInboxMessage(Date::now()->subDays(30));
+        $favourite->favourite = true;
+        $favourite->save();
+
+        // @phpstan-ignore-next-line
+        $this->artisan('ogamex:scheduler:delete-old-messages')->assertSuccessful();
+
+        $this->assertDatabaseHas('messages', ['id' => $favourite->id]);
+    }
+
     public function test_archives_chat_messages_that_are_at_least_seven_days_old(): void
     {
         $this->travelTo(Date::parse('2026-05-05 12:00:00'));

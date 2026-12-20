@@ -657,6 +657,24 @@ return [
         'report_to_operator' => 'Report this message to a game operator?',
         'too_few_chars'      => 'Too few characters! Please put in at least 2 characters.',
 
+        // Favourites and sharing reports
+        // AI-TRANSLATED: verify against original OGame text
+        'favourites_full'      => 'You have no free favourite slots left.',
+        // AI-TRANSLATED: verify against original OGame text
+        'share_alliance'       => 'Alliance',
+        // AI-TRANSLATED: verify against original OGame text
+        'share_all_members'    => 'all members',
+        // AI-TRANSLATED: verify against original OGame text
+        'share_buddies'        => 'Buddies',
+        // AI-TRANSLATED: verify against original OGame text
+        'share_nobody'         => 'You have no buddies or alliance members to share this message with.',
+        // AI-TRANSLATED: verify against original OGame text
+        'share_no_recipient'   => 'Please choose at least one recipient.',
+        // AI-TRANSLATED: verify against original OGame text
+        'share_text_too_long'  => 'The comment is too long (at most :max characters).',
+        // AI-TRANSLATED: verify against original OGame text
+        'share_sent'           => 'The message has been shared.',
+
         // BBCode editor (localizedBBCode)
         'bbcode_bold'           => 'Bold',
         'bbcode_italic'         => 'Italic',

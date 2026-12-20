@@ -32,7 +32,7 @@ class EspionageReport extends GameMessage
      *
      * @return \OGame\Models\EspionageReport
      */
-    private function loadEspionageReportModel(): \OGame\Models\EspionageReport
+    protected function loadEspionageReportModel(): \OGame\Models\EspionageReport
     {
         if ($this->espionageReportModel !== null) {
             // Already loaded.
@@ -133,10 +133,11 @@ class EspionageReport extends GameMessage
      * @param \OGame\Models\EspionageReport $report
      * @return array<string, int|string|null>
      */
-    private function actionParams(\OGame\Models\EspionageReport $report): array
+    protected function actionParams(\OGame\Models\EspionageReport $report): array
     {
         return [
             'message_id' => $this->message->id,
+            'favourite' => $this->isFavourite() ? 1 : 0,
             'api_key' => resolve(ReportApiKeyService::class)->espionageReportKey($report),
             'galaxy' => $report->planet_galaxy,
             'system' => $report->planet_system,

@@ -180,6 +180,9 @@ Route::middleware(['auth', 'banned', 'globalgame', 'locale', 'firstlogin'])->gro
     Route::get('/ajax/messages', [MessagesController::class, 'ajaxGetTabContents'])->name('messages.ajax.gettabcontents');
     // For handling individual message AJAX requests by ID
     Route::get('/ajax/messages/{messageId}', [MessagesController::class, 'ajaxGetMessage'])->name('messages.ajax.getmessage');
+    // Sharing a report with buddies and alliance members: the dialog and sending it
+    Route::get('/ajax/messages/{messageId}/share', [MessagesController::class, 'shareOverlay'])->whereNumber('messageId')->name('messages.share.overlay');
+    Route::post('/messages/share', [MessagesController::class, 'share'])->name('messages.share');
 
     // Misc
     Route::get('/merchant', [MerchantController::class, 'index'])->name('merchant.index');

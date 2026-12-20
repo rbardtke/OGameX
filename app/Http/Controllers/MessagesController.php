@@ -6,6 +6,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 use OGame\Services\MessageService;
+use RuntimeException;
 
 class MessagesController extends OGameController
 {
@@ -75,6 +76,7 @@ class MessagesController extends OGameController
                 $unread_messages_count = [
                     'messages' => $messageService->getUnreadMessagesCountForSubTab('communication', 'messages'),
                     'information' => $messageService->getUnreadMessagesCountForSubTab('communication', 'information'),
+                    'shared_espionage' => $messageService->getUnreadMessagesCountForSubTab('communication', 'shared_espionage'),
                 ];
 
                 return view('ingame.messages.tabs.communication.tab')->with([
@@ -178,9 +180,19 @@ class MessagesController extends OGameController
     public function post(Request $request, MessageService $messageService): JsonResponse
     {
         $messageId = $request->get('messageId');
+        $action = (int)$request->get('action');
+
+        // 101: mark as favourite, 102: remove from favourites (the game's message script reads the result per message
+        // and the new token).
+        if ($action === 101 || $action === 102) {
+            return response()->json([
+                $messageId => $messageService->setFavourite((int)$messageId, $action === 101),
+                'newAjaxToken' => csrf_token(),
+            ]);
+        }
 
         // If action is 103, we delete the message.
-        if ((int)$request->get('action') === 103) {
+        if ($action === 103) {
             $messageService->deleteMessage($messageId);
         }
 
@@ -188,5 +200,47 @@ class MessagesController extends OGameController
         return response()->json([
             $messageId => true,
         ]);
+    }
+
+    /**
+     * The "share message" dialog of a report: buddies and alliance members to send it to, and a comment.
+     *
+     * @param int $messageId
+     * @param MessageService $messageService
+     * @return View
+     */
+    public function shareOverlay(int $messageId, MessageService $messageService): View
+    {
+        abort_if($messageService->getShareableMessage($messageId) === null, 404);
+
+        return view('ingame.messages.share')->with([
+            'messageId' => $messageId,
+            'recipients' => $messageService->getShareRecipients(),
+            'maxLength' => MessageService::SHARE_TEXT_MAX_LENGTH,
+        ]);
+    }
+
+    /**
+     * Shares a report with the chosen buddies and alliance members.
+     *
+     * @param Request $request
+     * @param MessageService $messageService
+     * @return JsonResponse
+     */
+    public function share(Request $request, MessageService $messageService): JsonResponse
+    {
+        $recipients = $request->input('recipients', []);
+
+        try {
+            $messageService->shareMessage(
+                (int)$request->input('messageId'),
+                is_array($recipients) ? array_values($recipients) : [],
+                (string)$request->input('text', '')
+            );
+        } catch (RuntimeException $e) {
+            return response()->json(['error' => true, 'message' => $e->getMessage()]);
+        }
+
+        return response()->json(['error' => false, 'message' => __('t_ingame.messages.share_sent')]);
     }
 }

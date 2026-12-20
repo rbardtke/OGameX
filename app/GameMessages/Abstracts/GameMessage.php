@@ -74,6 +74,25 @@ abstract class GameMessage
     }
 
     /**
+     * Whether the subject is HTML (planet links): fleet messages, which the Fleets tab prints as they are. Lists of
+     * other tabs (the Favourites tab, shared reports) print those the same way and escape all other subjects.
+     * @return bool
+     */
+    public function hasHtmlSubject(): bool
+    {
+        return $this->tab === 'fleets';
+    }
+
+    /**
+     * Returns whether the message is marked as favourite.
+     * @return bool
+     */
+    public function isFavourite(): bool
+    {
+        return (bool)$this->message->favourite;
+    }
+
+    /**
      * Get the ID of the message.
      *
      * @return int

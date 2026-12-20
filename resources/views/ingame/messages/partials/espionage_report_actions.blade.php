@@ -1,9 +1,10 @@
 {{-- Footer buttons of an espionage report, left to right as live: favourite, API key, modules' buttons (the combat
-     simulator's), share, attack, espionage. Favourite and share have no function yet. --}}
+     simulator's), share, attack, espionage. The game's message script toggles the favourite (icon_(not_)favorited);
+     share opens the share dialog. --}}
 <gradient-button sq28="">
-    <button class="custom_btn tooltip js_hideTipOnMobile msgFavouriteBtn" data-message-id="{{ $message_id }}"
-            title="{{ __('t_ingame.messages.battle_favourite') }}"><img
-                src="/img/icons/basic/not_favorited.png" style="width:20px;height:20px;"></button>
+    <button class="custom_btn tooltip js_hideTipOnMobile msgFavouriteBtn {{ $favourite ? 'icon_favorited' : 'icon_not_favorited' }}" data-message-id="{{ $message_id }}"
+            title="{{ $favourite ? __('t_ingame.messages.remove_favourite') : __('t_ingame.messages.battle_favourite') }}"><img
+                src="/img/icons/basic/{{ $favourite ? 'favorited' : 'not_favorited' }}.png" style="width:20px;height:20px;"></button>
 </gradient-button>
 @if ($api_key)
     <gradient-button sq28="">
@@ -14,7 +15,9 @@
     @moduleSlot('messages.espionage.actions', ['api_key' => $api_key, 'message_id' => $message_id])
 @endif
 <gradient-button sq28="">
-    <button class="custom_btn tooltip js_hideTipOnMobile msgShareBtn" data-message-id="{{ $message_id }}"
+    <button class="custom_btn tooltip js_hideTipOnMobile msgShareBtn overlay" data-message-id="{{ $message_id }}"
+            data-target="{{ route('messages.share.overlay', ['messageId' => $message_id]) }}"
+            data-overlay-title="{{ __('t_ingame.messages.battle_share') }}"
             title="{{ __('t_ingame.messages.battle_share') }}"><img
                 src="/img/icons/basic/share.png" style="width:20px;height:20px;"></button>
 </gradient-button>

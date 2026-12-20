@@ -8,7 +8,7 @@ use Illuminate\Console\Command;
 use OGame\Models\ChatMessage;
 use OGame\Models\Message;
 
-#[Description('Deletes player inbox messages and archives chat messages older than the retention period.')]
+#[Description('Deletes player inbox messages (except favourites) and archives chat messages older than the retention period.')]
 #[Signature('ogamex:scheduler:delete-old-messages')]
 class DeleteOldMessages extends Command
 {
@@ -23,7 +23,9 @@ class DeleteOldMessages extends Command
         $deletedCount = 0;
         $archivedCount = 0;
 
+        // Favourites stay until the player deletes them.
         Message::where('created_at', '<=', $cutoff)
+            ->where('favourite', false)
             ->chunkById(1000, function ($messages) use (&$deletedCount): void {
                 $deletedCount += Message::whereIn('id', $messages->modelKeys())->delete();
             });

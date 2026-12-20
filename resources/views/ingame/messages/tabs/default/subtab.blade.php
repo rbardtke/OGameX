@@ -31,7 +31,11 @@
                 <li class="msg @if ($message->isUnread()) msg_new @endif" data-msg-id="{{ $message->getId() }}">
                     <div class="msg_status"></div>
                     <div class="msg_head">
-                        <span class="msg_title blue_txt">{{ $message->getSubject() }}</span>
+                        @if ($message->hasHtmlSubject())
+                            <span class="msg_title blue_txt">{!! $message->getSubject() !!}</span>
+                        @else
+                            <span class="msg_title blue_txt">{{ $message->getSubject() }}</span>
+                        @endif
                         <span class="fright">
                             <a href="javascript: void(0);" class="fright">
                                 <span class="icon_nf icon_refuse js_actionKill tooltip js_hideTipOnMobile" title="{{ __('t_ingame.messages.battle_delete') }}"></span>

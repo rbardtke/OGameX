@@ -3,12 +3,14 @@
 namespace OGame\Services;
 
 use Exception;
+use Illuminate\Database\Eloquent\Builder;
 use InvalidArgumentException;
 use OGame\Factories\GameMessageFactory;
 use OGame\GameMessages\Abstracts\GameMessage;
 use OGame\GameMessages\BattleReport;
 use OGame\GameMessages\EspionageReport;
 use OGame\GameMessages\FleetLostContact;
+use OGame\GameMessages\SharedEspionageReport;
 use OGame\GameMessages\WelcomeMessage;
 use OGame\Models\Message;
 use RuntimeException;
@@ -22,6 +24,26 @@ use RuntimeException;
  */
 class MessageService
 {
+    /**
+     * Favourite slots of every player. Not verified against live OGame: only the Commander's "+40 favourites" is.
+     */
+    public const int FAVOURITE_SLOTS = 10;
+
+    /**
+     * Extra favourite slots with an active Commander (live's Commander tooltip: "+40 favourites").
+     */
+    public const int FAVOURITE_SLOTS_COMMANDER = 40;
+
+    /**
+     * Longest comment that can go with a shared report (as alliance broadcasts).
+     */
+    public const int SHARE_TEXT_MAX_LENGTH = 2000;
+
+    /**
+     * Keys of the messages that can be shared (espionage reports, also ones shared with the player).
+     */
+    private const array SHAREABLE_KEYS = ['espionage_report', 'shared_espionage_report'];
+
     /**
      * Define tab and subtab structure.
      *
@@ -38,6 +60,7 @@ class MessageService
         'communication' => [
             'messages',
             'information',
+            'shared_espionage',
         ],
         'economy' => [
             'economy',
@@ -190,13 +213,8 @@ class MessageService
             $subtab = $this->tabs[$tab][0];
         }
 
-        // Get all messages of user where type is in the tab and subtab array. Order by created_at desc.
-        $messageKeys = GameMessageFactory::GetGameMessageKeysByTab($tab, $subtab);
-
         // Use Laravel's paginate() method for automatic pagination handling
-        $paginator = Message::where('user_id', $this->player->getId())
-            ->whereIn('key', $messageKeys)
-            ->orderBy('created_at', 'desc')
+        $paginator = $this->messagesInTab($tab, $subtab)->latest()
             ->paginate(10, ['*'], 'page', $page);
 
         // Convert messages to GameMessage objects.
@@ -261,11 +279,7 @@ class MessageService
      */
     public function getUnreadMessagesCountForTab(string $tab): int
     {
-        // Get all keys for the tab.
-        $messageKeys = GameMessageFactory::GetGameMessageKeysByTab($tab);
-
-        return Message::where('user_id', $this->player->getId())
-            ->whereIn('key', $messageKeys)
+        return $this->messagesInTab($tab)
             ->where('viewed', 0)
             ->count();
     }
@@ -279,11 +293,7 @@ class MessageService
      */
     public function getUnreadMessagesCountForSubTab(string $tab, string $subtab): int
     {
-        // Get all keys for the subtab.
-        $messageKeys = GameMessageFactory::GetGameMessageKeysByTab($tab, $subtab);
-
-        return Message::where('user_id', $this->player->getId())
-            ->whereIn('key', $messageKeys)
+        return $this->messagesInTab($tab, $subtab)
             ->where('viewed', 0)
             ->count();
     }
@@ -330,10 +340,7 @@ class MessageService
         }
 
         // Get all message IDs for this subtab, ordered by created_at DESC then id DESC (newest first, consistent ordering)
-        $messageKeys = GameMessageFactory::GetGameMessageKeysByTab($tab, $subtab);
-        $allMessageIds = Message::where('user_id', $this->player->getId())
-            ->whereIn('key', $messageKeys)
-            ->orderBy('created_at', 'desc')
+        $allMessageIds = $this->messagesInTab($tab, $subtab)->latest()
             ->pluck('id')
             ->toArray();
 
@@ -370,5 +377,173 @@ class MessageService
                 'subtab' => $subtab,
             ],
         ];
+    }
+
+    /**
+     * The current player's messages in a tab (and subtab). The Favourites tab holds every message marked as favourite.
+     *
+     * @param string $tab
+     * @param string|null $subtab
+     * @return Builder<Message>
+     */
+    private function messagesInTab(string $tab, string|null $subtab = null): Builder
+    {
+        $query = Message::where('user_id', $this->player->getId());
+        if ($tab === 'favorites') {
+            return $query->where('favourite', true);
+        }
+
+        return $query->whereIn('key', GameMessageFactory::GetGameMessageKeysByTab($tab, $subtab));
+    }
+
+    /**
+     * How many messages the current player can keep as favourites.
+     *
+     * @return int
+     */
+    public function getFavouriteSlots(): int
+    {
+        return self::FAVOURITE_SLOTS + ($this->player->hasCommander() ? self::FAVOURITE_SLOTS_COMMANDER : 0);
+    }
+
+    /**
+     * Marks one of the current player's messages as favourite or removes it from the favourites.
+     *
+     * @param int $messageId
+     * @param bool $favourite
+     * @return array{result: bool, reason?: string}
+     */
+    public function setFavourite(int $messageId, bool $favourite): array
+    {
+        $message = Message::where('id', $messageId)
+            ->where('user_id', $this->player->getId())
+            ->first();
+        if ($message === null) {
+            return ['result' => false, 'reason' => __('t_ingame.messages.error_occurred')];
+        }
+
+        if ($message->favourite === $favourite) {
+            return ['result' => true];
+        }
+
+        if ($favourite && $this->messagesInTab('favorites')->count() >= $this->getFavouriteSlots()) {
+            return ['result' => false, 'reason' => __('t_ingame.messages.favourites_full')];
+        }
+
+        $message->favourite = $favourite;
+        $message->save();
+
+        return ['result' => true];
+    }
+
+    /**
+     * One of the current player's messages that can be shared, or null.
+     *
+     * @param int $messageId
+     * @return Message|null
+     */
+    public function getShareableMessage(int $messageId): Message|null
+    {
+        return Message::where('id', $messageId)
+            ->where('user_id', $this->player->getId())
+            ->whereIn('key', self::SHAREABLE_KEYS)
+            ->whereNotNull('espionage_report_id')
+            ->first();
+    }
+
+    /**
+     * The players the current player can share a report with: buddies and alliance members, by user id.
+     *
+     * @return array{buddies: array<int, string>, alliance: array<int, string>}
+     */
+    public function getShareRecipients(): array
+    {
+        $playerId = $this->player->getId();
+
+        $buddies = [];
+        foreach (resolve(BuddyService::class)->getBuddies($playerId) as $request) {
+            $buddy = $request->sender_user_id === $playerId ? $request->receiver : $request->sender;
+            if ($buddy !== null) {
+                $buddies[$buddy->id] = $buddy->username;
+            }
+        }
+
+        $alliance = [];
+        $allianceId = $this->player->getUser()->alliance_id;
+        if ($allianceId !== null) {
+            foreach (resolve(AllianceService::class)->getAllianceMembers($allianceId) as $member) {
+                if ($member->user_id !== $playerId && $member->user !== null) {
+                    $alliance[$member->user_id] = $member->user->username;
+                }
+            }
+        }
+
+        natcasesort($buddies);
+        natcasesort($alliance);
+
+        return ['buddies' => $buddies, 'alliance' => $alliance];
+    }
+
+    /**
+     * Shares one of the current player's espionage reports with buddies and alliance members. Each recipient gets it
+     * under Communication, "Shared Espionage Reports", with the sharer's comment.
+     *
+     * @param int $messageId
+     * @param array<int, mixed> $recipients 'alliance' (every alliance member) or user ids.
+     * @param string $text
+     * @return int How many players it was sent to.
+     * @throws RuntimeException With a message for the player when nothing was sent.
+     */
+    public function shareMessage(int $messageId, array $recipients, string $text): int
+    {
+        $message = $this->getShareableMessage($messageId);
+        if ($message === null) {
+            throw new RuntimeException(__('t_ingame.messages.error_occurred'));
+        }
+
+        if (mb_strlen($text) > self::SHARE_TEXT_MAX_LENGTH) {
+            throw new RuntimeException(__('t_ingame.messages.share_text_too_long', ['max' => self::SHARE_TEXT_MAX_LENGTH]));
+        }
+
+        // Only buddies and alliance members can get it, whatever the request names.
+        $allowed = $this->getShareRecipients();
+        $userIds = [];
+        foreach ($recipients as $recipient) {
+            if ($recipient === 'alliance') {
+                foreach (array_keys($allowed['alliance']) as $userId) {
+                    $userIds[$userId] = true;
+                }
+            } elseif (is_scalar($recipient) && ctype_digit((string)$recipient)) {
+                $userId = (int)$recipient;
+                if (isset($allowed['buddies'][$userId]) || isset($allowed['alliance'][$userId])) {
+                    $userIds[$userId] = true;
+                }
+            }
+        }
+
+        if ($userIds === []) {
+            throw new RuntimeException(__('t_ingame.messages.share_no_recipient'));
+        }
+
+        $buddyService = resolve(BuddyService::class);
+        $key = resolve(SharedEspionageReport::class)->getKey();
+        $sent = 0;
+        foreach (array_keys($userIds) as $userId) {
+            // Not to players who ignore the sharer.
+            if ($buddyService->isPlayerIgnored($userId, $this->player->getId())) {
+                continue;
+            }
+
+            $shared = new Message();
+            $shared->user_id = $userId;
+            $shared->key = $key;
+            $shared->sender_user_id = $this->player->getId();
+            $shared->espionage_report_id = $message->espionage_report_id;
+            $shared->params = ['text' => $text];
+            $shared->save();
+            $sent++;
+        }
+
+        return $sent;
     }
 }
