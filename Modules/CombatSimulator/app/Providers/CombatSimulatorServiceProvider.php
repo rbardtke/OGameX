@@ -26,5 +26,13 @@ class CombatSimulatorServiceProvider extends ModuleServiceProvider
         ModuleSlotService::register('ingame.menu', static function (array $data): string {
             return view('combatsimulator::partials.menu-link')->render();
         });
+
+        // "Open in combat simulator" on espionage reports, next to their API button.
+        ModuleSlotService::register('messages.espionage.actions', static function (array $data): string {
+            return view('combatsimulator::partials.report-button', [
+                'api_key' => $data['api_key'],
+                'message_id' => $data['message_id'],
+            ])->render();
+        });
     }
 }

@@ -5,6 +5,7 @@
 return [
     'title' => 'Combat simulator',
     'menu' => 'Simulator',
+    'open_in_simulator' => 'Open in combat simulator',
     'new' => 'New',
     'back_to_game' => 'Back to the game',
     'api_key' => 'API key',

@@ -5,6 +5,7 @@ namespace Modules\CombatSimulator\Tests\Feature;
 use Modules\CombatSimulator\Services\SimulatorDataService;
 use OGame\Enums\CharacterClass;
 use OGame\Enums\LifeformSpecies;
+use OGame\Factories\GameMessageFactory;
 use OGame\Factories\GameMissionFactory;
 use OGame\Factories\PlayerServiceFactory;
 use OGame\GameMissions\BattleEngine\BattleEngine;
@@ -74,6 +75,22 @@ class CombatSimulatorTest extends IsolatedAccountTestCase
         // A standalone page (not inside the game layout), opened in a new tab from the game menu.
         $response->assertDontSee('id="ingamepage"', false);
         $this->assertMatchesRegularExpression('#href="' . preg_quote(route('combatsimulator.index'), '#') . '"[^>]*target="_blank"#', (string)$this->get('/overview')->getContent());
+    }
+
+    /**
+     * An espionage report's footer has "Open in combat simulator" after its API button: the simulator with the key.
+     */
+    public function testReportHasSimulatorButton(): void
+    {
+        $report = $this->createReport(['light_fighter' => 3], null, null);
+        $key = (string)resolve(ReportApiKeyService::class)->espionageReportKey($report);
+        $message = resolve(MessageService::class)->sendEspionageReportMessageToPlayer(resolve(PlayerServiceFactory::class)->make($this->currentUserId), $report->id);
+
+        $html = GameMessageFactory::createGameMessage($message)->getFooterActions();
+        $this->assertStringContainsString('msgCombatSimBtn', $html);
+        $this->assertStringContainsString(e(route('combatsimulator.index', ['key' => $key])), $html);
+        $this->assertLessThan(strpos($html, 'msgShareBtn'), strpos($html, 'msgCombatSimBtn'));
+        $this->assertGreaterThan(strpos($html, 'msgApiKeyBtn'), strpos($html, 'msgCombatSimBtn'));
     }
 
     /**
