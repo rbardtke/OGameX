@@ -949,6 +949,51 @@ abstract class BattleEngineTestAbstract extends UnitTestCase
     }
 
     /**
+     * Every round keeps each defending fleet's remaining ships and losses (the planet owner = 0, holding fleets by
+     * mission id), adding up to the side's totals, so the report can show each player's part.
+     */
+    public function testRoundsKeepEachDefendingFleetsShips(): void
+    {
+        $this->createAndSetPlanetModel([
+            'light_fighter' => 200,
+            'rocket_launcher' => 100,
+        ]);
+
+        $holdingUnits = new UnitCollection();
+        $holdingUnits->addUnit(ObjectService::getUnitObjectByMachineName('heavy_fighter'), 150);
+        $holding = new DefenderFleet();
+        $holding->units = $holdingUnits;
+        $holding->player = $this->playerService;
+        $holding->fleetMissionId = 999;
+        $holding->ownerId = $this->playerService->getId();
+        $holding->fleetMission = null;
+
+        $attackers = new UnitCollection();
+        $attackers->addUnit(ObjectService::getUnitObjectByMachineName('cruiser'), 300);
+
+        $engineClass = get_class($this->createBattleEngine($attackers));
+        $engine = new $engineClass(
+            [$this->makeAttackerFleet($attackers, $this->playerService)],
+            $this->planetService,
+            [DefenderFleet::fromPlanet($this->planetService), $holding],
+            resolve(SettingsService::class)
+        );
+        $rounds = $engine->simulateBattle()->rounds;
+        $this->assertNotEmpty($rounds);
+
+        foreach ($rounds as $round) {
+            $this->assertEqualsCanonicalizing([0, 999], array_keys($round->defenderShipsPerFleet));
+            $this->assertSame(150, $round->defenderShipsPerFleet[999]->getAmount() + $round->defenderLossesPerFleet[999]->getAmount());
+            $sum = 0;
+            foreach ($round->defenderShipsPerFleet as $ships) {
+                $sum += $ships->getAmount();
+            }
+            $this->assertSame($round->defenderShips->getAmount(), $sum);
+            $this->assertNotEmpty($round->attackerShipsPerFleet, 'Each attacking fleet\'s ships are kept too');
+        }
+    }
+
+    /**
      * Test that the unit types within a single fleet fire in ascending unit id order.
      *
      * This is the within-fleet counterpart of the fleet (slot) order that

@@ -248,9 +248,22 @@
         <div class="combat_participant attacker winner">
             <div class="common_info">
 
+                @if (count($attacker_participants ?? []) > 1)
+                    {{-- ACS: "Everyone" shows the whole side; each player shows only their fleets. --}}
+                    <select class="participant_select" id="attacker_select_combatreport">
+                        <option value="all" selected>{{ __('t_ingame.messages.battle_everyone') }}</option>
+                        @foreach ($attacker_participants as $participant)
+                            <option value="{{ $participant['name'] }}">{{ $participant['name'] }}</option>
+                            @foreach ($participant['origins'] as $origin)
+                                <option value="{{ $participant['name'] }}|{{ $origin['ids'] }}" data-coords="{{ $origin['coords'] }}" data-planettype="{{ $origin['type'] }}">&nbsp;&nbsp;{{ $origin['type'] === 3 ? __('t_ingame.messages.battle_moon_short') : '' }}[{{ $origin['coords'] }}]</option>
+                            @endforeach
+                        @endforeach
+                    </select>
+                @else
                 <span id="attacker_select_combatreport" data-member-name="{{ $attacker_name }}">
                                               <span>{{ $attacker_name }} {{ __('t_ingame.messages.battle_player_from') }} {{ $attacker_planet_type }} {{ $attacker_planet_name }} [{{ $attacker_planet_coords }}]</span>
                                      </span>
+                @endif
                 <span class="participant_label {{ $attacker_class }}">{{ __('t_ingame.messages.battle_attacker') }}:</span>
             </div>
             <br class="clearfloat">
@@ -308,7 +321,6 @@
                 @endforeach
             </ul>
             <br class="clearfloat">
-            @include('ingame.messages.templates.partials.battle-report-fleets', ['fleets' => $attacker_fleets ?? []])
         </div>
         <!-- END Attacker -->
 
@@ -316,9 +328,21 @@
         <!-- START Defender -->
         <div class="combat_participant defender defeated">
             <div class="common_info">
+                @if (count($defender_participants ?? []) > 1)
+                    <select class="participant_select" id="defender_select_combatreport">
+                        <option value="all" selected>{{ __('t_ingame.messages.battle_everyone') }}</option>
+                        @foreach ($defender_participants as $participant)
+                            <option value="{{ $participant['name'] }}">{{ $participant['name'] }}</option>
+                            @foreach ($participant['origins'] as $origin)
+                                <option value="{{ $participant['name'] }}|{{ $origin['ids'] }}" data-coords="{{ $origin['coords'] }}" data-planettype="{{ $origin['type'] }}">&nbsp;&nbsp;{{ $origin['type'] === 3 ? __('t_ingame.messages.battle_moon_short') : '' }}[{{ $origin['coords'] }}]</option>
+                            @endforeach
+                        @endforeach
+                    </select>
+                @else
                             <span id="defender_select_combatreport" data-member-name="{{ $defender_name }}">
                                             <span class="tooltip js_hideTipOnMobile" data-tooltip-title="{{ $defender_name }} {{ __('t_ingame.messages.battle_player_from') }} {{ $defender_planet_name }} [{{ $defender_planet_coords }}]">{{ $defender_name }}</span>
                                     </span>
+                @endif
                 <span class="participant_label {{ $defender_class }}">{{ __('t_ingame.messages.battle_defender') }}:</span>
             </div>
             <br class="clearfloat">
@@ -403,7 +427,6 @@
                 @endforeach
             </ul>
             <br class="clearfloat">
-            @include('ingame.messages.templates.partials.battle-report-fleets', ['fleets' => $defender_fleets ?? []])
         </div>
         <!-- END Defender -->
         <br class="clearfloat">
@@ -580,138 +603,8 @@
             // End combat rounds --------------------------------------------------------------------
             // "lifeformEnabled": true,
             "isExpedition": false,
-            "attackerJSON": {
-                "member": {
-                    "4492924": {
-                        "ownerName": "{{ $attacker_name }}",
-                        "ownerCharacterClassId": 1,
-                        "ownerCharacterClassName": "{{ $attacker_character_class ?? '' }}",
-                        "ownerID": 115473,
-                        "ownerCoordinates": "2:488:1",
-                        "ownerPlanetType": 3,
-                        "ownerHomePlanet": "Moon",
-                        "planetId": 33699068,
-                        "fleetID": 4492924,
-                        "ownerAlliance": "PTL",
-                        "ownerAllianceClassId": 0,
-                        "ownerAllianceTag": "PTL",
-                        "armorPercentage": {{ $attacker_armor }},
-                        "weaponPercentage": {{ $attacker_weapons }},
-                        "shieldPercentage": {{ $attacker_shields }},
-                        "shipDetails": {
-@foreach ($attacker_units_start->units as $unit)
-                            "{{ $unit->unitObject->id }}": {"armor": 1160, "weapon": 140, "shield": 28, "count": {{ $unit->amount }}},
-@endforeach
-                        }
-                    }
-                },
-                "combatRounds": [
-                    // Start round (static)
-                    {
-                        "lossesInThisRound": null,
-                        "statistic": {"hits": 0, "absorbedDamage": 0, "fullStrength": 0},
-                        "losses": null,
-                        "ships":
-                        {
-                            "4492924": {
-@foreach ($attacker_units_start->units as $unit)
-                                "{{ $unit->unitObject->id }}": {{ $unit->amount }},
-@endforeach
-                            }
-                        }
-                    },
-                    // Actual rounds starting from round 1.
-@foreach ($rounds as $round)
-                    {
-                        "lossesInThisRound": {
-                            "4492924": {
-@foreach ($round->attackerLossesInRound->units as $unit)
-                                "{{ $unit->unitObject->id }}": {{ $unit->amount }},
-@endforeach
-                            }
-                        },
-                        "statistic": {
-                            "hits": "{{ $round->hitsAttacker }}",
-                            "absorbedDamage": "{{ $round->absorbedDamageAttacker }}",
-                            "fullStrength": "{{ $round->fullStrengthAttacker }}"
-                        },
-                        "losses": {
-                            "4492924": {
-@foreach ($round->attackerLosses->units as $unit)
-                                "{{ $unit->unitObject->id }}": "{{ $unit->amount }}",
-@endforeach
-                            }
-                        },
-                        "ships": {
-                            "4492924": {
-@foreach ($round->attackerShips->units as $unit)
-                                "{{ $unit->unitObject->id }}": {{ $unit->amount }},
-@endforeach
-                            }
-                        }
-                    },
-@endforeach
-                ]
-            },
-            "defenderJSON": {
-                "member": [{
-                    "ownerName": "{{ $defender_name }}",
-                    "ownerCharacterClassId": 1,
-                    "ownerCharacterClassName": "{{ $defender_character_class ?? '' }}",
-                    "ownerID": 102489,
-                    "ownerCoordinates": "2:3:11",
-                    "ownerPlanetType": 1,
-                    "ownerHomePlanet": "Destroyed Planet",
-                    "planetId": 33643427,
-                    "fleetID": 0,
-                    "armorPercentage": {{ $defender_armor }},
-                    "weaponPercentage": {{ $defender_weapons }},
-                    "shieldPercentage": {{ $defender_shields }},
-                    "shipDetails": {
-@foreach ($defender_units_start->units as $unit)
-                        "{{ $unit->unitObject->id }}": {{ $unit->amount }},
-@endforeach
-                    }
-                }],
-                "combatRounds": [
-                    // Start round (static)
-                    {
-                        "lossesInThisRound": null,
-                        "statistic": {"hits": 0, "absorbedDamage": 0, "fullStrength": 0},
-                        "losses": null,
-                        "ships": [{
-@foreach ($defender_units_start->units as $unit)
-                            "{{ $unit->unitObject->id }}": {{ $unit->amount }},
-@endforeach
-                        }]
-                    },
-                    // Actual rounds starting from round 1.
-@foreach ($rounds as $round)
-                    {
-                        "lossesInThisRound": [{
-@foreach ($round->defenderLossesInRound->units as $unit)
-                                "{{ $unit->unitObject->id }}": "{{ $unit->amount }}",
-@endforeach
-                        }],
-                        "statistic": {
-                            "hits": "{{ $round->hitsDefender }}",
-                            "absorbedDamage": "{{ $round->absorbedDamageDefender }}",
-                            "fullStrength": "{{ $round->fullStrengthDefender }}"
-                        },
-                        "losses": [{
-@foreach ($round->defenderLosses->units as $unit)
-                                "{{ $unit->unitObject->id }}": "{{ $unit->amount }}",
-@endforeach
-                        }],
-                        "ships": [{
-@foreach ($round->defenderShips->units as $unit)
-                            "{{ $unit->unitObject->id }}": {{ $unit->amount }},
-@endforeach
-                        }]
-                    },
-@endforeach
-                ]
-            }
+            "attackerJSON": @json($attacker_combat_json),
+            "defenderJSON": @json($defender_combat_json)
         };
 
         var attackerJson = combatData.attackerJSON;

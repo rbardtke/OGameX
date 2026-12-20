@@ -669,9 +669,15 @@ class FleetDispatchAcsAttackTest extends FleetDispatchTestCase
             );
         }
 
-        // The report page shows the fleet list with both attackers.
+        // The report has live's "Everyone" dropdown with each attacking player, and per round each fleet's ships.
         $message = Message::where('user_id', $this->currentUserId)->where('battle_report_id', $battleReport->id)->firstOrFail();
-        $this->get('/ajax/messages/' . $message->id)->assertSee(__('t_ingame.messages.battle_fleets'))->assertSee($this->allyUser()->username);
+        $page = $this->get('/ajax/messages/' . $message->id);
+        $page->assertSee('<select class="participant_select" id="attacker_select_combatreport">', false);
+        $page->assertSee('>' . __('t_ingame.messages.battle_everyone') . '</option>', false);
+        $page->assertSee('<option value="' . $this->allyUser()->username . '">', false);
+        $page->assertSee('value="' . $this->allyUser()->username . '|' . $allyMission->id . '" data-coords="' . $this->allyPlanet()->getPlanetCoordinates()->asString() . '"', false);
+        $lastRound = $battleReport->rounds[count($battleReport->rounds ?? []) - 1] ?? [];
+        $this->assertEqualsCanonicalizing([$initiatorMission->id, $allyMission->id], array_keys($lastRound['attacker_ships_per_fleet'] ?? []), 'Each round keeps every attacking fleet\'s ships');
     }
 
     /**

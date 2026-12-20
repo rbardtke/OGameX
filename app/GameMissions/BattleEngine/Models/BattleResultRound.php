@@ -52,6 +52,22 @@ class BattleResultRound
     public array $damagePerAttackerFleet = [];
 
     /**
+     * @var array<int, UnitCollection> Remaining units per defending fleet (fleet_mission_id; 0 = the planet owner's
+     * own ships and defences) at the end of this round.
+     */
+    public array $defenderShipsPerFleet = [];
+
+    /**
+     * @var array<int, UnitCollection> Cumulative losses per defending fleet (fleet_mission_id; 0 = planet owner).
+     */
+    public array $defenderLossesPerFleet = [];
+
+    /**
+     * @var array<int, UnitCollection> Losses in this round per defending fleet (fleet_mission_id; 0 = planet owner).
+     */
+    public array $defenderLossesInRoundPerFleet = [];
+
+    /**
      * @var UnitCollection Unit losses of the defender until now which includes previous rounds.
      */
     public UnitCollection $defenderLosses;

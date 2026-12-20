@@ -115,6 +115,13 @@ class PhpBattleEngine extends BattleEngine
             $hitsPerAttackerFleet[$attackerFleet->fleetMissionId] = 0;
             $damagePerAttackerFleet[$attackerFleet->fleetMissionId] = 0;
         }
+        // Per defending fleet (planet owner = 0, ACS defend fleets): ships and losses for the report.
+        $defenderShipsPerFleet = [];
+        $defenderLossesPerFleet = [];
+        foreach ($this->defenders as $defenderFleet) {
+            $defenderShipsPerFleet[$defenderFleet->fleetMissionId] = clone $defenderFleet->units;
+            $defenderLossesPerFleet[$defenderFleet->fleetMissionId] = new UnitCollection();
+        }
 
         while ($roundNumber < 6  && count($attackerUnits) > 0 && count($defenderUnits) > 0) {
             $roundNumber++;
@@ -181,6 +188,15 @@ class PhpBattleEngine extends BattleEngine
 
                 $round->attackerShipsPerFleet[$fleetId] = clone $attackerShipsPerFleet[$fleetId];
                 $round->attackerLossesPerFleet[$fleetId] = clone $attackerLossesPerFleet[$fleetId];
+            }
+
+            foreach ($round->defenderLossesInRoundPerFleet as $fleetId => $lossesInRound) {
+                $defenderShipsPerFleet[$fleetId]->subtractCollection($lossesInRound);
+                $defenderLossesPerFleet[$fleetId]->addCollection($lossesInRound);
+            }
+            foreach ($defenderShipsPerFleet as $fleetId => $ships) {
+                $round->defenderShipsPerFleet[$fleetId] = clone $ships;
+                $round->defenderLossesPerFleet[$fleetId] = clone $defenderLossesPerFleet[$fleetId];
             }
 
             // Update the total losses for the attacker and defender.
@@ -369,6 +385,8 @@ class PhpBattleEngine extends BattleEngine
             if ($unit->currentHullPlating <= 0) {
                 // Remove destroyed units from the array.
                 $round->defenderLossesInRound->addUnit($unit->unitObject, 1);
+                $round->defenderLossesInRoundPerFleet[$unit->fleetMissionId] ??= new UnitCollection();
+                $round->defenderLossesInRoundPerFleet[$unit->fleetMissionId]->addUnit($unit->unitObject, 1);
                 unset($defenderUnits[$key]);
             } else {
                 // Apply shield regeneration.

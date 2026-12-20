@@ -244,6 +244,10 @@ class RustBattleEngine extends BattleEngine
                             // Populate units_result from Rust data
                             if (isset($fleetResult['units_result']) && is_array($fleetResult['units_result'])) {
                                 $attackerFleetResult->unitsResult = $this->convertUnitArrayToUnitCollection($fleetResult['units_result']);
+                                $round->attackerShipsPerFleet[$fleetMissionId] = $this->convertUnitArrayToUnitCollection($fleetResult['units_result']);
+                            }
+                            if (isset($fleetResult['units_lost']) && is_array($fleetResult['units_lost'])) {
+                                $round->attackerLossesPerFleet[$fleetMissionId] = $this->convertUnitArrayToUnitCollection($fleetResult['units_lost']);
                             }
 
                             // Populate units_lost from Rust data
@@ -272,6 +276,10 @@ class RustBattleEngine extends BattleEngine
                             // Populate units_result from Rust data
                             if (isset($fleetResult['units_result']) && is_array($fleetResult['units_result'])) {
                                 $defenderFleetResult->unitsResult = $this->convertUnitArrayToUnitCollection($fleetResult['units_result']);
+                                $round->defenderShipsPerFleet[$fleetMissionId] = $this->convertUnitArrayToUnitCollection($fleetResult['units_result']);
+                            }
+                            if (isset($fleetResult['units_lost']) && is_array($fleetResult['units_lost'])) {
+                                $round->defenderLossesPerFleet[$fleetMissionId] = $this->convertUnitArrayToUnitCollection($fleetResult['units_lost']);
                             }
 
                             // Populate units_lost from Rust data

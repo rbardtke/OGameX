@@ -881,6 +881,11 @@ class AttackMission extends GameMission
                 'full_strength_defender' => $round->fullStrengthDefender,
                 'hits_attacker' => $round->hitsAttacker,
                 'hits_defender' => $round->hitsDefender,
+                // Each fleet's ships and losses so far (ACS: the report can show every player's part).
+                'attacker_ships_per_fleet' => array_map(fn (UnitCollection $units) => $units->toArray(), $round->attackerShipsPerFleet),
+                'attacker_losses_per_fleet' => array_map(fn (UnitCollection $units) => $units->toArray(), $round->attackerLossesPerFleet),
+                'defender_ships_per_fleet' => array_map(fn (UnitCollection $units) => $units->toArray(), $round->defenderShipsPerFleet),
+                'defender_losses_per_fleet' => array_map(fn (UnitCollection $units) => $units->toArray(), $round->defenderLossesPerFleet),
             ];
         }
 
@@ -926,6 +931,7 @@ class AttackMission extends GameMission
             'weapon_technology' => $levels['weapon'],
             'shielding_technology' => $levels['shield'],
             'armor_technology' => $levels['armor'],
+            'character_class' => app(CharacterClassService::class)->getCharacterClass($owner->getUser())?->getName(),
             'units_start' => $unitsStart->toArray(),
             'units_result' => $unitsResult->toArray(),
         ];

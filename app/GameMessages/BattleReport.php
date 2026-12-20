@@ -436,10 +436,24 @@ class BattleReport extends GameMessage
         $viewerIsAttacker = (int)$this->message->user_id === (int)($battleReportModel->attacker['player_id'] ?? 0)
             || in_array((int)$this->message->user_id, $attackerPlayerIds, true);
 
+        // Live's combat report data per side: every fleet as a member (owner, origin, tech, ships), and each round's
+        // ships and losses per fleet, so the "Everyone" dropdown can show each player's part.
+        $attackerSide = $this->combatSide('attacker', $attackerFleetData, $battleReportModel->rounds ?? [], [
+            'name' => $attacker_name, 'class' => $battleReportModel->attacker['character_class'] ?? null,
+            'coords' => $attacker_planet_coords, 'weapons' => $attacker_weapons, 'shields' => $attacker_shields, 'armor' => $attacker_armor,
+            'units' => $battleReportModel->attacker['units'] ?? [],
+        ]);
+        $defenderSide = $this->combatSide('defender', $defenderFleetData, $battleReportModel->rounds ?? [], [
+            'name' => $defender_name, 'class' => $battleReportModel->defender['character_class'] ?? null,
+            'coords' => $defenderPlanetCoords, 'weapons' => $defender_weapons, 'shields' => $defender_shields, 'armor' => $defender_armor,
+            'units' => $battleReportModel->defender['units'] ?? [],
+        ]);
+
         return [
-            // ACS: every fleet of a side with its owner, origin and tech (shown when a side has several fleets).
-            'attacker_fleets' => count($attackerFleetData) > 1 ? $this->fleetRows($attackerFleetData) : [],
-            'defender_fleets' => count($defenderFleetData) > 1 ? $this->fleetRows($defenderFleetData) : [],
+            'attacker_combat_json' => $attackerSide['json'],
+            'defender_combat_json' => $defenderSide['json'],
+            'attacker_participants' => $attackerSide['participants'],
+            'defender_participants' => $defenderSide['participants'],
             'subject' => $this->getSubject(),
             'from' => $this->getFrom(),
             'viewer_is_attacker' => $viewerIsAttacker,
@@ -500,41 +514,133 @@ class BattleReport extends GameMessage
     }
 
     /**
-     * The fleets of one side of an ACS battle for the report: owner name, origin, weapons / shields / armour in
-     * percent and each ship type before and after the battle.
+     * One side's combat data in the shape live's combat report script reads (attackerJSON / defenderJSON): every
+     * fleet as a member keyed by its fleet id, and per round each fleet's remaining ships and losses so far. Reports
+     * without per-fleet data (single fleet, or older reports) get the whole side as one member.
      *
-     * @param array<int, array<string, mixed>> $fleets
-     * @return list<array{name: string, coordinates: string|null, moon: bool, weapons: int, shields: int, armor: int, ships: list<array{title: string, start: int, end: int}>}>
+     * @param string $side 'attacker' or 'defender'.
+     * @param array<int, array<string, mixed>> $fleets The side's fleets as stored in the report.
+     * @param array<int, array<string, mixed>> $rounds The stored rounds.
+     * @param array{name: string, class: mixed, coords: string, weapons: int|float, shields: int|float, armor: int|float, units: mixed} $whole
+     * @return array{json: array<string, mixed>, participants: list<array{name: string, origins: list<array{coords: string, type: int, ids: string}>}>}
      */
-    private function fleetRows(array $fleets): array
+    private function combatSide(string $side, array $fleets, array $rounds, array $whole): array
     {
-        $rows = [];
-        foreach ($fleets as $fleet) {
-            try {
-                $name = $this->playerServiceFactory->make((int)$fleet['player_id'])->getUsername(false);
-            } catch (Throwable) {
-                $name = (string)__('Unknown');
-            }
-            $ships = [];
-            foreach ((array)($fleet['units_start'] ?? []) as $machineName => $amount) {
+        $unitIds = function (array $units): array {
+            $out = [];
+            foreach ($units as $machineName => $amount) {
                 try {
-                    $title = ObjectService::getUnitObjectByMachineName((string)$machineName)->title;
+                    $out[(string)ObjectService::getUnitObjectByMachineName((string)$machineName)->id] = (int)$amount;
                 } catch (Throwable) {
-                    $title = (string)$machineName;
+                    continue;
                 }
-                $ships[] = ['title' => $title, 'start' => (int)$amount, 'end' => (int)(($fleet['units_result'] ?? [])[$machineName] ?? 0)];
             }
-            $rows[] = [
-                'name' => $name,
-                'coordinates' => $fleet['coordinates'] ?? null,
-                'moon' => (int)($fleet['planet_type'] ?? 1) === PlanetType::Moon->value,
-                'weapons' => (int)($fleet['weapon_technology'] ?? 0) * 10,
-                'shields' => (int)($fleet['shielding_technology'] ?? 0) * 10,
-                'armor' => (int)($fleet['armor_technology'] ?? 0) * 10,
+            return $out;
+        };
+
+        $members = [];
+        $start = [];
+        $names = [];
+        if (count($fleets) > 1) {
+            foreach ($fleets as $fleet) {
+                $key = (string)(int)$fleet['fleet_mission_id'];
+                try {
+                    $name = $this->playerServiceFactory->make((int)$fleet['player_id'])->getUsername(false);
+                } catch (Throwable) {
+                    $name = (string)__('Unknown');
+                }
+                $names[$key] = $name;
+                $start[$key] = $unitIds((array)($fleet['units_start'] ?? []));
+                $members[$key] = [
+                    'ownerName' => $name,
+                    'ownerCharacterClassName' => $fleet['character_class'] ?? '-',
+                    'ownerID' => (int)$fleet['player_id'],
+                    'ownerCoordinates' => $fleet['coordinates'] ?? '',
+                    'ownerPlanetType' => (int)($fleet['planet_type'] ?? 1),
+                    'fleetID' => (int)$fleet['fleet_mission_id'],
+                    'armorPercentage' => (int)($fleet['armor_technology'] ?? 0) * 10,
+                    'weaponPercentage' => (int)($fleet['weapon_technology'] ?? 0) * 10,
+                    'shieldPercentage' => (int)($fleet['shielding_technology'] ?? 0) * 10,
+                    'shipDetails' => array_map(fn (int $count) => ['count' => $count], $start[$key]),
+                ];
+            }
+        } else {
+            $key = (string)(int)($fleets[0]['fleet_mission_id'] ?? 0);
+            $names[$key] = $whole['name'];
+            $start[$key] = $unitIds((array)$whole['units']);
+            $members[$key] = [
+                'ownerName' => $whole['name'],
+                'ownerCharacterClassName' => $whole['class'] ?? '-',
+                'ownerID' => (int)($fleets[0]['player_id'] ?? 0),
+                'ownerCoordinates' => $whole['coords'],
+                'ownerPlanetType' => (int)($fleets[0]['planet_type'] ?? 1),
+                'fleetID' => (int)$key,
+                'armorPercentage' => (int)$whole['armor'],
+                'weaponPercentage' => (int)$whole['weapons'],
+                'shieldPercentage' => (int)$whole['shields'],
+                'shipDetails' => array_map(fn (int $count) => ['count' => $count], $start[$key]),
+            ];
+        }
+
+        // Round 0 is the start; each round lists every fleet's ships and losses so far. A round stored without
+        // per-fleet data puts the whole side under the first fleet.
+        $firstKey = (string)array_key_first($members);
+        $combatRounds = [[
+            'lossesInThisRound' => null,
+            'statistic' => ['hits' => 0, 'absorbedDamage' => 0, 'fullStrength' => 0],
+            'losses' => null,
+            'ships' => $start,
+        ]];
+        foreach ($rounds as $round) {
+            $shipsPerFleet = (array)($round[$side . '_ships_per_fleet'] ?? []);
+            $lossesPerFleet = (array)($round[$side . '_losses_per_fleet'] ?? []);
+            $ships = [];
+            $losses = [];
+            // Every ship type the fleet started with is listed, at 0 once it is gone (live's script only updates
+            // the counts of the types it is given).
+            if ($shipsPerFleet !== [] && count($members) > 1) {
+                foreach (array_keys($members) as $key) {
+                    $ships[$key] = array_replace(array_map(fn () => 0, $start[$key]), $unitIds((array)($shipsPerFleet[$key] ?? [])));
+                    $losses[$key] = $unitIds((array)($lossesPerFleet[$key] ?? []));
+                }
+            } else {
+                $ships[$firstKey] = array_replace(array_map(fn () => 0, $start[$firstKey] ?? []), $unitIds((array)($round[$side . '_ships'] ?? [])));
+                $losses[$firstKey] = $unitIds((array)($round[$side . '_losses'] ?? []));
+            }
+            $combatRounds[] = [
+                'lossesInThisRound' => [$firstKey => $unitIds((array)($round[$side . '_losses_in_this_round'] ?? []))],
+                'statistic' => [
+                    'hits' => (string)($round['hits_' . $side] ?? 0),
+                    'absorbedDamage' => (string)($round['absorbed_damage_' . $side] ?? 0),
+                    'fullStrength' => (string)($round['full_strength_' . $side] ?? 0),
+                ],
+                'losses' => $losses,
                 'ships' => $ships,
             ];
         }
 
-        return $rows;
+        // Dropdown entries as live's script reads them: one per player (value = the name), followed by one per
+        // planet or moon their fleets came from (value = "name|fleet ids", with the coordinates).
+        $participants = [];
+        if (count($members) > 1) {
+            $byName = [];
+            foreach ($members as $key => $member) {
+                $origin = $member['ownerCoordinates'] . '|' . $member['ownerPlanetType'];
+                $byName[$names[$key]][$origin][] = (string)$key;
+            }
+            foreach ($byName as $name => $origins) {
+                $rows = [];
+                foreach ($origins as $origin => $keys) {
+                    [$coords, $type] = explode('|', (string)$origin);
+                    $rows[] = ['coords' => $coords, 'type' => (int)$type, 'ids' => implode(':', $keys)];
+                }
+                $participants[] = ['name' => (string)$name, 'origins' => $rows];
+            }
+        }
+
+        return [
+            'json' => ['member' => $members, 'combatRounds' => $combatRounds],
+            'participants' => $participants,
+        ];
     }
 }
