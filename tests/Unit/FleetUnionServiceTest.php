@@ -115,6 +115,31 @@ class FleetUnionServiceTest extends TestCase
     }
 
     /**
+     * The invite window's two tabs: buddies on one, alliance members on the other, each with online state.
+     */
+    public function testInviteCandidateListsSplitBuddiesAndAlliance(): void
+    {
+        $user = User::factory()->create();
+        $buddy = User::factory()->create(['time' => (string)time()]);
+        $member = User::factory()->create(['time' => (string)(time() - 3600)]);
+        $stranger = User::factory()->create();
+
+        BuddyRequest::create(['sender_user_id' => $user->id, 'receiver_user_id' => $buddy->id, 'status' => BuddyRequest::STATUS_ACCEPTED]);
+        $alliance = app(AllianceService::class)->createAlliance($user->id, 'TABS', 'Tab Alliance');
+        /** @var int<1, max> $allianceId */
+        $allianceId = $alliance->id;
+        $member->alliance_id = $allianceId;
+        $member->save();
+        AllianceMember::create(['alliance_id' => $alliance->id, 'user_id' => $member->id, 'rank_id' => null, 'joined_at' => now()]);
+
+        $lists = $this->service->inviteCandidateLists($user->id);
+
+        $this->assertSame([['name' => $buddy->username, 'online' => true]], $lists['buddies']);
+        $this->assertSame([['name' => $member->username, 'online' => false]], $lists['alliance']);
+        $this->assertNotContains($stranger->username, array_column($lists['buddies'], 'name'));
+    }
+
+    /**
      * Test that alliance members can join a union.
      */
     public function testAllianceMembersCanJoinUnion(): void

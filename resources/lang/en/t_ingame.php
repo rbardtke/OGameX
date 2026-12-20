@@ -320,6 +320,9 @@ return [
         'buddy_list'               => 'Buddy list',
         'buddy_list_loading'       => 'Loading...',
         'buddy_list_empty'         => 'No buddies available',
+        'alliance'                 => 'Alliance',
+        // AI-TRANSLATED: verify against original OGame text
+        'alliance_list_empty'      => 'No alliance members available',
         // AI-TRANSLATED: verify against original OGame text
         'union_user_not_found'   => 'This player does not exist.',
         // AI-TRANSLATED: verify against original OGame text

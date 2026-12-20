@@ -416,7 +416,9 @@ class FleetDispatchAcsAttackTest extends FleetDispatchTestCase
         // The overlay lists the buddy (not the stranger) and counts only the creator so far.
         $overlay = $this->get('/overlay/fleet/federation?fleet=' . $mission->id);
         $overlay->assertStatus(200);
-        $overlay->assertSee('ref="' . $this->allyUser()->username . '"', false);
+        $overlay->assertSee('ref="' . $this->allyUser()->username . '" class="ui-selectee" data-lists="buddy"', false);
+        $overlay->assertSee('data-list="buddy">' . __('t_ingame.fleet.buddy_list') . '</a>', false);
+        $overlay->assertSee('data-list="alliance">' . __('t_ingame.fleet.alliance') . '</a>', false);
         $overlay->assertDontSee('ref="' . $stranger->username . '"', false);
         $overlay->assertSee('(1/5)', false);
 

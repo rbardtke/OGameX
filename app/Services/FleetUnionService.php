@@ -259,28 +259,33 @@ class FleetUnionService
     }
 
     /**
-     * Players a player can invite to an ACS attack: their buddies and their alliance's members (by name, sorted).
+     * The players a player can invite to an ACS attack, as the invite window's two tabs list them: their buddies and
+     * their alliance's members (other than themselves), each sorted by name and with whether they are online.
      *
      * @param int $userId
-     * @return list<string>
+     * @return array{buddies: list<array{name: string, online: bool}>, alliance: list<array{name: string, online: bool}>}
      */
-    public function inviteCandidates(int $userId): array
+    public function inviteCandidateLists(int $userId): array
     {
-        $ids = [];
+        $buddyIds = [];
         foreach ($this->buddyService->getBuddies($userId) as $request) {
-            $ids[] = $request->sender_user_id === $userId ? $request->receiver_user_id : $request->sender_user_id;
+            $buddyIds[] = $request->sender_user_id === $userId ? $request->receiver_user_id : $request->sender_user_id;
         }
+        $allianceIds = [];
         $allianceId = User::whereKey($userId)->value('alliance_id');
         if ($allianceId !== null) {
             foreach ($this->allianceService->getAllianceMembers((int)$allianceId) as $member) {
-                $ids[] = $member->user_id;
+                $allianceIds[] = $member->user_id;
             }
         }
-        $ids = array_values(array_diff(array_unique($ids), [$userId]));
+        $list = function (array $ids) use ($userId): array {
+            $rows = [];
+            foreach (User::whereIn('id', array_diff(array_unique($ids), [$userId]))->orderBy('username')->get() as $user) {
+                $rows[] = ['name' => (string)$user->username, 'online' => $user->isOnline()];
+            }
+            return $rows;
+        };
 
-        /** @var list<string> $names */
-        $names = User::whereIn('id', $ids)->orderBy('username')->pluck('username')->all();
-
-        return $names;
+        return ['buddies' => $list($buddyIds), 'alliance' => $list($allianceIds)];
     }
 }

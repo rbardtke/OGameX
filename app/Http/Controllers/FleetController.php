@@ -1305,23 +1305,27 @@ class FleetController extends OGameController
 
         // Load existing union members (players who already have fleets in the union)
         $unionMembers = [];
+        /** @var array<string, bool> $unionMembersOnline */
+        $unionMembersOnline = [];
         $unionId = $request->input('union');
         if ($unionId) {
             /** @var FleetUnion|null $union */
             $union = FleetUnion::find($unionId);
             if ($union !== null) {
-                $memberUserIds = $union->activeFleetMissions()
-                    ->distinct('user_id')
-                    ->pluck('user_id')
-                    ->toArray();
+                // Union users: players with a fleet in the union and players invited to it.
+                $memberUserIds = array_unique(array_merge(
+                    $union->activeFleetMissions()->distinct('user_id')->pluck('user_id')->toArray(),
+                    FleetUnionInvite::where('fleet_union_id', $union->id)->pluck('user_id')->toArray()
+                ));
                 foreach ($memberUserIds as $userId) {
-                    if ($userId === $player->getId()) {
+                    if ((int)$userId === $player->getId()) {
                         continue; // Current player is already shown separately
                     }
                     /** @var User|null $user */
                     $user = User::find($userId);
                     if ($user !== null) {
                         $unionMembers[] = $user->username;
+                        $unionMembersOnline[$user->username] = $user->isOnline();
                     }
                 }
             }
@@ -1333,8 +1337,9 @@ class FleetController extends OGameController
             $unionName = $union->name ?? ('KV' . $union->id);
         }
 
-        // Players who can be invited: buddies and alliance members not yet in the union.
-        $candidates = array_values(array_diff(app(FleetUnionService::class)->inviteCandidates($player->getId()), $unionMembers));
+        // Players who can be invited, on the window's two tabs: buddies and alliance members not yet in the union.
+        $lists = app(FleetUnionService::class)->inviteCandidateLists($player->getId());
+        $notInUnion = fn (array $rows): array => array_values(array_filter($rows, fn (array $row) => !in_array($row['name'], $unionMembers, true)));
 
         return view('ingame.fleet.federation-overlay')->with([
             'fleetMissionId' => $fleetMissionId,
@@ -1342,7 +1347,9 @@ class FleetController extends OGameController
             'playerName' => $player->getUsername(false),
             'unionMembers' => $unionMembers,
             'unionName' => $unionName,
-            'inviteCandidates' => $candidates,
+            'buddyCandidates' => $notInUnion($lists['buddies']),
+            'allianceCandidates' => $notInUnion($lists['alliance']),
+            'unionMembersOnline' => $unionMembersOnline,
             'maxPlayers' => isset($union) ? (int)$union->max_players : 5,
         ]);
     }
