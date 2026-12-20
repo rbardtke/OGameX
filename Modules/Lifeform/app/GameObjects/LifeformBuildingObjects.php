@@ -204,6 +204,7 @@ class LifeformBuildingObjects
                 new LifeformEffect(E::DeuteriumProduction, 0.01, 'live'),
             ],
             11111 => [new LifeformEffect(E::TechBoost, 0.005, '3rd-party')], // Metropolis
+            11112 => [new LifeformEffect(E::PopulationProtection, 0.015, 'community', [], 0.8)], // Planetary Shield: 1.5% per level, at most 80%
 
             // Rock'tal
             12103 => self::researchBuildingEffects(),

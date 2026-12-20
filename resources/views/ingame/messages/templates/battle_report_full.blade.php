@@ -124,13 +124,13 @@
                     <div class="resourceIconSmall deuterium"></div>
                     <span class="res_value tooltipCustom" data-tooltip-title="{{ $loot_resources->deuterium->getFormattedLong() }}">{{ $loot_resources->deuterium->getFormatted() }}</span>
                 </li>
-                <!-- TODO: Implement food -->
-                <!--
-                <li class="resource_list_el_small">
-                    <div class="resourceIconSmall food"></div>
-                    <span class="res_value tooltipCustom" data-tooltip-title="0">0</span>
-                </li>
-                -->
+                @if ($loot_food !== null)
+                    {{-- Lifeforms: plundered food (live lists it with the other loot). --}}
+                    <li class="resource_list_el_small">
+                        <div class="resourceIconSmall food"></div>
+                        <span class="res_value tooltipCustom" data-tooltip-title="{{ \OGame\Facades\AppUtil::formatNumber($loot_food) }}">{{ \OGame\Facades\AppUtil::formatNumberShort($loot_food) }}</span>
+                    </li>
+                @endif
             </ul>
         </div>
 
@@ -357,10 +357,13 @@
                 <li class="defenderWeapon">{{ __('t_ingame.messages.battle_weapons') }}: {{ $defender_weapons }}%</li>
                 <li class="defenderShield">{{ __('t_ingame.messages.battle_shields') }}: {{ $defender_shields }}%</li>
                 <li class="defenderCover">{{ __('t_ingame.messages.battle_armour') }}: {{ $defender_armor }}%</li>
-                <!-- <li class="resource_list_el_small">
-                    <div class="resourceIconSmall population"></div>
-                    <span class="res_value tooltipCustom overmark" data-tooltip-title="0">0</span>
-                </li> -->
+                @if ($defender_population_lost !== null)
+                    {{-- Lifeforms: population the planet lost in the attack. --}}
+                    <li class="resource_list_el_small">
+                        <div class="resourceIconSmall population"></div>
+                        <span class="res_value tooltipCustom overmark" data-tooltip-title="{{ \OGame\Facades\AppUtil::formatNumber($defender_population_lost) }}">{{ \OGame\Facades\AppUtil::formatNumberShort($defender_population_lost) }}</span>
+                    </li>
+                @endif
             </ul>
             <br class="clearfloat">
 

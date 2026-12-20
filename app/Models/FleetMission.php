@@ -30,6 +30,8 @@ use OGame\Factories\GameMissionFactory;
  * @property float $metal
  * @property float $crystal
  * @property float $deuterium
+ * @property float $food Lifeform food carried (plundered food on the way back).
+ * @property bool $loot_food Whether an attack plunders food ("Plunder food").
  * @property float $deuterium_consumption
  * @property int $light_fighter
  * @property int $heavy_fighter
@@ -121,6 +123,8 @@ class FleetMission extends Model
         'anomaly_reward_ships' => 'array',
         'retreat_after_defender_retreat' => 'boolean',
         'discovery_bonus' => 'boolean',
+        'loot_food' => 'boolean',
+        'food' => 'float',
     ];
 
     /**

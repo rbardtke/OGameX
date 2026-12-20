@@ -474,6 +474,9 @@ class BattleReport extends GameMessage
             'defender_losses' => AppUtil::formatNumberLong($defenderLosses),
             'loot' => AppUtil::formatNumberShort($lootResources->sum()),
             'loot_resources' => $lootResources,
+            // Lifeforms (reports from before food plunder have neither).
+            'loot_food' => isset($battleReportModel->loot['food']) ? (int)$battleReportModel->loot['food'] : null,
+            'defender_population_lost' => isset($battleReportModel->defender['population_lost']) ? (int)$battleReportModel->defender['population_lost'] : null,
             'loot_percentage' => $lootPercentage,
             'debris_sum_formatted' => AppUtil::formatNumberLong($debrisResources->sum()),
             'debris_resources' => $debrisResources,

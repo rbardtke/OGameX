@@ -72,4 +72,7 @@ enum LifeformEffectType: string
 
     /** Wreck field repair bonus. */
     case WreckFieldRepair = 'wreck_field_repair';
+
+    /** Share of the population protected when the planet is attacked (Planetary Shield). */
+    case PopulationProtection = 'population_protection';
 }

@@ -691,6 +691,12 @@ class FleetController extends OGameController
                 $retreatAfterDefenderRetreat
             );
 
+            // "Plunder food" (lifeforms): the attack also plunders the target's food.
+            if (in_array($mission_type, [1, 2], true) && (bool)request()->input('lootFoodOnAttack')) {
+                $fleetMission->loot_food = true;
+                $fleetMission->save();
+            }
+
             // Join the fleet union if requested. Should joining still fail (a race with another member), the fleet
             // is recalled at once so no ordinary attack is left flying.
             if ($union !== null) {

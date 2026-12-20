@@ -2,8 +2,10 @@
 
 namespace OGame\GameMissions;
 
+use OGame\Contracts\Lifeforms;
 use OGame\Enums\FleetMissionStatus;
 use OGame\Enums\FleetSpeedType;
+use OGame\GameMessages\BattleReport as BattleReportMessage;
 use OGame\GameMessages\DebrisFieldHarvest;
 use OGame\GameMessages\FleetLostContact;
 use OGame\GameMissions\Abstracts\GameMission;
@@ -13,6 +15,7 @@ use OGame\GameMissions\BattleEngine\PhpBattleEngine;
 use OGame\GameMissions\BattleEngine\RustBattleEngine;
 use OGame\GameMissions\BattleEngine\Services\LootService;
 use OGame\GameMissions\Models\MissionPossibleStatus;
+use OGame\GameObjects\Models\Enums\LifeformEffectType;
 use OGame\GameObjects\Models\Units\UnitCollection;
 use OGame\Models\BattleReport;
 use OGame\Models\Enums\PlanetType;
@@ -232,6 +235,9 @@ class AttackMission extends GameMission
             }
         }
 
+        // Lifeforms, on a won attack: plundered food and lost population.
+        [$foodLootByFleet] = $this->plunderFoodAndPopulation($battleResult, $defenderPlanet, $attackerCollectedDebris, $attackerCollectedByFleet);
+
         // Deduct loot from the target planet.
         $defenderPlanet->deductResources($battleResult->loot);
 
@@ -336,6 +342,7 @@ class AttackMission extends GameMission
                     $fleetMission->processed = 1;
                     $fleetMission->save();
                     $this->startReturn($fleetMission, $totalResources, $fleetResult->unitsResult, 0, $attackerWreckFieldData, $naturalReturnDuration);
+                    $this->loadFoodOnReturn($fleetMission, $foodLootByFleet[$fleetMission->id] ?? 0);
                 }
             }
         }
@@ -575,6 +582,7 @@ class AttackMission extends GameMission
             }
 
             $this->startReturn($mission, $totalResources, $battleResult->attackerUnitsResult, 0, $attackerWreckFieldData);
+            $this->loadFoodOnReturn($mission, $foodLootByFleet[$mission->id] ?? 0);
         }
         // End of single-attacker return processing
         // Note: For multi-attacker battles, each fleet is already processed above with its own return mission
@@ -605,6 +613,12 @@ class AttackMission extends GameMission
         $return_resources = $this->fleetMissionService->getResources($mission);
         if ($return_resources->any()) {
             $target_planet->addResources($return_resources);
+        }
+
+        // Plundered lifeform food goes into the origin planet's food storage.
+        if ((float)$mission->food > 0) {
+            resolve(Lifeforms::class)->refundFood($target_planet, (float)$mission->food);
+            $target_planet->save();
         }
 
         // Create wreck field at origin planet if data exists (General class perk)
@@ -811,6 +825,7 @@ class AttackMission extends GameMission
             'armor_technology' => $battleResult->defenderArmorLevel,
             'character_class' => $defenderCharacterClass?->getName(),
             'fleets' => $defenderFleets,
+            'population_lost' => $this->reportPopulationLost,
         ];
 
         $report->loot = [
@@ -818,6 +833,7 @@ class AttackMission extends GameMission
             'metal' => (int)$battleResult->loot->metal->get(),
             'crystal' => (int)$battleResult->loot->crystal->get(),
             'deuterium' => (int)$battleResult->loot->deuterium->get(),
+            'food' => (int)$this->reportFoodLoot,
         ];
 
         $report->debris = [
@@ -940,5 +956,88 @@ class AttackMission extends GameMission
             'units_start' => $unitsStart->toArray(),
             'units_result' => $unitsResult->toArray(),
         ];
+    }
+
+    /** @var float Food plundered in the current battle, for its report. */
+    private float $reportFoodLoot = 0.0;
+
+    /** @var int Population the defender lost in the current battle, for its report. */
+    private int $reportPopulationLost = 0;
+
+    /**
+     * Lifeforms, on a won attack: the attackers plunder food and the planet loses population.
+     *
+     * Food: the loot share of the planet's food, taken last, after metal, crystal and deuterium, into the cargo
+     * space each fleet that plunders food ("Plunder food") has left after its cargo, loot and Reaper harvest.
+     * Population: 10% of the population the Planetary Shield does not protect (1.5% per level, at most 80%).
+     * The 10% is a community figure (players report about 10% per successful attack), not confirmed by live data.
+     *
+     * @param BattleResult $battleResult
+     * @param PlanetService $defenderPlanet
+     * @param Resources $singleFleetHarvest Reaper harvest of a single attacking fleet.
+     * @param array<int, Resources> $harvestByFleet ACS: each fleet's Reaper harvest (by position in the results).
+     * @return array{0: array<int, float>, 1: int} Food per attacking fleet mission id, population lost.
+     */
+    private function plunderFoodAndPopulation(BattleResult $battleResult, PlanetService $defenderPlanet, Resources $singleFleetHarvest, array $harvestByFleet): array
+    {
+        $this->reportFoodLoot = 0.0;
+        $this->reportPopulationLost = 0;
+        $lifeforms = resolve(Lifeforms::class);
+        $lastRound = $battleResult->rounds === [] ? null : $battleResult->rounds[count($battleResult->rounds) - 1];
+        $attackerWon = BattleReportMessage::determineWinner(
+            count($battleResult->rounds),
+            $lastRound?->attackerShips->getAmount() ?? 0,
+            $lastRound?->defenderShips->getAmount() ?? 0
+        ) === 'attacker';
+        if (!$attackerWon || !$lifeforms->enabled() || !$defenderPlanet->isPlanet()) {
+            return [[], 0];
+        }
+
+        $food = max(0.0, $lifeforms->getFood($defenderPlanet));
+        $population = max(0.0, $lifeforms->getPopulation($defenderPlanet));
+
+        $foodLeft = floor($food * $battleResult->lootPercentage / 100);
+        $foodByFleet = [];
+        $single = count($battleResult->attackerFleetResults) === 1;
+        foreach ($battleResult->attackerFleetResults as $index => $fleetResult) {
+            if ($foodLeft <= 0 || !FleetMission::whereKey($fleetResult->fleetMissionId)->value('loot_food')) {
+                continue;
+            }
+            $owner = $this->playerServiceFactory->make($fleetResult->playerId);
+            $harvest = $single ? $singleFleetHarvest : ($harvestByFleet[$index] ?? new Resources(0, 0, 0, 0));
+            $free = $fleetResult->unitsResult->getTotalCargoCapacity($owner)
+                - $fleetResult->survivingCargo->sum() - $fleetResult->lootShare->sum() - $harvest->sum();
+            $take = min($foodLeft, floor(max(0, $free)));
+            if ($take > 0) {
+                $foodByFleet[$fleetResult->fleetMissionId] = $take;
+                $foodLeft -= $take;
+            }
+        }
+        $plundered = array_sum($foodByFleet);
+
+        $protected = min(0.8, $lifeforms->sumBuildingEffect($defenderPlanet, LifeformEffectType::PopulationProtection));
+        $populationLost = (int)floor($population * (1 - $protected) * 0.10);
+
+        if ($plundered > 0 || $populationLost > 0) {
+            $defenderPlanet->setLifeformPopulationAndFood($population - $populationLost, $food - $plundered, true, $populationLost > 0);
+        }
+        $this->reportFoodLoot = $plundered;
+        $this->reportPopulationLost = $populationLost;
+
+        return [$foodByFleet, $populationLost];
+    }
+
+    /**
+     * Put plundered food on the return flight of an attacking fleet.
+     *
+     * @param FleetMission $outbound
+     * @param float $food
+     */
+    private function loadFoodOnReturn(FleetMission $outbound, float $food): void
+    {
+        if ($food <= 0) {
+            return;
+        }
+        FleetMission::where('parent_id', $outbound->id)->where('processed', 0)->update(['food' => $food]);
     }
 }
