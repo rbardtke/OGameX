@@ -92,6 +92,39 @@ class AnomalyPvpTest extends IsolatedAccountTestCase
     }
 
     /**
+     * The fleet page names the anomaly as the target and lists only the missions possible there (live): for a
+     * player who does not hold it, Attack; Anomaly Encounter is for the holder.
+     */
+    public function testFleetPageTargetIsTheAnomaly(): void
+    {
+        $anomaly = $this->createOwnerAnomaly(true);
+        $this->planetAddUnit('battle_ship', 1);
+        $response = $this->post('/ajax/fleet/dispatch/check-target', [
+            '_token' => csrf_token(),
+            'galaxy' => $anomaly->galaxy,
+            'system' => $anomaly->system,
+            'position' => $anomaly->position,
+            'type' => 4,
+            'am207' => 1,
+        ])->assertStatus(200);
+        $this->assertTrue($response->json('anomalyTarget'));
+        $this->assertSame('Fighter Patrol', $response->json('targetPlanet.name'));
+        $this->assertTrue($response->json('orders.1'));
+        $this->assertFalse($response->json('orders.14'));
+
+        // Plain deep space is no anomaly target.
+        $response = $this->post('/ajax/fleet/dispatch/check-target', [
+            '_token' => csrf_token(),
+            'galaxy' => $anomaly->galaxy,
+            'system' => $anomaly->system,
+            'position' => 16,
+            'type' => 4,
+            'am207' => 1,
+        ])->assertStatus(200);
+        $this->assertFalse($response->json('anomalyTarget'));
+    }
+
+    /**
      * The attack lands between the waves: the owner's fleet wins wave 1, the attack wipes it out, and the attacker
      * holds the anomaly. Settled by the scheduler alone, in arrival order. The attacker's fleet then wins wave 2;
      * each player collects only the wave they won.

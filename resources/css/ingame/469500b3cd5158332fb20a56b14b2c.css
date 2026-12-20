@@ -15645,6 +15645,10 @@ ul.fleetBriefing { width: 290px;}
 #fleet2 #buttonz ul#missions li#button5.on a.selected {background-position: -378px -54px;}
 .no-touch #fleet2 #buttonz ul#missions li#button5.off a:hover ,
 #fleet2 #buttonz ul#missions li#button5.off a.selected {background-position: -378px -161px;}
+/* Anomaly target (Orion): only the missions possible there are listed (live); elsewhere no Anomaly Encounter */
+#fleet2 #buttonz ul#missions:not(.anomalyTarget) li#button14,
+#fleet2 #buttonz ul#missions.anomalyTarget li.off {display: none;}
+
 /* Anomaly Encounter (Orion): the ACS Defend button */
 #fleet2 #buttonz ul#missions li#button14.on a:link,
 #fleet2 #buttonz ul#missions li#button14.on a:visited,

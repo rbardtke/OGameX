@@ -252,6 +252,17 @@ interface Orion
     public function getAnomalyIdAt(Coordinate $target): int|null;
 
     /**
+     * Name of the anomaly in space at a deep-space position (its mission type, e.g. "Alien Encounter"), or null.
+     * The fleet page shows it as the target's name and then lists only the missions possible there (live).
+     *
+     * Neutral: null.
+     *
+     * @param Coordinate $target
+     * @return string|null
+     */
+    public function getAnomalyNameAt(Coordinate $target): string|null;
+
+    /**
      * An Attack on an anomaly has arrived: settle what happened at the anomaly before it, fight the fleets holding it
      * and, when they are all destroyed, let the attacker take over its remaining waves. Returns what flies home: the
      * surviving ships (none when the fleet was destroyed) and their cargo. AttackMission starts the return.

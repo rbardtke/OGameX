@@ -164,6 +164,15 @@ class OrionBridge implements Orion
         return resolve(AnomalyService::class)->findInSpaceAt($target)?->id;
     }
 
+    public function getAnomalyNameAt(Coordinate $target): string|null
+    {
+        if (!$this->enabled()) {
+            return null;
+        }
+
+        return resolve(AnomalyService::class)->findInSpaceAt($target)?->getTypeName();
+    }
+
     public function resolveAnomalyAttack(FleetMission $mission): array
     {
         return resolve(AnomalyPvpService::class)->resolveAttack($mission);

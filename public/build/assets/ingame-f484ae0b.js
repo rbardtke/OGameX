@@ -66332,7 +66332,10 @@ FleetDispatcher.prototype.refreshMissions = function () {
   for (let mission in this.orders) {
     let missionData = this.getMissionData(mission);
     $('#missions>li#button' + mission).toggleClass('on', missionData.isAvailable === true).toggleClass('off', missionData.isAvailable === false);
-  } // @TODO LOCA_FLEET_NO_SELECTION when no mission selected
+  } // OGameX: an anomaly target lists only the missions possible there (live); other targets hide Anomaly Encounter.
+
+
+  $('#missions').toggleClass('anomalyTarget', this.anomalyTarget === true); // @TODO LOCA_FLEET_NO_SELECTION when no mission selected
   // refresh mission
 
 
@@ -66751,6 +66754,7 @@ FleetDispatcher.prototype.selectPriority = function (type, priority) {
 };
 
 FleetDispatcher.prototype.refreshDataAfterAjax = function (data) {
+  this.anomalyTarget = data.anomalyTarget === true;
   this.setOrders(data.orders);
   this.setTargetInhabited(data.targetInhabited);
   this.setTargetPlayerId(data.targetPlayerId);

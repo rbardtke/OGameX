@@ -390,6 +390,12 @@ class FleetController extends OGameController
             $targetInhabited = false;
         }
 
+        // An anomaly (Orion): its name is the target's, and the page lists only the missions possible there (live).
+        $anomalyName = $planetType === PlanetType::DeepSpace ? resolve(Orion::class)->getAnomalyNameAt($targetCoordinates) : null;
+        if ($anomalyName !== null) {
+            $targetPlanetName = $anomalyName;
+        }
+
         // Alliance class Warriors: flights to another member's planet or moon are faster. The fleet page uses this
         // speed for the flight duration of every mission except expeditions.
         $memberSpeedBonus = resolve(AllianceClassService::class)->getMemberFlightSpeedBonus($currentPlayer->getUser(), $targetPlanet?->getPlayer()?->getId());
@@ -496,6 +502,7 @@ class FleetController extends OGameController
             'components' => [],
             'newAjaxToken' => '91cf2833548771ba423894d1f3dddb3c',
             'orders' => $orders,
+            'anomalyTarget' => $anomalyName !== null,
         ]);
     }
 
