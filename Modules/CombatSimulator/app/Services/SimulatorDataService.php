@@ -2,15 +2,17 @@
 
 namespace Modules\CombatSimulator\Services;
 
-use OGame\Contracts\Lifeforms;
+use Illuminate\Support\Facades\Date;
+use OGame\Contracts\Orion;
 use OGame\GameMissions\BattleEngine\BattleEngine;
 use OGame\GameMissions\BattleEngine\Services\DefenseRepairService;
 use OGame\GameObjects\Models\Enums\GameObjectType;
-use OGame\GameObjects\Models\Enums\LifeformEffectType;
 use OGame\GameObjects\Models\UnitObject;
 use OGame\Models\EspionageReport;
 use OGame\Models\Message;
+use OGame\Services\AllianceClassService;
 use OGame\Services\CharacterClassService;
+use OGame\Services\LifeformUnitBonusService;
 use OGame\Services\ObjectService;
 use OGame\Services\PlanetService;
 use OGame\Services\PlayerService;
@@ -39,14 +41,13 @@ class SimulatorDataService
     /**
      * Every unit that can take part in a battle: ships, then defence.
      *
-     * Cargo capacity and the lifeform bonuses are the given player's (the attacker in the simulator).
+     * Cargo capacity is the given player's (lifeform, class and research included).
      *
      * @param PlayerService $player
      * @return list<array<string, mixed>>
      */
     public function units(PlayerService $player): array
     {
-        $lifeforms = resolve(Lifeforms::class);
         $units = [];
         foreach ([...ObjectService::getShipObjects(), ...ObjectService::getDefenseObjects()] as $unit) {
             if (!self::fightsInBattle($unit)) {
@@ -76,11 +77,6 @@ class SimulatorDataService
                 // Ships without a drive (Solar Satellite, Crawler) only defend.
                 'mobile' => $isShip && $unit->properties->speed->rawValue > 0,
                 'cargo' => $isShip ? $unit->properties->capacity->calculate($player)->totalValue : 0,
-                'lifeform' => [
-                    'attack' => $lifeforms->sumResearchEffect($player, LifeformEffectType::ShipWeapon, $unit->id),
-                    'shield' => $lifeforms->sumResearchEffect($player, LifeformEffectType::ShipShield, $unit->id),
-                    'armour' => $lifeforms->sumResearchEffect($player, LifeformEffectType::ShipArmour, $unit->id),
-                ],
             ];
         }
 
@@ -114,6 +110,8 @@ class SimulatorDataService
             'armour' => $player->getResearchLevel('armor_technology'),
             'bonus_levels' => $effective['weapon'] - $weapon,
             'class' => app(CharacterClassService::class)->getCharacterClass($player->getUser())?->value,
+            'alliance_class' => app(AllianceClassService::class)->getAllianceClass($player->getUser())?->value,
+            'lifeform' => $this->lifeformData(resolve(LifeformUnitBonusService::class)->forPlayer($player)),
             'ships' => (object)$ships,
             'planet' => [
                 'name' => $planet->getPlanetName(),
@@ -137,6 +135,8 @@ class SimulatorDataService
             'debris_defense' => $this->settings->debrisFieldFromDefense(),
             'debris_deuterium' => (bool)$this->settings->debrisFieldDeuteriumOn(),
             'max_moon_chance' => $this->settings->maximumMoonChance(),
+            'general_combat_levels' => CharacterClassService::GENERAL_COMBAT_RESEARCH_LEVELS,
+            'warrior_combat_levels' => AllianceClassService::WARRIOR_COMBAT_RESEARCH_LEVELS,
             'defense_repair_rate' => $this->settings->defenseRepairRate(),
             'defense_repair_rate_engineer' => DefenseRepairService::repairRateWithEngineer($this->settings->defenseRepairRate()),
             'galaxies' => $this->settings->numberOfGalaxies(),
@@ -168,7 +168,10 @@ class SimulatorDataService
             'player' => [
                 'name' => $report->player_info['player_name'] ?? null,
                 'class' => $class === '' ? null : (int)$class,
+                'alliance_class' => ($report->player_info['alliance_class'] ?? '') === '' ? null : (int)$report->player_info['alliance_class'],
             ],
+            // The target's lifeform bonuses at scan time (fractions of the base value); null for older reports.
+            'lifeform' => $report->lifeform_bonuses === null ? null : $this->lifeformData($report->lifeform_bonuses),
             'resources' => [
                 'metal' => (int)($report->resources['metal'] ?? 0),
                 'crystal' => (int)($report->resources['crystal'] ?? 0),
@@ -222,6 +225,46 @@ class SimulatorDataService
         }
 
         return $list;
+    }
+
+    /**
+     * The player's coming anomaly combat waves (empty without the Orion module).
+     *
+     * @param PlayerService $player
+     * @return list<array<string, mixed>>
+     */
+    public function anomalyWaves(PlayerService $player): array
+    {
+        $waves = [];
+        foreach (resolve(Orion::class)->getSimulatorWaves($player) as $wave) {
+            $wave['units'] = (object)$wave['units'];
+            $wave['fleet'] = (object)$wave['fleet'];
+            $wave['label'] = __('combatsimulator::t_combatsimulator.wave_label', [
+                'coordinates' => $wave['coordinates'],
+                'wave' => $wave['wave'],
+                'waves' => $wave['waves'],
+                'time' => Date::createFromTimestamp($wave['arrives_at'])->format('d.m.Y H:i:s'),
+            ]);
+            $waves[] = $wave;
+        }
+
+        return $waves;
+    }
+
+    /**
+     * Lifeform bonuses as JSON for the page: unit maps as objects, so an empty one stays {}.
+     *
+     * @param array{class_booster?: float, units?: array<string, array<string, float>>} $bonuses
+     * @return array{class_booster: float, units: object}
+     */
+    private function lifeformData(array $bonuses): array
+    {
+        $units = [];
+        foreach ($bonuses['units'] ?? [] as $machineName => $unitBonuses) {
+            $units[$machineName] = (object)$unitBonuses;
+        }
+
+        return ['class_booster' => (float)($bonuses['class_booster'] ?? 0), 'units' => (object)$units];
     }
 
     /**

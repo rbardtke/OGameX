@@ -84,4 +84,9 @@ class NullOrion implements Orion
     {
         return [];
     }
+
+    public function getSimulatorWaves(PlayerService $player): array
+    {
+        return [];
+    }
 }

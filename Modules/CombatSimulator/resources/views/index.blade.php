@@ -4,6 +4,10 @@
     foreach (\OGame\Enums\CharacterClass::cases() as $characterClass) {
         $classes[(string)$characterClass->value] = __('t_items.' . strtolower($characterClass->getName()) . '.title');
     }
+    $allianceClasses = ['' => $t('no_class')];
+    foreach (\OGame\Enums\AllianceClass::cases() as $allianceClass) {
+        $allianceClasses[(string)$allianceClass->value] = $allianceClass->getName();
+    }
     $speedStep = $simulatorData['own']['detailed_speed'] ? 0.5 : 1.0;
     $abbr = $t('abbr');
     $own = $simulatorData['own'];
@@ -106,6 +110,11 @@
         .units .name { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         .units .surv { font-family: var(--mono); font-size: 12px; text-align: right; }
         .sect-foot { display: flex; gap: 4px; margin-top: 8px; }
+        .lf { display: grid; grid-template-columns: 34px 1fr 64px 64px 64px; align-items: center; gap: 2px 6px; }
+        .lf .name { font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .lf .lf-head { font-size: 10px; color: var(--muted); text-align: right; text-transform: uppercase; }
+        .lf .field { padding: 2px 4px; font-size: 12px; }
+        sup.ok { font-weight: 600; }
 
         .kv { display: grid; grid-template-columns: auto 1fr auto 1fr; gap: 6px 10px; align-items: center; font-size: 12px; }
         .kv .k { color: var(--muted); }
@@ -180,6 +189,18 @@
                     @endif
                 </header>
 
+                @if ($side === 'attacker' && count($simulatorData['waves']) > 0)
+                    <div class="importbar">
+                        <select name="anomaly_wave" class="field">
+                            <option value="">{{ $t('choose_wave') }}</option>
+                            @foreach ($simulatorData['waves'] as $index => $wave)
+                                <option value="{{ $index }}">{{ $wave['label'] }}</option>
+                            @endforeach
+                        </select>
+                        <div id="sim-wave-status" class="status"></div>
+                    </div>
+                @endif
+
                 @if ($side === 'defender')
                     <div class="importbar">
                         <div class="row">
@@ -207,12 +228,41 @@
                                 <label><input type="radio" name="{{ $side }}_class" value="{{ $value }}" @checked($value === '')>{{ $label }}</label>
                             @endforeach
                         </div>
+                        <div class="label">{{ $t('alliance_class') }}</div>
+                        <div class="pills">
+                            @foreach ($allianceClasses as $value => $label)
+                                <label><input type="radio" name="{{ $side }}_alliance" value="{{ $value }}" @checked($value === '')>{{ $label }}</label>
+                            @endforeach
+                        </div>
                         <div class="label">{{ $t('research') }}</div>
                         <div class="research">
-                            <label><span>{{ $t('weapons') }}</span><input type="text" name="{{ $side }}_weapon" class="field" inputmode="numeric"></label>
-                            <label><span>{{ $t('shielding') }}</span><input type="text" name="{{ $side }}_shield" class="field" inputmode="numeric"></label>
-                            <label><span>{{ $t('armour') }}</span><input type="text" name="{{ $side }}_armour" class="field" inputmode="numeric"></label>
-                            <label title="{{ $t('bonus_levels_hint') }}"><span>{{ $t('bonus_levels') }}</span><input type="text" name="{{ $side }}_bonus" class="field" inputmode="numeric"></label>
+                            <label><span>{{ $t('weapons') }} <sup class="ok" data-bonus-levels="{{ $side }}"></sup></span><input type="text" name="{{ $side }}_weapon" class="field" inputmode="numeric"></label>
+                            <label><span>{{ $t('shielding') }} <sup class="ok" data-bonus-levels="{{ $side }}"></sup></span><input type="text" name="{{ $side }}_shield" class="field" inputmode="numeric"></label>
+                            <label><span>{{ $t('armour') }} <sup class="ok" data-bonus-levels="{{ $side }}"></sup></span><input type="text" name="{{ $side }}_armour" class="field" inputmode="numeric"></label>
+                            <label title="{{ $t('class_booster_hint') }}"><span>{{ $t('class_booster') }}</span><input type="text" name="{{ $side }}_booster" class="field" inputmode="decimal" data-percent></label>
+                        </div>
+                    </div>
+                </details>
+
+                <details class="sect">
+                    <summary>{{ $t('lifeform') }} <span class="sum" data-lifeform-sum="{{ $side }}"></span></summary>
+                    <div class="sect-body">
+                        <div class="lf">
+                            <span></span><span></span>
+                            <span class="lf-head">{{ $t('weapons') }} %</span><span class="lf-head">{{ $t('shielding') }} %</span><span class="lf-head">{{ $t('armour') }} %</span>
+                            @foreach ($simulatorData['units'] as $unit)
+                                @if (($unit['type'] === 'ship' && ($side === 'defender' || $unit['mobile'])) || ($unit['type'] === 'defense' && $side === 'defender'))
+                                    <span class="badge">{{ $abbr[$unit['machine_name']] ?? '' }}</span>
+                                    <span class="name" title="{{ $unit['title'] }}">{{ $unit['title'] }}</span>
+                                    @foreach (['weapon', 'shield', 'armour'] as $stat)
+                                        <input type="text" class="field" data-lf-side="{{ $side }}" data-unit="{{ $unit['machine_name'] }}" data-stat="{{ $stat }}" inputmode="decimal" data-percent>
+                                    @endforeach
+                                @endif
+                            @endforeach
+                        </div>
+                        <div class="sect-foot">
+                            <button type="button" class="btn btn-ghost btn-sm" data-own-lifeform="{{ $side }}">{{ $t('own_bonuses') }}</button>
+                            <button type="button" class="btn btn-ghost btn-sm" data-clear-lifeform="{{ $side }}">&#10005; {{ $t('clear') }}</button>
                         </div>
                     </div>
                 </details>

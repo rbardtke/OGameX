@@ -237,4 +237,19 @@ interface Orion
      * @return array<int, array{item: string, activated_at: int, expires_at: int}>
      */
     public function getRunningBoosters(int $userId): array;
+
+    // ------------------------------------------------------------------
+    // Combat simulator
+    // ------------------------------------------------------------------
+
+    /**
+     * The player's coming anomaly combat waves, as the Missions page shows them, for the combat simulator: each NPC
+     * wave's ships and weapons/shielding/armour levels, and the player's own ships on their way to or at the anomaly.
+     *
+     * Neutral: [].
+     *
+     * @param PlayerService $player
+     * @return list<array{anomaly_id: int, wave: int, waves: int, coordinates: string, arrives_at: int, units: array<string, int>, weapon: int, shield: int, armor: int, fleet: array<string, int>}>
+     */
+    public function getSimulatorWaves(PlayerService $player): array;
 }

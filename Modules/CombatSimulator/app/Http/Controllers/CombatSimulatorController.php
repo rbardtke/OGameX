@@ -47,6 +47,7 @@ class CombatSimulatorController extends Controller
                     'max_simulations' => (int)config('combatsimulator.max_simulations', 1000),
                 ],
                 'reports' => $data->ownReports($player, (int)config('combatsimulator.report_picker_limit', 50)),
+                'waves' => $data->anomalyWaves($player),
                 'urls' => [
                     'report' => route('combatsimulator.report', ['key' => '__KEY__']),
                     'flight' => route('combatsimulator.flight'),

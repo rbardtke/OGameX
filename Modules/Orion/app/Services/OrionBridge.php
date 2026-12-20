@@ -9,9 +9,12 @@ use Modules\Orion\Models\OrionBooster;
 use OGame\Contracts\Orion;
 use OGame\Facades\AppUtil;
 use OGame\GameObjects\Models\Abstracts\GameObject;
+use OGame\GameObjects\Models\Units\UnitCollection;
 use OGame\Models\Enums\PlanetType;
+use OGame\Models\FleetMission;
 use OGame\Models\Resources;
 use OGame\Models\User;
+use OGame\Services\FleetMissionService;
 use OGame\Services\ObjectService;
 use OGame\Services\PlanetService;
 use OGame\Services\PlayerService;
@@ -167,6 +170,44 @@ class OrionBridge implements Orion
         }
 
         return $boosters;
+    }
+
+    public function getSimulatorWaves(PlayerService $player): array
+    {
+        $now = (int)Date::now()->timestamp;
+        $fleetMissionService = resolve(FleetMissionService::class, ['player' => $player]);
+        $waves = [];
+        foreach (resolve(AnomalyService::class)->getActiveAnomalies($player->getId()) as $anomaly) {
+            // The player's own Anomaly Encounter fleets on their way out or holding there (not returning).
+            $fleet = new UnitCollection();
+            $missions = FleetMission::where('anomaly_id', $anomaly->id)->where('user_id', $player->getId())
+                ->where('mission_type', OrionConstants::MISSION_ANOMALY_ENCOUNTER)->whereNull('parent_id')
+                ->where('processed', 0)->where('canceled', 0)->get();
+            foreach ($missions as $mission) {
+                $fleet->addCollection($fleetMissionService->getFleetUnits($mission));
+            }
+
+            // The waves still to come, as the Missions page lists them (incoming and upcoming).
+            foreach ($anomaly->waveRows()->get() as $wave) {
+                if ($wave->processed || $wave->arrives_at <= $now || $wave->npc_fleet === null) {
+                    continue;
+                }
+                $waves[] = [
+                    'anomaly_id' => $anomaly->id,
+                    'wave' => $wave->wave,
+                    'waves' => $anomaly->waves,
+                    'coordinates' => $anomaly->getCoordinate()->asString(),
+                    'arrives_at' => $wave->arrives_at,
+                    'units' => array_map('intval', $wave->npc_fleet['units']),
+                    'weapon' => (int)$wave->npc_fleet['weapon'],
+                    'shield' => (int)$wave->npc_fleet['shield'],
+                    'armor' => (int)$wave->npc_fleet['armor'],
+                    'fleet' => $fleet->toArray(),
+                ];
+            }
+        }
+
+        return $waves;
     }
 
     /**

@@ -27,6 +27,8 @@
     const SHIELD_DOMES = ['small_shield_dome', 'large_shield_dome'];
     const WORKERS = Math.max(1, Math.min(navigator.hardwareConcurrency || 2, 8));
     const numberFormat = new Intl.NumberFormat(document.documentElement.lang || 'en');
+    // The anomaly wave on the board, or null for a normal attack.
+    let anomaly = null;
 
     // ---------------------------------------------------------------------------------------------------------------
     // Helpers
@@ -34,7 +36,8 @@
 
     function t(key, params) {
         let value = text[key] !== undefined ? text[key] : key;
-        Object.keys(params || {}).forEach((name) => {
+        // Longest names first, so ':wave' does not replace the start of ':waves'.
+        Object.keys(params || {}).sort((a, b) => b.length - a.length).forEach((name) => {
             value = value.split(':' + name).join(params[name]);
         });
         return value;
@@ -89,16 +92,49 @@
         return Array.from(root.querySelectorAll('input[data-side="' + side + '"][data-unit]' + (type ? '[data-type="' + type + '"]' : '')));
     }
 
-    function getClass(side) {
-        const checked = root.querySelector('[name="' + side + '_class"]:checked');
+    function getRadio(name) {
+        const checked = root.querySelector('[name="' + name + '"]:checked');
         return checked ? checked.value : '';
     }
 
-    function setClass(side, value) {
-        const radio = root.querySelector('[name="' + side + '_class"][value="' + (value === null || value === undefined ? '' : String(value)) + '"]');
+    function setRadio(name, value) {
+        const radio = root.querySelector('[name="' + name + '"][value="' + (value === null || value === undefined ? '' : String(value)) + '"]');
         if (radio) {
             radio.checked = true;
         }
+    }
+
+    /**
+     * Percent fields (lifeform bonuses, class booster) hold a fraction of the base value. A prefilled value keeps the
+     * server's exact fraction (so no floor moves by a percent round trip); a typed one is read from the percent.
+     */
+    function readFraction(input) {
+        if (!input) {
+            return 0;
+        }
+        if (input.dataset.fraction !== undefined) {
+            return Number(input.dataset.fraction) || 0;
+        }
+        const value = parseFloat(String(input.value).replace(',', '.'));
+        return Number.isNaN(value) || value < 0 ? 0 : value / 100;
+    }
+
+    function writeFraction(input, fraction) {
+        if (!input) {
+            return;
+        }
+        fraction = Number(fraction) || 0;
+        if (fraction > 0) {
+            input.dataset.fraction = String(fraction);
+            input.value = String(Math.round(fraction * 100 * 10000) / 10000);
+        } else {
+            delete input.dataset.fraction;
+            input.value = '';
+        }
+    }
+
+    function lifeformInputs(side) {
+        return Array.from(root.querySelectorAll('input[data-lf-side="' + side + '"]'));
     }
 
     function formatDuration(seconds) {
@@ -143,10 +179,15 @@
             });
             const classRadio = root.querySelector('[name="' + side + '_class"]:checked');
             const className = classRadio ? classRadio.parentElement.textContent.trim() : '';
-            const bonus = readInt(field(side + '_bonus'));
+            const bonus = bonusLevels(side);
             root.querySelector('[data-player-sum="' + side + '"]').textContent = className + ' · '
                 + readInt(field(side + '_weapon')) + '/' + readInt(field(side + '_shield')) + '/' + readInt(field(side + '_armour'))
-                + (bonus ? ' +' + bonus : '');
+                + (bonus ? ' (+' + bonus + ')' : '');
+            root.querySelectorAll('[data-bonus-levels="' + side + '"]').forEach((sup) => {
+                sup.textContent = bonus ? '+' + bonus : '';
+            });
+            const withBonus = new Set(lifeformInputs(side).filter((input) => readFraction(input) > 0).map((input) => input.dataset.unit));
+            root.querySelector('[data-lifeform-sum="' + side + '"]').textContent = withBonus.size ? String(withBonus.size) : '';
         });
         root.querySelector('#sim-units-total').textContent = t('units', { count: fmt(all) });
         root.querySelector('#sim-workers').textContent = t('workers', { count: WORKERS });
@@ -157,13 +198,47 @@
     // Filling the sides: own fleet and research, espionage reports
     // ---------------------------------------------------------------------------------------------------------------
 
-    function bonusLevelsForClass(side, classId) {
-        // The player's own extra levels include the class enhancement and the alliance class; for anyone else only the
-        // General's +2 combat research levels are known.
-        if (side === 'attacker' && String(classId) === String(data.own.class === null ? '' : data.own.class)) {
-            return data.own.bonus_levels;
+    /**
+     * Extra combat research levels: the General's (raised by the lifeform class booster) and the Warriors alliance
+     * class's (CharacterClassService / AllianceClassService::getAdditionalCombatResearchLevels).
+     */
+    function bonusLevels(side) {
+        let levels = 0;
+        if (getRadio(side + '_class') === '2') {
+            levels += Math.floor(data.settings.general_combat_levels * (1 + readFraction(field(side + '_booster'))) + 1e-9);
         }
-        return String(classId) === '2' ? 2 : 0;
+        if (getRadio(side + '_alliance') === '1') {
+            levels += data.settings.warrior_combat_levels;
+        }
+        return levels;
+    }
+
+    function setLifeform(side, lifeform) {
+        writeFraction(field(side + '_booster'), lifeform ? lifeform.class_booster : 0);
+        lifeformInputs(side).forEach((input) => {
+            const unit = lifeform && lifeform.units ? lifeform.units[input.dataset.unit] : null;
+            writeFraction(input, unit ? unit[input.dataset.stat] : 0);
+        });
+    }
+
+    /** The player's own class, research, lifeform bonuses and the given ships on one side. */
+    function fillOwn(side, ships) {
+        writeInt(field(side + '_weapon'), data.own.weapon);
+        writeInt(field(side + '_shield'), data.own.shield);
+        writeInt(field(side + '_armour'), data.own.armour);
+        setRadio(side + '_class', data.own.class);
+        setRadio(side + '_alliance', data.own.alliance_class);
+        setLifeform(side, data.own.lifeform);
+        unitInputs(side).forEach((input) => writeInt(input, ships[input.dataset.unit] || 0));
+    }
+
+    function setAnomaly(wave) {
+        anomaly = wave;
+        const picker = field('anomaly_wave');
+        if (!wave && picker) {
+            picker.value = '';
+            setStatus('#sim-wave-status', '', false);
+        }
     }
 
     function clearSurvivors() {
@@ -175,12 +250,45 @@
     }
 
     function loadOwnSide() {
-        writeInt(field('attacker_weapon'), data.own.weapon);
-        writeInt(field('attacker_shield'), data.own.shield);
-        writeInt(field('attacker_armour'), data.own.armour);
-        setClass('attacker', data.own.class);
-        writeInt(field('attacker_bonus'), data.own.bonus_levels);
-        unitInputs('attacker').forEach((input) => writeInt(input, data.own.ships[input.dataset.unit] || 0));
+        if (anomaly) {
+            // Leaving an anomaly wave: the defender was the own fleet.
+            setAnomaly(null);
+            clearDefender();
+        }
+        fillOwn('attacker', data.own.ships);
+        clearSurvivors();
+        refreshTotals();
+    }
+
+    function clearDefender() {
+        ['weapon', 'shield', 'armour', 'metal', 'crystal', 'deuterium'].forEach((name) => writeInt(field('defender_' + name), 0));
+        setRadio('defender_class', '');
+        setRadio('defender_alliance', '');
+        setLifeform('defender', null);
+        unitInputs('defender').forEach((input) => writeInt(input, 0));
+    }
+
+    /** An anomaly wave: the NPC wave attacks with its own levels, the player's fleet defends (AnomalyBattleService). */
+    function applyWave(wave) {
+        setAnomaly(wave);
+        writeInt(field('attacker_weapon'), wave.weapon);
+        writeInt(field('attacker_shield'), wave.shield);
+        writeInt(field('attacker_armour'), wave.armor);
+        setRadio('attacker_class', '');
+        setRadio('attacker_alliance', '');
+        setLifeform('attacker', null);
+        unitInputs('attacker').forEach((input) => writeInt(input, wave.units[input.dataset.unit] || 0));
+
+        clearDefender();
+        fillOwn('defender', Object.keys(wave.fleet).length > 0 ? wave.fleet : data.own.ships);
+        const coordinates = String(wave.coordinates).split(':');
+        writeInt(field('target_galaxy'), coordinates[0]);
+        writeInt(field('target_system'), coordinates[1]);
+        writeInt(field('target_position'), coordinates[2]);
+        field('target_moon').checked = false;
+        field('api_key').value = '';
+        setStatus('#sim-import-status', '', false);
+        setStatus('#sim-wave-status', t('wave_loaded', { wave: wave.wave, waves: wave.waves, coordinates: wave.coordinates }), false);
         clearSurvivors();
         refreshTotals();
     }
@@ -192,19 +300,18 @@
     }
 
     function newSimulation() {
-        ['weapon', 'shield', 'armour', 'bonus', 'metal', 'crystal', 'deuterium'].forEach((name) => writeInt(field('defender_' + name), 0));
+        setAnomaly(null);
+        clearDefender();
         ['target_galaxy', 'target_system', 'target_position', 'api_key'].forEach((name) => {
             field(name).value = '';
         });
         if (field('report')) {
             field('report').value = '';
         }
-        setClass('defender', '');
         field('target_moon').checked = false;
         field('moon_exists').checked = false;
         field('defender_engineer').checked = false;
         setPlunder(50);
-        unitInputs('defender').forEach((input) => writeInt(input, 0));
         setStatus('#sim-import-status', '', false);
         root.querySelector('#sim-result').innerHTML = '<div class="empty">' + escapeHtml(t('empty_outcome')) + '</div>';
         root.querySelector('#sim-meta').textContent = '';
@@ -240,14 +347,21 @@
 
     function applyReport(report) {
         const notRevealed = [];
+        if (anomaly) {
+            // A report's target is fought by the own fleet again.
+            setAnomaly(null);
+            fillOwn('attacker', data.own.ships);
+        }
 
         writeInt(field('target_galaxy'), report.coordinates.galaxy);
         writeInt(field('target_system'), report.coordinates.system);
         writeInt(field('target_position'), report.coordinates.position);
         field('target_moon').checked = report.coordinates.type === 3;
 
-        setClass('defender', report.player.class);
-        writeInt(field('defender_bonus'), bonusLevelsForClass('defender', report.player.class === null ? '' : report.player.class));
+        setRadio('defender_class', report.player.class);
+        setRadio('defender_alliance', report.player.alliance_class);
+        // Older reports have no lifeform data: no bonuses.
+        setLifeform('defender', report.lifeform);
 
         if (report.research !== null) {
             writeInt(field('defender_weapon'), report.research.weapon_technology || 0);
@@ -308,13 +422,19 @@
     }
 
     function readSide(side) {
-        const bonus = readInt(field(side + '_bonus'));
+        const bonus = bonusLevels(side);
         const result = {
             weapon: readInt(field(side + '_weapon')) + bonus,
             shield: readInt(field(side + '_shield')) + bonus,
             armour: readInt(field(side + '_armour')) + bonus,
             units: {},
+            lifeform: {},
         };
+        lifeformInputs(side).forEach((input) => {
+            const unitId = unitsByMachine[input.dataset.unit].id;
+            result.lifeform[unitId] = result.lifeform[unitId] || { weapon: 0, shield: 0, armour: 0 };
+            result.lifeform[unitId][input.dataset.stat] = readFraction(input);
+        });
         unitInputs(side).forEach((input) => {
             const amount = readInt(input);
             if (amount > 0) {
@@ -324,16 +444,15 @@
         return result;
     }
 
-    function fleetInput(side, sideData, fleetMissionId, ownerId) {
+    function fleetInput(sideData, fleetMissionId, ownerId) {
         const units = {};
         Object.keys(sideData.units).forEach((unitId) => {
             const unit = unitsById[unitId];
-            // Only the attacker is the player: the defender's lifeform bonuses are unknown.
-            const lifeform = side === 'attacker' ? unit.lifeform : { attack: 0, shield: 0, armour: 0 };
+            const lifeform = sideData.lifeform[unitId] || { weapon: 0, shield: 0, armour: 0 };
             units[unitId] = {
                 unit_id: unit.id,
                 amount: sideData.units[unitId],
-                attack_power: combatValue(unit.attack, sideData.weapon, lifeform.attack),
+                attack_power: combatValue(unit.attack, sideData.weapon, lifeform.weapon),
                 shield_points: combatValue(unit.shield, sideData.shield, lifeform.shield),
                 hull_plating: Math.floor(combatValue(unit.structural_integrity, sideData.armour, lifeform.armour) / 10),
                 rapidfire: unit.rapidfire,
@@ -541,7 +660,10 @@
                 RESOURCES.forEach((r) => {
                     outcome.attackerLosses[r] += unit.price[r] * lost;
                 });
-                addDebris(outcome.debris, unit, lost, data.settings.debris_ships);
+                // At an anomaly the NPC wave's losses leave no debris.
+                if (!scenario.anomaly) {
+                    addDebris(outcome.debris, unit, lost, data.settings.debris_ships);
+                }
             }
         });
 
@@ -554,7 +676,7 @@
             RESOURCES.forEach((r) => {
                 outcome.defenderLosses[r] += unit.price[r] * lost;
             });
-            if (unit.type === 'defense') {
+            if (unit.type === 'defense' && !scenario.anomaly) {
                 const repaired = repairedAmount(unit.machine_name, lost, scenario.repairRate);
                 outcome.repaired[unitId] = repaired;
                 addDebris(outcome.debris, unit, lost - repaired, data.settings.debris_defense);
@@ -567,7 +689,7 @@
             outcome.moonChance = Math.min(Math.floor(resourceTotal(outcome.debris) / 100000), data.settings.max_moon_chance);
         }
 
-        if (outcome.winner === 'attacker') {
+        if (outcome.winner === 'attacker' && !scenario.anomaly) {
             outcome.plunder = plunder(scenario, attackerLeft);
         }
 
@@ -729,7 +851,7 @@
             + '<table class="table">' + resourceHeader()
             + resourceRow(t('attackers_losses'), summary.attackerLosses)
             + resourceRow(t('defenders_losses'), summary.defenderLosses)
-            + resourceRow(t('attackers_profit'), attackerProfit, true)
+            + (scenario.anomaly ? '' : resourceRow(t('attackers_profit'), attackerProfit, true))
             + resourceRow(t('defenders_profit'), defenderProfit, true)
             + '</table></div>';
 
@@ -743,19 +865,19 @@
                 : '')
             + '</div>';
 
-        // Plunder.
+        // Plunder (none at an anomaly).
         const available = availableLoot(scenario);
-        html += '<div><div class="label">' + escapeHtml(t('plunder')) + ' ' + scenario.lootPercent + '%</div><table class="table">' + resourceHeader()
+        html += scenario.anomaly ? '' : '<div><div class="label">' + escapeHtml(t('plunder')) + ' ' + scenario.lootPercent + '%</div><table class="table">' + resourceHeader()
             + resourceRow(t('available'), available) + resourceRow(t('captured'), summary.plunder) + '</table>'
             + '<div class="cargo-chips" style="margin-top:4px"><span class="muted">' + escapeHtml(t('cargo_full_plunder')) + '</span>';
         ['small_cargo', 'large_cargo', 'pathfinder'].forEach((machineName) => {
             const ship = unitsByMachine[machineName];
             if (ship && ship.cargo > 0) {
-                html += '<span class="badge atk" style="padding:1px 5px">' + abbr(machineName) + '</span><b class="mono">'
+                html += scenario.anomaly ? '' : '<span class="badge atk" style="padding:1px 5px">' + abbr(machineName) + '</span><b class="mono">'
                     + fmt(Math.ceil(resourceTotal(available) / ship.cargo)) + '</b>';
             }
         });
-        html += '</div></div>';
+        html += scenario.anomaly ? '' : '</div></div>';
 
         // Repaired defence.
         const repairedIds = Object.keys(summary.repaired).filter((unitId) => summary.repaired[unitId] > 0);
@@ -800,8 +922,10 @@
             attacker: readSide('attacker'),
             defender: readSide('defender'),
             resources: {},
-            lootPercent: Math.min(100, readInt(field('plunder'))),
-            moonExists: field('target_moon').checked || field('moon_exists').checked,
+            anomaly: anomaly !== null,
+            lootPercent: anomaly ? 0 : Math.min(100, readInt(field('plunder'))),
+            // No moon forms at an anomaly.
+            moonExists: anomaly !== null || field('target_moon').checked || field('moon_exists').checked,
             repairRate: data.settings.defense_repair_rate,
         };
         RESOURCES.forEach((r) => {
@@ -819,8 +943,8 @@
         writeInt(field('simulations'), total);
 
         const input = {
-            attacker_fleets: [fleetInput('attacker', scenario.attacker, 1, 1)],
-            defender_fleets: [fleetInput('defender', scenario.defender, 0, 2)],
+            attacker_fleets: [fleetInput(scenario.attacker, 1, 1)],
+            defender_fleets: [fleetInput(scenario.defender, 0, 2)],
         };
 
         running = true;
@@ -829,7 +953,7 @@
         setStatus('#sim-run-status', t('running', { done: 0, total: total }), false);
         const started = performance.now();
         try {
-            const flightPromise = fetchFlight(scenario);
+            const flightPromise = scenario.anomaly ? Promise.resolve(null) : fetchFlight(scenario);
             const run = await runBattles(input, total, (done) => setStatus('#sim-run-status', t('running', { done: done, total: total }), false));
             const summary = aggregate(scenario, run.results);
             renderResult(scenario, summary, await flightPromise, run.workers, (performance.now() - started) / 1000);
@@ -866,12 +990,27 @@
     root.querySelector('#sim-own').addEventListener('click', loadOwnSide);
     root.querySelector('#sim-new').addEventListener('click', newSimulation);
     root.querySelectorAll('[data-clear]').forEach((button) => button.addEventListener('click', () => clearSide(button.dataset.clear, button.dataset.clearType)));
-    SIDES.forEach((side) => {
-        root.querySelectorAll('[name="' + side + '_class"]').forEach((radio) => radio.addEventListener('change', () => {
-            writeInt(field(side + '_bonus'), bonusLevelsForClass(side, getClass(side)));
+    root.addEventListener('change', (event) => {
+        if (event.target.matches('input[type="radio"]')) {
             refreshTotals();
-        }));
+        }
     });
+    root.querySelectorAll('[data-own-lifeform]').forEach((button) => button.addEventListener('click', () => {
+        setLifeform(button.dataset.ownLifeform, data.own.lifeform);
+        refreshTotals();
+    }));
+    root.querySelectorAll('[data-clear-lifeform]').forEach((button) => button.addEventListener('click', () => {
+        setLifeform(button.dataset.clearLifeform, null);
+        refreshTotals();
+    }));
+    const wavePicker = field('anomaly_wave');
+    if (wavePicker) {
+        wavePicker.addEventListener('change', () => {
+            if (wavePicker.value !== '') {
+                applyWave(data.waves[Number(wavePicker.value)]);
+            }
+        });
+    }
     root.querySelectorAll('[name="plunder_preset"]').forEach((radio) => radio.addEventListener('change', () => setPlunder(Number(radio.value))));
     field('plunder').addEventListener('input', () => {
         const value = readInt(field('plunder'));
@@ -880,6 +1019,10 @@
         });
     });
     root.addEventListener('input', (event) => {
+        if (event.target.matches('input[data-percent]')) {
+            // Typed by the player: read the percent from now on.
+            delete event.target.dataset.fraction;
+        }
         if (event.target.matches('input[type="text"]')) {
             refreshTotals();
         }

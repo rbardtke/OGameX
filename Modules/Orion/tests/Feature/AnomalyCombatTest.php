@@ -13,6 +13,7 @@ use Modules\Orion\Services\AnomalyScannerService;
 use Modules\Orion\Services\AnomalyService;
 use Modules\Orion\Services\AnomalyWaveFleetGenerator;
 use Modules\Orion\Services\AnomalyWaveService;
+use OGame\Contracts\Orion;
 use OGame\Factories\PlanetServiceFactory;
 use OGame\Models\BattleReport;
 use OGame\Models\DebrisField;
@@ -620,6 +621,28 @@ class AnomalyCombatTest extends IsolatedAccountTestCase
      *
      * @param array<string, int> $units The NPC fleet of every wave.
      */
+    /**
+     * The combat simulator lists the coming waves (NPC ships and levels) with the player's fleet holding the anomaly;
+     * a fought wave drops out.
+     */
+    public function testSimulatorWavesListTheComingWaves(): void
+    {
+        $anomaly = $this->createCombatAnomaly(['light_fighter' => 10, 'cruiser' => 2], 7);
+        $this->hold($anomaly, ['battle_ship' => 200]);
+
+        $waves = resolve(Orion::class)->getSimulatorWaves($this->player());
+        $this->assertSame([1, 2], array_column($waves, 'wave'));
+        $this->assertSame(['light_fighter' => 10, 'cruiser' => 2], $waves[0]['units']);
+        $this->assertSame([7, 7, 7], [$waves[0]['weapon'], $waves[0]['shield'], $waves[0]['armor']]);
+        $this->assertSame(2, $waves[0]['waves']);
+        $this->assertSame($anomaly->getCoordinate()->asString(), $waves[0]['coordinates']);
+        $this->assertSame(['battle_ship' => 200], $waves[0]['fleet']);
+
+        $this->travelTo(Date::createFromTimestamp(self::START + 1900));
+        resolve(AnomalyWaveService::class)->processDueWaves($anomaly->id);
+        $this->assertSame([2], array_column(resolve(Orion::class)->getSimulatorWaves($this->player()), 'wave'));
+    }
+
     private function createCombatAnomaly(array $units, int $tech = 0): Anomaly
     {
         return resolve(AnomalyService::class)->investigate($this->player(), $this->createCombatOffer($units, $tech)->id);

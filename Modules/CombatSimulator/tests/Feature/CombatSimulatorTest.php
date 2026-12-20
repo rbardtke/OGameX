@@ -2,8 +2,9 @@
 
 namespace Modules\CombatSimulator\Tests\Feature;
 
-use Illuminate\Foundation\Application;
 use Modules\CombatSimulator\Services\SimulatorDataService;
+use OGame\Enums\CharacterClass;
+use OGame\Enums\LifeformSpecies;
 use OGame\Factories\GameMissionFactory;
 use OGame\Factories\PlayerServiceFactory;
 use OGame\GameMissions\BattleEngine\BattleEngine;
@@ -15,27 +16,23 @@ use OGame\Services\MessageService;
 use OGame\Services\ModuleSlotService;
 use OGame\Services\ObjectService;
 use OGame\Services\ReportApiKeyService;
+use OGame\Services\SettingsService;
 use Tests\IsolatedAccountTestCase;
+use Tests\OverridesModuleStatuses;
 
 /**
  * The combat simulator module: its page, the report data behind an API key, flight time and fuel, and its assets.
  */
 class CombatSimulatorTest extends IsolatedAccountTestCase
 {
-    private string $statusesFile;
+    use OverridesModuleStatuses;
 
-    public function createApplication(): Application
+    /**
+     * @return array<string, bool>
+     */
+    protected function moduleStatuses(): array
     {
-        $trackedFile = dirname(__DIR__, 4) . '/tests/modules_statuses.json';
-        $statuses = json_decode((string)file_get_contents($trackedFile), true);
-        $statuses['CombatSimulator'] = true;
-
-        $this->statusesFile = sys_get_temp_dir() . '/modules_statuses_' . uniqid('', true) . '.json';
-        file_put_contents($this->statusesFile, json_encode($statuses, JSON_PRETTY_PRINT));
-        putenv('MODULES_STATUSES_FILE=' . $this->statusesFile);
-        $_ENV['MODULES_STATUSES_FILE'] = $_SERVER['MODULES_STATUSES_FILE'] = $this->statusesFile;
-
-        return parent::createApplication();
+        return ['CombatSimulator' => true];
     }
 
     protected function setUp(): void
@@ -47,11 +44,6 @@ class CombatSimulatorTest extends IsolatedAccountTestCase
     protected function tearDown(): void
     {
         ModuleSlotService::resetSlots();
-        if (is_file($this->statusesFile)) {
-            unlink($this->statusesFile);
-        }
-        putenv('MODULES_STATUSES_FILE');
-        $_ENV['MODULES_STATUSES_FILE'] = $_SERVER['MODULES_STATUSES_FILE'] = 'tests/modules_statuses.json';
         parent::tearDown();
     }
 
@@ -107,7 +99,16 @@ class CombatSimulatorTest extends IsolatedAccountTestCase
             ->assertJsonPath('ships.cruiser', 4)
             ->assertJsonPath('research', null)
             ->assertJsonPath('buildings', null)
-            ->assertJsonPath('debris', null);
+            ->assertJsonPath('debris', null)
+            ->assertJsonPath('player.alliance_class', 1)
+            ->assertJsonPath('lifeform.class_booster', 0.1)
+            ->assertJsonPath('lifeform.units.light_fighter.weapon', 0.051)
+            ->assertJsonPath('lifeform.units.light_fighter.cargo', 0.051);
+
+        // An older report has no lifeform data.
+        $report->lifeform_bonuses = null;
+        $report->save();
+        $this->getJson(route('combatsimulator.report', ['key' => $key]))->assertOk()->assertJsonPath('lifeform', null);
         // Defence was revealed and empty: an empty object, not null.
         $this->assertStringContainsString('"defense":{}', (string)$response->getContent());
     }
@@ -170,23 +171,38 @@ class CombatSimulatorTest extends IsolatedAccountTestCase
     }
 
     /**
-     * The unit data lets the page compute exactly the combat values the server's battle engines use.
+     * The unit data and the own side's lifeform bonuses let the page compute exactly the combat values the server's
+     * battle engines use, also with lifeform bonuses (Light Fighter Mk II, a fraction that is floored once) and the
+     * General's extra levels.
      */
     public function testUnitDataReproducesServerCombatValues(): void
     {
+        resolve(SettingsService::class)->set('lifeform_population_required', 0);
         $this->playerSetResearchLevel('weapon_technology', 13);
         $this->playerSetResearchLevel('shielding_technology', 11);
         $this->playerSetResearchLevel('armor_technology', 12);
-        $player = resolve(PlayerServiceFactory::class)->make($this->currentUserId, true);
-        $levels = BattleEngine::combatResearchLevels($player);
+        $user = resolve(PlayerServiceFactory::class)->make($this->currentUserId, true)->getUser();
+        $user->character_class = CharacterClass::GENERAL->value;
+        $user->save();
+        $this->planetService->setLifeformSpecies(LifeformSpecies::Humans);
+        // Light Fighter Mk II level 17: +5.1% weapon, shield and armour.
+        $this->planetService->setLifeformLevel(11209, 17);
 
-        $units = resolve(SimulatorDataService::class)->units($player);
-        $this->assertNotEmpty($units);
-        foreach ($units as $unit) {
+        $player = resolve(PlayerServiceFactory::class)->make($this->currentUserId, true);
+        $data = resolve(SimulatorDataService::class);
+        $own = $data->ownSide($player, $player->planets->current());
+        $levels = BattleEngine::combatResearchLevels($player);
+        $this->assertSame(2, $own['bonus_levels']);
+        $this->assertSame(15, $levels['weapon']);
+        $lifeform = $own['lifeform']['units'];
+        $this->assertEqualsWithDelta(0.051, $lifeform->light_fighter->weapon, 1e-9);
+
+        foreach ($data->units($player) as $unit) {
             $object = ObjectService::getUnitObjectById($unit['id']);
-            $this->assertSame($object->properties->attack->calculate($player)->totalValue, SimulatorDataService::combatValue($unit['attack'], $levels['weapon'], $unit['lifeform']['attack']), $unit['machine_name']);
-            $this->assertSame($object->properties->shield->calculate($player)->totalValue, SimulatorDataService::combatValue($unit['shield'], $levels['shield'], $unit['lifeform']['shield']), $unit['machine_name']);
-            $this->assertSame($object->properties->structural_integrity->calculate($player)->totalValue, SimulatorDataService::combatValue($unit['structural_integrity'], $levels['armor'], $unit['lifeform']['armour']), $unit['machine_name']);
+            $bonus = $lifeform->{$unit['machine_name']} ?? (object)[];
+            $this->assertSame($object->properties->attack->calculate($player)->totalValue, SimulatorDataService::combatValue($unit['attack'], $levels['weapon'], $bonus->weapon ?? 0.0), $unit['machine_name']);
+            $this->assertSame($object->properties->shield->calculate($player)->totalValue, SimulatorDataService::combatValue($unit['shield'], $levels['shield'], $bonus->shield ?? 0.0), $unit['machine_name']);
+            $this->assertSame($object->properties->structural_integrity->calculate($player)->totalValue, SimulatorDataService::combatValue($unit['structural_integrity'], $levels['armor'], $bonus->armour ?? 0.0), $unit['machine_name']);
         }
     }
 
@@ -218,7 +234,8 @@ class CombatSimulatorTest extends IsolatedAccountTestCase
         $report->planet_position = 7;
         $report->planet_type = 3;
         $report->planet_user_id = $this->currentUserId;
-        $report->player_info = ['player_id' => '1', 'player_name' => 'Report Target', 'character_class' => '2'];
+        $report->player_info = ['player_id' => '1', 'player_name' => 'Report Target', 'character_class' => '2', 'alliance_class' => '1'];
+        $report->lifeform_bonuses = ['class_booster' => 0.1, 'units' => ['light_fighter' => ['weapon' => 0.051, 'shield' => 0.051, 'armour' => 0.051, 'cargo' => 0.051]]];
         $report->resources = ['metal' => 123456, 'crystal' => 0, 'deuterium' => 789, 'energy' => 0];
         // Sections left out stay null: not revealed by the report.
         if ($ships !== null) {
