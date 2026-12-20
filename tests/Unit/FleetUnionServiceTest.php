@@ -9,6 +9,7 @@ use OGame\Models\AllianceMember;
 use OGame\Models\BuddyRequest;
 use OGame\Models\FleetMission;
 use OGame\Models\FleetUnion;
+use OGame\Models\FleetUnionInvite;
 use OGame\Models\Planet;
 use OGame\Models\User;
 use OGame\Services\AllianceService;
@@ -186,6 +187,8 @@ class FleetUnionServiceTest extends TestCase
             'cruiser' => 5,
         ]);
 
+        // Invited players can join.
+        FleetUnionInvite::create(['fleet_union_id' => $union->id, 'user_id' => $mission2->user_id]);
         // Should be able to join as alliance member
         $this->service->joinUnion($union, $mission2);
 
@@ -260,6 +263,8 @@ class FleetUnionServiceTest extends TestCase
             'cruiser' => 5,
         ]);
 
+        // Invited players can join.
+        FleetUnionInvite::create(['fleet_union_id' => $union->id, 'user_id' => $mission2->user_id]);
         // Should be able to join as buddy
         $this->service->joinUnion($union, $mission2);
 
@@ -466,6 +471,7 @@ class FleetUnionServiceTest extends TestCase
                 'type_to' => 1, // Planet
                 'cruiser' => 1,
             ]);
+            FleetUnionInvite::create(['fleet_union_id' => $union->id, 'user_id' => $user->id]);
             $this->service->joinUnion($union, $mission);
         }
 
@@ -500,6 +506,7 @@ class FleetUnionServiceTest extends TestCase
         $this->expectException(Exception::class);
         $this->expectExceptionMessage(__('t_acs.error_max_players_reached'));
 
+        FleetUnionInvite::create(['fleet_union_id' => $union->id, 'user_id' => $user6->id]);
         $this->service->joinUnion($union, $mission6);
     }
 }

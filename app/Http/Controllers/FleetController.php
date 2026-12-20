@@ -6,6 +6,7 @@ use Exception;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\View\View;
 use OGame\Contracts\Lifeforms;
 use OGame\Contracts\Orion;
@@ -256,7 +257,7 @@ class FleetController extends OGameController
             if ($row->mission_type === 2 && $row->union_id !== null && !$eventRowViewModel->is_return_trip) {
                 $eventRowViewModel->mission_type = 1;
                 $eventRowViewModel->mission_label = $fleetMissionService->missionTypeToLabel(1);
-                $eventRowViewModel->alliance_name = 'KV' . $row->id;
+                $eventRowViewModel->alliance_name = (string)(FleetUnion::whereKey($row->union_id)->value('name') ?? ('KV' . $row->union_id));
             }
 
             // Set whether this fleet can open the federation (union) overlay.
@@ -599,6 +600,11 @@ class FleetController extends OGameController
             return $this->validationErrorResponse(__('Holding time cannot be negative.'));
         }
 
+        // ACS defend: the holding time is one of the choices the fleet page offers (live: 0, 1, 2, 4, 8, 16 or 32 hours).
+        if ($mission_type === 5 && !in_array($holding_hours, [0, 1, 2, 4, 8, 16, 32], true)) {
+            return $this->validationErrorResponse(__('t_ingame.fleet.err_invalid_holding_time'));
+        }
+
         // Validate holdingtime for expedition missions (mission type 15)
         if ($mission_type === 15) {
             $astrophysics_level = $player->getResearchLevel(machine_name: 'astrophysics');
@@ -621,32 +627,51 @@ class FleetController extends OGameController
         $union = null;
         if ($unionId > 0) {
             $union = FleetUnion::find($unionId);
-            if ($union !== null) {
-                if ($union->hasReachedMaxFleets()) {
-                    return $this->validationErrorResponse(__('t_ingame.fleet.err_union_max_fleets'));
-                }
+            if ($union === null) {
+                return $this->validationErrorResponse(__('t_ingame.fleet.err_union_not_found'));
+            }
+            // Everything joinUnion() checks is checked before the fleet starts, so a refused join never leaves an
+            // ordinary attack flying.
+            if (!$settingsService->allianceCombatSystemOn()) {
+                return $this->validationErrorResponse(__('ACS is disabled on this server.'));
+            }
+            if (!in_array($mission_type, [1, 2], true)) {
+                return $this->validationErrorResponse(__('t_ingame.fleet.err_union_target_mismatch'));
+            }
+            if ($union->galaxy_to !== $galaxy || $union->system_to !== $system || $union->position_to !== $position
+                || $union->planet_type_to !== $planetType->value) {
+                return $this->validationErrorResponse(__('t_ingame.fleet.err_union_target_mismatch'));
+            }
+            // Only the union's creator and the players they invited can join.
+            $invited = (int)$union->user_id === $player->getId()
+                || FleetUnionInvite::where('fleet_union_id', $union->id)->where('user_id', $player->getId())->exists();
+            if (!$invited || !$fleetUnionService->isAllyOrBuddy((int)$union->user_id, $player->getId())) {
+                return $this->validationErrorResponse(__('t_ingame.fleet.err_union_not_invited'));
+            }
+            if ($union->hasReachedMaxFleets()) {
+                return $this->validationErrorResponse(__('t_ingame.fleet.err_union_max_fleets'));
+            }
 
-                // Pre-validate max players (only if this would be a new player in the union)
-                $isNewPlayer = !$union->activeFleetMissions()
-                    ->where('user_id', $player->getId())
-                    ->exists();
-                if ($isNewPlayer && $union->hasReachedMaxPlayers()) {
-                    return $this->validationErrorResponse(__('t_ingame.fleet.err_union_max_players'));
-                }
+            // Pre-validate max players (only if this would be a new player in the union)
+            $isNewPlayer = !$union->activeFleetMissions()
+                ->where('user_id', $player->getId())
+                ->exists();
+            if ($isNewPlayer && $union->hasReachedMaxPlayers()) {
+                return $this->validationErrorResponse(__('t_ingame.fleet.err_union_max_players'));
+            }
 
-                // Pre-validate timing: calculate would-be arrival and check against union delay limit
-                $flightDuration = $fleetMissionService->calculateFleetMissionDuration(
-                    $planet,
-                    $target_coordinate,
-                    $units,
-                    GameMissionFactory::getMissionById(1, []),
-                    $speed_percent
-                );
-                $wouldArriveAt = time() + $flightDuration;
-                $maxArrival = $union->time_arrival + $fleetUnionService->getMaxDelayTime($union);
-                if ($wouldArriveAt > $maxArrival) {
-                    return $this->validationErrorResponse(__('t_ingame.fleet.err_union_too_slow'));
-                }
+            // Pre-validate timing: calculate would-be arrival and check against union delay limit
+            $flightDuration = $fleetMissionService->calculateFleetMissionDuration(
+                $planet,
+                $target_coordinate,
+                $units,
+                GameMissionFactory::getMissionById(1, []),
+                $speed_percent
+            );
+            $wouldArriveAt = time() + $flightDuration;
+            $maxArrival = $union->time_arrival + $fleetUnionService->getMaxDelayTime($union);
+            if ($wouldArriveAt > $maxArrival) {
+                return $this->validationErrorResponse(__('t_ingame.fleet.err_union_too_slow'));
             }
         }
 
@@ -665,9 +690,15 @@ class FleetController extends OGameController
                 $retreatAfterDefenderRetreat
             );
 
-            // Join the fleet union if requested
+            // Join the fleet union if requested. Should joining still fail (a race with another member), the fleet
+            // is recalled at once so no ordinary attack is left flying.
             if ($union !== null) {
-                $fleetUnionService->joinUnion($union, $fleetMission);
+                try {
+                    $fleetUnionService->joinUnion($union, $fleetMission);
+                } catch (Exception $e) {
+                    $fleetMissionService->cancelMission($fleetMission);
+                    throw $e;
+                }
             }
 
             return response()->json([
@@ -977,9 +1008,16 @@ class FleetController extends OGameController
         // If the fleet is already in a union, edit mode
         if ($mission->isInUnion()) {
             $unionId = $mission->union_id;
+            $union = FleetUnion::find($unionId);
+
+            // A changed name renames the union.
+            if ($union !== null && $unionName !== null && trim($unionName) !== '' && trim($unionName) !== $union->name) {
+                $union->name = mb_substr(trim($unionName), 0, 100);
+                $union->save();
+            }
 
             // Send invite messages to newly added users
-            $this->sendUnionInvites($validated['unionUsers'] ?? '', $player, $mission, (int) $unionId, 'KV' . $unionId, $messageService);
+            $this->sendUnionInvites($validated['unionUsers'] ?? '', $player, $mission, (int) $unionId, $union !== null ? (string)$union->name : 'KV' . $unionId, $messageService);
 
             // Return as text/plain so $.parseJSON() in unionEdit() works correctly
             return response()->json([
@@ -999,7 +1037,7 @@ class FleetController extends OGameController
             $union = $fleetUnionService->createUnion($mission, $unionName);
 
             // Send invite messages to added users
-            $this->sendUnionInvites($validated['unionUsers'] ?? '', $player, $mission, (int) $union->id, 'KV' . $union->id, $messageService);
+            $this->sendUnionInvites($validated['unionUsers'] ?? '', $player, $mission, (int) $union->id, (string)$union->name, $messageService);
 
             // Response format expected by unionEdit() callback in movement.blade.php
             // Return as text/plain so $.parseJSON() in unionEdit() works correctly
@@ -1066,7 +1104,8 @@ class FleetController extends OGameController
 
             /** @var User|null $invitedUser */
             $invitedUser = User::where('username', $username)->first();
-            if ($invitedUser === null) {
+            // Only buddies and alliance members can be invited to an ACS attack.
+            if ($invitedUser === null || !app(FleetUnionService::class)->isAllyOrBuddy($senderPlayer->getId(), $invitedUser->id)) {
                 continue;
             }
 
@@ -1196,7 +1235,8 @@ class FleetController extends OGameController
             'galaxy' => 'required|integer|min:1|max:' . $settingsService->numberOfGalaxies(),
             'system' => 'required|integer|min:1|max:' . $settingsService->numberOfSystems(),
             'position' => 'required|integer|min:1|max:15',
-            'planet_type' => 'required|integer|in:1,2',
+            // Planet (1) or moon (3).
+            'planet_type' => 'required|integer|in:1,3',
         ]);
 
         $playerId = $player->getId();
@@ -1293,12 +1333,41 @@ class FleetController extends OGameController
             $unionName = $union->name ?? ('KV' . $union->id);
         }
 
+        // Players who can be invited: buddies and alliance members not yet in the union.
+        $candidates = array_values(array_diff(app(FleetUnionService::class)->inviteCandidates($player->getId()), $unionMembers));
+
         return view('ingame.fleet.federation-overlay')->with([
             'fleetMissionId' => $fleetMissionId,
+            'unionId' => isset($union) ? $union->id : null,
             'playerName' => $player->getUsername(false),
             'unionMembers' => $unionMembers,
             'unionName' => $unionName,
+            'inviteCandidates' => $candidates,
+            'maxPlayers' => isset($union) ? (int)$union->max_players : 5,
         ]);
+    }
+
+    /**
+     * "Search user" in the ACS attack overlay: whether the named player can be invited (an existing buddy or
+     * alliance member). Answers the game script's unionUser() callback.
+     *
+     * @param Request $request
+     * @param PlayerService $player
+     * @return Response
+     */
+    public function federationSearch(Request $request, PlayerService $player): Response
+    {
+        $name = trim((string)$request->input('addtogroup'));
+        /** @var User|null $user */
+        $user = $name === '' ? null : User::where('username', $name)->first();
+        $allowed = $user !== null && $user->id !== $player->getId() && app(FleetUnionService::class)->isAllyOrBuddy($player->getId(), $user->id);
+
+        $data = $allowed ? ['status' => true] : [
+            'status' => false,
+            'errorbox' => ['type' => 'fadeBox', 'text' => (string)__($user === null ? 't_ingame.fleet.union_user_not_found' : 't_ingame.fleet.union_user_not_allowed'), 'failed' => true],
+        ];
+
+        return response(json_encode($data) ?: '{}', 200, ['Content-Type' => 'text/plain']);
     }
 
     /**

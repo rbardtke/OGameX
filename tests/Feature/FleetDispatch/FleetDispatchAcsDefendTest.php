@@ -342,6 +342,35 @@ class FleetDispatchAcsDefendTest extends FleetDispatchTestCase
     }
 
     /**
+     * ACS defend only accepts the holding times the fleet page offers (live: 0, 1, 2, 4, 8, 16, 32 hours).
+     */
+    public function testHoldingTimeMustBeALiveChoice(): void
+    {
+        $this->basicSetup();
+        $this->createBuddyPlayer();
+
+        $unitCollection = new UnitCollection();
+        $unitCollection->addUnit(ObjectService::getUnitObjectByMachineName('light_fighter'), 1);
+        $post = $this->post('/ajax/fleet/dispatch/send-fleet', [
+            'galaxy' => $this->getBuddyPlanet()->getPlanetCoordinates()->galaxy,
+            'system' => $this->getBuddyPlanet()->getPlanetCoordinates()->system,
+            'position' => $this->getBuddyPlanet()->getPlanetCoordinates()->position,
+            'type' => PlanetType::Planet->value,
+            'mission' => 5,
+            'metal' => 0,
+            'crystal' => 0,
+            'deuterium' => 0,
+            'holdingtime' => 3,
+            'speed' => 10,
+            'am204' => 1,
+            '_token' => csrf_token(),
+        ]);
+        $post->assertStatus(200);
+        $this->assertFalse($post->json('success'));
+        $this->assertSame(__('t_ingame.fleet.err_invalid_holding_time'), $post->json('errors.0.message'));
+    }
+
+    /**
      * Verify that ACS Defend mission creates return trip after hold time.
      */
     public function testDispatchFleetReturnTrip(): void
@@ -540,10 +569,10 @@ class FleetDispatchAcsDefendTest extends FleetDispatchTestCase
         $startingMetal = $this->planetService->metal()->get();
         $startingCrystal = $this->planetService->crystal()->get();
 
-        // Send fleet with resources and 10 hour hold time
+        // Send fleet with resources and 16 hour hold time (a choice live offers)
         $unitCollection = new UnitCollection();
         $unitCollection->addUnit(ObjectService::getUnitObjectByMachineName('small_cargo'), 2);
-        $this->dispatchFleet($this->getBuddyPlanet()->getPlanetCoordinates(), $unitCollection, new Resources(800, 600, 0, 0), PlanetType::Planet, 10);
+        $this->dispatchFleet($this->getBuddyPlanet()->getPlanetCoordinates(), $unitCollection, new Resources(800, 600, 0, 0), PlanetType::Planet, 16);
 
         // Wait until fleet arrives and is holding (but not long enough to return)
         $this->travel(5)->hours();

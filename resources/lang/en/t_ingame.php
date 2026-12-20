@@ -310,10 +310,20 @@ return [
         'err_union_max_players'    => 'A maximum of 5 players can attack.',
         'err_union_too_slow'        => 'You are too slow to join this fleet.',
         'err_union_target_mismatch' => 'Your fleet must target the same location as the fleet union.',
+// AI-TRANSLATED: verify against original OGame text
+'err_union_not_found'      => 'This fleet union no longer exists.',
+// AI-TRANSLATED: verify against original OGame text
+'err_union_not_invited'    => 'You have not been invited to this fleet union.',
+// AI-TRANSLATED: verify against original OGame text
+'err_invalid_holding_time' => 'Invalid holding time.',
         'union_name'               => 'Union name',
         'buddy_list'               => 'Buddy list',
         'buddy_list_loading'       => 'Loading...',
         'buddy_list_empty'         => 'No buddies available',
+        // AI-TRANSLATED: verify against original OGame text
+        'union_user_not_found'   => 'This player does not exist.',
+        // AI-TRANSLATED: verify against original OGame text
+        'union_user_not_allowed' => 'Only buddies and alliance members can be invited.',
         'buddy_list_error'         => 'Failed to load buddies',
         'search_user'              => 'Search user',
         'search'                   => 'Search',

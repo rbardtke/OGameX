@@ -21,8 +21,13 @@
         <div class="wrap" style="position:relative">
             <div class="wrapInner">
                 <div class="textBeefy">{{ __('t_ingame.fleet.buddy_list') }}:</div>
+                    {{-- Buddies and alliance members who can be invited. --}}
                     <ul size="7" id="buddyselect" class="ui-selectable">
-                        <li class="empty">{{ __('t_ingame.fleet.buddy_list_loading') }}</li>
+                        @forelse ($inviteCandidates as $candidate)
+                            <li ref="{{ $candidate }}" class="ui-selectee">{{ $candidate }}</li>
+                        @empty
+                            <li class="empty">{{ __('t_ingame.fleet.buddy_list_empty') }}</li>
+                        @endforelse
                     </ul>
                 </div>
                 <div class="buttonWrap">
@@ -30,7 +35,7 @@
                         <input type="button" onclick="removeUserFromUnion(); return false" class="btn_blue" value="&lt;&lt; {{ __('t_ingame.fleet.kick') }}">
                 </div>
                 <div class="wrapInner">
-                    <div class="textBeefy">{{ __('t_ingame.fleet.union_user') }}: (1/5)</div>
+                    <div class="textBeefy">{{ __('t_ingame.fleet.union_user') }}: ({{ 1 + count($unionMembers) }}/{{ $maxPlayers }})</div>
                     <ul size="7" id="participantselect" class="ui-selectable">
                         <li ref="current" class="undermark">{{ $playerName }}</li>
                         @foreach ($unionMembers as $memberName)
@@ -59,31 +64,9 @@
 </div><!-- sftcontainer -->
 </div>
 <script type="text/javascript">
-function submit_unionUserSearch(){ajaxFormSubmit('unionUserSearch','{{ route('fleet.federation.overlay') }}',unionUser);}
+function submit_unionUserSearch(){ajaxFormSubmit('unionUserSearch','{{ route('fleet.federation.search') }}',unionUser,{_token: '{{ csrf_token() }}'});}
 
-(function() {
-    // Load buddies from server
-    jQuery.ajax({
-        url: '{{ route('buddies.online') }}',
-        type: 'GET',
-        success: function(response) {
-            var buddyList = jQuery('#buddyselect');
-            buddyList.empty();
-
-            if (response && response.buddies && response.buddies.length > 0) {
-                jQuery.each(response.buddies, function(index, buddy) {
-                    buddyList.append('<li ref="' + buddy.username + '" class="ui-selectee">' + buddy.username + '</li>');
-                });
-            } else {
-                buddyList.append('<li class="empty">{{ __('t_ingame.fleet.buddy_list_empty') }}</li>');
-            }
-
-            initFederationLayer();
-        },
-        error: function() {
-            jQuery('#buddyselect').html('<li class="empty">{{ __('t_ingame.fleet.buddy_list_error') }}</li>');
-            initFederationLayer();
-        }
-    });
-})();
+$(function () {
+    initFederationLayer();
+});
 </script>

@@ -5,6 +5,8 @@ namespace OGame\Services;
 use Exception;
 use OGame\Models\FleetMission;
 use OGame\Models\FleetUnion;
+use OGame\Models\FleetUnionInvite;
+use OGame\Models\User;
 
 /**
  * Class FleetUnionService.
@@ -106,6 +108,12 @@ class FleetUnionService
 
         if (!$this->isAllyOrBuddy($creatorUserId, $joiningUserId)) {
             throw new Exception(__('t_acs.error_not_buddy_or_ally'));
+        }
+
+        // Only the union's creator and the players they invited can join.
+        if ($creatorUserId !== $joiningUserId
+            && !FleetUnionInvite::where('fleet_union_id', $union->id)->where('user_id', $joiningUserId)->exists()) {
+            throw new Exception(__('t_acs.error_not_invited'));
         }
 
         // Validate fleet targets the same location as the union
@@ -230,7 +238,7 @@ class FleetUnionService
      * @param int $userId2
      * @return bool
      */
-    private function isAllyOrBuddy(int $userId1, int $userId2): bool
+    public function isAllyOrBuddy(int $userId1, int $userId2): bool
     {
         // Same player is always allowed
         if ($userId1 === $userId2) {
@@ -248,5 +256,31 @@ class FleetUnionService
         }
 
         return false;
+    }
+
+    /**
+     * Players a player can invite to an ACS attack: their buddies and their alliance's members (by name, sorted).
+     *
+     * @param int $userId
+     * @return list<string>
+     */
+    public function inviteCandidates(int $userId): array
+    {
+        $ids = [];
+        foreach ($this->buddyService->getBuddies($userId) as $request) {
+            $ids[] = $request->sender_user_id === $userId ? $request->receiver_user_id : $request->sender_user_id;
+        }
+        $allianceId = User::whereKey($userId)->value('alliance_id');
+        if ($allianceId !== null) {
+            foreach ($this->allianceService->getAllianceMembers((int)$allianceId) as $member) {
+                $ids[] = $member->user_id;
+            }
+        }
+        $ids = array_values(array_diff(array_unique($ids), [$userId]));
+
+        /** @var list<string> $names */
+        $names = User::whereIn('id', $ids)->orderBy('username')->pluck('username')->all();
+
+        return $names;
     }
 }

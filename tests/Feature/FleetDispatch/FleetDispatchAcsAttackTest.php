@@ -395,6 +395,110 @@ class FleetDispatchAcsAttackTest extends FleetDispatchTestCase
     }
 
     /**
+     * Only buddies and alliance members can be invited: other names are ignored, the overlay lists the players who
+     * can be invited, "search user" checks the name, renaming in edit mode sticks, and the counter is real.
+     */
+    public function testUnionInvitesOnlyBuddiesAndAllianceMembers(): void
+    {
+        $this->basicSetup();
+        $this->createTargetPlayer();
+        $this->createAllyPlayer();
+        $stranger = User::factory()->create();
+
+        $unitCollection = new UnitCollection();
+        $unitCollection->addUnit(ObjectService::getUnitObjectByMachineName('light_fighter'), 10);
+        $this->dispatchFleet($this->targetPlanet()->getPlanetCoordinates(), $unitCollection, new Resources(0, 0, 0, 0), PlanetType::Planet);
+        $mission = resolve(FleetMissionService::class)->getActiveFleetMissionsForCurrentPlayer()->first();
+        if ($mission === null) {
+            $this->fail('No active mission found.');
+        }
+
+        // The overlay lists the buddy (not the stranger) and counts only the creator so far.
+        $overlay = $this->get('/overlay/fleet/federation?fleet=' . $mission->id);
+        $overlay->assertStatus(200);
+        $overlay->assertSee('ref="' . $this->allyUser()->username . '"', false);
+        $overlay->assertDontSee('ref="' . $stranger->username . '"', false);
+        $overlay->assertSee('(1/5)', false);
+
+        // "Search user": a buddy can be added, a stranger cannot.
+        $this->assertTrue((bool)json_decode((string)$this->post('/overlay/fleet/federation/search', ['addtogroup' => $this->allyUser()->username, '_token' => csrf_token()])->getContent(), true)['status']);
+        $this->assertFalse((bool)json_decode((string)$this->post('/overlay/fleet/federation/search', ['addtogroup' => $stranger->username, '_token' => csrf_token()])->getContent(), true)['status']);
+
+        $this->post('/ajax/fleet/union/create', [
+            'fleetID' => $mission->id,
+            'groupname' => 'FirstName',
+            'unionUsers' => $this->allyUser()->username . ';' . $stranger->username,
+            '_token' => csrf_token(),
+        ])->assertStatus(200);
+        $mission->refresh();
+        $this->assertTrue(FleetUnionInvite::where('fleet_union_id', $mission->union_id)->where('user_id', $this->allyUser()->id)->exists());
+        $this->assertFalse(FleetUnionInvite::where('fleet_union_id', $mission->union_id)->where('user_id', $stranger->id)->exists(), 'A stranger is not invited');
+
+        // Renaming the union in edit mode sticks.
+        $this->post('/ajax/fleet/union/create', [
+            'fleetID' => $mission->id,
+            'groupname' => 'SecondName',
+            'unionUsers' => '',
+            '_token' => csrf_token(),
+        ])->assertStatus(200);
+        $this->assertSame('SecondName', FleetUnion::find($mission->union_id)?->name);
+    }
+
+    /**
+     * A player who was not invited cannot join a union, and no fleet starts.
+     */
+    public function testUninvitedPlayerCannotJoinUnion(): void
+    {
+        $this->basicSetup();
+        $this->createTargetPlayer();
+        $this->createAllyPlayer();
+
+        $unitCollection = new UnitCollection();
+        $unitCollection->addUnit(ObjectService::getUnitObjectByMachineName('light_fighter'), 5);
+        $this->dispatchFleet($this->targetPlanet()->getPlanetCoordinates(), $unitCollection, new Resources(0, 0, 0, 0), PlanetType::Planet);
+        $initiatorMission = resolve(FleetMissionService::class)->getActiveFleetMissionsForCurrentPlayer()->first();
+        if ($initiatorMission === null) {
+            $this->fail('No initiator mission found.');
+        }
+        // A union without inviting the ally (a buddy).
+        $this->post('/ajax/fleet/union/create', [
+            'fleetID' => $initiatorMission->id,
+            'groupname' => 'NoInvites',
+            'unionUsers' => '',
+            '_token' => csrf_token(),
+        ]);
+        $initiatorMission->refresh();
+
+        $allyUserModel = User::find($this->allyUser()->id);
+        if ($allyUserModel === null) {
+            $this->fail('Ally user not found.');
+        }
+        $this->be($allyUserModel);
+        $missionsBefore = FleetMission::where('user_id', $allyUserModel->id)->count();
+
+        $response = $this->post('/ajax/fleet/dispatch/send-fleet', [
+            'galaxy' => $this->targetPlanet()->getPlanetCoordinates()->galaxy,
+            'system' => $this->targetPlanet()->getPlanetCoordinates()->system,
+            'position' => $this->targetPlanet()->getPlanetCoordinates()->position,
+            'type' => PlanetType::Planet->value,
+            'metal' => 0,
+            'crystal' => 0,
+            'deuterium' => 0,
+            'mission' => 2,
+            'speed' => 10,
+            'am204' => 5,
+            'union' => $initiatorMission->union_id,
+            'holdingtime' => 0,
+            '_token' => csrf_token(),
+        ]);
+
+        $response->assertStatus(200);
+        $this->assertFalse($response->json('success'));
+        $this->assertSame(__('t_ingame.fleet.err_union_not_invited'), $response->json('errors.0.message'));
+        $this->assertSame($missionsBefore, FleetMission::where('user_id', $allyUserModel->id)->count(), 'No fleet starts');
+    }
+
+    /**
      * Test that combat forces dropdown on /fleet shows unions for invited players.
      */
     public function testCombatForcesDropdownShowsUnionForInvitedPlayer(): void
