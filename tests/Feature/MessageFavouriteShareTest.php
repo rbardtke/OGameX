@@ -204,6 +204,54 @@ class MessageFavouriteShareTest extends AccountTestCase
     }
 
     /**
+     * "Delete all in tab ...": the open subtab only, favourites kept; nothing in the Favourites tab.
+     */
+    public function testDeleteAllInTab(): void
+    {
+        $plain = $this->createReportMessage();
+        $favourite = $this->createReportMessage(true);
+        $combat = $this->createBattleReportMessage();
+
+        $list = $this->get('/ajax/messages?tab=fleets&subtab=espionage');
+        $list->assertSee('js_actionKillAll', false);
+        $list->assertSee(__('t_ingame.messages.delete_all_in_tab') . ' <span class="js_active_tab">' . __('t_ingame.messages.subtab_espionage') . '</span>', false);
+        $this->get('/ajax/messages?tab=favorites&subtab=favorites')
+            ->assertDontSee('js_actionKillAll', false)
+            ->assertSee('js_actionReadAll', false);
+
+        // Favourites tab (6): nothing is deleted.
+        $this->post('/messages', ['messageId' => -1, 'tabid' => 6, 'action' => 103])->assertJsonPath('result', true);
+        $this->assertDatabaseHas('messages', ['id' => $favourite->id]);
+
+        // An unknown tab: nothing.
+        $this->post('/messages', ['messageId' => -1, 'tabid' => 99, 'action' => 103])->assertJsonPath('result', false);
+        $this->assertDatabaseHas('messages', ['id' => $plain->id]);
+
+        // Espionage (20).
+        $this->post('/messages', ['messageId' => -1, 'tabid' => 20, 'action' => 103])->assertJsonPath('result', true);
+        $this->assertDatabaseMissing('messages', ['id' => $plain->id]);
+        $this->assertDatabaseHas('messages', ['id' => $favourite->id]);
+        $this->assertDatabaseHas('messages', ['id' => $combat->id]);
+    }
+
+    /**
+     * "Mark all as read": every message of the player, in all tabs; nobody else's.
+     */
+    public function testMarkAllAsRead(): void
+    {
+        $other = User::factory()->create();
+        $mine = $this->createReportMessage();
+        $combat = $this->createBattleReportMessage();
+        $theirs = $this->createReportMessage(false, $other->id);
+        Message::whereIn('id', [$mine->id, $combat->id, $theirs->id])->update(['viewed' => 0]);
+
+        $this->post('/messages/read-all')->assertJsonPath('result', true);
+
+        $this->assertSame(0, Message::where('user_id', $this->currentUserId)->where('viewed', 0)->count());
+        $this->assertSame(0, (int)Message::find($theirs->id)?->viewed);
+    }
+
+    /**
      * "all players" is the field's default chip; without an alliance it reaches nobody and the player is told why.
      */
     public function testShareWithoutAlliance(): void

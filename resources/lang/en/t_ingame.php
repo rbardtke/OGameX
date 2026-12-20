@@ -657,6 +657,12 @@ return [
         'report_to_operator' => 'Report this message to a game operator?',
         'too_few_chars'      => 'Too few characters! Please put in at least 2 characters.',
 
+        // Bulk actions ("Delete all in tab Espionage." as live's trash box)
+        'delete_all_action'    => 'Delete',
+        'delete_all_in_tab'    => 'all in tab',
+        // AI-TRANSLATED: verify against original OGame text
+        'mark_all_read'        => 'Mark all as read',
+
         // Favourites and sharing reports
         'share_preview'        => 'Shared report preview:',
         'share_send'           => 'Send',

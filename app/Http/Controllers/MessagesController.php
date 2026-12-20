@@ -12,6 +12,26 @@ use RuntimeException;
 class MessagesController extends OGameController
 {
     /**
+     * The tab ids of the game's message script (data-tabid of the tabs and subtabs): tab and subtab they stand for.
+     * Tabs without subtabs use their only subtab.
+     */
+    private const array TAB_IDS = [
+        20 => ['fleets', 'espionage'],
+        21 => ['fleets', 'combat_reports'],
+        22 => ['fleets', 'expeditions'],
+        23 => ['fleets', 'transport'],
+        24 => ['fleets', 'other'],
+        10 => ['communication', 'messages'],
+        14 => ['communication', 'information'],
+        12 => ['communication', 'shared_combat'],
+        11 => ['communication', 'shared_espionage'],
+        3 => ['economy', 'economy'],
+        5 => ['universe', 'universe'],
+        4 => ['system', 'system'],
+        6 => ['favorites', 'favorites'],
+    ];
+
+    /**
      * Shows the messages index page.
      *
      * @param Request $request
@@ -111,19 +131,47 @@ class MessagesController extends OGameController
     {
         $result = $messageService->getMessagesForTab($tab, $subtab, $page);
 
+        // "Delete all in tab ..." and "Mark all as read" above the list; no delete in the Favourites tab.
+        $bulk = [
+            'tabName' => $this->bulkTabName($tab, $subtab),
+            'canDelete' => $tab !== 'favorites',
+        ];
+
         // Return the correct subtab view based on tab.
         switch ($tab) {
             case 'fleets':
                 return view('ingame.messages.tabs.fleets.subtab')->with([
                     'messages' => $result['messages'],
                     'pagination' => $result['pagination'],
+                    'bulk' => $bulk,
                 ]);
             default:
                 return view('ingame.messages.tabs.default.subtab')->with([
                     'messages' => $result['messages'],
                     'pagination' => $result['pagination'],
+                    'bulk' => $bulk,
                 ]);
         }
+    }
+
+    /**
+     * The name of the tab or subtab in "Delete all in tab ...", as its tab caption.
+     *
+     * @param string $tab
+     * @param string $subtab
+     * @return string
+     */
+    private function bulkTabName(string $tab, string $subtab): string
+    {
+        $key = match (true) {
+            $tab === 'favorites' => 'tab_favourites',
+            in_array($tab, ['economy', 'universe', 'system'], true) => 'tab_' . $tab,
+            $subtab === 'combat_reports' => 'subtab_combat',
+            $subtab === '' => $tab === 'communication' ? 'subtab_messages' : 'subtab_espionage',
+            default => 'subtab_' . $subtab,
+        };
+
+        return __('t_ingame.messages.' . $key);
     }
 
     /**
@@ -193,6 +241,16 @@ class MessagesController extends OGameController
             ]);
         }
 
+        // 103 with message id -1: "Delete all in tab ...", the open (sub)tab, favourites kept.
+        if ($action === 103 && (int)$messageId === -1) {
+            $tab = self::TAB_IDS[(int)$request->get('tabid')] ?? null;
+            if ($tab !== null) {
+                $messageService->deleteAllMessagesInTab($tab[0], $tab[1]);
+            }
+
+            return response()->json(['result' => $tab !== null, 'newAjaxToken' => csrf_token()]);
+        }
+
         // If action is 103, we delete the message.
         if ($action === 103) {
             $messageService->deleteMessage($messageId);
@@ -246,5 +304,18 @@ class MessagesController extends OGameController
         }
 
         return response()->json(['error' => false, 'message' => __('t_ingame.messages.share_sent')]);
+    }
+
+    /**
+     * "Mark all as read": every message of the player, in all tabs.
+     *
+     * @param MessageService $messageService
+     * @return JsonResponse
+     */
+    public function markAllAsRead(MessageService $messageService): JsonResponse
+    {
+        $messageService->markAllMessagesAsRead();
+
+        return response()->json(['result' => true]);
     }
 }

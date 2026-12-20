@@ -12,6 +12,7 @@
             $nextPage = min($totalPages, $currentPage + 1);
             $lastPage = $totalPages;
         @endphp
+        @include('ingame.messages.partials.bulk_actions', $bulk)
         <ul class="pagination">
             <li class="paginator @if($currentPage <= 1) disabled @endif" data-tab="20" data-page="{{ $firstPage }}">|&lt;&lt;</li>
             <li class="paginator @if($currentPage <= 1) disabled @endif" data-tab="20" data-page="{{ $prevPage }}">&lt;</li>

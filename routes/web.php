@@ -183,6 +183,8 @@ Route::middleware(['auth', 'banned', 'globalgame', 'locale', 'firstlogin'])->gro
     // Sharing a report with buddies and alliance members: the dialog and sending it
     Route::get('/ajax/messages/{messageId}/share', [MessagesController::class, 'shareOverlay'])->whereNumber('messageId')->name('messages.share.overlay');
     Route::post('/messages/share', [MessagesController::class, 'share'])->name('messages.share');
+    // Marking all messages as read
+    Route::post('/messages/read-all', [MessagesController::class, 'markAllAsRead'])->name('messages.readall');
 
     // Misc
     Route::get('/merchant', [MerchantController::class, 'index'])->name('merchant.index');

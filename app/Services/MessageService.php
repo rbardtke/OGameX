@@ -306,6 +306,37 @@ class MessageService
     }
 
     /**
+     * Deletes all of the current player's messages in a tab (and subtab), except favourites: they stay until the
+     * player deletes them one by one (as with the old-message cleanup).
+     *
+     * @param string $tab
+     * @param string $subtab
+     * @return int How many messages were deleted.
+     */
+    public function deleteAllMessagesInTab(string $tab, string $subtab): int
+    {
+        if ($tab === 'favorites' || !isset($this->tabs[$tab]) || !in_array($subtab, $this->tabs[$tab], true)) {
+            return 0;
+        }
+
+        return $this->messagesInTab($tab, $subtab)
+            ->where('favourite', false)
+            ->delete();
+    }
+
+    /**
+     * Marks all of the current player's messages as read, in every tab.
+     *
+     * @return int How many messages were unread.
+     */
+    public function markAllMessagesAsRead(): int
+    {
+        return Message::where('user_id', $this->player->getId())
+            ->where('viewed', 0)
+            ->update(['viewed' => 1]);
+    }
+
+    /**
      * Deletes a message for the current player.
      *
      * @param int $messageId

@@ -460,6 +460,14 @@
 
             (function ($) {
                 ogame.messages.initMessages('d99f68937305e0b2c3ff3f059259fcec');
+                // "Mark all as read" (every message), then the page again with the counters cleared.
+                $('body').off('click.readAll').on('click.readAll', '.js_actionReadAll', function () {
+                    $.post('{{ route('messages.readall') }}', {_token: '{{ csrf_token() }}'}, function (data) {
+                        if (data.result) {
+                            location.reload();
+                        }
+                    }, 'json');
+                });
                 requestsReady();
             })(jQuery);
         </script>
