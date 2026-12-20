@@ -1,0 +1,16 @@
+{
+    "name": "CombatSimulator",
+    "alias": "combatsimulator",
+    "description": "Combat simulator in the game menu: load espionage reports by their API key (or pick one), take the own fleet and research, and simulate the fight in the browser with the game's own battle engine compiled to WebAssembly.",
+    "keywords": [
+        "simulator",
+        "combat",
+        "espionage",
+        "ogamex"
+    ],
+    "priority": 0,
+    "providers": [
+        "Modules\\CombatSimulator\\Providers\\CombatSimulatorServiceProvider"
+    ],
+    "files": []
+}

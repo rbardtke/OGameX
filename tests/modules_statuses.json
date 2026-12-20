@@ -3,5 +3,6 @@
     "AdminPanel": false,
     "Empire": false,
     "Lifeform": true,
-    "Orion": false
+    "Orion": false,
+    "CombatSimulator": false
 }

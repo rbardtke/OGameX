@@ -1,0 +1,10 @@
+{
+    "name": "ogamex/combat-simulator",
+    "description": "Combat simulator that fights in the browser with the game's own battle engine (WebAssembly).",
+    "type": "library",
+    "autoload": {
+        "psr-4": {
+            "Modules\\CombatSimulator\\": "app/"
+        }
+    }
+}
