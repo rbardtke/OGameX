@@ -1317,6 +1317,33 @@ class FleetDispatchAcsDefendTest extends FleetDispatchTestCase
     }
 
     /**
+     * The galaxy view offers ACS defend for alliance members' planets, not only buddies'.
+     */
+    public function testGalaxyOffersAcsDefendToAllianceMembers(): void
+    {
+        $this->basicSetup();
+        $this->createAllianceMemberPlayer();
+        if ($this->allianceMemberPlanet === null) {
+            $this->fail('Alliance member planet not created.');
+        }
+        $coordinates = $this->allianceMemberPlanet->getPlanetCoordinates();
+
+        $response = $this->post('/ajax/galaxy', ['galaxy' => $coordinates->galaxy, 'system' => $coordinates->system, '_token' => csrf_token()]);
+        $response->assertStatus(200);
+        $missionTypes = [];
+        foreach ($response->json('system.galaxyContent') as $row) {
+            if ((int)$row['position'] === $coordinates->position) {
+                foreach ($row['planets'] ?? [] as $planet) {
+                    foreach ($planet['availableMissions'] ?? [] as $mission) {
+                        $missionTypes[] = (int)$mission['missionType'];
+                    }
+                }
+            }
+        }
+        $this->assertContains(5, $missionTypes, 'ACS defend is offered for an alliance member');
+    }
+
+    /**
      * Verify that ACS Defend dispatch is blocked when ACS is disabled by server settings.
      */
     public function testAcsDisabledBlocksAcsDefendDispatch(): void

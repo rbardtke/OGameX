@@ -675,6 +675,76 @@ class FleetDispatchAcsAttackTest extends FleetDispatchTestCase
     }
 
     /**
+     * ACS attack: a union member's Reapers harvest debris after the battle and carry it home on their own return
+     * flight; the harvest leaves the debris field.
+     */
+    public function testAcsAttackReapersHarvestDebris(): void
+    {
+        $this->basicSetup();
+        $this->createTargetPlayer();
+        $this->createAllyPlayer();
+        $settingsService = resolve(SettingsService::class);
+        $settingsService->set('debris_field_from_ships', 30);
+
+        // Defender ships that die and leave debris; no tactical retreat.
+        $this->targetPlanet()->addUnit('cruiser', 5);
+        $this->targetUser()->tactical_retreat_ratio = 0;
+        $this->targetUser()->save();
+        $this->allyPlanet()->addUnit('reaper', 10);
+
+        // The initiator flies Reapers too, so the (nearer) ally lands within the union's delay limit.
+        $this->planetService->addUnit('reaper', 5);
+        $unitCollection = new UnitCollection();
+        $unitCollection->addUnit(ObjectService::getUnitObjectByMachineName('reaper'), 5);
+        $this->dispatchFleet($this->targetPlanet()->getPlanetCoordinates(), $unitCollection, new Resources(0, 0, 0, 0), PlanetType::Planet);
+        $initiatorMission = resolve(FleetMissionService::class)->getActiveFleetMissionsForCurrentPlayer()->first();
+        if ($initiatorMission === null) {
+            $this->fail('No initiator mission found.');
+        }
+        $this->post('/ajax/fleet/union/create', [
+            'fleetID' => $initiatorMission->id,
+            'groupname' => 'ReaperUnion',
+            'unionUsers' => $this->allyUser()->username,
+            '_token' => csrf_token(),
+        ]);
+        $initiatorMission->refresh();
+
+        $allyFleet = new UnitCollection();
+        $allyFleet->addUnit(ObjectService::getUnitObjectByMachineName('reaper'), 10);
+        $allyMission = resolve(FleetMissionService::class, ['player' => $this->allyPlanet()->getPlayer()])->createNewFromPlanet(
+            $this->allyPlanet(),
+            $this->targetPlanet()->getPlanetCoordinates(),
+            PlanetType::Planet,
+            1,
+            $allyFleet,
+            new Resources(0, 0, 0, 0),
+            10,
+            0
+        );
+        $union = FleetUnion::find($initiatorMission->union_id);
+        if ($union === null) {
+            $this->fail('Union not found.');
+        }
+        resolve(FleetUnionService::class)->joinUnion($union, $allyMission);
+        $allyMission->refresh();
+
+        $this->travelTo(Date::createFromTimestamp(max($initiatorMission->time_arrival, $allyMission->time_arrival) + 10));
+        $this->reloadApplication();
+        $this->get('/overview');
+
+        $battleReport = BattleReport::orderBy('id', 'desc')->first();
+        $this->assertNotNull($battleReport);
+        $debris = $battleReport->debris ?? [];
+        $harvested = (int)($debris['attacker_collected_metal'] ?? 0) + (int)($debris['attacker_collected_crystal'] ?? 0) + (int)($debris['attacker_collected_deuterium'] ?? 0);
+        $this->assertGreaterThan(0, $harvested, 'The ally\'s Reapers harvest debris');
+
+        // The ally's return flight carries the harvest (it looted at most what is left).
+        $return = FleetMission::where('parent_id', $allyMission->id)->first();
+        $this->assertNotNull($return, 'The ally\'s fleet returns');
+        $this->assertGreaterThanOrEqual($harvested, (int)($return->metal + $return->crystal + $return->deuterium));
+    }
+
+    /**
      * Test that each union member gets their own return mission after battle.
      */
     public function testAcsAttackReturnMissionsPerFleet(): void

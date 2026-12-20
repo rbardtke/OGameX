@@ -153,9 +153,54 @@ class AttackMission extends GameMission
         // The attacker's harvest fills the cargo first, so the loot only gets what is left.
         $characterClassService = app(CharacterClassService::class);
         $attackerCollectedDebris = new Resources(0, 0, 0, 0);
-        // TODO: Include Reaper harvest for multi-attacker (ACS) battles. Until each fleet's share
-        // can be carried home, the field is left untouched there.
-        if (count($battleResult->attackerFleetResults) === 1) {
+        /** @var array<int, Resources> $attackerCollectedByFleet ACS attack: each fleet's own Reaper harvest. */
+        $attackerCollectedByFleet = [];
+        if (count($battleResult->attackerFleetResults) > 1) {
+            // ACS attack: the attackers' Reapers together take at most the same share of the whole field as a single
+            // fleet's would; each fleet gets the part its Reapers make up, at its owner's own share, limited by its
+            // Reapers' cargo and the space left after what it carried. Its loot gets the cargo space that remains.
+            $sideReapers = 0;
+            foreach ($battleResult->attackerFleetResults as $fleetResult) {
+                $sideReapers += $fleetResult->unitsResult->getAmountByMachineName('reaper');
+            }
+            if ($sideReapers > 0) {
+                $reaperObject = ObjectService::getShipObjectByMachineName('reaper');
+                $lootTotal = new Resources(0, 0, 0, 0);
+                foreach ($battleResult->attackerFleetResults as $fleetIndex => $fleetResult) {
+                    $reapers = $fleetResult->unitsResult->getAmountByMachineName('reaper');
+                    if ($reapers > 0) {
+                        $owner = $this->playerServiceFactory->make($fleetResult->playerId);
+                        $harvest = self::reaperHarvest(
+                            $battleResult->debris,
+                            $characterClassService->getReaperDebrisCollectionPercentage($owner->getUser()) * $reapers / $sideReapers,
+                            (int)($reaperObject->properties->capacity->calculate($owner)->totalValue * $reapers)
+                        );
+                        $freeCargo = max(0, (int)($fleetResult->unitsResult->getTotalCargoCapacity($owner) - $fleetResult->survivingCargo->sum()));
+                        if ($harvest->sum() > $freeCargo) {
+                            $harvest = LootService::distributeLoot($harvest, $freeCargo);
+                        }
+                        $lootCapacity = max(0, $freeCargo - (int)$harvest->sum());
+                        if ($fleetResult->lootShare->sum() > $lootCapacity) {
+                            $fleetResult->lootShare = LootService::distributeLoot($fleetResult->lootShare, $lootCapacity);
+                        }
+                        $attackerCollectedByFleet[$fleetIndex] = $harvest;
+                        $attackerCollectedDebris = new Resources(
+                            $attackerCollectedDebris->metal->get() + $harvest->metal->get(),
+                            $attackerCollectedDebris->crystal->get() + $harvest->crystal->get(),
+                            $attackerCollectedDebris->deuterium->get() + $harvest->deuterium->get(),
+                            0
+                        );
+                    }
+                    $lootTotal = new Resources(
+                        $lootTotal->metal->get() + $fleetResult->lootShare->metal->get(),
+                        $lootTotal->crystal->get() + $fleetResult->lootShare->crystal->get(),
+                        $lootTotal->deuterium->get() + $fleetResult->lootShare->deuterium->get(),
+                        0
+                    );
+                }
+                $battleResult->loot = $lootTotal;
+            }
+        } elseif (count($battleResult->attackerFleetResults) === 1) {
             $singleFleetResult = $battleResult->attackerFleetResults[0];
             $attackerCollectedDebris = $this->calculateReaperHarvest(
                 $battleResult->debris,
@@ -223,7 +268,7 @@ class AttackMission extends GameMission
         // Single-attacker battles use the original logic below
         if (count($battleResult->attackerFleetResults) > 1) {
             // Multi-attacker battle - process each fleet separately
-            foreach ($battleResult->attackerFleetResults as $fleetResult) {
+            foreach ($battleResult->attackerFleetResults as $fleetIndex => $fleetResult) {
                 $fleetMission = FleetMission::find($fleetResult->fleetMissionId);
                 if (!$fleetMission || $fleetMission->canceled) {
                     continue; // Fleet may have been recalled or deleted
@@ -244,12 +289,12 @@ class AttackMission extends GameMission
                     // Fleet survived - create return mission with survivors
                     $fleetOwner = $this->playerServiceFactory->make($fleetResult->playerId);
 
-                    // TODO: Include Reaper-collected debris share for multi-attacker battles.
-                    // Currently Reaper debris collection only works for single-attacker path.
+                    // Carried cargo, loot and the fleet's own Reaper harvest.
+                    $harvest = $attackerCollectedByFleet[$fleetIndex] ?? new Resources(0, 0, 0, 0);
                     $totalResources = new Resources(
-                        $fleetResult->survivingCargo->metal->get() + $fleetResult->lootShare->metal->get(),
-                        $fleetResult->survivingCargo->crystal->get() + $fleetResult->lootShare->crystal->get(),
-                        $fleetResult->survivingCargo->deuterium->get() + $fleetResult->lootShare->deuterium->get(),
+                        $fleetResult->survivingCargo->metal->get() + $fleetResult->lootShare->metal->get() + $harvest->metal->get(),
+                        $fleetResult->survivingCargo->crystal->get() + $fleetResult->lootShare->crystal->get() + $harvest->crystal->get(),
+                        $fleetResult->survivingCargo->deuterium->get() + $fleetResult->lootShare->deuterium->get() + $harvest->deuterium->get(),
                         0
                     );
 
@@ -419,8 +464,33 @@ class AttackMission extends GameMission
             $this->messageService->sendBattleReportMessageToPlayer($participant, $reportId);
         }
 
-        // Send Reaper auto-collection message to attacker if debris was collected
-        if ($attackerCollectedDebris->sum() > 0) {
+        // ACS attack: each fleet owner whose Reapers harvested gets their own harvest message.
+        foreach ($attackerCollectedByFleet as $fleetIndex => $harvest) {
+            if ($harvest->sum() <= 0) {
+                continue;
+            }
+            $fleetResult = $battleResult->attackerFleetResults[$fleetIndex];
+            $owner = $this->playerServiceFactory->make($fleetResult->playerId);
+            $reaperObject = ObjectService::getShipObjectByMachineName('reaper');
+            $reaperCount = $fleetResult->unitsResult->getAmountByMachineName('reaper');
+            $this->messageService->sendSystemMessageToPlayer($owner, DebrisFieldHarvest::class, [
+                'from' => '[planet]' . (FleetMission::whereKey($fleetResult->fleetMissionId)->value('planet_id_from') ?? $mission->planet_id_from) . '[/planet]',
+                'to' => '[debrisfield]' . $defenderPlanet->getPlanetCoordinates()->asString(). '[/debrisfield]',
+                'coordinates' => '[coordinates]' . $defenderPlanet->getPlanetCoordinates()->asString() . '[/coordinates]',
+                'ship_name' => $reaperObject->title,
+                'ship_amount' => $reaperCount,
+                'storage_capacity' => $reaperObject->properties->capacity->calculate($owner)->totalValue * $reaperCount,
+                'metal' => $battleResult->debris->metal->get(),
+                'crystal' => $battleResult->debris->crystal->get(),
+                'deuterium' => $battleResult->debris->deuterium->get(),
+                'harvested_metal' => $harvest->metal->get(),
+                'harvested_crystal' => $harvest->crystal->get(),
+                'harvested_deuterium' => $harvest->deuterium->get(),
+            ]);
+        }
+
+        // Send Reaper auto-collection message to attacker if debris was collected (single attacking fleet)
+        if ($attackerCollectedByFleet === [] && $attackerCollectedDebris->sum() > 0) {
             $reaperObject = ObjectService::getShipObjectByMachineName('reaper');
             $reaperCount = $battleResult->attackerUnitsResult->getAmountByMachineName('reaper');
             $reaperCargoCapacity = $reaperObject->properties->capacity->calculate($attackerPlayer)->totalValue * $reaperCount;

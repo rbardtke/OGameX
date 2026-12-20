@@ -33417,12 +33417,14 @@ FleetDispatcher.prototype.refreshFleetTimes = function () {
       let durationAKS = parseInt(union.time - serverTime.getTime() / 1000);
       let unionArrivalTime = formatTime(durationAKS);
       $('#durationAKS').html(unionArrivalTime);
-      // TODO: Show the player the actual synchronized arrival time they will be locked to.
-      // If this fleet arrives earlier than the union, it will be delayed to union.time.
-      // If this fleet arrives later (within the 30% delay window), all union members
-      // will be pushed to this fleet's arrival time. The live #arrivalTime display above
-      // should reflect the post-sync arrival time so the player knows exactly when their
-      // fleet will land before confirming dispatch.
+
+      // The fleet lands together with the union: an earlier fleet waits for the union's arrival time (a later one,
+      // within the delay limit, moves the whole union to its own arrival). The way back starts from there.
+      let ownArrival = serverTime.getTime() / 1000 + duration;
+      if (ownArrival < union.time) {
+        $('#fleet2 #arrivalTime').html(getFormatedDate(union.time * 1000, '[d].[m].[y] [G]:[i]:[s]'));
+        $('#fleet2 #returnTime').html(getFormatedDate((union.time + duration) * 1000, '[d].[m].[y] [G]:[i]:[s]'));
+      }
     }
   }
 };

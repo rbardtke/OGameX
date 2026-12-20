@@ -350,10 +350,8 @@ class PhalanxService
             return 'Own fleet';
         }
 
-        // If attack mission (type 1 = Attack) or ACS Attack (type 2)
-        // TODO: ACS Attack (type 2) fleets are not yet shown in Phalanx scan results.
-        // Each union member fleet needs to be displayed individually, matching OGame behaviour.
-        if ($mission_type === 1) {
+        // Attack (1) and ACS attack (2): each union member's fleet is its own row, shown as hostile.
+        if ($mission_type === 1 || $mission_type === 2) {
             return 'Enemy fleet';
         }
 

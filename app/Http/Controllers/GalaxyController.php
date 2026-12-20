@@ -20,10 +20,10 @@ use OGame\Models\Highscore;
 use OGame\Models\Planet;
 use OGame\Models\Planet\Coordinate;
 use OGame\Services\AllianceClassService;
-use OGame\Services\BuddyService;
 use OGame\Services\CharacterClassService;
 use OGame\Services\CoordinateDistanceCalculator;
 use OGame\Services\DebrisFieldService;
+use OGame\Services\FleetUnionService;
 use OGame\Services\PhalanxService;
 use OGame\Services\PlanetMoveService;
 use OGame\Services\PlanetService;
@@ -44,11 +44,6 @@ class GalaxyController extends OGameController
      * @var PlanetServiceFactory
      */
     private PlanetServiceFactory $planetServiceFactory;
-
-    /**
-     * @var BuddyService
-     */
-    private BuddyService $buddyService;
 
     /**
      * Shows the galaxy index page.
@@ -321,7 +316,6 @@ class GalaxyController extends OGameController
      */
     private function getAvailableMissions(int $galaxy, int $system, int $position, PlanetService $planet): array
     {
-        $this->buddyService = app(BuddyService::class);
         $availableMissions = [];
 
         // Transport.
@@ -363,10 +357,8 @@ class GalaxyController extends OGameController
             $currentUserId = $this->playerService->getUser()->id;
             $targetUserId = $targetPlayer->getUser()->id;
 
-            $isBuddy = $this->buddyService->areBuddies($currentUserId, $targetUserId);
-
             // ACS Defend (only if target is buddy or ally member).
-            if ($isBuddy) {
+            if (app(FleetUnionService::class)->isAllyOrBuddy($currentUserId, $targetUserId)) {
                 $availableMissions[] = [
                     'missionType' => 5,
                     'link' => route('fleet.index', ['galaxy' => $galaxy, 'system' => $system, 'position' => $position, 'type' => $planet->getPlanetType()->value, 'mission' => 5]),
