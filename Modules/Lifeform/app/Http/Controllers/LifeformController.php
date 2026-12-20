@@ -19,6 +19,7 @@ use OGame\GameObjects\Models\Abstracts\LifeformObject;
 use OGame\GameObjects\Models\LifeformBuildingObject;
 use OGame\Http\Controllers\OGameController;
 use OGame\Models\Resources;
+use OGame\Models\UserLifeformXp;
 use OGame\Services\ObjectService;
 use OGame\Services\PlanetService;
 use OGame\Services\PlayerService;
@@ -115,19 +116,29 @@ class LifeformController extends OGameController
             return $this->moonView();
         }
 
-        $xp = [];
-        foreach (LifeformSpecies::playable() as $xpSpecies) {
-            $xp[] = ['species' => $xpSpecies, 'level' => $this->lifeformService->getXpLevel($player, $xpSpecies)];
+        $xpPoints = UserLifeformXp::query()->where('user_id', $player->getId())->pluck('xp', 'species');
+        $rows = [];
+        foreach (LifeformSpecies::playable() as $rowSpecies) {
+            $level = $this->lifeformService->getXpLevel($player, $rowSpecies);
+            $rows[] = [
+                'species' => $rowSpecies,
+                'key' => strtolower(str_replace("'", '', $rowSpecies->name)),
+                'level' => $level,
+                'xp' => (int)($xpPoints[$rowSpecies->value] ?? 0),
+                // Level L to L+1 needs 900 × (L+1) XP.
+                'xpNext' => $level >= LifeformService::XP_MAX_LEVEL ? 0 : 900 * ($level + 1),
+                'bonus' => $this->lifeformService->xpFactor($player, $rowSpecies) * 100,
+                'buildings' => array_values(array_filter(ObjectService::getLifeformBuildingObjects(), fn ($object) => $object->species === $rowSpecies)),
+                'research' => array_values(array_filter(ObjectService::getLifeformResearchObjects(), fn ($object) => $object->species === $rowSpecies)),
+            ];
         }
 
         $this->setBodyId('lfsettings');
 
         return view('lifeform::settings', [
             'planet' => $planet,
-            'canHaveLifeform' => $this->lifeformService->canHaveLifeform($planet),
             'species' => $this->lifeformService->getSpecies($planet),
-            'allSpecies' => LifeformSpecies::playable(),
-            'xp' => $xp,
+            'rows' => $rows,
             'xpMax' => LifeformService::XP_MAX_LEVEL,
             'isAdmin' => $player->isAdmin(),
         ]);
@@ -333,6 +344,17 @@ class LifeformController extends OGameController
         $request->validate(['species' => 'required|integer|in:1,2,3,4']);
 
         return $this->run(fn () => $this->lifeformService->switchSpecies($player->planets->current(), LifeformSpecies::from((int)$request->input('species'))));
+    }
+
+    /**
+     * Deactivate the lifeform of the current planet.
+     *
+     * @param PlayerService $player
+     * @return RedirectResponse
+     */
+    public function deactivateSpecies(PlayerService $player): RedirectResponse
+    {
+        return $this->run(fn () => $this->lifeformService->deactivateSpecies($player->planets->current()));
     }
 
     /**

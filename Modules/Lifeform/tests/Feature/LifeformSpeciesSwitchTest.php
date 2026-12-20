@@ -9,6 +9,7 @@ use OGame\Contracts\Lifeforms;
 use OGame\Enums\LifeformQueueKind;
 use OGame\Enums\LifeformSpecies;
 use OGame\Factories\PlanetServiceFactory;
+use OGame\Factories\PlayerServiceFactory;
 use OGame\Models\Resources;
 use OGame\Services\NullLifeforms;
 use OGame\Services\SettingsService;
@@ -126,7 +127,42 @@ class LifeformSpeciesSwitchTest extends IsolatedAccountTestCase
             $response->assertSee('Lifeform management not possible.');
             $response->assertSee('No lifeforms');
             $response->assertDontSee('id="lifeformSpecies"', false);
-            $response->assertDontSee('id="lifeformXp"', false);
         }
+    }
+
+    /**
+     * Lifeforms page as live: the reset notice, one box per species with level, XP and tech bonus, Select for the
+     * other species and Deactivate for the planet's own.
+     */
+    public function testLifeformsPage(): void
+    {
+        $this->lifeformService->switchSpecies($this->planetService, LifeformSpecies::Mechas);
+        $this->lifeformService->addXp(resolve(PlayerServiceFactory::class)->make($this->currentUserId, true), LifeformSpecies::Humans, 900 + 500);
+
+        $response = $this->get('/lifeform/settings');
+        $response->assertStatus(200);
+        $response->assertSee('Population will be reset.');
+        $response->assertSeeInOrder(['Humans', 'Rock&#039;tal', 'Mechas', 'Kaelesh'], false);
+        // Humans level 1 with 500 of the 1,800 XP to level 2, tech bonus 0.1 %.
+        $response->assertSee('Level 1: 500/1800 XP');
+        $response->assertSee('Lifeform tech bonus: 0.1 %');
+        $response->assertSee(route('lifeform.deactivate'));
+        $this->assertSame(1, substr_count((string)$response->getContent(), 'select-button deactivate'));
+        $this->assertSame(3, substr_count((string)$response->getContent(), '>Select</a>'));
+        // The species' buildings and research in the collapsible lists.
+        $response->assertSee('Lifeform Buildings');
+        $response->assertSee('Lifeform Research');
+    }
+
+    public function testDeactivatingTheLifeform(): void
+    {
+        $this->lifeformService->switchSpecies($this->planetService, LifeformSpecies::Rocktal);
+
+        $this->post('/lifeform/deactivate', ['_token' => csrf_token(), 'return' => 'settings'])
+            ->assertRedirect(route('lifeform.settings'));
+
+        $this->planetService->reloadPlanet();
+        $this->assertSame(LifeformSpecies::None, $this->planetService->getLifeformSpecies());
+        $this->get('/lifeform/settings')->assertStatus(200)->assertDontSee('select-button deactivate');
     }
 }

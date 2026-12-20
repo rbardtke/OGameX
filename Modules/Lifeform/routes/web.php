@@ -14,6 +14,7 @@ Route::middleware(['auth', 'banned', 'globalgame', 'locale', 'firstlogin'])->gro
     Route::get('/lifeform/research', [LifeformController::class, 'research'])->name('lifeform.research');
     Route::get('/lifeform/settings', [LifeformController::class, 'settings'])->name('lifeform.settings');
     Route::post('/lifeform/species', [LifeformController::class, 'switchSpecies'])->name('lifeform.species');
+    Route::post('/lifeform/deactivate', [LifeformController::class, 'deactivateSpecies'])->name('lifeform.deactivate');
     Route::post('/lifeform/add-buildrequest', [LifeformController::class, 'addBuildRequest'])->name('lifeform.addbuildrequest');
     Route::post('/lifeform/cancel-buildrequest', [LifeformController::class, 'cancelBuildRequest'])->name('lifeform.cancelbuildrequest');
     Route::get('/ajax/lifeform/details', [LifeformController::class, 'details'])->name('lifeform.details');

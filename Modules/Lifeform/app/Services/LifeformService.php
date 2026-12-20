@@ -1380,6 +1380,30 @@ class LifeformService
             throw new Exception(__('t_lifeforms.error.no_species'));
         }
 
+        $this->applySpecies($planet, $species);
+    }
+
+    /**
+     * Deactivate the planet's lifeform (live "Deactivate"): as a switch, but the planet is left without a species.
+     * Population and food are reset, running lifeform queues are cancelled and refunded, all levels are kept for a
+     * later reactivation.
+     *
+     * @param PlanetService $planet
+     * @return void
+     * @throws Exception When the switch is not allowed.
+     */
+    public function deactivateSpecies(PlanetService $planet): void
+    {
+        $this->applySpecies($planet, LifeformSpecies::None);
+    }
+
+    /**
+     * Set a planet's species (None to deactivate) with the switch rules.
+     *
+     * @throws Exception When the switch is not allowed.
+     */
+    private function applySpecies(PlanetService $planet, LifeformSpecies $species): void
+    {
         DB::transaction(function () use ($planet, $species) {
             $this->lockPlanet($planet);
 

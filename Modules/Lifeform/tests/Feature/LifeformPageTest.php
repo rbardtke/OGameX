@@ -102,7 +102,7 @@ class LifeformPageTest extends IsolatedAccountTestCase
         resolve(SettingsService::class)->set('lifeform_population_required', 0);
 
         $this->post('/lifeform/xp', ['_token' => csrf_token(), 'species' => 2, 'level' => 50])->assertStatus(403);
-        $this->get('/lifeform/settings')->assertStatus(200)->assertSee('lifeformXp')->assertDontSee(route('lifeform.xp'));
+        $this->get('/lifeform/settings')->assertStatus(200)->assertSee('Lifeform tech bonus:')->assertDontSee(route('lifeform.xp'));
     }
 
     /**

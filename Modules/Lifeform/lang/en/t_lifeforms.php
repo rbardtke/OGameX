@@ -41,6 +41,49 @@ return [
         'population_too_low' => 'The population of this research tier is too low for this slot.',
     ],
 
+    // Lifeforms page (select / deactivate the planet's lifeform). Labels and the notice as live shows them.
+    'settings' => [
+        'notice'      => 'Once the lifeform has been resettled on this planet, you have the option to settle one of the previously discovered lifeforms.',
+        'notice_list' => [
+            'Population will be reset.',
+            'Food will be reset.',
+            'All active lifeform construction queues will be cancelled and the raw materials reclaimed.',
+            'Exploration ships dispatched from this planet will abort their flights.',
+            'If no research for discovering lifeforms is available after deactivating, all exploration ships from all planets will abort their flights.',
+            'All building and research levels will be restored on reactivation.',
+        ],
+        'description' => 'Description',
+        'usage'       => 'Usage:',
+        'level_xp'    => 'Level :level: :xp/:next XP',
+        'level_max'   => 'Level :level',
+        'tech_bonus'  => 'Lifeform tech bonus: :bonus %',
+        'select'      => 'Select',
+        'deactivate'  => 'Deactivate',
+        // AI-TRANSLATED: verify against original OGame text
+        'deactivate_question' => 'Do you really want to deactivate the lifeform of this planet?',
+        // AI-TRANSLATED: verify against original OGame text
+        'select_question' => 'Do you really want to settle :species on this planet?',
+        // Written for OGameX, not the original OGame text: replace with the live descriptions.
+        'species_text' => [
+            'humans' => [
+                'description' => 'Humans spread across the universe after mastering hyperdrive travel and are now the most common lifeform in this part of the galaxy. They are versatile traders and researchers who adapt quickly to new worlds.',
+                'usage'       => 'A balanced lifeform: steady food production and population growth, and research that raises resource production on all planets. Humans do not enhance any class bonus.',
+            ],
+            'rocktal' => [
+                'description' => 'The Rock\'tal come from planetoids close to their sun, where only mineral-eating life survives. Their stony bodies made them masters of mining and of building with little material and energy.',
+                'usage'       => 'Mining specialists: cheaper and more efficient construction and resource extraction, but slower population growth and less food. Rock\'tal enhance the Collector class bonus.',
+            ],
+            'mechas' => [
+                'description' => 'The Mechas are machine intelligences linked by a shared neural network. Free of emotion, they copy themselves faster than any other lifeform and constantly look for new opportunities.',
+                'usage'       => 'Mechas grow their population quickly and build and repair fleets fast. They enhance the General class bonus.',
+            ],
+            'kaelesh' => [
+                'description' => 'The Kaelesh are born between the folds of space and time and roam the universe until they choose a world to settle. Their travels gave them deep knowledge of the galaxy\'s secrets.',
+                'usage'       => 'Research and exploration specialists: shorter research and expedition times, more successful expeditions with fewer lost fleets, and little need for food. Kaelesh enhance the Discoverer class bonus.',
+            ],
+        ],
+    ],
+
     // TODO: verify against original OGame text (labels of the plain lifeform page).
     'page' => [
         'title'           => 'Lifeform',
