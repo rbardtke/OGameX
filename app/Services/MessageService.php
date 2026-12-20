@@ -10,7 +10,6 @@ use OGame\GameMessages\Abstracts\GameMessage;
 use OGame\GameMessages\BattleReport;
 use OGame\GameMessages\EspionageReport;
 use OGame\GameMessages\FleetLostContact;
-use OGame\GameMessages\SharedEspionageReport;
 use OGame\GameMessages\WelcomeMessage;
 use OGame\Models\Message;
 use OGame\Models\User;
@@ -41,9 +40,15 @@ class MessageService
     public const int SHARE_TEXT_MAX_LENGTH = 2000;
 
     /**
-     * Keys of the messages that can be shared (espionage reports, also ones shared with the player).
+     * Messages that can be shared (reports, also ones shared with the player), by key: the report column they point
+     * to and the key of the copy the recipients get.
      */
-    private const array SHAREABLE_KEYS = ['espionage_report', 'shared_espionage_report'];
+    private const array SHAREABLE = [
+        'espionage_report' => ['column' => 'espionage_report_id', 'shared_key' => 'shared_espionage_report'],
+        'shared_espionage_report' => ['column' => 'espionage_report_id', 'shared_key' => 'shared_espionage_report'],
+        'battle_report' => ['column' => 'battle_report_id', 'shared_key' => 'shared_battle_report'],
+        'shared_battle_report' => ['column' => 'battle_report_id', 'shared_key' => 'shared_battle_report'],
+    ];
 
     /**
      * Define tab and subtab structure.
@@ -61,6 +66,7 @@ class MessageService
         'communication' => [
             'messages',
             'information',
+            'shared_combat',
             'shared_espionage',
         ],
         'economy' => [
@@ -445,11 +451,15 @@ class MessageService
      */
     public function getShareableMessage(int $messageId): Message|null
     {
-        return Message::where('id', $messageId)
+        $message = Message::where('id', $messageId)
             ->where('user_id', $this->player->getId())
-            ->whereIn('key', self::SHAREABLE_KEYS)
-            ->whereNotNull('espionage_report_id')
+            ->whereIn('key', array_keys(self::SHAREABLE))
             ->first();
+        if ($message === null || $message->{self::SHAREABLE[$message->key]['column']} === null) {
+            return null;
+        }
+
+        return $message;
     }
 
     /**
@@ -476,9 +486,9 @@ class MessageService
     }
 
     /**
-     * Shares one of the current player's espionage reports, as live: with "all players" (every alliance member) and
-     * any player named. Each recipient gets it under Communication, "Shared Espionage Reports", with the sharer's
-     * comment.
+     * Shares one of the current player's espionage or combat reports, as live: with "all players" (every alliance
+     * member) and any player named. Each recipient gets it under Communication, "Shared Espionage Reports" or "Shared
+     * Combat Reports", with the sharer's comment.
      *
      * @param int $messageId
      * @param array<int, mixed> $recipients 'all' ("all players": every alliance member) or player names.
@@ -527,7 +537,7 @@ class MessageService
         }
 
         $buddyService = resolve(BuddyService::class);
-        $key = resolve(SharedEspionageReport::class)->getKey();
+        $shareable = self::SHAREABLE[$message->key];
         $sent = 0;
         foreach (array_keys($userIds) as $userId) {
             // Not to players who ignore the sharer.
@@ -537,9 +547,9 @@ class MessageService
 
             $shared = new Message();
             $shared->user_id = $userId;
-            $shared->key = $key;
+            $shared->key = $shareable['shared_key'];
             $shared->sender_user_id = $this->player->getId();
-            $shared->espionage_report_id = $message->espionage_report_id;
+            $shared->{$shareable['column']} = $message->{$shareable['column']};
             $shared->params = ['text' => $text];
             $shared->save();
             $sent++;

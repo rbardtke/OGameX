@@ -77,6 +77,7 @@ class MessagesController extends OGameController
                 $unread_messages_count = [
                     'messages' => $messageService->getUnreadMessagesCountForSubTab('communication', 'messages'),
                     'information' => $messageService->getUnreadMessagesCountForSubTab('communication', 'information'),
+                    'shared_combat' => $messageService->getUnreadMessagesCountForSubTab('communication', 'shared_combat'),
                     'shared_espionage' => $messageService->getUnreadMessagesCountForSubTab('communication', 'shared_espionage'),
                 ];
 

@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use OGame\Factories\GameMessageFactory;
 use OGame\Factories\PlayerServiceFactory;
+use OGame\Models\BattleReport;
 use OGame\Models\EspionageReport;
 use OGame\Models\Message;
 use OGame\Models\User;
@@ -158,6 +159,44 @@ class MessageFavouriteShareTest extends AccountTestCase
     }
 
     /**
+     * Combat reports: the footer (list and full report) has favourite and share, attack and espionage on a foreign
+     * location, no live leftovers; shared, the copy goes under Communication, "Shared Combat Reports".
+     */
+    public function testShareCombatReport(): void
+    {
+        $recipient = User::factory()->create();
+        $message = $this->createBattleReportMessage();
+
+        $list = $this->get('/ajax/messages?tab=fleets&subtab=combat_reports');
+        $list->assertStatus(200);
+        $list->assertSeeInOrder(['msgFavouriteBtn icon_not_favorited', 'msgShareBtn', 'msgAttackBtn', 'msgEspionageBtn'], false);
+        $list->assertSee('/ajax/messages/' . $message->id . '/share', false);
+
+        $full = $this->get('/ajax/messages/' . $message->id);
+        $full->assertStatus(200);
+        $full->assertSee('/ajax/messages/' . $message->id . '/share', false);
+        $full->assertDontSee('gameforge', false);
+        $full->assertDontSee('8196210', false);
+        $full->assertDontSee('cr-en-255', false);
+
+        $this->get('/ajax/messages/' . $message->id . '/share')->assertStatus(200);
+        $this->post('/messages/share', ['messageId' => $message->id, 'recipients' => [$recipient->username], 'text' => 'look'])
+            ->assertJsonPath('error', false);
+
+        $shared = Message::where('user_id', $recipient->id)->first();
+        $this->assertNotNull($shared);
+        $this->assertSame('shared_battle_report', $shared->key);
+        $this->assertSame($message->battle_report_id, $shared->battle_report_id);
+        $this->assertNull($shared->espionage_report_id);
+
+        $gameMessage = GameMessageFactory::createGameMessage($shared);
+        $this->assertSame('communication', $gameMessage->getTab());
+        $this->assertSame('shared_combat', $gameMessage->getSubtab());
+        $this->assertSame($this->currentUsername, $gameMessage->getFrom());
+        $this->assertStringContainsString('look', $gameMessage->getBody());
+    }
+
+    /**
      * Without an alliance there is no "all players"; players can still be named.
      */
     public function testShareDialogWithoutAlliance(): void
@@ -191,6 +230,36 @@ class MessageFavouriteShareTest extends AccountTestCase
         $message->key = 'espionage_report';
         $message->espionage_report_id = $report->id;
         $message->favourite = $favourite;
+        $message->save();
+
+        return $message;
+    }
+
+    /**
+     * A combat report message of the current player (as attacker) about a foreign planet.
+     */
+    private function createBattleReportMessage(): Message
+    {
+        $foreignPlanet = $this->getNearbyForeignPlanet();
+        $coordinates = $foreignPlanet->getPlanetCoordinates();
+
+        $report = new BattleReport();
+        $report->planet_galaxy = $coordinates->galaxy;
+        $report->planet_system = $coordinates->system;
+        $report->planet_position = $coordinates->position;
+        $report->planet_user_id = $foreignPlanet->getPlayer()?->getId();
+        $report->attacker = ['player_id' => $this->currentUserId, 'resource_loss' => 0, 'units' => [], 'weapon_technology' => 0, 'shielding_technology' => 0, 'armor_technology' => 0];
+        $report->defender = ['player_id' => $report->planet_user_id, 'resource_loss' => 0, 'units' => [], 'weapon_technology' => 0, 'shielding_technology' => 0, 'armor_technology' => 0];
+        $report->rounds = [];
+        $report->loot = ['percentage' => 50, 'metal' => 0, 'crystal' => 0, 'deuterium' => 0];
+        $report->debris = ['metal' => 0, 'crystal' => 0];
+        $report->repaired_defenses = [];
+        $report->save();
+
+        $message = new Message();
+        $message->user_id = $this->currentUserId;
+        $message->key = 'battle_report';
+        $message->battle_report_id = $report->id;
         $message->save();
 
         return $message;

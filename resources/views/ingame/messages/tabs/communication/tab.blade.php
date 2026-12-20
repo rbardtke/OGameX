@@ -31,10 +31,13 @@
                 <li id="subtabs-nfCommunication12" class="list_item ui-tabs-tab ui-corner-top ui-state-default ui-tab"
                     data-subtabname="Shared Combat Reports" data-tabid="12" role="tab" tabindex="-1"
                     aria-controls="ui-id-36" aria-labelledby="ui-id-35" aria-selected="false" aria-expanded="false">
-                    <a href="#" class="txt_link ui-tabs-anchor"
+                    <a href="{{ route('messages.ajax.gettabcontents', ['tab' => 'communication', 'subtab' => 'shared_combat']) }}"
+                       class="txt_link ui-tabs-anchor"
                        role="presentation" tabindex="-1" id="ui-id-35">
                         {{ __('t_ingame.messages.subtab_shared_combat') }}
-                        <span></span>
+                        @if ($unread_messages_count['shared_combat'] > 0)
+                            <span>({{ $unread_messages_count['shared_combat'] }})</span>
+                        @endif
                     </a>
                 </li>
                 <li id="subtabs-nfCommunication11" class="list_item ui-tabs-tab ui-corner-top ui-state-default ui-tab"

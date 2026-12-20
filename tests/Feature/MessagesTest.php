@@ -39,11 +39,11 @@ class MessagesTest extends MoonTestCase
         foreach ($gameMessages as $gameMessage) {
             // Skip:
             // - espionage_report as it requires special handling and is tested separately by testEspionageReport().
-            // - shared_espionage_report likewise, tested by MessageFavouriteShareTest.
+            // - shared_espionage_report and shared_battle_report likewise, tested by MessageFavouriteShareTest.
             // - battle_report as it requires special handling and is tested separately by testBattleReport().
             // - expedition game messages as they require special handling and are tested separately by testExpeditionGameMessageTranslationVariations().
             // - lifeform_discovery has one body per outcome and is tested by LifeformDiscoveryTest::testReportBodies().
-            if ($gameMessage->getKey() === 'espionage_report' || $gameMessage->getKey() === 'shared_espionage_report' || $gameMessage->getKey() === 'battle_report' || $gameMessage->getKey() === 'lifeform_discovery' || $gameMessage instanceof ExpeditionGameMessage) {
+            if ($gameMessage->getKey() === 'espionage_report' || $gameMessage->getKey() === 'shared_espionage_report' || $gameMessage->getKey() === 'shared_battle_report' || $gameMessage->getKey() === 'battle_report' || $gameMessage->getKey() === 'lifeform_discovery' || $gameMessage instanceof ExpeditionGameMessage) {
                 continue;
             }
 

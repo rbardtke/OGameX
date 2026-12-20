@@ -156,6 +156,13 @@ Artefacts found: :artefacts',
     ],
 
     // ------------------------
+    // AI-TRANSLATED: verify against original OGame text
+    'shared_battle_report' => [
+        'from' => ':sender_name',
+        'subject' => 'Combat report :planet',
+    ],
+
+    // ------------------------
     'espionage_detected' => [
         'from' => 'Fleet Command',
         'subject' => 'Espionage report from Planet :planet',

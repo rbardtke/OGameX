@@ -95,6 +95,40 @@ class BattleReport extends GameMessage
     }
 
     /**
+     * The report's footer buttons: favourite, share and (not at one of the viewer's own planets) attack and espionage.
+     *
+     * @return string
+     */
+    public function getFooterActions(): string
+    {
+        if ($this->loadBattleReportModel()->id === null) {
+            return '';
+        }
+
+        return view('ingame.messages.partials.battle_report_actions', $this->actionParams())->render();
+    }
+
+    /**
+     * Parameters of the footer buttons.
+     *
+     * @return array<string, int|bool>
+     */
+    protected function actionParams(): array
+    {
+        $report = $this->loadBattleReportModel();
+
+        return [
+            'message_id' => $this->message->id,
+            'favourite' => $this->isFavourite(),
+            'target_actions' => $report->planet_user_id !== $this->message->user_id,
+            'galaxy' => $report->planet_galaxy,
+            'system' => $report->planet_system,
+            'position' => $report->planet_position,
+            'planet_type' => $report->planet_type,
+        ];
+    }
+
+    /**
      * @inheritdoc
      */
     public function getFooterDetails(): string
@@ -450,6 +484,7 @@ class BattleReport extends GameMessage
         ]);
 
         return [
+            'actions' => $this->actionParams(),
             'attacker_combat_json' => $attackerSide['json'],
             'defender_combat_json' => $defenderSide['json'],
             'attacker_participants' => $attackerSide['participants'],

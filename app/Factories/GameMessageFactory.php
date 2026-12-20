@@ -44,6 +44,7 @@ use OGame\GameMessages\MoonDestructionSuccess;
 use OGame\GameMessages\PlanetRelocationSuccess;
 use OGame\GameMessages\ReturnOfFleet;
 use OGame\GameMessages\ReturnOfFleetWithResources;
+use OGame\GameMessages\SharedBattleReport;
 use OGame\GameMessages\SharedEspionageReport;
 use OGame\GameMessages\TransportArrived;
 use OGame\GameMessages\TransportReceived;
@@ -85,6 +86,7 @@ class GameMessageFactory
         'shared_espionage_report' => SharedEspionageReport::class,
         'espionage_detected' => DefenderEspionageDetected::class,
         'battle_report' => BattleReport::class,
+        'shared_battle_report' => SharedBattleReport::class,
         'fleet_lost_contact' => FleetLostContact::class,
         'debris_field_harvest' => DebrisFieldHarvest::class,
 
