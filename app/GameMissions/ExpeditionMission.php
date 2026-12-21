@@ -40,6 +40,7 @@ use OGame\Models\User;
 use OGame\Services\CharacterClassService;
 use OGame\Services\DarkMatterService;
 use OGame\Services\DebrisFieldService;
+use OGame\Services\DirectiveService;
 use OGame\Services\ExpeditionFindService;
 use OGame\Services\HonourService;
 use OGame\Services\ItemActivationService;
@@ -161,6 +162,11 @@ class ExpeditionMission extends GameMission
     {
         // Get the units of the mission.
         $units = $this->fleetMissionService->getFleetUnits(mission: $mission);
+
+        // Directives: a mission asks for an expedition with Small Cargo ships.
+        foreach ($units->units as $unit) {
+            resolve(DirectiveService::class)->recordEvent($mission->user_id, 'expedition', $unit->unitObject->machine_name);
+        }
 
         $returnResources = new Resources(0, 0, 0, 0);
 

@@ -24,6 +24,7 @@ use OGame\Models\FleetUnion;
 use OGame\Models\Planet;
 use OGame\Models\Planet\Coordinate;
 use OGame\Models\Resources;
+use OGame\Services\DirectiveService;
 use OGame\Services\FleetMissionService;
 use OGame\Services\FleetUnionService;
 use OGame\Services\MessageService;
@@ -506,6 +507,11 @@ abstract class GameMission
 
         // Save the new fleet mission.
         $mission->save();
+
+        // Directives: a mission asks to send a fleet with resources to position 16.
+        if ($targetCoordinate->position === 16 && $resources->sum() > 0) {
+            resolve(DirectiveService::class)->recordEvent($player->getId(), 'fleet_to_16');
+        }
 
         // Check if the created mission arrival time is in the past. This can happen if the planet hasn't been updated
         // for some time and missions have already played out in the meantime.

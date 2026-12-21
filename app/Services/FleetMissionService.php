@@ -744,5 +744,8 @@ class FleetMissionService
             'messageService' => $this->messageService,
         ]);
         $missionObject->cancel($mission);
+
+        // Directives: a mission asks to recall a fleet.
+        resolve(DirectiveService::class)->recordEvent($mission->user_id, 'recall');
     }
 }

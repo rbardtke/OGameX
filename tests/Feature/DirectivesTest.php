@@ -89,6 +89,122 @@ class DirectivesTest extends AccountTestCase
     }
 
     /**
+     * Directive II – The First Ship: opening the Small Cargo tech tree, research and ship missions, an alliance,
+     * renaming the home planet and sending a buddy request.
+     */
+    public function testDirectiveTwoMissions(): void
+    {
+        $this->enable();
+        $this->get('/overlay/directives?chapter=2')->assertStatus(200)
+            ->assertSee('Directive II – The First Ship')
+            ->assertSee('Open the tech tree for Small Cargos')
+            ->assertSee('Research Combustion Drive to level 2')
+            ->assertSee('Produce 1x Small Cargo')
+            ->assertSee('data-taskid="5014" data-state="none"', false)
+            ->assertSee('data-taskid="5021" data-state="none"', false);
+
+        // Small Cargo: object 202.
+        $this->get('/ajax/techtree?object_id=202&tab=1')->assertStatus(200);
+        $this->playerSetResearchLevel('energy_technology', 1);
+        $this->planetAddUnit('small_cargo', 1);
+        $this->post('ajax/planet-abandon/rename', ['_token' => csrf_token(), 'newPlanetName' => 'Homeworld']);
+        $receiver = $this->getNearbyForeignPlanet()->getPlayer();
+        $this->assertNotNull($receiver);
+        $this->post('/buddies/send-request', ['_token' => csrf_token(), 'receiver_id' => $receiver->getId()])->assertJson(['success' => true]);
+
+        $this->get('/overlay/directives?chapter=2')
+            ->assertSee('data-taskid="5014" data-state="completed"', false)
+            ->assertSee('data-taskid="5016" data-state="completed"', false)
+            ->assertSee('data-taskid="5017" data-state="none"', false)
+            ->assertSee('data-taskid="5020" data-state="completed"', false)
+            ->assertSee('data-taskid="5022" data-state="completed"', false)
+            ->assertSee('data-taskid="5023" data-state="completed"', false)
+            ->assertSee('/img/objects/units/small_cargo_small.jpg', false);
+    }
+
+    /**
+     * Directive III – Knowledge Is Power: tearing a building down, recalling a fleet, a fleet with resources to
+     * position 16 and spying on a player are missions; live's labels Track Mission and Collect reward.
+     */
+    public function testDirectiveThreeMissions(): void
+    {
+        $this->enable();
+        $this->get('/overlay/directives?chapter=3')->assertStatus(200)
+            ->assertSee('Directive III – Knowledge Is Power')
+            ->assertSee('Tear down Fusion Reactor')
+            ->assertSee('Send a “Travel” mission with resources to position 16')
+            ->assertSee('Track Mission')
+            ->assertSee('Collect reward');
+
+        // A fleet sent and recalled.
+        $this->planetAddUnit('small_cargo', 1);
+        $this->planetAddResources(new \OGame\Models\Resources(0, 0, 10000, 0));
+        $target = $this->getNearbyForeignPlanet()->getPlanetCoordinates();
+        $this->post('/ajax/fleet/dispatch/send-fleet', [
+            'galaxy' => $target->galaxy, 'system' => $target->system, 'position' => $target->position,
+            'type' => 1, 'mission' => 3, 'metal' => 0, 'crystal' => 0, 'deuterium' => 0,
+            'holdingtime' => 0, 'speed' => 10, 'am202' => 1, '_token' => csrf_token(),
+        ])->assertJson(['success' => true]);
+        $mission = \OGame\Models\FleetMission::where('user_id', $this->currentUserId)->latest('id')->firstOrFail();
+        resolve(\OGame\Services\FleetMissionService::class)->cancelMission($mission);
+
+        $directives = resolve(DirectiveService::class);
+        $directives->recordEvent($this->currentUserId, 'teardown', 'fusion_plant');
+        $directives->recordEvent($this->currentUserId, 'spy_player');
+        $this->get('/overlay/directives?chapter=3')
+            ->assertSee('data-taskid="5026" data-state="completed"', false)
+            ->assertSee('data-taskid="5030" data-state="completed"', false)
+            ->assertSee('data-taskid="5031" data-state="none"', false)
+            ->assertSee('data-taskid="5032" data-state="completed"', false);
+    }
+
+    /**
+     * Directive IV – Deep Space: founding and renaming a colony and building on it; the colony task pays a Colony
+     * Ship.
+     */
+    public function testDirectiveFourColony(): void
+    {
+        $this->enable();
+        $colony = $this->createPlanetAtSafeCoordinate($this->currentUserId);
+        $colony->setObjectLevel(1, 2);
+
+        $this->get('/overlay/directives?chapter=4')->assertStatus(200)
+            ->assertSee('Directive IV – Deep Space')
+            ->assertSee('Upgrade Metal Mine on a colonised planet to level 2')
+            ->assertSee('Complete an expedition with Small Cargo ships')
+            ->assertSee('/img/objects/units/colony_ship_small.jpg', false)
+            ->assertSee('data-taskid="5038" data-state="completed"', false);
+
+        $before = (int)Planet::where('id', $this->planetService->getPlanetId())->value('colony_ship');
+        $this->get('/ajax/directives/collect-task?ajax=1&taskId=5038')->assertSee('"success":true', false)->assertSee('Colony Ship: 1');
+        $this->assertSame($before + 1, (int)Planet::where('id', $this->planetService->getPlanetId())->value('colony_ship'));
+
+        // Renaming the colony.
+        $this->get('/overview?cp=' . $colony->getPlanetId());
+        $this->post('ajax/planet-abandon/rename', ['_token' => csrf_token(), 'newPlanetName' => 'Colony']);
+        $this->get('/overlay/directives?chapter=4')->assertSee('data-taskid="5039" data-state="completed"', false);
+    }
+
+    /**
+     * Directive V – Securing the Borders: defences count like ships; live's mission texts name Weapons and Shielding
+     * Technology.
+     */
+    public function testDirectiveFive(): void
+    {
+        $this->enable();
+        $this->planetAddUnit('rocket_launcher', 1);
+        $this->playerSetResearchLevel('weapon_technology', 1);
+        $this->get('/overlay/directives?chapter=5')->assertStatus(200)
+            ->assertSee('Directive V – Securing the Borders')
+            ->assertSee('Produce 1x Rocket Launcher')
+            ->assertSee('Research Weapons Technology to level 1')
+            ->assertSee('Research Shielding Technology to level 1')
+            ->assertSee('data-taskid="5043" data-state="completed"', false)
+            ->assertSee('data-taskid="5050" data-state="completed"', false)
+            ->assertSee('data-taskid="5052" data-state="none"', false);
+    }
+
+    /**
      * Claim All needs every task done; it pays the tasks not collected and the directive's reward.
      */
     public function testClaimAll(): void
@@ -110,7 +226,7 @@ class DirectivesTest extends AccountTestCase
         // Welcome Cadet!'s 500 and the directive's 1,000 Dark Matter.
         $this->assertSame($dm + 1500, (int)User::where('id', $this->currentUserId)->value('dark_matter'));
         $this->assertTrue(UserDirectiveChapter::where('user_id', $this->currentUserId)->where('chapter_id', 1)->exists());
-        $this->assertSame(0, $directives->collectableCount($this->currentUserId));
+        $this->assertSame(0, $directives->collectableCount($this->currentUserId, 1));
         $this->get('/ajax/directives/collect-chapter?ajax=1&chapterId=1')->assertSee('"success":false', false);
         $this->assertCount(13, DirectiveConstants::CHAPTERS[1]['tasks']);
     }

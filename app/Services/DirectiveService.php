@@ -77,6 +77,9 @@ class DirectiveService
                 if ($type === 'percent' && (($action['object'] ?? '') !== $object || (int)($action['percent'] ?? 0) !== $value)) {
                     continue;
                 }
+                if (in_array($type, ['techtree', 'teardown', 'expedition'], true) && ($action['object'] ?? '') !== $object) {
+                    continue;
+                }
                 $this->markDone($userId, $taskId, $index);
             }
         }
@@ -270,7 +273,8 @@ class DirectiveService
         $factor = $this->settings->directivesScaleWithEconomy() ? max(1, $this->settings->economySpeed()) : 1;
         $scaled = [];
         foreach ($reward as $type => $amount) {
-            $scaled[$type] = $type === 'dark_matter' ? $amount : (int)($amount * $factor);
+            // Resources scale; dark matter and ships do not.
+            $scaled[$type] = in_array($type, ['metal', 'crystal', 'deuterium'], true) ? (int)($amount * $factor) : $amount;
         }
 
         return $scaled;
@@ -286,6 +290,31 @@ class DirectiveService
         return match ($action['type']) {
             'open_overview' => __('t_directives.action_open_overview'),
             'energy_positive' => __('t_directives.action_energy_positive'),
+            'techtree' => __('t_directives.action_techtree_' . $action['object']),
+            'research' => __('t_directives.action_research', [
+                'research' => isset($action['name']) ? __((string)$action['name']) : ObjectService::getObjectByMachineName((string)$action['object'])->title,
+                'level' => (int)$action['level'],
+            ]),
+            'ships' => __('t_directives.action_ships', [
+                'ship' => ObjectService::getObjectByMachineName((string)$action['object'])->title,
+                'amount' => (int)$action['amount'],
+            ]),
+            'teardown' => __('t_directives.action_teardown', [
+                'building' => ObjectService::getObjectByMachineName((string)$action['object'])->title,
+            ]),
+            'spy_player' => __('t_directives.action_spy_player'),
+            'fleet_to_16' => __('t_directives.action_fleet_to_16'),
+            'recall' => __('t_directives.action_recall'),
+            'colonise' => __('t_directives.action_colonise'),
+            'rename_colony' => __('t_directives.action_rename_colony'),
+            'building_colony' => __('t_directives.action_building_colony', [
+                'building' => ObjectService::getObjectByMachineName((string)$action['object'])->title,
+                'level' => (int)$action['level'],
+            ]),
+            'expedition' => __('t_directives.action_expedition_' . $action['object']),
+            'alliance' => __('t_directives.action_alliance'),
+            'rename_home_planet' => __('t_directives.action_rename_home_planet'),
+            'buddy_request' => __('t_directives.action_buddy_request'),
             'percent' => __('t_directives.action_percent', [
                 'building' => ObjectService::getObjectByMachineName((string)$action['object'])->title,
                 'percent' => (int)$action['percent'],
@@ -313,6 +342,28 @@ class DirectiveService
                 return false;
             case 'energy_positive':
                 return $player->planets->current()->energy()->get() >= 0;
+            case 'research':
+                return $player->getResearchLevel((string)$action['object']) >= (int)$action['level'];
+            case 'ships':
+                $amount = 0;
+                foreach ($player->planets->all() as $body) {
+                    $amount += $body->getObjectAmount((string)$action['object']);
+                }
+
+                return $amount >= (int)$action['amount'];
+            case 'alliance':
+                return $player->getUser()->alliance_id !== null;
+            case 'colonise':
+                return count($player->planets->allPlanets()) > 1;
+            case 'building_colony':
+                $home = $player->planets->first()?->getPlanetId();
+                foreach ($player->planets->allPlanets() as $planet) {
+                    if ($planet->getPlanetId() !== $home && $planet->getObjectLevel((string)$action['object']) >= (int)$action['level']) {
+                        return true;
+                    }
+                }
+
+                return false;
             default:
                 return false;
         }
@@ -367,6 +418,11 @@ class DirectiveService
         }
         if (($reward['dark_matter'] ?? 0) > 0) {
             resolve(DarkMatterService::class)->credit($player->getUser(), $reward['dark_matter'], DarkMatterTransactionType::DIRECTIVES->value, 'Directives');
+        }
+        foreach ($reward as $type => $amount) {
+            if (!in_array($type, ['metal', 'crystal', 'deuterium', 'dark_matter'], true) && $amount > 0) {
+                $player->planets->current()->addUnit($type, $amount);
+            }
         }
     }
 }

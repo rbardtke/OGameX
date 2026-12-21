@@ -5,16 +5,33 @@ namespace OGame\GameConstants;
 /**
  * Directives: live's guided tasks ("Directive I – A Sound Economy", …). Each directive (chapter) has tasks; each task
  * has missions (actions) to complete and rewards to collect; collecting every task's rewards and then the directive
- * (Claim All) pays the directive's own reward. Live (en-283 screenshots, 2026-12-21): Directive I.
+ * (Claim All) pays the directive's own reward. Live (en-283 screenshots, 2026-12-21): Directives I to V.
  *
- * Action types:
+ * Action types (an action's optional `name` is the translation key of the object's name in its text, where live's
+ * mission text names it differently from the object's title):
  * - open_overview: open the Directives overview.
  * - building: a building at level `level` or higher (on any of the player's planets; assumed).
  * - energy_positive: a positive energy balance on the current planet.
  * - percent: the production of a building set to `percent` on the Resources settings page (the setting is saved
  *   while the task is not collected).
+ * - techtree: the tech tree of `object` opened.
+ * - research: a research at level `level` or higher.
+ * - ships: `amount` ships of `object` (on the player's planets; assumed: owning them counts, not only building them).
+ * - alliance: being in an alliance (created or joined).
+ * - rename_home_planet: the home planet (the first) renamed.
+ * - buddy_request: a buddy request sent.
+ * - teardown: a building of `object` torn down (one level).
+ * - spy_player: an Espionage Probe reaching another player's planet or moon.
+ * - fleet_to_16: a fleet with resources sent to position 16. Live asks for its "Travel" mission, which OGameX does
+ *   not have: any fleet with resources sent there counts (assumed).
+ * - recall: a fleet recalled.
+ * - colonise: a colony founded (more than one planet; assumed: owning one counts).
+ * - rename_colony: a colonised planet (not the home planet, not a moon) renamed.
+ * - building_colony: a building at level `level` or higher on a colonised planet.
+ * - expedition: an expedition with `object` ships in the fleet completed (its outcome reached).
  *
- * Rewards: metal, crystal, deuterium (to the current planet; assumed) and dark_matter. With the admin setting
+ * Rewards: metal, crystal, deuterium (to the current planet; assumed), dark_matter, and ships by machine name
+ * (to the current planet; assumed). With the admin setting
  * "scale with economy", the resource rewards are multiplied by the economy speed (dark matter is not).
  */
 class DirectiveConstants
@@ -31,11 +48,35 @@ class DirectiveConstants
             'tasks' => [5001, 5002, 5003, 5004, 5005, 5006, 5007, 5008, 5009, 5010, 5011, 5012, 5013],
             'reward' => ['metal' => 5000, 'crystal' => 2500, 'deuterium' => 500, 'dark_matter' => 1000],
         ],
+        2 => [
+            'roman' => 'II',
+            'title' => 't_directives.chapter_2',
+            'tasks' => [5014, 5015, 5016, 5017, 5018, 5019, 5020, 5021, 5022, 5023],
+            'reward' => ['metal' => 1500, 'crystal' => 750, 'deuterium' => 250, 'dark_matter' => 2000],
+        ],
+        3 => [
+            'roman' => 'III',
+            'title' => 't_directives.chapter_3',
+            'tasks' => [5024, 5025, 5026, 5027, 5028, 5029, 5030, 5031, 5032],
+            'reward' => ['metal' => 4000, 'crystal' => 1500, 'deuterium' => 1000, 'dark_matter' => 3000],
+        ],
+        4 => [
+            'roman' => 'IV',
+            'title' => 't_directives.chapter_4',
+            'tasks' => [5033, 5034, 5035, 5036, 5037, 5038, 5039, 5040, 5041, 5042],
+            'reward' => ['metal' => 10000, 'crystal' => 5000, 'deuterium' => 2500, 'dark_matter' => 4000],
+        ],
+        5 => [
+            'roman' => 'V',
+            'title' => 't_directives.chapter_5',
+            'tasks' => [5043, 5044, 5045, 5046, 5047, 5048, 5049, 5050, 5051, 5052, 5053],
+            'reward' => ['metal' => 15000, 'crystal' => 7500, 'deuterium' => 1500, 'dark_matter' => 5000],
+        ],
     ];
 
     /**
-     * Tasks by id (live's ids start at 5001): the picture shown with the description (a building, else First Officer
-     * Nova), the missions and the reward.
+     * Tasks by id (live's ids start at 5001): the picture shown with the description (a game object's, else First
+     * Officer Nova), the missions and the reward.
      *
      * @var array<int, array{image: string|null, actions: list<array<string, int|string>>, reward: array<string, int>}>
      */
@@ -80,6 +121,94 @@ class DirectiveConstants
             ['type' => 'building', 'object' => 'crystal_store', 'level' => 1],
             ['type' => 'building', 'object' => 'deuterium_store', 'level' => 1],
         ], 'reward' => ['metal' => 3000, 'crystal' => 1500]],
+
+        // Directive II – The First Ship (live ids unknown: numbered on from Directive I).
+        5014 => ['image' => 'small_cargo', 'actions' => [['type' => 'techtree', 'object' => 'small_cargo']], 'reward' => ['deuterium' => 300]],
+        5015 => ['image' => 'research_lab', 'actions' => [['type' => 'building', 'object' => 'research_lab', 'level' => 1]], 'reward' => ['metal' => 100, 'crystal' => 200, 'deuterium' => 100]],
+        5016 => ['image' => 'energy_technology', 'actions' => [['type' => 'research', 'object' => 'energy_technology', 'level' => 1]], 'reward' => ['crystal' => 500, 'deuterium' => 250]],
+        5017 => ['image' => 'combustion_drive', 'actions' => [['type' => 'research', 'object' => 'combustion_drive', 'level' => 2]], 'reward' => ['crystal' => 500, 'deuterium' => 250]],
+        5018 => ['image' => 'robot_factory', 'actions' => [['type' => 'building', 'object' => 'robot_factory', 'level' => 2]], 'reward' => ['metal' => 500, 'crystal' => 250, 'deuterium' => 400]],
+        5019 => ['image' => 'shipyard', 'actions' => [['type' => 'building', 'object' => 'shipyard', 'level' => 2]], 'reward' => ['metal' => 500, 'crystal' => 250, 'deuterium' => 400]],
+        5020 => ['image' => 'small_cargo', 'actions' => [['type' => 'ships', 'object' => 'small_cargo', 'amount' => 1]], 'reward' => ['metal' => 500, 'crystal' => 250, 'deuterium' => 100]],
+        5021 => ['image' => null, 'actions' => [['type' => 'alliance']], 'reward' => ['metal' => 300, 'crystal' => 150]],
+        5022 => ['image' => null, 'actions' => [['type' => 'rename_home_planet']], 'reward' => ['metal' => 300, 'crystal' => 150]],
+        5023 => ['image' => null, 'actions' => [['type' => 'buddy_request']], 'reward' => ['metal' => 300, 'crystal' => 150]],
+
+        // Directive III – Knowledge Is Power.
+        5024 => ['image' => 'energy_technology', 'actions' => [['type' => 'research', 'object' => 'energy_technology', 'level' => 3]], 'reward' => ['metal' => 2500, 'crystal' => 1500]],
+        5025 => ['image' => 'fusion_plant', 'actions' => [['type' => 'building', 'object' => 'fusion_plant', 'level' => 1]], 'reward' => ['metal' => 500, 'crystal' => 250, 'deuterium' => 100]],
+        5026 => ['image' => 'fusion_plant', 'actions' => [['type' => 'teardown', 'object' => 'fusion_plant']], 'reward' => ['metal' => 300, 'crystal' => 200, 'deuterium' => 100]],
+        5027 => ['image' => 'solar_satellite', 'actions' => [
+            ['type' => 'building', 'object' => 'metal_mine', 'level' => 8],
+            ['type' => 'building', 'object' => 'solar_plant', 'level' => 10],
+            ['type' => 'building', 'object' => 'metal_mine', 'level' => 9],
+            ['type' => 'building', 'object' => 'crystal_mine', 'level' => 7],
+            ['type' => 'ships', 'object' => 'solar_satellite', 'amount' => 2],
+            ['type' => 'building', 'object' => 'deuterium_synthesizer', 'level' => 6],
+        ], 'reward' => ['metal' => 5000, 'crystal' => 2500]],
+        5028 => ['image' => 'espionage_technology', 'actions' => [
+            ['type' => 'building', 'object' => 'research_lab', 'level' => 3],
+            ['type' => 'research', 'object' => 'espionage_technology', 'level' => 2],
+            ['type' => 'building', 'object' => 'shipyard', 'level' => 3],
+            ['type' => 'research', 'object' => 'combustion_drive', 'level' => 3],
+        ], 'reward' => ['metal' => 3500, 'crystal' => 4500, 'deuterium' => 2500]],
+        5029 => ['image' => 'espionage_probe', 'actions' => [['type' => 'ships', 'object' => 'espionage_probe', 'amount' => 1]], 'reward' => ['crystal' => 1000]],
+        5030 => ['image' => null, 'actions' => [['type' => 'spy_player']], 'reward' => ['crystal' => 500]],
+        5031 => ['image' => 'small_cargo', 'actions' => [['type' => 'fleet_to_16']], 'reward' => ['metal' => 1500, 'crystal' => 500, 'deuterium' => 250]],
+        5032 => ['image' => null, 'actions' => [['type' => 'recall']], 'reward' => ['metal' => 500, 'crystal' => 500, 'deuterium' => 500]],
+
+        // Directive IV – Deep Space.
+        5033 => ['image' => 'metal_mine', 'actions' => [
+            ['type' => 'building', 'object' => 'metal_mine', 'level' => 10],
+            ['type' => 'building', 'object' => 'crystal_mine', 'level' => 8],
+            ['type' => 'building', 'object' => 'metal_mine', 'level' => 11],
+            ['type' => 'building', 'object' => 'crystal_mine', 'level' => 9],
+            ['type' => 'building', 'object' => 'metal_mine', 'level' => 12],
+            ['type' => 'building', 'object' => 'crystal_mine', 'level' => 10],
+            ['type' => 'building', 'object' => 'deuterium_synthesizer', 'level' => 7],
+            ['type' => 'building', 'object' => 'metal_mine', 'level' => 13],
+            ['type' => 'building', 'object' => 'crystal_mine', 'level' => 11],
+            ['type' => 'building', 'object' => 'deuterium_synthesizer', 'level' => 8],
+            ['type' => 'building', 'object' => 'metal_mine', 'level' => 14],
+            ['type' => 'building', 'object' => 'crystal_mine', 'level' => 12],
+            ['type' => 'building', 'object' => 'deuterium_synthesizer', 'level' => 10],
+        ], 'reward' => ['metal' => 50000, 'crystal' => 15000, 'deuterium' => 5000]],
+        5034 => ['image' => 'espionage_probe', 'actions' => [
+            ['type' => 'research', 'object' => 'espionage_technology', 'level' => 4],
+            ['type' => 'research', 'object' => 'impulse_drive', 'level' => 3],
+        ], 'reward' => ['metal' => 12000, 'crystal' => 30000, 'deuterium' => 4000]],
+        5035 => ['image' => 'astrophysics', 'actions' => [['type' => 'research', 'object' => 'astrophysics', 'level' => 1]], 'reward' => ['metal' => 2000, 'crystal' => 4000, 'deuterium' => 2000]],
+        5036 => ['image' => 'shipyard', 'actions' => [['type' => 'building', 'object' => 'shipyard', 'level' => 4]], 'reward' => ['metal' => 1000, 'crystal' => 500, 'deuterium' => 250]],
+        5037 => ['image' => 'colony_ship', 'actions' => [['type' => 'ships', 'object' => 'colony_ship', 'amount' => 1]], 'reward' => ['metal' => 5000, 'crystal' => 8000, 'deuterium' => 2500]],
+        5038 => ['image' => null, 'actions' => [['type' => 'colonise']], 'reward' => ['colony_ship' => 1]],
+        5039 => ['image' => null, 'actions' => [['type' => 'rename_colony']], 'reward' => ['metal' => 5000, 'crystal' => 1500, 'deuterium' => 500]],
+        5040 => ['image' => 'metal_mine', 'actions' => [
+            ['type' => 'building_colony', 'object' => 'metal_mine', 'level' => 2],
+            ['type' => 'building_colony', 'object' => 'solar_plant', 'level' => 1],
+            ['type' => 'building_colony', 'object' => 'metal_mine', 'level' => 3],
+            ['type' => 'building_colony', 'object' => 'solar_plant', 'level' => 2],
+            ['type' => 'building_colony', 'object' => 'metal_mine', 'level' => 5],
+            ['type' => 'building_colony', 'object' => 'solar_plant', 'level' => 3],
+            ['type' => 'building_colony', 'object' => 'crystal_mine', 'level' => 2],
+            ['type' => 'building_colony', 'object' => 'solar_plant', 'level' => 4],
+            ['type' => 'building_colony', 'object' => 'crystal_mine', 'level' => 3],
+            ['type' => 'building_colony', 'object' => 'solar_plant', 'level' => 5],
+        ], 'reward' => ['metal' => 1000, 'crystal' => 500]],
+        5041 => ['image' => 'computer_technology', 'actions' => [['type' => 'research', 'object' => 'computer_technology', 'level' => 1]], 'reward' => ['crystal' => 200, 'deuterium' => 300]],
+        5042 => ['image' => null, 'actions' => [['type' => 'expedition', 'object' => 'small_cargo']], 'reward' => ['metal' => 2000, 'crystal' => 2000]],
+
+        // Directive V – Securing the Borders.
+        5043 => ['image' => 'rocket_launcher', 'actions' => [['type' => 'ships', 'object' => 'rocket_launcher', 'amount' => 1]], 'reward' => ['metal' => 1000]],
+        5044 => ['image' => 'laser_technology', 'actions' => [['type' => 'research', 'object' => 'laser_technology', 'level' => 3]], 'reward' => ['metal' => 700, 'crystal' => 350]],
+        5045 => ['image' => 'light_laser', 'actions' => [['type' => 'ships', 'object' => 'light_laser', 'amount' => 1]], 'reward' => ['metal' => 750, 'crystal' => 250]],
+        5046 => ['image' => 'laser_technology', 'actions' => [['type' => 'research', 'object' => 'laser_technology', 'level' => 6]], 'reward' => ['metal' => 5600, 'crystal' => 2800]],
+        5047 => ['image' => 'heavy_laser', 'actions' => [['type' => 'ships', 'object' => 'heavy_laser', 'amount' => 1]], 'reward' => ['metal' => 3000, 'crystal' => 1000]],
+        5048 => ['image' => 'armor_technology', 'actions' => [['type' => 'research', 'object' => 'armor_technology', 'level' => 2]], 'reward' => ['metal' => 1500]],
+        5049 => ['image' => 'research_lab', 'actions' => [['type' => 'building', 'object' => 'research_lab', 'level' => 4]], 'reward' => ['metal' => 800, 'crystal' => 1600, 'deuterium' => 800]],
+        5050 => ['image' => 'weapon_technology', 'actions' => [['type' => 'research', 'object' => 'weapon_technology', 'level' => 1, 'name' => 't_directives.name_weapon_technology']], 'reward' => ['metal' => 400, 'crystal' => 100]],
+        5051 => ['image' => 'research_lab', 'actions' => [['type' => 'building', 'object' => 'research_lab', 'level' => 6]], 'reward' => ['metal' => 4800, 'crystal' => 9600, 'deuterium' => 4800]],
+        5052 => ['image' => 'shielding_technology', 'actions' => [['type' => 'research', 'object' => 'shielding_technology', 'level' => 1, 'name' => 't_directives.name_shielding_technology']], 'reward' => ['metal' => 100, 'crystal' => 300]],
+        5053 => ['image' => 'heavy_fighter', 'actions' => [['type' => 'ships', 'object' => 'heavy_fighter', 'amount' => 1]], 'reward' => ['metal' => 3000, 'crystal' => 2000]],
     ];
 
     /**

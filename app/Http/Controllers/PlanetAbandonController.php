@@ -5,6 +5,7 @@ namespace OGame\Http\Controllers;
 use Exception;
 use Illuminate\Http\JsonResponse;
 use Illuminate\View\View;
+use OGame\Services\DirectiveService;
 use OGame\Services\PlayerService;
 
 class PlanetAbandonController extends OGameController
@@ -51,6 +52,14 @@ class PlanetAbandonController extends OGameController
 
         // Update planet name
         $player->planets->current()->setPlanetName($planetName);
+
+        // Directives: a mission asks to rename the home planet (the first planet).
+        if ($player->planets->current()->getPlanetId() === $player->planets->first()?->getPlanetId()) {
+            resolve(DirectiveService::class)->recordEvent($player->getId(), 'rename_home_planet');
+        } elseif (!$player->planets->current()->isMoon()) {
+            // ... or a colonised planet.
+            resolve(DirectiveService::class)->recordEvent($player->getId(), 'rename_colony');
+        }
 
         $successText = $player->planets->current()->isMoon() ? __('t_ingame.planet_abandon.msg_moon_renamed') : __('t_ingame.planet_abandon.msg_planet_renamed');
 

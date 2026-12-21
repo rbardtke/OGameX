@@ -186,6 +186,9 @@ class BuddyService
             'viewed' => false,
         ]);
 
+        // Directives: a mission asks to send a buddy request.
+        resolve(DirectiveService::class)->recordEvent($senderId, 'buddy_request');
+
         // Send a system message to the receiver
         $receiverPlayer = app(PlayerService::class, ['player_id' => $receiver->id]);
         $this->messageService->sendSystemMessageToPlayer($receiverPlayer, BuddyRequestReceived::class, [

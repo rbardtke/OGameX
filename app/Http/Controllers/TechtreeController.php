@@ -10,6 +10,7 @@ use OGame\GameObjects\Models\Calculations\CalculationType;
 use OGame\GameObjects\Models\Enums\GameObjectType;
 use OGame\GameObjects\Models\Techtree\TechtreeRequiredBy;
 use OGame\GameObjects\Models\Techtree\TechtreeRequirement;
+use OGame\Services\DirectiveService;
 use OGame\Services\ObjectService;
 use OGame\Services\PlanetService;
 use OGame\Services\PlayerService;
@@ -34,6 +35,9 @@ class TechtreeController extends OGameController
 
         // Load object
         $object = ObjectService::getObjectById($object_id);
+
+        // Directives: a mission asks to open an object's tech tree.
+        resolve(DirectiveService::class)->recordEvent($player->getId(), 'techtree', $object->machine_name);
 
         if ($tab === 1) {
             $techtree = $this->getTechtreeArray($object, $player->planets->current());

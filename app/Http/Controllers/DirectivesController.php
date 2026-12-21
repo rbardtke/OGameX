@@ -8,7 +8,9 @@ use Illuminate\Http\Response;
 use Illuminate\View\View;
 use OGame\Facades\AppUtil;
 use OGame\GameConstants\DirectiveConstants;
+use OGame\GameObjects\Models\Enums\GameObjectType;
 use OGame\Services\DirectiveService;
+use OGame\Services\ObjectService;
 use OGame\Services\PlayerService;
 
 /**
@@ -56,7 +58,7 @@ class DirectivesController extends OGameController
             $tasks[] = $task + [
                 'actions' => $actions,
                 'reward' => $this->directives->scaledReward($definition['reward']),
-                'image' => $definition['image'],
+                'image' => $this->imageUrl($definition['image']),
             ];
         }
 
@@ -123,6 +125,24 @@ class DirectivesController extends OGameController
     }
 
     /**
+     * The picture of a task: its game object's (null: First Officer Nova, the layer's default).
+     */
+    private function imageUrl(string|null $machineName): string|null
+    {
+        if ($machineName === null) {
+            return null;
+        }
+        $object = ObjectService::getObjectByMachineName($machineName);
+        $folder = match ($object->type) {
+            GameObjectType::Ship, GameObjectType::Defense => 'units',
+            GameObjectType::Research => 'research',
+            default => 'buildings',
+        };
+
+        return '/img/objects/' . $folder . '/' . $object->assets->imgSmall;
+    }
+
+    /**
      * Live's script parses the answer itself (JSON.parse), so it is sent as text.
      *
      * @param array<string, mixed> $data
@@ -140,7 +160,10 @@ class DirectivesController extends OGameController
         $parts = [];
         foreach ($reward as $type => $amount) {
             if ($amount > 0) {
-                $parts[] = __('t_directives.reward_' . $type) . ': ' . AppUtil::formatNumber($amount);
+                $name = in_array($type, ['metal', 'crystal', 'deuterium', 'dark_matter'], true)
+                    ? __('t_directives.reward_' . $type)
+                    : ObjectService::getUnitObjectByMachineName($type)->title;
+                $parts[] = $name . ': ' . AppUtil::formatNumber($amount);
             }
         }
 

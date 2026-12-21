@@ -22,6 +22,7 @@ use OGame\Models\Resources;
 use OGame\Services\AllianceClassService;
 use OGame\Services\CounterEspionageService;
 use OGame\Services\DebrisFieldService;
+use OGame\Services\DirectiveService;
 use OGame\Services\LifeformUnitBonusService;
 use OGame\Services\PlanetService;
 use OGame\Services\PlayerService;
@@ -104,6 +105,11 @@ class EspionageMission extends GameMission
 
         // Trigger target planet update to make sure the espionage report is accurate.
         $target_planet->update();
+
+        // Directives: a mission asks to spy on another player.
+        if ($originPlayer->getId() !== $targetPlayer->getId()) {
+            resolve(DirectiveService::class)->recordEvent($originPlayer->getId(), 'spy_player');
+        }
 
         // Calculate counter-espionage chance
         $counterEspionageService = resolve(CounterEspionageService::class);

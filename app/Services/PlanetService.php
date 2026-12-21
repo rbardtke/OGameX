@@ -1823,6 +1823,11 @@ class PlanetService
                     ]);
                 }
 
+                // Directives: a mission asks to tear a building down.
+                if ($is_downgrade) {
+                    resolve(DirectiveService::class)->recordEvent($this->player->getId(), 'teardown', ObjectService::getObjectById($item->object_id)->machine_name);
+                }
+
                 // Update production/storage stats for subsequent resource calculations
                 $this->updateResourceProductionStats(false);
                 $this->updateResourceStorageStats(false);
