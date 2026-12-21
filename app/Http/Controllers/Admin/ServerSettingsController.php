@@ -41,6 +41,8 @@ class ServerSettingsController extends OGameController
             'planet_fields_bonus' => $settingsService->planetFieldsBonus(),
             'dark_matter_bonus' => $settingsService->darkMatterBonus(),
             'alliance_combat_system_on' => $settingsService->allianceCombatSystemOn(),
+            'directives_enabled' => $settingsService->directivesEnabled(),
+            'directives_scale_economy' => $settingsService->directivesScaleWithEconomy(),
             'alliance_cooldown_days' => $settingsService->allianceCooldownDays(),
             // The Orion settings section is shown while the Orion module is enabled.
             'orion_enabled' => app(Orion::class)->enabled(),
@@ -136,6 +138,8 @@ class ServerSettingsController extends OGameController
         $settingsService->set('planet_fields_bonus', request('planet_fields_bonus'));
         $settingsService->set('dark_matter_bonus', request('dark_matter_bonus'));
         $settingsService->set('alliance_combat_system_on', request('alliance_combat_system_on', 0));
+        $settingsService->set('directives_enabled', request('directives_enabled', 0) ? 1 : 0);
+        $settingsService->set('directives_scale_economy', request('directives_scale_economy', 0) ? 1 : 0);
         $settingsService->set('alliance_cooldown_days', request('alliance_cooldown_days', 3));
         // Orion settings (Orion module): only on the form while the module is enabled, so a save with the module
         // off keeps them.

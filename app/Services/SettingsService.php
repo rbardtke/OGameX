@@ -241,6 +241,22 @@ class SettingsService
     }
 
     /**
+     * Whether Directives (the guided tasks with rewards) are on. Off by default.
+     */
+    public function directivesEnabled(): bool
+    {
+        return (bool)$this->get('directives_enabled', 0);
+    }
+
+    /**
+     * Whether Directives' resource rewards are multiplied by the economy speed. Off by default.
+     */
+    public function directivesScaleWithEconomy(): bool
+    {
+        return (bool)$this->get('directives_scale_economy', 0);
+    }
+
+    /**
      * Returns whether Orion (the Interstellar Anomaly Scanner, Lithium and the Control Centre) is enabled in this
      * universe: whether the Orion module is enabled (off by default; live OGame has Orion only on universes opened
      * from 6 Nov 2026). The module binds the Orion contract while it is enabled; without it core uses NullOrion.

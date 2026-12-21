@@ -19,6 +19,7 @@ use OGame\Models\{
 use OGame\Services\AllianceClassService;
 use OGame\Services\BuildingQueueService;
 use OGame\Services\CharacterClassService;
+use OGame\Services\DirectiveService;
 use OGame\Services\ObjectService;
 use OGame\Services\PlayerService;
 use OGame\Services\SettingsService;
@@ -276,7 +277,10 @@ class ResourcesController extends AbstractBuildingsController
             if (stristr($key, 'last')) {
                 $object_id = (int)str_replace('last', '', $key);
                 // Update percentage (in increments of 10)
-                $this->planet->setBuildingPercent($object_id, (int)$value);
+                if ($this->planet->setBuildingPercent($object_id, (int)$value)) {
+                    // Directives: a mission asks for a building's production set to a percentage.
+                    resolve(DirectiveService::class)->recordEvent($player->getId(), 'percent', ObjectService::getObjectById($object_id)->machine_name, (int)$value * 10);
+                }
             }
         }
 

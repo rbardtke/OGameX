@@ -505,21 +505,32 @@
 
 
     <div id="left">
+        @php
+            // Directives (admin setting): the box opens the overview; it counts the tasks with rewards to collect
+            // and shows the tracked task's next mission.
+            $directivesService = resolve(\OGame\Services\DirectiveService::class);
+            $directivesOn = $directivesService->enabled() && auth()->check();
+            $directivesCollectable = $directivesOn ? $directivesService->collectableCount((int)auth()->id()) : 0;
+            $directivesTracked = $directivesOn ? $directivesService->trackedActionTitle((int)auth()->id()) : null;
+        @endphp
+        @if ($directivesOn)
         <div id="ipimenucomponent" class="">
             <div id="ipiMenuWrapper" class="ipiMenuTrackedAction ipiHintable " title="" data-ipi-hint="ipiMenu">
                 <div id="ipimenucontent"><a
-                            href="#TODO_page=ajax&amp;component=ipioverview&amp;action=overviewLayer&amp;ajax=1"
-                            class="overlay textBeefy" data-overlay-title="" id="ipiInnerMenuContentHolder">
+                            href="{{ route('directives.overlay') }}"
+                            class="overlay textBeefy" data-overlay-title="" data-overlay-popup-width="930" id="ipiInnerMenuContentHolder">
                         <div class="ipiMenuHead">
                             {{ __('t_ingame.layout.menu_directives') }}
+                            @if ($directivesCollectable > 0)<span class="ipiHintCollect">{{ $directivesCollectable }}</span>@endif
                         </div>
 
-                        <div class="ipiMenuBody hidden"></div>
-                        <div class="ipiMenuFooter hidden"></div>
+                        <div class="ipiMenuBody {{ $directivesTracked === null ? 'hidden' : '' }}">{{ $directivesTracked }}</div>
+                        <div class="ipiMenuFooter {{ $directivesTracked === null ? 'hidden' : '' }}"></div>
                     </a>
                 </div>
             </div>
         </div>
+        @endif
         <div id="toolbarcomponent" class="">
             <div id="links">
                 <ul id="menuTable" class="leftmenu">

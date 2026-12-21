@@ -16,6 +16,7 @@ use OGame\Http\Controllers\ChangeNickController;
 use OGame\Http\Controllers\CharacterClassController;
 use OGame\Http\Controllers\ChatController;
 use OGame\Http\Controllers\DefenseController;
+use OGame\Http\Controllers\DirectivesController;
 use OGame\Http\Controllers\ExpeditionFleetTemplateController;
 use OGame\Http\Controllers\FacilitiesController;
 use OGame\Http\Controllers\FleetController;
@@ -286,6 +287,10 @@ Route::middleware(['auth', 'banned', 'globalgame', 'locale', 'firstlogin'])->gro
     Route::get('/overlay/payment', [PaymentController::class, 'overlay'])->name('payment.overlay');
     Route::get('/overlay/payment/iframe', [PaymentController::class, 'iframe'])->name('payment.iframesrc');
 
+    Route::get('/overlay/directives', [DirectivesController::class, 'overlay'])->name('directives.overlay');
+    Route::get('/ajax/directives/track', [DirectivesController::class, 'track'])->name('directives.track');
+    Route::get('/ajax/directives/collect-task', [DirectivesController::class, 'collectTask'])->name('directives.collect-task');
+    Route::get('/ajax/directives/collect-chapter', [DirectivesController::class, 'collectChapter'])->name('directives.collect-chapter');
     Route::get('/overlay/server-settings', [ServerSettingsController::class, 'overlay'])->name('serversettings.overlay');
 });
 

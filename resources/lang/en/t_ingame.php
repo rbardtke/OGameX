@@ -1722,6 +1722,10 @@ return [
     // ── Admin: server settings and developer shortcuts pages ──
     'admin' => [
         'acs'                          => 'Alliance Combat System:',
+        // AI-TRANSLATED: verify against original OGame text
+        'directives'                   => 'Directives:',
+        // AI-TRANSLATED: verify against original OGame text
+        'directives_scale_economy'     => 'Directive rewards scale with economy speed:',
         'alliance_cooldown'            => 'Alliance cooldown (days):',
         'alliance_cooldown_desc'       => 'Days a player must wait after leaving an alliance before joining/creating another',
         'battle_engine'                => 'Battle Engine:',

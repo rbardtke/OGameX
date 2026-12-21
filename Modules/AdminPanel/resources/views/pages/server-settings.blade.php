@@ -168,6 +168,14 @@
                         <div><input type="checkbox" id="alliance_combat_system_on" name="alliance_combat_system_on" value="1" {{ $alliance_combat_system_on ? 'checked' : '' }}></div>
                     </div>
                     <div class="field">
+                        <label for="directives_enabled">{{ __('t_ingame.admin.directives') }}</label>
+                        <div><input type="checkbox" id="directives_enabled" name="directives_enabled" value="1" {{ $directives_enabled ? 'checked' : '' }}></div>
+                    </div>
+                    <div class="field">
+                        <label for="directives_scale_economy">{{ __('t_ingame.admin.directives_scale_economy') }}</label>
+                        <div><input type="checkbox" id="directives_scale_economy" name="directives_scale_economy" value="1" {{ $directives_scale_economy ? 'checked' : '' }}></div>
+                    </div>
+                    <div class="field">
                         <label>{{ __('t_ingame.admin.debris_ships') }}</label>
                         <div>
                             <select name="debris_field_from_ships" data-value="{{ $debris_field_from_ships }}">

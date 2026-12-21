@@ -20,4 +20,5 @@ enum DarkMatterTransactionType: string
     case ITEM_PURCHASE = 'item_purchase';
     case LIFEFORM_RESET = 'lifeform_reset';
     case UNIVERSE_REWARDS = 'universe_rewards';
+    case DIRECTIVES = 'directives';
 }

@@ -208,6 +208,24 @@
                                 </div>
                             </div>
                             <div class="fieldwrapper">
+                                <label class="styled textBeefy">{{ __('t_ingame.admin.directives') }}</label>
+                                <div class="thefield">
+                                    <square-checkbox class="square-checkbox">
+                                        <input type="checkbox" id="square-checkDirectives" name="directives_enabled" value="1" {{ $directives_enabled ? 'checked' : '' }}>
+                                        <label for="square-checkDirectives"></label>
+                                    </square-checkbox>
+                                </div>
+                            </div>
+                            <div class="fieldwrapper">
+                                <label class="styled textBeefy">{{ __('t_ingame.admin.directives_scale_economy') }}</label>
+                                <div class="thefield">
+                                    <square-checkbox class="square-checkbox">
+                                        <input type="checkbox" id="square-checkDirectivesScale" name="directives_scale_economy" value="1" {{ $directives_scale_economy ? 'checked' : '' }}>
+                                        <label for="square-checkDirectivesScale"></label>
+                                    </square-checkbox>
+                                </div>
+                            </div>
+                            <div class="fieldwrapper">
                                 <label class="styled textBeefy">{{ __('t_ingame.admin.debris_ships') }}</label>
                                 <div class="thefield">
                                     <select name="debris_field_from_ships" class="w130" data-value="{{ $debris_field_from_ships }}">

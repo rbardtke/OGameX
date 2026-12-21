@@ -120,6 +120,8 @@ class AdminClassSettingsTest extends AccountTestCase
             'warrior_bonus_recycler_cargo_capacity' => '0.4',
             'officer_prices' => ['geologist' => ['week' => '9000', 'three_months' => '90000']],
             'universe_name' => '  Buzz  ',
+            'directives_enabled' => 1,
+            'directives_scale_economy' => 1,
         ];
 
         $response = $this->post(route('admin.serversettings.update'), $payload);
@@ -127,6 +129,8 @@ class AdminClassSettingsTest extends AccountTestCase
 
         $this->reloadApplication();
         $this->assertSame('Buzz', resolve(SettingsService::class)->universeName());
+        $this->assertTrue(resolve(SettingsService::class)->directivesEnabled());
+        $this->assertTrue(resolve(SettingsService::class)->directivesScaleWithEconomy());
         $this->assertSame(9000, resolve(OfficerHireService::class)->price('geologist', 'week'));
         $this->assertSame(90000, resolve(OfficerHireService::class)->price('geologist', 'three_months'));
         $this->assertSame(10000, resolve(OfficerHireService::class)->price('commander', 'week'));
