@@ -54,22 +54,6 @@ class LifeformsBridge implements Lifeforms
         return $this->lifeforms()->getResearchLevel($planet, $object_id, $active_only);
     }
 
-    public function getResearchSlot(PlanetService $planet, int $slot): array
-    {
-        $species = $this->lifeforms()->getSpecies($planet);
-        if ($species === LifeformSpecies::None) {
-            return ['research_id' => 0, 'level' => 0, 'unlocked' => false];
-        }
-        $researchId = $this->lifeforms()->getSlotPick($planet, $species, $slot);
-        $population = $this->population();
-
-        return [
-            'research_id' => $researchId,
-            'level' => $researchId > 0 ? $this->lifeforms()->getResearchLevel($planet, $researchId) : 0,
-            'unlocked' => $population->isSlotPopulated($population->getTierPopulations($planet), $slot),
-        ];
-    }
-
     public function getClassEnhancement(PlayerService $player): float
     {
         return $this->lifeforms()->getClassEnhancement($player);

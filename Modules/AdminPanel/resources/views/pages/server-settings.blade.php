@@ -10,6 +10,7 @@
                 <a data-tab="basic">{{ rtrim(__('t_ingame.admin.section_basic'), '.') }}</a>
                 <a data-tab="battle">{{ rtrim(__('t_ingame.admin.section_battle'), '.') }}</a>
                 <a data-tab="expedition">{{ rtrim(__('t_ingame.admin.section_expedition'), '.') }}</a>
+                <a data-tab="directives">{{ rtrim(__('t_ingame.admin.section_directives'), '.') }}</a>
                 <a data-tab="classes">{{ rtrim(__('t_ingame.admin.section_classes'), '.') }}</a>
                 @if ($lifeforms_enabled)
                 <a data-tab="lifeforms">{{ rtrim(__('t_ingame.admin.section_lifeforms'), '.') }}</a>
@@ -168,14 +169,6 @@
                         <div><input type="checkbox" id="alliance_combat_system_on" name="alliance_combat_system_on" value="1" {{ $alliance_combat_system_on ? 'checked' : '' }}></div>
                     </div>
                     <div class="field">
-                        <label for="directives_enabled">{{ __('t_ingame.admin.directives') }}</label>
-                        <div><input type="checkbox" id="directives_enabled" name="directives_enabled" value="1" {{ $directives_enabled ? 'checked' : '' }}></div>
-                    </div>
-                    <div class="field">
-                        <label for="directives_scale_economy">{{ __('t_ingame.admin.directives_scale_economy') }}</label>
-                        <div><input type="checkbox" id="directives_scale_economy" name="directives_scale_economy" value="1" {{ $directives_scale_economy ? 'checked' : '' }}></div>
-                    </div>
-                    <div class="field">
                         <label>{{ __('t_ingame.admin.debris_ships') }}</label>
                         <div>
                             <select name="debris_field_from_ships" data-value="{{ $debris_field_from_ships }}">
@@ -263,6 +256,21 @@
                     <div class="field">
                         <label>{{ __('t_ingame.admin.general_fuel_consumption_reduction') }}</label>
                         <div><input type="text" pattern="^0(\.[0-9]+)?$" placeholder="0.5" size="6" name="general_fuel_consumption_reduction" value="{{ $general_fuel_consumption_reduction }}"></div>
+                    </div>
+                </div>
+            </section>
+
+            {{-- Directives --}}
+            <section data-tab-panel="directives">
+                <div class="card">
+                    <h2>{{ __('t_ingame.admin.section_directives') }}</h2>
+                    <div class="field">
+                        <label for="directives_enabled">{{ __('t_ingame.admin.directives') }}</label>
+                        <div><input type="checkbox" id="directives_enabled" name="directives_enabled" value="1" {{ $directives_enabled ? 'checked' : '' }}></div>
+                    </div>
+                    <div class="field">
+                        <label for="directives_scale_economy">{{ __('t_ingame.admin.directives_scale_economy') }}</label>
+                        <div><input type="checkbox" id="directives_scale_economy" name="directives_scale_economy" value="1" {{ $directives_scale_economy ? 'checked' : '' }}></div>
                     </div>
                 </div>
             </section>

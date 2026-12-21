@@ -7,8 +7,8 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\View\View;
 use OGame\Facades\AppUtil;
-use OGame\GameConstants\DirectiveConstants;
 use OGame\GameObjects\Models\Enums\GameObjectType;
+use OGame\Services\DirectiveRegistry;
 use OGame\Services\DirectiveService;
 use OGame\Services\ObjectService;
 use OGame\Services\PlayerService;
@@ -19,7 +19,7 @@ use OGame\Services\PlayerService;
  */
 class DirectivesController extends OGameController
 {
-    public function __construct(private DirectiveService $directives)
+    public function __construct(private DirectiveService $directives, private DirectiveRegistry $registry)
     {
     }
 
@@ -50,7 +50,7 @@ class DirectivesController extends OGameController
 
         $tasks = [];
         foreach ($this->directives->chapterTasks($player->getId(), $chapterId) as $task) {
-            $definition = DirectiveConstants::TASKS[$task['id']];
+            $definition = $this->registry->tasks()[$task['id']];
             $actions = [];
             foreach ($definition['actions'] as $index => $action) {
                 $actions[] = ['title' => $this->directives->actionTitle($action), 'done' => $task['done'][$index]];
@@ -101,7 +101,7 @@ class DirectivesController extends OGameController
         } catch (Exception $e) {
             return $this->answer(['success' => false, 'error' => $e->getMessage()]);
         }
-        $chapterId = DirectiveConstants::chapterOf($taskId);
+        $chapterId = $this->registry->chapterOf($taskId);
 
         return $this->answer([
             'success' => true,
@@ -160,9 +160,12 @@ class DirectivesController extends OGameController
         $parts = [];
         foreach ($reward as $type => $amount) {
             if ($amount > 0) {
-                $name = in_array($type, ['metal', 'crystal', 'deuterium', 'dark_matter', 'lithium'], true)
-                    ? __('t_directives.reward_' . $type)
-                    : ObjectService::getUnitObjectByMachineName($type)->title;
+                $moduleReward = $this->registry->rewardType($type);
+                $name = match (true) {
+                    in_array($type, ['metal', 'crystal', 'deuterium', 'dark_matter'], true) => __('t_directives.reward_' . $type),
+                    $moduleReward !== null => (string)($moduleReward['name'])(),
+                    default => ObjectService::getUnitObjectByMachineName($type)->title,
+                };
                 $parts[] = $name . ': ' . AppUtil::formatNumber($amount);
             }
         }

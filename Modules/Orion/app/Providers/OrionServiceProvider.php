@@ -15,10 +15,12 @@ use Modules\Orion\GameMissions\AnomalyRewardDeliveryMission;
 use Modules\Orion\GameObjects\OrionStationObjects;
 use Modules\Orion\Services\OrionBoosterService;
 use Modules\Orion\Services\OrionBridge;
+use Modules\Orion\Services\OrionDirectives;
 use Nwidart\Modules\Support\ModuleServiceProvider;
 use OGame\Contracts\Orion;
 use OGame\Factories\GameMessageFactory;
 use OGame\Factories\GameMissionFactory;
+use OGame\Services\DirectiveRegistry;
 use OGame\Services\ItemService;
 use OGame\Services\ModuleSlotService;
 use OGame\Services\ObjectService;
@@ -80,6 +82,9 @@ class OrionServiceProvider extends ModuleServiceProvider
     public function boot(): void
     {
         parent::boot();
+
+        // Directive VIII – Orion, its mission types and its Lithium reward.
+        OrionDirectives::register($this->app->make(DirectiveRegistry::class));
 
         GameMissionFactory::register(OrionConstants::MISSION_ANOMALY_ENCOUNTER, AnomalyEncounterMission::class);
         GameMissionFactory::register(OrionConstants::MISSION_ANOMALY_REWARD_DELIVERY, AnomalyRewardDeliveryMission::class);

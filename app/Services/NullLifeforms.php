@@ -39,11 +39,6 @@ class NullLifeforms implements Lifeforms
         return 0;
     }
 
-    public function getResearchSlot(PlanetService $planet, int $slot): array
-    {
-        return ['research_id' => 0, 'level' => 0, 'unlocked' => false];
-    }
-
     public function getClassEnhancement(PlayerService $player): float
     {
         return 0.0;

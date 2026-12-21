@@ -16,6 +16,7 @@ use OGame\Factories\PlanetServiceFactory;
 use OGame\Factories\PlayerServiceFactory;
 use OGame\Models\User;
 use OGame\Observers\UserObserver;
+use OGame\Services\DirectiveRegistry;
 use OGame\Services\ItemActivationService;
 use OGame\Services\NullLifeforms;
 use OGame\Services\NullOrion;
@@ -72,6 +73,8 @@ class AppServiceProvider extends ServiceProvider
      */
     final public function register(): void
     {
+        // Directives: core's and those the enabled modules add (one registry per application).
+        $this->app->singleton(DirectiveRegistry::class);
         $this->app->singleton(function ($app): SettingsService {
             return new SettingsService();
         });

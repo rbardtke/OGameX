@@ -10,6 +10,7 @@ use Modules\Lifeform\GameMissions\LifeformDiscoveryMission;
 use Modules\Lifeform\GameObjects\LifeformBuildingObjects;
 use Modules\Lifeform\GameObjects\LifeformResearchObjects;
 use Modules\Lifeform\Services\ArtefactShopService;
+use Modules\Lifeform\Services\LifeformDirectives;
 use Modules\Lifeform\Services\LifeformPopulationService;
 use Modules\Lifeform\Services\LifeformsBridge;
 use Modules\Lifeform\Services\LifeformService;
@@ -18,6 +19,7 @@ use OGame\Contracts\Lifeforms;
 use OGame\Enums\LifeformQueueKind;
 use OGame\Factories\GameMessageFactory;
 use OGame\Factories\GameMissionFactory;
+use OGame\Services\DirectiveRegistry;
 use OGame\Services\ModuleSlotService;
 use OGame\Services\ObjectService;
 use OGame\Services\PlanetService;
@@ -74,6 +76,9 @@ class LifeformServiceProvider extends ModuleServiceProvider
         GameMessageFactory::register('lifeform_queue_canceled', LifeformQueueCanceled::class);
 
         $this->registerSlots();
+
+        // Directive VI – Alien Life and its mission types.
+        LifeformDirectives::register($this->app->make(DirectiveRegistry::class));
     }
 
     /**

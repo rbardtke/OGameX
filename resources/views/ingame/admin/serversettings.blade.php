@@ -208,24 +208,6 @@
                                 </div>
                             </div>
                             <div class="fieldwrapper">
-                                <label class="styled textBeefy">{{ __('t_ingame.admin.directives') }}</label>
-                                <div class="thefield">
-                                    <square-checkbox class="square-checkbox">
-                                        <input type="checkbox" id="square-checkDirectives" name="directives_enabled" value="1" {{ $directives_enabled ? 'checked' : '' }}>
-                                        <label for="square-checkDirectives"></label>
-                                    </square-checkbox>
-                                </div>
-                            </div>
-                            <div class="fieldwrapper">
-                                <label class="styled textBeefy">{{ __('t_ingame.admin.directives_scale_economy') }}</label>
-                                <div class="thefield">
-                                    <square-checkbox class="square-checkbox">
-                                        <input type="checkbox" id="square-checkDirectivesScale" name="directives_scale_economy" value="1" {{ $directives_scale_economy ? 'checked' : '' }}>
-                                        <label for="square-checkDirectivesScale"></label>
-                                    </square-checkbox>
-                                </div>
-                            </div>
-                            <div class="fieldwrapper">
                                 <label class="styled textBeefy">{{ __('t_ingame.admin.debris_ships') }}</label>
                                 <div class="thefield">
                                     <select name="debris_field_from_ships" class="w130" data-value="{{ $debris_field_from_ships }}">
@@ -335,6 +317,29 @@
                                 <label class="styled textBeefy">{{ __('t_ingame.admin.general_fuel_consumption_reduction') }}</label>
                                 <div class="thefield">
                                     <input type="text" pattern="^0(\.[0-9]+)?$" placeholder="0.5" class="textInput w100 textCenter textBeefy" size="6" name="general_fuel_consumption_reduction" value="{{ $general_fuel_consumption_reduction }}">
+                                </div>
+                            </div>
+                        </div>
+
+                        <p class="box_highlight textCenter no_buddies">{{ __('t_ingame.admin.section_directives') }}</p>
+
+                        <div class="group bborder" style="display: block;">
+                            <div class="fieldwrapper">
+                                <label class="styled textBeefy">{{ __('t_ingame.admin.directives') }}</label>
+                                <div class="thefield">
+                                    <square-checkbox class="square-checkbox">
+                                        <input type="checkbox" id="square-checkDirectives" name="directives_enabled" value="1" {{ $directives_enabled ? 'checked' : '' }}>
+                                        <label for="square-checkDirectives"></label>
+                                    </square-checkbox>
+                                </div>
+                            </div>
+                            <div class="fieldwrapper">
+                                <label class="styled textBeefy">{{ __('t_ingame.admin.directives_scale_economy') }}</label>
+                                <div class="thefield">
+                                    <square-checkbox class="square-checkbox">
+                                        <input type="checkbox" id="square-checkDirectivesScale" name="directives_scale_economy" value="1" {{ $directives_scale_economy ? 'checked' : '' }}>
+                                        <label for="square-checkDirectivesScale"></label>
+                                    </square-checkbox>
                                 </div>
                             </div>
                         </div>

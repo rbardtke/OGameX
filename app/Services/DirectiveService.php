@@ -6,11 +6,7 @@ use Exception;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
-use OGame\Contracts\Lifeforms;
-use OGame\Contracts\Orion;
 use OGame\Enums\DarkMatterTransactionType;
-use OGame\Enums\LifeformSpecies;
-use OGame\GameConstants\DirectiveConstants;
 use OGame\Models\Resources;
 use OGame\Models\User;
 use OGame\Models\UserDirectiveChapter;
@@ -18,14 +14,15 @@ use OGame\Models\UserDirectiveTask;
 
 /**
  * Directives (live's guided tasks): which missions a player has done, the state of each task, and collecting the
- * rewards of tasks and directives. The tasks and their missions are in DirectiveConstants.
+ * rewards of tasks and directives. The directives, tasks and their missions come from DirectiveRegistry (core's and
+ * the enabled modules').
  *
  * Task states (as live's Directives script names them): none, tracked (shown in the left menu), completed (every
  * mission done, rewards to collect) and collected. A mission once done stays done.
  */
 class DirectiveService
 {
-    public function __construct(private SettingsService $settings)
+    public function __construct(private SettingsService $settings, private DirectiveRegistry $registry)
     {
     }
 
@@ -44,11 +41,7 @@ class DirectiveService
         }
 
         $rows = $this->rows($player->getId());
-        $listed = array_merge(...array_values(array_map(fn (array $chapter): array => $chapter['tasks'], $this->chapters())));
-        foreach (DirectiveConstants::TASKS as $taskId => $task) {
-            if (!in_array($taskId, $listed, true)) {
-                continue;
-            }
+        foreach ($this->registry->tasks() as $taskId => $task) {
             $row = $rows->get($taskId);
             if ($row?->collected_at !== null) {
                 continue;
@@ -73,7 +66,7 @@ class DirectiveService
         }
 
         $rows = $this->rows($userId);
-        foreach (DirectiveConstants::TASKS as $taskId => $task) {
+        foreach ($this->registry->tasks() as $taskId => $task) {
             if ($rows->get($taskId)?->collected_at !== null) {
                 continue;
             }
@@ -87,7 +80,7 @@ class DirectiveService
                 if ($type !== 'percent' && isset($action['object']) && $action['object'] !== $object) {
                     continue;
                 }
-                if (isset($action['amount']) && $type === 'artefacts_found') {
+                if (!empty($action['counted'])) {
                     // A counted mission: done once the total reaches the amount.
                     $this->count($userId, $taskId, $index, $value, (int)$action['amount']);
                     continue;
@@ -98,17 +91,13 @@ class DirectiveService
     }
 
     /**
-     * The directives listed: those whose module (if any) is on.
+     * The directives listed: core's and those of the enabled modules.
      *
-     * @return array<int, array{roman: string, title: string, tasks: list<int>, reward: array<string, int>, requires?: string}>
+     * @return array<int, array{roman: string, title: string, tasks: list<int>, reward: array<string, int>}>
      */
     public function chapters(): array
     {
-        return array_filter(DirectiveConstants::CHAPTERS, fn (array $chapter): bool => match ($chapter['requires'] ?? null) {
-            'lifeforms' => resolve(Lifeforms::class)->enabled(),
-            'orion' => resolve(Orion::class)->enabled(),
-            default => true,
-        });
+        return $this->registry->chapters();
     }
 
     /**
@@ -122,7 +111,7 @@ class DirectiveService
         $tracked = (int)(User::where('id', $userId)->value('directive_tracked_task_id') ?? 0);
         $tasks = [];
         foreach ($this->chapters()[$chapterId]['tasks'] ?? [] as $taskId) {
-            $actions = DirectiveConstants::TASKS[$taskId]['actions'];
+            $actions = $this->registry->tasks()[$taskId]['actions'];
             $doneIndexes = $rows->get($taskId)->done_actions ?? [];
             $done = [];
             foreach (array_keys($actions) as $index) {
@@ -188,7 +177,7 @@ class DirectiveService
      */
     public function toggleTrack(User $user, int $taskId): void
     {
-        if (!isset(DirectiveConstants::TASKS[$taskId])) {
+        if (!isset($this->registry->tasks()[$taskId])) {
             throw new Exception(__('t_directives.error_unknown_task'));
         }
         $user->directive_tracked_task_id = $user->directive_tracked_task_id === $taskId ? null : $taskId;
@@ -201,7 +190,7 @@ class DirectiveService
     public function trackedActionTitle(int $userId): string|null
     {
         $taskId = (int)(User::where('id', $userId)->value('directive_tracked_task_id') ?? 0);
-        $task = DirectiveConstants::TASKS[$taskId] ?? null;
+        $task = $this->registry->tasks()[$taskId] ?? null;
         if ($task === null) {
             return null;
         }
@@ -223,7 +212,7 @@ class DirectiveService
      */
     public function collectTask(PlayerService $player, int $taskId): array
     {
-        $task = DirectiveConstants::TASKS[$taskId] ?? null;
+        $task = $this->registry->tasks()[$taskId] ?? null;
         if (!$this->enabled() || $task === null) {
             throw new Exception(__('t_directives.error_unknown_task'));
         }
@@ -273,7 +262,7 @@ class DirectiveService
                 }
                 $row->collected_at = $now;
                 $row->save();
-                foreach ($this->scaledReward(DirectiveConstants::TASKS[$taskId]['reward']) as $type => $amount) {
+                foreach ($this->scaledReward($this->registry->tasks()[$taskId]['reward']) as $type => $amount) {
                     $total[$type] = ($total[$type] ?? 0) + $amount;
                 }
             }
@@ -309,11 +298,17 @@ class DirectiveService
     /**
      * The text of a mission ("Upgrade Metal Mine to level 1").
      *
-     * @param array<string, int|string> $action
+     * @param array<string, int|string|bool> $action
      */
     public function actionTitle(array $action): string
     {
-        $object = isset($action['object']) && !in_array($action['type'], ['orion_tab'], true)
+        // A module's mission type.
+        $moduleType = $this->registry->missionType((string)$action['type']);
+        if ($moduleType !== null) {
+            return (string)($moduleType['title'])($action);
+        }
+
+        $object = isset($action['object'])
             ? ObjectService::getObjectByMachineName((string)$action['object'])
             : null;
         $name = isset($action['name']) ? __((string)$action['name']) : (string)$object?->title;
@@ -325,19 +320,14 @@ class DirectiveService
             'teardown' => __('t_directives.action_teardown', ['building' => $name]),
             'building_colony' => __('t_directives.action_building_colony', ['building' => $name, 'level' => (int)$action['level']]),
             'percent' => __('t_directives.action_percent', ['building' => $name, 'percent' => (int)$action['percent']]),
-            'techtree', 'expedition', 'orion_tab' => __('t_directives.action_' . $action['type'] . '_' . $action['object']),
-            'lf_building' => __('t_directives.action_lf_building', ['building' => $name, 'level' => (int)$action['level']]),
-            'lf_research_slot' => __('t_directives.action_lf_research', ['research' => $name, 'level' => (int)$action['level']]),
-            'lf_slot_unlocked' => __('t_directives.action_lf_slot_unlocked', ['slot' => (int)$action['slot']]),
-            'lf_slot_chosen' => __('t_directives.action_lf_slot_chosen', ['slot' => (int)$action['slot']]),
+            'techtree', 'expedition' => __('t_directives.action_' . $action['type'] . '_' . $action['object']),
             'artefacts_found' => __('t_directives.action_artefacts_found', ['amount' => (int)$action['amount']]),
-            'building_nth' => __('t_directives.action_building_nth_' . (int)$action['nth'], ['building' => __('t_directives.name_ias'), 'level' => (int)$action['level']]),
             default => __('t_directives.action_' . $action['type']),
         };
     }
 
     /**
-     * @param array<string, int|string> $action
+     * @param array<string, int|string|bool> $action
      */
     private function isFulfilled(PlayerService $player, array $action): bool
     {
@@ -367,19 +357,6 @@ class DirectiveService
                 return count($player->planets->allPlanets()) > 1;
             case 'character_class':
                 return $player->getUser()->character_class !== null;
-            case 'building_nth':
-                $count = 0;
-                foreach ($player->planets->allPlanets() as $planet) {
-                    $count += $planet->getObjectLevel((string)$action['object']) >= (int)$action['level'] ? 1 : 0;
-                }
-
-                return $count >= (int)$action['nth'];
-            case 'lf_assigned':
-            case 'lf_building':
-            case 'lf_research_slot':
-            case 'lf_slot_unlocked':
-            case 'lf_slot_chosen':
-                return $this->lifeformFulfilled($player, $action);
             case 'building_colony':
                 $home = $player->planets->first()?->getPlanetId();
                 foreach ($player->planets->allPlanets() as $planet) {
@@ -390,40 +367,11 @@ class DirectiveService
 
                 return false;
             default:
-                return false;
-        }
-    }
+                // A module's mission type (null check: an event the module records).
+                $check = $this->registry->missionType((string)$action['type'])['check'] ?? null;
 
-    /**
-     * The lifeform missions, on any of the player's planets (assumed): the planet species' own buildings, and its
-     * research slots.
-     *
-     * @param array<string, int|string> $action
-     */
-    private function lifeformFulfilled(PlayerService $player, array $action): bool
-    {
-        $lifeforms = resolve(Lifeforms::class);
-        if (!$lifeforms->enabled()) {
-            return false;
+                return $check !== null && (bool)$check($player, $action);
         }
-        foreach ($player->planets->allPlanets() as $planet) {
-            $species = $lifeforms->getSpecies($planet);
-            if ($species === LifeformSpecies::None) {
-                continue;
-            }
-            $met = match ($action['type']) {
-                'lf_assigned' => true,
-                'lf_building' => $lifeforms->getBuildingLevel($planet, $species->buildingId((int)$action['index'])) >= (int)$action['level'],
-                'lf_research_slot' => $lifeforms->getResearchSlot($planet, (int)$action['slot'])['level'] >= (int)$action['level'],
-                'lf_slot_unlocked' => $lifeforms->getResearchSlot($planet, (int)$action['slot'])['unlocked'],
-                default => $lifeforms->getResearchSlot($planet, (int)$action['slot'])['research_id'] > 0,
-            };
-            if ($met) {
-                return true;
-            }
-        }
-
-        return false;
     }
 
     /**
@@ -495,11 +443,15 @@ class DirectiveService
         if (($reward['dark_matter'] ?? 0) > 0) {
             resolve(DarkMatterService::class)->credit($player->getUser(), $reward['dark_matter'], DarkMatterTransactionType::DIRECTIVES->value, 'Directives');
         }
-        if (($reward['lithium'] ?? 0) > 0) {
-            resolve(Orion::class)->creditLithiumIgnoringCap($player->getUser(), $reward['lithium']);
-        }
         foreach ($reward as $type => $amount) {
-            if (!in_array($type, ['metal', 'crystal', 'deuterium', 'dark_matter', 'lithium'], true) && $amount > 0) {
+            if (in_array($type, ['metal', 'crystal', 'deuterium', 'dark_matter'], true) || $amount <= 0) {
+                continue;
+            }
+            // A module's reward (e.g. Orion's Lithium), else ships by machine name.
+            $moduleReward = $this->registry->rewardType($type);
+            if ($moduleReward !== null) {
+                ($moduleReward['pay'])($player, $amount);
+            } else {
                 $player->planets->current()->addUnit($type, $amount);
             }
         }

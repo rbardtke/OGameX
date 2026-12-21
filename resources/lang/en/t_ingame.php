@@ -1859,6 +1859,8 @@ return [
         'section_battle'               => 'Battle settings.',
         'section_changes_note'         => 'You can change the server settings below. Changes will be applied immediately.',
         'section_classes'              => 'Class settings.',
+        // AI-TRANSLATED: verify against original OGame text
+        'section_directives'           => 'Directives settings.',
         'section_dm_regen'             => 'Dark Matter regeneration settings.',
         'section_expedition'           => 'Expedition settings.',
         'section_expedition_slots'     => 'Expedition slots and reward multipliers.',
