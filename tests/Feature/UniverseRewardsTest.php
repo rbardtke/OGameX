@@ -9,6 +9,7 @@ use OGame\Models\UnitQueue;
 use OGame\Models\UniverseRewardProgress;
 use OGame\Models\User;
 use OGame\Services\HalvingService;
+use OGame\Services\ItemPurchaseService;
 use OGame\Services\ItemService;
 use OGame\Services\UniverseRewardsService;
 use Tests\IsolatedAccountTestCase;
@@ -253,5 +254,55 @@ class UniverseRewardsTest extends IsolatedAccountTestCase
         $this->assertStringContainsString('Log into OGame', $tasks);
         $this->assertStringContainsString('Build&nbsp;20x&nbsp;Recycler in the Shipyard', $tasks);
         $this->assertStringContainsString('Complete expeditions for 2 hours in total', $tasks);
+    }
+
+    /**
+     * Day 4 has live's day-4 tasks: a shop purchase, the Scrap Merchant and metal transported to an own planet count.
+     */
+    public function testDayFourTasks(): void
+    {
+        $this->setStaff(false);
+        $this->service()->saveConfig([
+            'start' => (int)Date::now()->timestamp - 3 * 86400 - 3600,
+            'end' => null,
+            'staff_bonus' => 20,
+            'tiers' => UniverseRewardsService::DEFAULT_TIERS,
+            'days' => [],
+        ]);
+        $this->assertSame(4, $this->service()->day());
+
+        // Shopping Spree: buying any item.
+        $items = resolve(ItemService::class);
+        $ref = null;
+        foreach ($items->refs() as $candidate) {
+            if ($items->get($candidate)['price'] !== null) {
+                $ref = $candidate;
+                break;
+            }
+        }
+        $this->assertNotNull($ref);
+        $user = User::findOrFail($this->currentUserId);
+        $user->dark_matter = 10_000_000;
+        $user->save();
+        resolve(ItemPurchaseService::class)->buy($this->currentUserId, $ref);
+        $this->assertSame(100, $this->service()->progress($this->currentUserId)->tritium);
+
+        // Visit Scrap Merchant.
+        $this->get(route('merchant.scrap'))->assertStatus(200);
+        $this->assertSame(300, $this->service()->progress($this->currentUserId)->tritium);
+
+        // Emergency Rations counts metal units: 1,000 of 1,337, then done.
+        $this->service()->record($this->currentUserId, 'transport_metal', null, 1000);
+        $this->assertSame(300, $this->service()->progress($this->currentUserId)->tritium);
+        $this->service()->record($this->currentUserId, 'transport_metal', null, 337);
+        $this->assertSame(500, $this->service()->progress($this->currentUserId)->tritium);
+
+        $tasks = $this->get('/universe-rewards/tasks')->assertStatus(200)->json('content.rewards');
+        $this->assertStringContainsString('Build&nbsp;1337x&nbsp;Espionage Probe in the Shipyard', $tasks);
+        $this->assertStringContainsString('Build&nbsp;200x&nbsp;Light Laser in Defence', $tasks);
+        $this->assertStringContainsString('Shopping Spree', $tasks);
+        $this->assertStringContainsString('Purchase something in the shop', $tasks);
+        $this->assertStringContainsString('Visit the Scrap Merchant', $tasks);
+        $this->assertStringContainsString('Transport 1337 units of Metal to one of your planets', $tasks);
     }
 }

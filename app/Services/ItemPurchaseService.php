@@ -34,6 +34,7 @@ class ItemPurchaseService
                 throw new RuntimeException(__('t_items.shop.error_dark_matter'));
             }
             $this->itemService->add($userId, $ref);
+            resolve(UniverseRewardsService::class)->track($userId, 'shop_purchase');
         });
     }
 

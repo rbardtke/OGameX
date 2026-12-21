@@ -58,6 +58,9 @@ return [
         'view_techtree' => ['title' => 'Technology Information', 'description' => 'Call up any Techtree'],
         'login' => ['title' => 'Log in', 'description' => 'Log into OGame'],
         'expedition_hours' => ['title' => 'Expedition Frenzy', 'description' => 'Complete expeditions for :amount hours in total'],
+        'shop_purchase' => ['title' => 'Shopping Spree', 'description' => 'Purchase something in the shop'],
+        'visit_scrap_merchant' => ['title' => 'Visit Scrap Merchant', 'description' => 'Visit the Scrap Merchant'],
+        'transport_metal' => ['title' => 'Emergency Rations', 'description' => 'Transport :amount units of Metal to one of your planets'],
         'speed_freak' => ['title' => 'Speed Freak', 'description' => 'Immediately complete a Shipyard construction project, research or lifeform development which has been running for at least 1 minute with Dark Matter or a suitable item.'],
     ],
 

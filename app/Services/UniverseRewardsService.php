@@ -49,6 +49,10 @@ class UniverseRewardsService
         'login' => ['target' => null, 'counted' => false],
         // Amount in hours of expedition time.
         'expedition_hours' => ['target' => null, 'counted' => true],
+        'shop_purchase' => ['target' => null, 'counted' => false],
+        'visit_scrap_merchant' => ['target' => null, 'counted' => false],
+        // Amount in units of metal transported to one of the player's own planets.
+        'transport_metal' => ['target' => null, 'counted' => true],
     ];
 
     /**
@@ -78,6 +82,17 @@ class UniverseRewardsService
             ['type' => 'visit_resource_market', 'target' => null, 'amount' => 1, 'tritium' => 200],
             ['type' => 'visit_officers', 'target' => null, 'amount' => 1, 'tritium' => 200],
             ['type' => 'expedition_hours', 'target' => null, 'amount' => 2, 'tritium' => 200],
+        ],
+        4 => [
+            ['type' => 'build_ships', 'target' => 'espionage_probe', 'amount' => 1337, 'tritium' => 100],
+            ['type' => 'view_techtree', 'target' => null, 'amount' => 1, 'tritium' => 100],
+            ['type' => 'build_defense', 'target' => 'light_laser', 'amount' => 200, 'tritium' => 100],
+            ['type' => 'open_inventory', 'target' => null, 'amount' => 1, 'tritium' => 100],
+            ['type' => 'view_highscore', 'target' => null, 'amount' => 1, 'tritium' => 100],
+            ['type' => 'shop_purchase', 'target' => null, 'amount' => 1, 'tritium' => 100],
+            ['type' => 'visit_officers', 'target' => null, 'amount' => 1, 'tritium' => 200],
+            ['type' => 'visit_scrap_merchant', 'target' => null, 'amount' => 1, 'tritium' => 200],
+            ['type' => 'transport_metal', 'target' => null, 'amount' => 1337, 'tritium' => 200],
         ],
     ];
 

@@ -231,6 +231,7 @@ class MerchantController extends OGameController
     public function scrap(Request $request, PlayerService $player): View
     {
         $this->setBodyId('traderOverview');
+        resolve(UniverseRewardsService::class)->track($player->getId(), 'visit_scrap_merchant');
 
         $planet = $player->planets->current();
         $user = $player->getUser();

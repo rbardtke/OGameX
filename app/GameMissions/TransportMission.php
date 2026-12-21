@@ -14,6 +14,7 @@ use OGame\Models\FleetMission;
 use OGame\Models\Planet\Coordinate;
 use OGame\Models\Resources;
 use OGame\Services\PlanetService;
+use OGame\Services\UniverseRewardsService;
 use RuntimeException;
 
 class TransportMission extends GameMission
@@ -76,6 +77,10 @@ class TransportMission extends GameMission
         // Add resources (and lifeform food) to the target planet
         $target_planet->addResources($this->fleetMissionService->getResources($mission));
         $this->unloadFood($mission, $target_planet);
+        // Universe Rewards: metal transported to one of the sender's own planets (or moons).
+        if ($originPlayer->getId() === $targetPlayer->getId() && (int)$mission->metal > 0) {
+            resolve(UniverseRewardsService::class)->track($originPlayer->getId(), 'transport_metal', null, (int)$mission->metal);
+        }
 
         // Send a message to the origin player that the mission has arrived
         $this->messageService->sendSystemMessageToPlayer($originPlayer, TransportArrived::class, [
