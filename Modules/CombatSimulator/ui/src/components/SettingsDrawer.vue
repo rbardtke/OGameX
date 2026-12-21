@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // Simulator settings (runs, workers, memory, big fights, rules) and the universe's settings, which are the game's own
 // and shown read-only.
+import { onBeforeUnmount, onMounted } from 'vue'
 import { autoMemoryGb, logicalCores } from '../engine/pool'
 import type { ServerSettings } from '../game/settings'
 import { state } from '../store'
@@ -9,6 +10,13 @@ import Icon from './ui/Icon.vue'
 import NumberInput from './ui/NumberInput.vue'
 
 const emit = defineEmits<{ close: [] }>()
+
+// Escape closes the drawer, as it does the dialogs.
+function onKey(e: KeyboardEvent) {
+  if (e.key === 'Escape') emit('close')
+}
+onMounted(() => window.addEventListener('keydown', onKey))
+onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 const s = state.server
 
 type Field = { key: keyof ServerSettings; kind: 'int' | 'float' | 'pct' | 'bool' }

@@ -76,7 +76,7 @@ const remaining = computed(() => {
 <template>
   <div class="panel flex min-w-0 flex-col overflow-hidden">
     <!-- Side header -->
-    <header class="flex items-center gap-2 border-b border-line px-3 py-2.5">
+    <header class="flex flex-wrap items-center gap-2 border-b border-line px-3 py-2.5">
       <span class="h-2.5 w-2.5 rounded-full" :class="props.side === 'atk' ? 'bg-atk' : 'bg-def'" />
       <h2 class="text-sm font-semibold" :class="accent">{{ props.side === 'atk' ? (wave.anomaly ? t('anomaly.npcWave') : t('side.atk')) : wave.anomaly ? t('anomaly.own') : t('side.def') }}</h2>
       <span class="chip" :title="t('sim.units', units)">{{ compact(units) }}</span>

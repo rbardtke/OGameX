@@ -100,10 +100,10 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
       <button class="btn" :class="mobileTab === 'res' ? 'border-accent text-accent' : ''" @click="mobileTab = 'res'">{{ t('result.outcome') }}</button>
     </div>
 
-    <main class="grid flex-1 items-start gap-3 lg:grid-cols-2 2xl:grid-cols-[1fr_1fr_1.1fr]">
+    <main class="grid flex-1 grid-cols-1 items-start gap-3 lg:grid-cols-2 2xl:grid-cols-[1fr_1fr_1.1fr]">
       <FleetPanel side="atk" :class="mobileTab === 'atk' ? '' : 'max-lg:hidden'" />
       <FleetPanel side="def" :class="mobileTab === 'def' ? '' : 'max-lg:hidden'" />
-      <div class="flex flex-col gap-3 lg:col-span-2 2xl:col-span-1" :class="mobileTab === 'res' ? '' : 'max-lg:hidden'">
+      <div class="flex min-w-0 flex-col gap-3 lg:col-span-2 2xl:col-span-1" :class="mobileTab === 'res' ? '' : 'max-lg:hidden'">
         <ResultsPanel />
         <WavesTotal />
       </div>

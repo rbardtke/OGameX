@@ -49,8 +49,8 @@ function clearAll() {
         <template v-if="DOMES.includes(id)">
           <input type="checkbox" class="h-4 w-4 accent-[var(--color-accent)]" :checked="count(id) > 0" @change="set(id, ($event.target as HTMLInputElement).checked ? 1 : 0)" />
         </template>
-        <NumberInput v-else :model-value="count(id)" compact class="w-28" @update:model-value="(v: number) => set(id, v)" />
-        <span class="w-14 text-right font-mono text-xs" :title="t('ships.remaining')">
+        <NumberInput v-else :model-value="count(id)" compact class="w-24 @md:w-28" @update:model-value="(v: number) => set(id, v)" />
+        <span v-if="props.remaining" class="w-12 text-right font-mono text-xs @md:w-14" :title="t('ships.remaining')">
           <template v-if="left(id) !== null">
             <span :class="left(id) === count(id) ? 'text-ok' : left(id) === 0 ? 'text-bad' : 'text-warn'">{{ compact(left(id)!) }}</span>
           </template>
