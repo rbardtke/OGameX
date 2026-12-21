@@ -276,14 +276,14 @@ class DirectiveConstants
         5069 => ['image' => null, 'actions' => [['type' => 'character_class']], 'reward' => ['metal' => 2500, 'crystal' => 1000, 'deuterium' => 500]],
         5070 => ['image' => null, 'actions' => [['type' => 'merchant']], 'reward' => ['dark_matter' => 2500]],
 
-        // Directive VIII – Orion (Orion). Explore Orion's live reward is 5 of an item not identified yet: left out.
+        // Directive VIII – Orion (Orion).
         5071 => ['image' => null, 'actions' => [['type' => 'building', 'object' => 'interstellar_anomaly_scanner', 'level' => 1, 'name' => 't_directives.name_ias']], 'reward' => ['lithium' => 1420]],
         5072 => ['image' => null, 'actions' => [
             ['type' => 'orion_open'],
             ['type' => 'orion_tab', 'object' => 'scanner'],
             ['type' => 'orion_scan'],
             ['type' => 'orion_discover'],
-        ], 'reward' => []],
+        ], 'reward' => ['light_fighter' => 5]],
         5073 => ['image' => null, 'actions' => [['type' => 'orion_tab', 'object' => 'missions'], ['type' => 'orion_send']], 'reward' => ['lithium' => 300]],
         5074 => ['image' => null, 'actions' => [['type' => 'orion_tab', 'object' => 'production'], ['type' => 'lithium_conversion']], 'reward' => ['lithium' => 200]],
         5075 => ['image' => null, 'actions' => [['type' => 'orion_collect']], 'reward' => ['lithium' => 500]],

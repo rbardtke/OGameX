@@ -39,7 +39,9 @@ class OrionDirectivesTest extends IsolatedAccountTestCase
             ->assertSee('Upgrade the Interstellar Anomaly Scanner (IAS) to level 1')
             ->assertSee('Upgrade the Interstellar Anomaly Scanner (IAS) to level 10 (2nd planet)')
             ->assertSee('data-taskid="5071" data-state="completed"', false)
-            ->assertSee('data-taskid="5072" data-state="none"', false);
+            ->assertSee('data-taskid="5072" data-state="none"', false)
+            // Explore Orion pays 5 Light Fighters.
+            ->assertSee('/img/objects/units/light_fighter_small.jpg', false);
 
         $lithium = (int)User::where('id', $this->currentUserId)->value('lithium');
         $this->get('/ajax/directives/collect-task?ajax=1&taskId=5071')->assertSee('"success":true', false)->assertSee('Lithium: 1,420');
