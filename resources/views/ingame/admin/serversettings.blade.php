@@ -503,6 +503,15 @@
                                     </select>
                                 </div>
                             </div>
+                            <div class="fieldwrapper">
+                                <label class="styled textBeefy">{{ __('t_ingame.admin.orion_ias_extra_fields') }}</label>
+                                <div class="thefield">
+                                    <square-checkbox class="square-checkbox">
+                                        <input type="checkbox" id="square-checkIasFields" name="orion_ias_extra_fields" value="1" {{ $orion_ias_extra_fields ? 'checked' : '' }}>
+                                        <label for="square-checkIasFields"></label>
+                                    </square-checkbox>
+                                </div>
+                            </div>
                         </div>
                         @endif
 

@@ -229,6 +229,17 @@ interface Orion
     public function getAnomalyLastWaveAt(int $galaxy, int $system, int $position): int|null;
 
     /**
+     * Extra fields of a planet from Orion: live gives every planet 50 more fields for the Interstellar Anomaly Scanner
+     * (admin setting, on by default; planets only). Added by PlanetService::getPlanetFieldMax().
+     *
+     * Neutral: 0.
+     *
+     * @param PlanetService $planet
+     * @return int
+     */
+    public function getExtraPlanetFields(PlanetService $planet): int;
+
+    /**
      * Whether a fleet from $planet may attack the anomaly at a deep-space position: the anomaly is PvP, in space, and
      * held by another player (live: anyone may attack the fleets holding a PvP anomaly). Asked by
      * AttackMission::isMissionPossible() for deep-space targets.

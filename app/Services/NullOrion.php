@@ -83,6 +83,11 @@ class NullOrion implements Orion
         return null;
     }
 
+    public function getExtraPlanetFields(PlanetService $planet): int
+    {
+        return 0;
+    }
+
     public function canAttackAnomalyAt(PlanetService $planet, Coordinate $target): bool
     {
         return false;

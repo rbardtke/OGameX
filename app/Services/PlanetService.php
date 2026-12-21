@@ -729,6 +729,9 @@ class PlanetService
         // Planet Fields and Moon Fields items.
         $extra_fields += (int)($this->planet->item_fields ?? 0);
 
+        // Orion: live gives planets 50 more fields for the Interstellar Anomaly Scanner.
+        $extra_fields += resolve(Orion::class)->getExtraPlanetFields($this);
+
         return $extra_fields + $this->planet->field_max;
     }
 

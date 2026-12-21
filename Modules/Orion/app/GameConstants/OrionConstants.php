@@ -21,6 +21,12 @@ final class OrionConstants
     public const string IAS_MACHINE_NAME = 'interstellar_anomaly_scanner';
 
     /**
+     * Extra fields every planet gets with Orion, for the Interstellar Anomaly Scanner (live: +50). Admin setting,
+     * on by default.
+     */
+    public const int IAS_EXTRA_PLANET_FIELDS = 50;
+
+    /**
      * Lithium per hour of one scanner at 100% workload is
      * floor(LITHIUM_PER_HOUR_FACTOR × level × LITHIUM_PER_HOUR_BASE^level × economy speed). Live.
      */

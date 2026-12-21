@@ -438,6 +438,10 @@
                             </select>
                         </div>
                     </div>
+                    <div class="field">
+                        <label for="orion_ias_extra_fields">{{ __('t_ingame.admin.orion_ias_extra_fields') }}</label>
+                        <div><input type="checkbox" id="orion_ias_extra_fields" name="orion_ias_extra_fields" value="1" {{ $orion_ias_extra_fields ? 'checked' : '' }}></div>
+                    </div>
                 </div>
             </section>
             @endif

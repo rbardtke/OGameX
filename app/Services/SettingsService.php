@@ -293,6 +293,14 @@ class SettingsService
     }
 
     /**
+     * Whether planets get the extra fields live gives for the Interstellar Anomaly Scanner (Orion). On by default.
+     */
+    public function orionIasExtraFields(): bool
+    {
+        return (bool)$this->get('orion_ias_extra_fields', 1);
+    }
+
+    /**
      * Item references the Auctioneer can offer (admin setting). Unset: AuctionConstants::DEFAULT_POOL. Unknown references
      * are dropped.
      *

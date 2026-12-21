@@ -19,6 +19,7 @@ use OGame\Services\FleetMissionService;
 use OGame\Services\ObjectService;
 use OGame\Services\PlanetService;
 use OGame\Services\PlayerService;
+use OGame\Services\SettingsService;
 
 /**
  * The Orion contract backed by the Orion services (LithiumService, LithiumConversionService, ControlCentreService,
@@ -148,6 +149,15 @@ class OrionBridge implements Orion
         }
 
         return $anomalies;
+    }
+
+    public function getExtraPlanetFields(PlanetService $planet): int
+    {
+        if (!$this->enabled() || !$planet->isPlanet() || !resolve(SettingsService::class)->orionIasExtraFields()) {
+            return 0;
+        }
+
+        return OrionConstants::IAS_EXTRA_PLANET_FIELDS;
     }
 
     public function canAttackAnomalyAt(PlanetService $planet, Coordinate $target): bool

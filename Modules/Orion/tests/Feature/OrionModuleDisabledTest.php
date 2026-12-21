@@ -91,6 +91,15 @@ class OrionModuleDisabledTest extends IsolatedAccountTestCase
     }
 
     /**
+     * Without Orion, planets get no extra fields for the scanner.
+     */
+    public function testNoExtraFields(): void
+    {
+        $base = (int)\OGame\Models\Planet::where('id', $this->planetService->getPlanetId())->value('field_max');
+        $this->assertSame($base, $this->planetService->getPlanetFieldMax());
+    }
+
+    /**
      * Without Orion, an Attack cannot target deep space (there are no anomalies to attack).
      */
     public function testAttackCannotTargetDeepSpace(): void
