@@ -28,10 +28,13 @@
         .top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 22px; }
         .top h1 { margin: 0; font-size: 22px; font-weight: 600; }
         .top .who { color: var(--muted); font-size: 13px; }
-        .grid { display: grid; gap: 16px; }
+        .grid { display: grid; gap: 16px; align-items: start; }
+        .grid > * { min-width: 0; }
         .stats { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); margin-bottom: 20px; }
-        .two { grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); }
-        .card { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
+        .two { grid-template-columns: repeat(auto-fit, minmax(min(380px, 100%), 1fr)); }
+        /* Cards are size containers (narrow cards stack their form rows) and scroll wide tables
+           sideways instead of letting them spill out. */
+        .card { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; min-width: 0; overflow-x: auto; container-type: inline-size; }
         .card > h2 { margin: 0; padding: 12px 16px; font-size: 14px; font-weight: 600; border-bottom: 1px solid var(--line); }
         .card .body { padding: 14px 16px; }
         .stat { padding: 14px 16px; }
@@ -51,7 +54,7 @@
         .badge.warn { color: var(--accent); border-color: #5c4421; }
         .pos { color: var(--ok); } .neg { color: var(--bad); }
         form.inline { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-        input, select { background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 5px; padding: 7px 10px; font: inherit; }
+        input, select { max-width: 100%; background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 5px; padding: 7px 10px; font: inherit; }
         input:focus, select:focus { outline: none; border-color: var(--accent-2); }
         button, .btn { background: var(--accent-2); color: #0b1016; border: 0; border-radius: 5px; padding: 7px 14px; font: inherit; font-weight: 600; cursor: pointer; display: inline-block; }
         button.secondary, .btn.secondary { background: var(--panel-2); color: var(--text); border: 1px solid var(--line); }
@@ -66,11 +69,15 @@
         textarea { width: 100%; min-height: 220px; background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 5px; padding: 10px; font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; resize: vertical; }
         textarea:focus { outline: none; border-color: var(--accent-2); }
         /* Form rows: label left, control right, hint below. */
-        .field { display: grid; grid-template-columns: 280px 1fr; gap: 6px 16px; align-items: center; padding: 9px 16px; border-bottom: 1px solid var(--line); }
+        .field { display: grid; grid-template-columns: minmax(140px, 280px) minmax(0, 1fr); gap: 6px 16px; align-items: center; padding: 9px 16px; border-bottom: 1px solid var(--line); }
         .field:last-child { border-bottom: 0; }
         .field > label { color: var(--text); }
         .field .hint { grid-column: 2; color: var(--muted); font-size: 12px; }
         .field input[type=text], .field input[type=number], .field select { width: 220px; }
+        @container (max-width: 560px) {
+            .field { grid-template-columns: minmax(0, 1fr); }
+            .field .hint { grid-column: 1; }
+        }
         .actions-bar { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
         .danger { background: var(--bad); color: #fff; }
         /* Tabs: <div data-tabs><nav class="tabs"><a data-tab="x">..</a></nav><section data-tab-panel="x">..</section></div> */
@@ -79,6 +86,19 @@
         nav.tabs a.active { color: #fff; border-bottom-color: var(--accent); }
         [data-tab-panel] { display: none; }
         [data-tab-panel].active { display: block; }
+        /* Searchable pickers (partials/item-picker); the list opens in one popup attached to the page. */
+        .picker { position: relative; display: inline-flex; align-items: center; width: 340px; max-width: 100%; vertical-align: middle; }
+        .picker input[data-picker] { width: 100%; padding-right: 28px; }
+        .picker .picker-clear { position: absolute; right: 3px; background: none; color: var(--muted); padding: 0 7px; font-size: 16px; font-weight: 400; line-height: 1; }
+        .picker .picker-clear:hover { color: var(--text); }
+        .picker-pop { position: fixed; z-index: 1000; display: none; max-height: 340px; overflow-y: auto; background: var(--panel-2); border: 1px solid var(--line); border-radius: 6px; box-shadow: 0 10px 28px rgba(0, 0, 0, .55); }
+        .picker-opt { display: flex; gap: 10px; align-items: center; padding: 5px 10px; cursor: pointer; }
+        .picker-opt.hi { background: var(--line); }
+        .picker-opt .pic { width: 26px; height: 26px; flex: none; border-radius: 3px; background: var(--bg) center / cover no-repeat; }
+        .picker-opt .l { flex: 1; min-width: 0; }
+        .picker-opt .c { color: var(--muted); font-size: 12px; white-space: nowrap; }
+        .picker-opt mark { background: none; color: var(--accent); }
+        .picker-note { padding: 7px 10px; color: var(--muted); font-size: 12px; }
     </style>
 </head>
 <body>
@@ -128,6 +148,127 @@
         var wanted = location.hash.slice(1);
         open(root.querySelector('nav.tabs a[data-tab="' + wanted + '"]') ? wanted : (links[0] ? links[0].dataset.tab : ''));
     });
+    // Searchable pickers: type to filter the page's option list by name or category, pick with the mouse or the
+    // arrow keys and Enter. The choice goes into the hidden input before the text field.
+    (function () {
+        var LIMIT = 80, lists = {}, pop = null, active = null, shown = [], hi = -1;
+        var t = { more: @json(__('adminpanel::t_adminpanel.picker_more')), none: @json(__('adminpanel::t_adminpanel.picker_none')) };
+        function esc(text) { return String(text).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
+        function list(id) {
+            if (!lists[id]) {
+                var el = document.getElementById('picker-' + id);
+                lists[id] = el ? JSON.parse(el.textContent) : [];
+                lists[id].forEach(function (o) { o.s = (o.l + ' ' + o.c).toLowerCase(); });
+            }
+            return lists[id];
+        }
+        function mark(text, words) {
+            // Marks the first place each word appears.
+            var lower = text.toLowerCase(), on = new Array(text.length).fill(false), html = '';
+            words.forEach(function (w) {
+                var i = lower.indexOf(w);
+                for (var k = i; i !== -1 && k < i + w.length; k++) { on[k] = true; }
+            });
+            for (var k = 0; k < text.length; k++) {
+                if (on[k] && (k === 0 || !on[k - 1])) { html += '<mark>'; }
+                html += esc(text[k]);
+                if (on[k] && (k === text.length - 1 || !on[k + 1])) { html += '</mark>'; }
+            }
+            return html;
+        }
+        function popup() {
+            if (!pop) {
+                pop = document.createElement('div');
+                pop.className = 'picker-pop';
+                document.body.appendChild(pop);
+                pop.addEventListener('mousedown', function (e) {
+                    e.preventDefault();
+                    var row = e.target.closest('[data-i]');
+                    if (row) { choose(shown[+row.dataset.i]); }
+                });
+            }
+            return pop;
+        }
+        function place() {
+            var r = active.getBoundingClientRect(), below = window.innerHeight - r.bottom;
+            pop.style.left = Math.max(4, Math.min(r.left, window.innerWidth - Math.max(r.width, 380) - 4)) + 'px';
+            pop.style.width = Math.max(r.width, 380) + 'px';
+            if (below < 240 && r.top > below) {
+                pop.style.top = ''; pop.style.bottom = (window.innerHeight - r.top + 2) + 'px'; pop.style.maxHeight = Math.min(340, r.top - 8) + 'px';
+            } else {
+                pop.style.bottom = ''; pop.style.top = (r.bottom + 2) + 'px'; pop.style.maxHeight = Math.min(340, below - 8) + 'px';
+            }
+        }
+        function highlight(i) {
+            hi = i;
+            pop.querySelectorAll('[data-i]').forEach(function (row) { row.classList.toggle('hi', +row.dataset.i === hi); });
+            var row = pop.querySelector('[data-i="' + hi + '"]');
+            if (row) { row.scrollIntoView({ block: 'nearest' }); }
+        }
+        function render() {
+            // An unchanged field (just focused) lists everything; typed words must all appear in name or category.
+            var words = active.value === active.dataset.label ? [] : active.value.toLowerCase().split(/\s+/).filter(Boolean);
+            var matches = list(active.dataset.picker).filter(function (o) {
+                return words.every(function (w) { return o.s.indexOf(w) !== -1; });
+            });
+            shown = matches.slice(0, LIMIT);
+            var html = shown.map(function (o, i) {
+                return '<div class="picker-opt" data-i="' + i + '">' + (o.i ? '<span class="pic" style="background-image: url(\'' + esc(o.i) + '\')"></span>' : '')
+                    + '<span class="l">' + mark(o.l, words) + '</span><span class="c">' + mark(o.c, words) + '</span></div>';
+            }).join('');
+            if (matches.length === 0) { html = '<div class="picker-note">' + esc(t.none) + '</div>'; }
+            if (matches.length > LIMIT) { html += '<div class="picker-note">' + esc(t.more.replace(':count', matches.length - LIMIT)) + '</div>'; }
+            pop.innerHTML = html;
+            highlight(shown.length && words.length ? 0 : -1);
+        }
+        function setValue(input, value, label) {
+            input.previousElementSibling.value = value;
+            input.value = label;
+            input.dataset.label = label;
+        }
+        function open(input) {
+            active = input;
+            popup();
+            render();
+            pop.style.display = 'block';
+            place();
+        }
+        function close() {
+            if (pop) { pop.style.display = 'none'; }
+            if (active) {
+                // Leaving the field keeps the last choice; an emptied field means no choice.
+                if (active.value.trim() === '') { setValue(active, '', ''); } else { active.value = active.dataset.label; }
+            }
+            active = null;
+        }
+        function choose(o) {
+            if (o) { setValue(active, o.v, o.l); }
+            close();
+        }
+        document.addEventListener('focusin', function (e) {
+            if (e.target.matches('input[data-picker]')) { open(e.target); e.target.select(); }
+        });
+        document.addEventListener('focusout', function (e) { if (e.target === active) { close(); } });
+        document.addEventListener('input', function (e) { if (e.target === active) { render(); place(); } });
+        document.addEventListener('keydown', function (e) {
+            if (e.target !== active) { return; }
+            if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                e.preventDefault();
+                if (shown.length) { highlight(e.key === 'ArrowDown' ? (hi + 1) % shown.length : (hi <= 0 ? shown.length - 1 : hi - 1)); }
+            } else if (e.key === 'Enter') {
+                e.preventDefault();
+                if (hi !== -1) { choose(shown[hi]); }
+            } else if (e.key === 'Escape') {
+                e.target.blur();
+            }
+        });
+        document.addEventListener('click', function (e) {
+            var button = e.target.closest('.picker-clear');
+            if (button) { setValue(button.parentElement.querySelector('input[data-picker]'), '', ''); }
+        });
+        window.addEventListener('scroll', function () { if (active) { place(); } }, true);
+        window.addEventListener('resize', function () { if (active) { place(); } });
+    })();
     // Forms with data-confirm ask before they submit.
     document.querySelectorAll('form[data-confirm]').forEach(function (form) {
         form.addEventListener('submit', function (e) { if (!confirm(form.dataset.confirm)) { e.preventDefault(); } });

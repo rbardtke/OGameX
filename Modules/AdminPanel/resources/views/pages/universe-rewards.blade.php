@@ -2,9 +2,18 @@
 @section('title', __('t_rewards.title'))
 
 @section('content')
+    @php
+        $pickerRewards = \Modules\AdminPanel\Support\ItemPicker::fromRewards($rewardOptions);
+        $rewardLabels = \Modules\AdminPanel\Support\ItemPicker::labels($pickerRewards);
+        $pickerTargets = \Modules\AdminPanel\Support\ItemPicker::fromObjects($targets);
+        $targetLabels = \Modules\AdminPanel\Support\ItemPicker::labels($pickerTargets);
+    @endphp
+    @include('adminpanel::partials.item-picker-options', ['id' => 'rewards', 'options' => $pickerRewards])
+    @include('adminpanel::partials.item-picker-options', ['id' => 'targets', 'options' => $pickerTargets])
     <style>
         .rewards-table input.num { width: 70px; text-align: center; }
         .rewards-table select { max-width: 300px; }
+        .rewards-table .picker { width: 100%; min-width: 200px; }
         .rewards-sub { color: var(--muted); font-size: 12px; margin: 10px 0 4px; }
         details.rewards { border-bottom: 1px solid var(--line); padding: 8px 16px; }
         details.rewards:last-child { border-bottom: 0; }
@@ -52,12 +61,7 @@
                                 @endphp
                                 <tr>
                                     <td>
-                                        <select name="tiers[{{ $t }}][{{ $list }}][{{ $r }}][reward]">
-                                            <option value="">{{ __('t_rewards.admin.none') }}</option>
-                                            @foreach ($rewardOptions as $key => $optionLabel)
-                                                <option value="{{ $key }}" @selected($key === $value)>{{ $optionLabel }}</option>
-                                            @endforeach
-                                        </select>
+                                        @include('adminpanel::partials.item-picker', ['list' => 'rewards', 'name' => 'tiers[' . $t . '][' . $list . '][' . $r . '][reward]', 'value' => $value, 'label' => $value === '' ? '' : ($rewardLabels[$value] ?? $value)])
                                     </td>
                                     <td><input type="text" class="num" name="tiers[{{ $t }}][{{ $list }}][{{ $r }}][amount]" value="{{ $reward['amount'] ?? 1 }}"></td>
                                     <td><input type="text" class="num" name="tiers[{{ $t }}][{{ $list }}][{{ $r }}][days]" value="{{ $reward['days'] ?? '' }}"></td>
@@ -89,12 +93,8 @@
                                     </select>
                                 </td>
                                 <td>
-                                    <select name="days[{{ $d }}][{{ $i }}][target]">
-                                        <option value="">{{ __('t_rewards.admin.none') }}</option>
-                                        @foreach ($targets as $machineName => $title)
-                                            <option value="{{ $machineName }}" @selected(($task['target'] ?? '') === $machineName)>{{ $title }}</option>
-                                        @endforeach
-                                    </select>
+                                    @php $target = (string)($task['target'] ?? ''); @endphp
+                                    @include('adminpanel::partials.item-picker', ['list' => 'targets', 'name' => 'days[' . $d . '][' . $i . '][target]', 'value' => $target, 'label' => $target === '' ? '' : ($targetLabels[$target] ?? $target)])
                                 </td>
                                 <td><input type="text" class="num" name="days[{{ $d }}][{{ $i }}][amount]" value="{{ $task['amount'] ?? 1 }}"></td>
                                 <td><input type="text" class="num" name="days[{{ $d }}][{{ $i }}][tritium]" value="{{ $task['tritium'] ?? 100 }}"></td>

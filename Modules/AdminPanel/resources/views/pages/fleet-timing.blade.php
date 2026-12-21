@@ -8,7 +8,7 @@
         .mission-actions input[type=number] { width: 70px; padding: 3px 6px; }
         .mission-actions .btn { padding: 3px 8px; font-size: 12px; }
         .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
-        .card + .card { margin-top: 16px; }
+        .main > .card + .card { margin-top: 16px; }
     </style>
 
     <div class="card">

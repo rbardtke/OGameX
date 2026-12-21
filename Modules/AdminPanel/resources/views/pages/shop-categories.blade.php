@@ -59,7 +59,7 @@
         <div class="card mt">
             <h2>{{ __('t_items.shop_categories.admin_items') }}</h2>
             <div class="body">
-                <input type="text" id="shopCategoriesFilter" placeholder="{{ __('t_items.shop_categories.admin_filter') }}" style="width: 260px;">
+                <input type="text" id="shopCategoriesFilter" placeholder="{{ __('adminpanel::t_adminpanel.items_filter') }}" style="width: 320px;">
             </div>
             <table>
                 <thead>
@@ -105,11 +105,15 @@
         document.querySelectorAll('button[data-confirm-click]').forEach(function (button) {
             button.addEventListener('click', function (e) { if (!confirm(button.dataset.confirmClick)) { e.preventDefault(); } });
         });
-        // Filter the item rows by title and duration (hidden rows still submit their category).
+        document.getElementById('shopCategoriesFilter').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); } });
+        // Filter the item rows by title, duration and current category; every typed word must match (hidden rows
+        // still submit their category).
         document.getElementById('shopCategoriesFilter').addEventListener('input', function () {
-            var q = this.value.toLowerCase();
+            var words = this.value.toLowerCase().split(/\s+/).filter(Boolean);
             document.querySelectorAll('.js_itemRow').forEach(function (row) {
-                row.style.display = q === '' || row.dataset.search.indexOf(q) !== -1 ? '' : 'none';
+                var select = row.querySelector('select');
+                var text = row.dataset.search + ' ' + select.options[select.selectedIndex].text.toLowerCase();
+                row.style.display = words.every(function (w) { return text.indexOf(w) !== -1; }) ? '' : 'none';
             });
         });
     </script>

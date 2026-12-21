@@ -2,11 +2,22 @@
 @section('title', __('t_items.artefact_shop.title'))
 
 @section('content')
+    @php
+        $pickerItems = \Modules\AdminPanel\Support\ItemPicker::fromItems($options);
+        $itemLabels = \Modules\AdminPanel\Support\ItemPicker::labels($pickerItems);
+    @endphp
+    @include('adminpanel::partials.item-picker-options', ['id' => 'items', 'options' => $pickerItems])
     <style>
-        .tier-row { display: flex; align-items: center; gap: 8px; margin: 4px 0; }
-        .tier-row > label { width: 170px; }
-        .tier-row select { max-width: 260px; }
-        .tier-row input.amount { width: 60px; text-align: center; }
+        /* Label, item picker, amount: the picker takes what is left, narrow cards stack the label on top. */
+        .tier-row { display: grid; grid-template-columns: 130px minmax(0, 1fr) auto; align-items: center; gap: 6px 10px; margin: 6px 0; }
+        .tier-row .picker { width: 100%; }
+        .tier-row .amount { display: flex; align-items: center; gap: 6px; white-space: nowrap; color: var(--muted); }
+        .tier-row .amount input { width: 60px; text-align: center; }
+        .tier-row input.price { width: 120px; }
+        @container (max-width: 460px) {
+            .tier-row { grid-template-columns: minmax(0, 1fr) auto; }
+            .tier-row > label { grid-column: 1 / -1; }
+        }
     </style>
 
     <p class="muted">{{ __('t_items.artefact_shop.admin_intro') }}</p>
@@ -48,30 +59,24 @@
                     <div class="body">
                         <div class="tier-row">
                             <label>{{ __('t_items.artefact_shop.admin_price') }}</label>
-                            <input type="text" name="tiers[{{ $t }}][price]" value="{{ $tier['price'] }}">
+                            <div><input type="text" class="price" name="tiers[{{ $t }}][price]" value="{{ $tier['price'] }}"></div>
                         </div>
                         @for ($i = 0; $i < $itemsPerTier; $i++)
-                            @php $reward = $tier['items'][$i] ?? null; @endphp
+                            @php
+                                $reward = $tier['items'][$i] ?? null;
+                                $ref = (string)($reward['ref'] ?? '');
+                            @endphp
                             <div class="tier-row">
                                 <label>{{ __('t_items.artefact_shop.admin_item', ['n' => $i + 1]) }}</label>
-                                <select name="tiers[{{ $t }}][items][{{ $i }}][ref]" data-value="{{ $reward['ref'] ?? '' }}">
-                                    <option value="">{{ __('t_items.artefact_shop.admin_none') }}</option>
-                                    @foreach ($options as $ref => $label)
-                                        <option value="{{ $ref }}" @selected(($reward['ref'] ?? '') === $ref)>{{ $label }}</option>
-                                    @endforeach
-                                </select>
-                                {{ __('t_items.artefact_shop.admin_amount') }} <input type="text" class="amount" name="tiers[{{ $t }}][items][{{ $i }}][amount]" value="{{ $reward['amount'] ?? 1 }}">
+                                @include('adminpanel::partials.item-picker', ['list' => 'items', 'name' => 'tiers[' . $t . '][items][' . $i . '][ref]', 'value' => $ref, 'label' => $ref === '' ? '' : ($itemLabels[$ref] ?? $ref)])
+                                <span class="amount">{{ __('t_items.artefact_shop.admin_amount') }} <input type="text" name="tiers[{{ $t }}][items][{{ $i }}][amount]" value="{{ $reward['amount'] ?? 1 }}"></span>
                             </div>
                         @endfor
+                        @php $bonusRef = (string)($tier['bonus']['ref'] ?? ''); @endphp
                         <div class="tier-row">
                             <label>{{ __('t_items.artefact_shop.admin_bonus') }}</label>
-                            <select name="tiers[{{ $t }}][bonus][ref]" data-value="{{ $tier['bonus']['ref'] ?? '' }}">
-                                <option value="">{{ __('t_items.artefact_shop.admin_none') }}</option>
-                                @foreach ($options as $ref => $label)
-                                    <option value="{{ $ref }}" @selected(($tier['bonus']['ref'] ?? '') === $ref)>{{ $label }}</option>
-                                @endforeach
-                            </select>
-                            {{ __('t_items.artefact_shop.admin_amount') }} <input type="text" class="amount" name="tiers[{{ $t }}][bonus][amount]" value="{{ $tier['bonus']['amount'] ?? 1 }}">
+                            @include('adminpanel::partials.item-picker', ['list' => 'items', 'name' => 'tiers[' . $t . '][bonus][ref]', 'value' => $bonusRef, 'label' => $bonusRef === '' ? '' : ($itemLabels[$bonusRef] ?? $bonusRef)])
+                            <span class="amount">{{ __('t_items.artefact_shop.admin_amount') }} <input type="text" name="tiers[{{ $t }}][bonus][amount]" value="{{ $tier['bonus']['amount'] ?? 1 }}"></span>
                         </div>
                     </div>
                 </div>

@@ -4,10 +4,13 @@ namespace Modules\AdminPanel\Tests\Feature;
 
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Date;
+use Modules\AdminPanel\Support\ItemPicker;
 use OGame\Enums\Officer;
 use OGame\Models\DarkMatterTransaction;
 use OGame\Models\User;
+use OGame\Services\ItemService;
 use OGame\Services\ModuleSlotService;
+use OGame\Services\UniverseRewardsService;
 use Tests\IsolatedAccountTestCase;
 
 /**
@@ -140,5 +143,39 @@ class AdminPanelTest extends IsolatedAccountTestCase
         // Without the panel field the classic page keeps its own redirect.
         $this->post(route('admin.rules.update'), ['_token' => csrf_token(), 'rules_content' => 'x'])
             ->assertRedirect(route('admin.rules.index'));
+    }
+
+    public function testRewardPagesUseSearchablePickersInsteadOfFullItemLists(): void
+    {
+        $this->makeAdmin();
+        $tier = resolve(UniverseRewardsService::class)->config()['tiers'][0];
+        $reward = $tier['rewards'][0];
+
+        $page = $this->get(route('adminpanel.page', ['page' => 'universe-rewards']))->assertOk();
+        // One option list for the page, no dropdown with every item in each row.
+        $page->assertSee('<script type="application/json" id="picker-rewards">', false);
+        $page->assertSee('<script type="application/json" id="picker-targets">', false);
+        $page->assertDontSee('<option value="item:', false);
+        // Each row keeps its saved choice in the field the form sends.
+        $page->assertSee('name="tiers[0][rewards][0][reward]" value="' . $reward['kind'] . ':' . $reward['ref'] . '"', false);
+
+        $shop = $this->get(route('adminpanel.page', ['page' => 'artefact-shop']))->assertOk();
+        $shop->assertSee('<script type="application/json" id="picker-items">', false);
+        $shop->assertSee('data-picker="items"', false);
+        $this->assertSame(0, substr_count((string)$shop->getContent(), '<option'));
+    }
+
+    public function testItemPickerOptionsCarryCategoryAndPicture(): void
+    {
+        $ref = resolve(ItemService::class)->refs()[0];
+        $options = ItemPicker::fromRewards(['dark_matter:' => 'Dark Matter', 'officer:commander' => 'Commander', 'item:' . $ref => 'Some item']);
+
+        $this->assertSame('Officers', $options[1]['c']);
+        $this->assertSame('item:' . $ref, $options[2]['v']);
+        $this->assertStringStartsWith('/img/item-images/', $options[2]['i']);
+        $this->assertSame(['dark_matter:' => 'Dark Matter', 'officer:commander' => 'Commander', 'item:' . $ref => 'Some item'], ItemPicker::labels($options));
+
+        $objects = ItemPicker::fromObjects(['light_fighter' => 'Light Fighter', 'rocket_launcher' => 'Rocket Launcher', 'metal_mine' => 'Metal Mine']);
+        $this->assertSame(['Ships', 'Defence', 'Buildings'], array_column($objects, 'c'));
     }
 }

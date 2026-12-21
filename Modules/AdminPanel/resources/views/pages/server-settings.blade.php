@@ -477,10 +477,13 @@
                     <h2>{{ __('t_ingame.admin.section_auctioneer') }}</h2>
                     <input type="hidden" name="auction_items_present" value="1">
                     <div class="body muted">{{ __('t_ingame.admin.auction_items_desc') }}</div>
+                    <div class="body" style="padding-top: 0;">
+                        <input type="text" id="auctionItemsFilter" placeholder="{{ __('adminpanel::t_adminpanel.items_filter') }}" style="width: 320px;" autocomplete="off">
+                    </div>
                     <table class="auction_item_list">
                         <tbody>
                             @foreach ($auction_item_rows as $row)
-                                <tr>
+                                <tr class="js_auctionRow">
                                     <td style="width: 45%;">{{ $row['title'] }}</td>
                                     <td>
                                         @foreach ($row['items'] as $item)
@@ -559,6 +562,20 @@
                     if (link) { link.click(); }
                 }
             }, true);
+        })();
+        // Auctioneer items: show the rows whose name, durations or rarities contain every typed word. Enter must not
+        // submit the settings form from the filter box.
+        (function () {
+            var filter = document.getElementById('auctionItemsFilter');
+            if (!filter) { return; }
+            filter.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); } });
+            filter.addEventListener('input', function () {
+                var words = filter.value.toLowerCase().split(/\s+/).filter(Boolean);
+                document.querySelectorAll('.js_auctionRow').forEach(function (row) {
+                    var text = row.textContent.toLowerCase();
+                    row.style.display = words.every(function (w) { return text.indexOf(w) !== -1; }) ? '' : 'none';
+                });
+            });
         })();
     </script>
 @endpush

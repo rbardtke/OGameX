@@ -102,4 +102,15 @@ return [
     'description' => 'Description',
     'time' => 'Time',
     'no_transactions' => 'No transactions.',
+
+    'picker_placeholder' => 'Search by name or category…',
+    'picker_clear' => 'Clear',
+    'picker_more' => ':count more, type to narrow the list',
+    'picker_none' => 'Nothing matches.',
+    'picker_officers' => 'Officers',
+    'picker_other' => 'Other',
+    'picker_ships' => 'Ships',
+    'picker_defence' => 'Defence',
+    'picker_buildings' => 'Buildings',
+    'items_filter' => 'Filter by name or category…',
 ];
