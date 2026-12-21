@@ -383,6 +383,7 @@ class HighscoreService
             }
 
             $highscores = $query->paginate(perPage: $perPage, page: $pageOn);
+            $honourRanks = $this->getHonourRankTitles();
 
             foreach ($highscores as $playerScore) {
                 // Load player object
@@ -431,10 +432,46 @@ class HighscoreService
                     'total_ships' => $totalShips,
                     'honour' => $playerScore->honour,
                     'honour_formatted' => AppUtil::formatNumber($playerScore->honour),
+                    'honour_rank' => $honourRanks[$playerScore->player_id] ?? null,
                 ];
             }
             return $parsedHighscores;
         });
+    }
+
+    /**
+     * Honour rank title per player, as shown by the icon before the name in the highscore: the 250 players with the
+     * most honour points are Star Lord, of which the top 100 Emperor and the top 10 Grand Emperor; the 250 with the
+     * most negative honour points are Bandit, of which the bottom 100 Bandit Lord and the bottom 10 Bandit King.
+     *
+     * @return array<int, string> player id => starlord1|starlord2|starlord3|bandit1|bandit2|bandit3
+     */
+    public function getHonourRankTitles(): array
+    {
+        $titles = [];
+        $tiers = [10 => '1', 100 => '2', 250 => '3'];
+
+        $best = Highscore::query()->where('honour', '>', 0)->orderByDesc('honour')->orderBy('player_id')->limit(250)->pluck('player_id');
+        foreach ($best->values() as $index => $playerId) {
+            foreach ($tiers as $limit => $tier) {
+                if ($index < $limit) {
+                    $titles[(int)$playerId] = 'starlord' . $tier;
+                    break;
+                }
+            }
+        }
+
+        $worst = Highscore::query()->where('honour', '<', 0)->orderBy('honour')->orderBy('player_id')->limit(250)->pluck('player_id');
+        foreach ($worst->values() as $index => $playerId) {
+            foreach ($tiers as $limit => $tier) {
+                if ($index < $limit) {
+                    $titles[(int)$playerId] = 'bandit' . $tier;
+                    break;
+                }
+            }
+        }
+
+        return $titles;
     }
 
     /**

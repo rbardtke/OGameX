@@ -43,20 +43,20 @@
             @endfor
         </select>
         <div class="fleft" id="highscoreHeadline">
-            {{ __('t_ingame.highscore.points') }}
+            {{ \Illuminate\Support\Facades\Lang::has('t_ingame.highscore.headline_' . $highscoreCurrentType) ? __('t_ingame.highscore.headline_' . $highscoreCurrentType) : __('t_ingame.highscore.points') }}
         </div>
         <table id="ranks" class="userHighscore">
             <thead>
             <tr>
                 <td class="position">
-                    {{ __('t_ingame.highscore.position') }}
+                    {{ __('t_ingame.highscore.position_short') }}
                 </td>
                 <td class="movement"></td>
                 <td class="name">
                     {{ __('t_ingame.highscore.player_name_honour') }}
                 </td>
                 <td class="sendmsg" align="center">
-                    {{ __('t_ingame.highscore.action') }}
+
                 </td>
                 <td class="score" align="center">
                     {{ __('t_ingame.highscore.points') }}
@@ -65,7 +65,14 @@
             </thead>
             <tbody>
             @foreach ($highscorePlayers as $highscorePlayer)
-                <tr class="{{ $highscorePlayer['id'] == $player->getId()  ? 'myrank' : ($highscorePlayer['rank'] % 2 == 0  ? 'alt' : '') }}" id="position{{ $highscorePlayer['id'] }}">
+                @php
+                    $isSelf = $highscorePlayer['id'] == $player->getId();
+                    $isAllyMate = !$isSelf && !empty($currentAllianceId) && ($highscorePlayer['alliance_id'] ?? null) == $currentAllianceId;
+                    $isBuddy = !$isSelf && in_array($highscorePlayer['id'], $buddyIds ?? [], true);
+                    $rowClass = $isSelf ? 'myrank' : ($isAllyMate ? 'allyrank' : ($isBuddy ? 'buddyrank' : ($highscorePlayer['rank'] % 2 == 0 ? 'alt' : '')));
+                    $honourRank = $highscorePlayer['honour_rank'] ?? null;
+                @endphp
+                <tr class="{{ $rowClass }}" id="position{{ $highscorePlayer['id'] }}">
                     <td class="position">
                         {{ $highscorePlayer['rank'] }}
                     </td>
@@ -89,11 +96,22 @@
                         <div class="highscoreNameFieldWrapper" style="height: unset;">
                             <div class="highscoreNameAndTitleHolder" style="width: calc(100% - 0px); flex-direction: row;">
                                 <div class="highscoreNameHolder">
+                                    @if ($honourRank !== null)
+                                        @if (str_starts_with($honourRank, 'bandit'))
+                                            <span class="honorRank rank_{{ $honourRank }} tooltipHTML" title="{{ __('t_ingame.highscore.rank_' . $honourRank) }}|{{ __('t_ingame.highscore.bandit_description') }}">&nbsp;</span>
+                                        @else
+                                            <span class="honorRank rank_{{ $honourRank }} tooltip" title="{{ __('t_ingame.highscore.rank_' . $honourRank) }}">&nbsp;</span>
+                                        @endif
+                                    @endif
                                     @if(!empty($highscorePlayer['alliance_tag']))
                                         <span class="ally-tag">
-                                            <a href="{{ route('alliance.info', ['alliance_id' => $highscorePlayer['alliance_id']]) }}" target="_ally">
-                                                [{{ $highscorePlayer['alliance_tag'] }}]
-                                            </a>
+                                            @if ($isSelf || $isAllyMate)
+                                                <a href="{{ route('alliance.index') }}" style="color:#9c0;">
+                                                    [{{ $highscorePlayer['alliance_tag'] }}]</a>
+                                            @else
+                                                <a href="{{ route('alliance.info', ['alliance_id' => $highscorePlayer['alliance_id']]) }}" target="_ally">
+                                                    [{{ $highscorePlayer['alliance_tag'] }}]</a>
+                                            @endif
                                         </span>
                                     @endif
 
@@ -112,12 +130,25 @@
 
                     <td class="sendmsg">
                         <div class="sendmsg_content">
-                            <a href="javascript:void(0)" class="sendMail js_openChat tooltip" data-playerid="{{ $highscorePlayer['id'] }}" title="{{ __('t_ingame.highscore.write_message') }}"><span class="icon icon_chat"></span></a>
-                            @if($highscorePlayer['id'] != $player->getId() && !($highscorePlayer['is_admin'] ?? false))
-                                <a class="tooltip js_hideTipOnMobile icon sendBuddyRequest" title="{{ __('t_ingame.highscore.buddy_request') }}" data-playerid="{{ $highscorePlayer['id'] }}" data-playername="{{ $highscorePlayer['name'] }}" href="javascript:void(0);">
-                                    <span class="icon icon_user"></span>
+                            @unless ($isSelf)
+                                <a class="tooltipRel icon" rel="actionsForUser_{{ $highscorePlayer['id'] }}" data-tooltip-interactive="true" href="javascript:void(0);">
+                                    <span class="icon icon_info"></span>
                                 </a>
-                            @endif
+                                <div id="actionsForUser_{{ $highscorePlayer['id'] }}" style="display: none;">
+                                    <div class="tooltipRow">
+                                        <a class="actionBtn sendMail js_openChat" href="javascript:void(0);" data-playerid="{{ $highscorePlayer['id'] }}">
+                                            <span class="icon icon_chat"></span> <span>{{ __('t_ingame.highscore.write_message') }}</span>
+                                        </a>
+                                    </div>
+                                    @if (!$isBuddy && !($highscorePlayer['is_admin'] ?? false))
+                                        <div class="tooltipRow">
+                                            <a class="actionBtn sendBuddyRequest" href="javascript:void(0);" data-playerid="{{ $highscorePlayer['id'] }}" data-playername="{{ $highscorePlayer['name'] }}">
+                                                <span class="icon icon_user"></span> <span>{{ __('t_ingame.highscore.buddy_request') }}</span>
+                                            </a>
+                                        </div>
+                                    @endif
+                                </div>
+                            @endunless
                         </div>
                     </td>
 

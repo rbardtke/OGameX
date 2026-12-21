@@ -35,22 +35,14 @@
             @endfor
         </select>
         <div class="fleft" id="highscoreHeadline">
-            @if($highscoreCurrentType == 0)
-                {{ __('t_ingame.highscore.points') }}
-            @elseif($highscoreCurrentType == 1)
-                {{ __('t_ingame.highscore.economy') }}
-            @elseif($highscoreCurrentType == 2)
-                {{ __('t_ingame.highscore.research') }}
-            @elseif($highscoreCurrentType == 3)
-                {{ __('t_ingame.highscore.military') }}
-            @endif
+            {{ \Illuminate\Support\Facades\Lang::has('t_ingame.highscore.headline_' . $highscoreCurrentType) ? __('t_ingame.highscore.headline_' . $highscoreCurrentType) : __('t_ingame.highscore.points') }}
         </div>
 
         <table id="ranks" class="allyHighscore">
             <thead>
             <tr>
                 <td class="position">
-                    {{ __('t_ingame.highscore.position') }}
+                    {{ __('t_ingame.highscore.position_short') }}
                 </td>
                 <td class="movement"></td>
                 <td class="name">

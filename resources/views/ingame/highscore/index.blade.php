@@ -25,18 +25,14 @@
             <div class="content">
                 <form id="send" name="send" action="#highscore">
                     <div id="scrollToTop" style="left: 760.336px;"><a href="javascript:void(0);" title="{{ __('t_ingame.layout.back_to_top') }}" class="scrollToTop tooltip js_hideTipOnMobile"></a></div>
-                    <div id="row">
+                    <div id="row" class="{{ $lifeformsEnabled ? 'lifeform-enabled' : '' }}">
 
                         <div class="buttons leftCol" id="categoryButtons">
                             <a id="player" class="active navButton" href="javascript:void(0);" rel="1" onclick="">
-                                <img src="/img/icons/3e567d6f16d040326c7a0ea29a4f41.gif" height="54" width="54">
-                                <span class="marker"></span>
-                                <span class="textlabel">{{ __('t_ingame.highscore.player_highscore') }}</span>
+                                <span class="textlabel">{{ __('t_ingame.highscore.player') }}</span>
                             </a>
                             <a id="alliance" class="navButton" href="javascript:void(0);" rel="2" onclick="">
-                                <img src="/img/icons/3e567d6f16d040326c7a0ea29a4f41.gif" height="54" width="54">
-                                <span class="marker"></span>
-                                <span class="textlabel">{{ __('t_ingame.highscore.alliance_highscore') }}</span>
+                                <span class="textlabel">{{ __('t_ingame.highscore.alliance') }}</span>
                             </a>
                         </div>
 
@@ -66,6 +62,14 @@
                                 <span class="textlabel">{{ __('t_ingame.highscore.military') }}</span>
                             </a>
 
+                            @if ($lifeformsEnabled)
+                                <a id="lifeform" class="stat_filter navButton fleft" href="javascript:void(0);" rel="8">
+                                    <img src="/img/icons/3e567d6f16d040326c7a0ea29a4f41.gif" height="54" width="54">
+                                    <span class="marker"></span>
+                                    <span class="textlabel">{{ __('t_ingame.highscore.lifeform') }}</span>
+                                </a>
+                            @endif
+
                             <div id="subnav_fleet" class="fleft subnav">
                                 <a href="javascript:void(0);" rel="5" class="subnavButton subnavButton_built tooltip js_hideTipOnMobile" title="{{ __('t_ingame.highscore.military_built') }}">
                                     <span class="small-marker"></span>
@@ -86,24 +90,17 @@
                             </div>
 
                             @if ($lifeformsEnabled)
-                                <a id="lifeformscore" class="stat_filter navButton fleft" href="javascript:void(0);" rel="8">
-                                    <img src="/img/icons/3e567d6f16d040326c7a0ea29a4f41.gif" height="54" width="54">
-                                    <span class="marker"></span>
-                                    <span class="textlabel">{{ __('t_ingame.highscore.lifeform') }}</span>
-                                </a>
+                                <div id="subnav_lifeform" class="fleft subnav">
+                                    <a href="javascript:void(0);" rel="9" class="subnavButton subnavButton_lfbuilt tooltip js_hideTipOnMobile" title="{{ __('t_ingame.highscore.lifeform_economy') }}">
+                                        <span class="small-marker"></span>
+                                    </a>
 
-                                <div id="subnav_lifeformscore" class="fleft subnav">
-                                    <a href="javascript:void(0);" rel="9" class="subnavButton tooltip js_hideTipOnMobile" title="{{ __('t_ingame.highscore.lifeform_economy') }}">
+                                    <a href="javascript:void(0);" rel="10" class="subnavButton subnavButton_lfresearch tooltip js_hideTipOnMobile" title="{{ __('t_ingame.highscore.lifeform_technology') }}">
                                         <span class="small-marker"></span>
-                                        <span class="textlabel">{{ __('t_ingame.highscore.lifeform_economy') }}</span>
                                     </a>
-                                    <a href="javascript:void(0);" rel="10" class="subnavButton tooltip js_hideTipOnMobile" title="{{ __('t_ingame.highscore.lifeform_technology') }}">
+
+                                    <a href="javascript:void(0);" rel="11" class="subnavButton subnavButton_lfdiscover tooltip js_hideTipOnMobile" title="{{ __('t_ingame.highscore.lifeform_discovery') }}">
                                         <span class="small-marker"></span>
-                                        <span class="textlabel">{{ __('t_ingame.highscore.lifeform_technology') }}</span>
-                                    </a>
-                                    <a href="javascript:void(0);" rel="11" class="subnavButton tooltip js_hideTipOnMobile" title="{{ __('t_ingame.highscore.lifeform_discovery') }}">
-                                        <span class="small-marker"></span>
-                                        <span class="textlabel">{{ __('t_ingame.highscore.lifeform_discovery') }}</span>
                                     </a>
                                 </div>
                             @endif

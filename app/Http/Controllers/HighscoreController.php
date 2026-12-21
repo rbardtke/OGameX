@@ -5,6 +5,7 @@ namespace OGame\Http\Controllers;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 use OGame\Contracts\Lifeforms;
+use OGame\Services\BuddyService;
 use OGame\Services\HighscoreService;
 use OGame\Services\PlayerService;
 use OGame\Services\UniverseRewardsService;
@@ -119,7 +120,25 @@ class HighscoreController extends OGameController
             'player' => $player,
             'highscoreAdminVisible' => $highscoreService->isAdminVisibleInHighscore(),
             'currentPlayerIsAdmin' => $player->isAdmin(),
+            'currentAllianceId' => $player->getUser()->alliance_id,
+            'buddyIds' => $this->buddyIds($player),
         ]);
+    }
+
+    /**
+     * Ids of the player's accepted buddies, whose rows the highscore marks.
+     *
+     * @return array<int, int>
+     */
+    private function buddyIds(PlayerService $player): array
+    {
+        $ids = [];
+        foreach (resolve(BuddyService::class)->getBuddies($player->getId()) as $request) {
+            $other = $request->sender_user_id === $player->getId() ? $request->receiver_user_id : $request->sender_user_id;
+            $ids[] = (int)$other;
+        }
+
+        return $ids;
     }
 
     /**

@@ -576,3 +576,87 @@ div.claimsmall p {
 .no-touch #highscoreContent #scrollToTop a:hover {
     background-position: -329px 47px
 }
+/* Live highscore (lifeform era): Player/Alliance as text tabs above the type buttons, honour on the name line. */
+#highscoreContent #row {
+    height: auto;
+    padding-bottom: 6px;
+}
+
+#highscoreContent .buttons.leftCol {
+    display: flex;
+    float: none;
+    height: 30px;
+    margin: 6px 10px 6px;
+    width: auto;
+}
+
+#highscoreContent #categoryButtons .navButton {
+    background: #0d1014;
+    flex: 1 1 50%;
+    height: 30px;
+    line-height: 30px;
+    margin: 0;
+    text-align: center;
+    width: auto;
+}
+
+#highscoreContent #categoryButtons .navButton.active {
+    background: linear-gradient(to bottom, #3e5567 0%, #2a3a47 100%);
+}
+
+#highscoreContent #categoryButtons .textlabel {
+    color: #848484;
+    font-size: 10px;
+    width: auto;
+}
+
+#highscoreContent #categoryButtons .navButton.active .textlabel {
+    color: #fff;
+}
+
+#highscoreContent .buttons.rightCol {
+    float: none;
+    height: auto;
+    margin: 6px 0 0 7px;
+    overflow: hidden;
+    width: auto;
+}
+
+#highscoreContent .subnav {
+    display: none;
+}
+
+#highscoreContent .highscoreNameAndTitleHolder {
+    align-items: center;
+    display: flex;
+    justify-content: space-between;
+}
+
+#highscoreContent .highscoreNameHolder {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+#highscoreContent .highscoreNameHolder .honorRank {
+    margin-right: 3px;
+}
+
+#highscoreContent .honorScore {
+    flex-shrink: 0;
+    margin-left: 6px;
+}
+
+#highscoreContent .sendmsg_content {
+    text-align: center;
+}
+
+.tooltipRow .actionBtn {
+    display: block;
+    padding: 2px 4px;
+    white-space: nowrap;
+}
+
+.tooltipRow .actionBtn .icon {
+    vertical-align: middle;
+}
