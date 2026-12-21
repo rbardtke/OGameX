@@ -7,14 +7,21 @@
         default => __('t_directives.track'),
     };
 @endphp
+<style>
+    /* Live's green tick (chapter tabs, collected tasks, done missions) and its dark collect buttons. */
+    #ipioverviewlayer .ipiTick { width: 13px; height: 11px; margin-left: 4px; vertical-align: middle; background: url("/img/icons/b1c7ef5b1164eba44e55b7f6d25d35.gif") no-repeat; }
+    #ipioverviewlayer .ipiTick:not(.ipiTaskCompletedMark) { display: inline-block; }
+    #ipioverviewlayer .ipiOverviewCollectRewards { background-position: 0 -210px; color: #9c0; text-shadow: none; }
+    #ipioverviewlayer .ipiOverviewCollectRewards.disabled { color: #ccc; }
+</style>
 <div id="ipioverviewlayer">
     <div id="ipiOverviewHeadbar">{{ __('t_directives.directives') }}</div>
     <div id="ipiOverviewChapters">
         @foreach ($chapters as $id => $item)
-            <div class="ipiChapterItem {{ $id === $chapterId ? 'active' : '' }}">
+            <div class="ipiChapterItem btn_blue {{ $id === $chapterId ? 'active' : '' }}">
                 <a class="ipiOverviewSelectChapter overlay" href="{{ route('directives.overlay', ['chapter' => $id]) }}" data-overlay-same="true">
                     {{ $item['roman'] }}
-                    @if ($item['collected'])<span class="icon icon_checkmark"></span>@endif
+                    @if ($item['collected'])<span class="ipiTick"></span>@endif
                 </a>
                 @if ($item['collectable'] > 0)<span class="ipiHintCollect">{{ $item['collectable'] }}</span>@endif
             </div>
@@ -26,7 +33,7 @@
             @foreach ($tasks as $task)
                 <div class="ipiTaskItem" data-taskid="{{ $task['id'] }}" data-state="{{ $task['state'] }}">
                     <div class="ipiTaskItemHeader">
-                        <div class="ipiTaskItemTitle">{{ __('t_directives.task_' . $task['id']) }} <span class="ipiTaskCompletedMark icon icon_checkmark"></span></div>
+                        <div class="ipiTaskItemTitle">{{ __('t_directives.task_' . $task['id']) }} <span class="ipiTaskCompletedMark ipiTick"></span></div>
                         <div class="ipiTaskItemProgress" data-progress="{{ $task['progress'] }}" data-total="{{ $task['total'] }}">{{ $task['progress'] }} / {{ $task['total'] }}</div>
                         <div class="ipiTaskItemTrack">{{ $stateLabel($task['state']) }}</div>
                     </div>
@@ -41,7 +48,7 @@
                                     {{ __('t_directives.complete_missions') }}
                                     <ul class="ipiTaskItemActionsList">
                                         @foreach ($task['actions'] as $action)
-                                            <li class="ipiActionItem">{{ $action['title'] }} @if ($action['done'])<span class="icon icon_checkmark"></span>@endif</li>
+                                            <li class="ipiActionItem">{{ $action['title'] }} @if ($action['done'])<span class="ipiTick"></span>@endif</li>
                                         @endforeach
                                     </ul>
                                 </div>

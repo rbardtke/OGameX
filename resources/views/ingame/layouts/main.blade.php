@@ -518,7 +518,7 @@
             <div id="ipiMenuWrapper" class="ipiMenuTrackedAction ipiHintable " title="" data-ipi-hint="ipiMenu">
                 <div id="ipimenucontent"><a
                             href="{{ route('directives.overlay') }}"
-                            class="overlay textBeefy" data-overlay-title="" data-overlay-popup-width="930" id="ipiInnerMenuContentHolder">
+                            class="overlay textBeefy" data-overlay-title="" data-overlay-width="930" data-overlay-height="650" id="ipiInnerMenuContentHolder">
                         <div class="ipiMenuHead">
                             {{ __('t_ingame.layout.menu_directives') }}
                             @if ($directivesCollectable > 0)<span class="ipiHintCollect">{{ $directivesCollectable }}</span>@endif
