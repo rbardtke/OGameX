@@ -1848,6 +1848,8 @@ return [
         'orion_chaos_mission_factor'   => 'Chaos Mission reward factor (25 or 32):',
         // OGameX admin label (no live counterpart).
         'orion_ias_extra_fields'       => '+50 planet fields for the Interstellar Anomaly Scanner:',
+        // AI-TRANSLATED: verify against original OGame text (OGameX only, not in the live game)
+        'orion_show_msu_per_lithium'   => 'Show MSU per Lithium on Orion offers and missions:',
         'planet_fields_bonus'          => 'Planet fields bonus',
         'reaper_debris_limit'          => 'Reaper debris harvest limit:',
         'reaper_debris_limit_desc'     => 'Share of the whole debris field that each side\'s Reapers collect directly after a battle, before plunder (0.25 = 25%).',

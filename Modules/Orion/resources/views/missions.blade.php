@@ -225,7 +225,7 @@
             <div class="orionCells">
                 <div><div class="label">{{ __('t_orion.next_wave') }}</div><div class="value js_orion_countdown" id="{{ $timerId }}_cellWave" data-seconds="{{ $next !== null ? max(0, $next->arrives_at - $now) : 0 }}">{{ $next !== null ? $countdown($next->arrives_at - $now) : '-' }}</div></div>
                 <div><div class="label">{{ __('t_orion.remove') }}</div><div class="value js_orion_countdown" id="{{ $timerId }}_cellRemove" data-seconds="{{ max(0, $anomaly->last_wave_at - $now) }}">{{ $countdown($anomaly->last_wave_at - $now) }}</div></div>
-                <div><div class="label">{{ __('t_orion.reward_costs') }}</div><div class="value">{{ \OGame\Facades\AppUtil::formatNumberLong($anomaly->claim_cost) }}</div></div>
+                <div><div class="label">{{ __('t_orion.reward_costs') }}</div><div class="value">{{ \OGame\Facades\AppUtil::formatNumberLong($anomaly->claim_cost) }}@if ($mission['msu_per_lithium'] !== null)<br><span class="tooltip js_msu_per_lithium" title="{{ __('t_orion.msu_per_lithium_tooltip') }}" style="color: #9c0;">{{ __('t_orion.msu_per_lithium') }} {{ number_format($mission['msu_per_lithium'], 2) }}</span>@endif</div></div>
                 <div><div class="label">{{ __('t_orion.spawned') }}</div><div class="value">{{ \Illuminate\Support\Facades\Date::createFromTimestamp($anomaly->started_at)->format('d.m.Y H:i:s') }}</div></div>
             </div>
             <div class="orionCells" style="margin-top: 2px;">

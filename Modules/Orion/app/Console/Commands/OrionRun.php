@@ -1572,16 +1572,7 @@ class OrionRun extends Command
      */
     private function shipRewardValue(array $waveFleets, float $shipShare): float
     {
-        $scanner = resolve(AnomalyScannerService::class);
-        $value = 0.0;
-        foreach ($waveFleets as $fleet) {
-            $share = $scanner->getShipRewardShare($this->userId, $scanner->getWaveShipShare($fleet, $shipShare));
-            foreach ($scanner->getWaveShipRewards($fleet['units'], $share) as $machineName => $amount) {
-                $value += $amount * self::msu(ObjectService::getUnitObjectByMachineName($machineName)->price->resources);
-            }
-        }
-
-        return $value;
+        return resolve(AnomalyScannerService::class)->getShipRewardMsu($this->userId, $waveFleets, $shipShare);
     }
 
     /**

@@ -277,15 +277,18 @@ class OrionController extends OGameController
         $lithiumPerHour = $this->lithiumService->getLithiumPerHourOfAllScanners($user->id);
         $current = $player->planets->current();
 
+        $showMsu = $this->settingsService->orionShowMsuPerLithium();
         $offers = [];
         foreach ($this->scannerService->getOffers($user->id) as $offer) {
             $from = $offer->planet_id !== null && $player->planets->planetExistsAndOwnedByPlayer($offer->planet_id)
                 ? $player->planets->getById($offer->planet_id)
                 : $current;
+            // Listed rewards as the player has them now: Control Centre and class bonus included.
+            $rewards = $this->scannerService->getShownRewards($player, new Resources($offer->reward_metal, $offer->reward_crystal, $offer->reward_deuterium, 0), (bool)$offer->pvp);
             $offers[] = [
                 'offer' => $offer,
-                // Listed rewards as the player has them now: Control Centre and class bonus included.
-                'rewards' => $this->scannerService->getShownRewards($player, new Resources($offer->reward_metal, $offer->reward_crystal, $offer->reward_deuterium, 0), (bool)$offer->pvp),
+                'rewards' => $rewards,
+                'msu_per_lithium' => $showMsu ? $this->scannerService->getMsuPerLithium($user->id, $rewards, $offer->wave_fleets ?? [], (float)$offer->ship_share, (int)$offer->claim_cost) : null,
                 // Combat offers: "Random Ships a – b" for the player now (Recovery Centre included).
                 'ships' => $this->scannerService->getShownShipRange($user->id, $offer->wave_fleets ?? [], (float)$offer->ship_share),
                 'lifeform' => $this->scannerService->getShownLifeformRewards($user->id, $offer->type, $offer->level, $offer->stars, $offer->waves, $offer->wave_fleets ?? []),
@@ -402,9 +405,11 @@ class OrionController extends OGameController
                 }
             }
 
+            $rewards = $this->scannerService->getShownRewards($player, $anomaly->getPossibleRewards(), (bool)$anomaly->pvp);
             $missions[] = [
                 'anomaly' => $anomaly,
-                'rewards' => $this->scannerService->getShownRewards($player, $anomaly->getPossibleRewards(), (bool)$anomaly->pvp),
+                'rewards' => $rewards,
+                'msu_per_lithium' => $this->settingsService->orionShowMsuPerLithium() ? $this->scannerService->getMsuPerLithium($user->id, $rewards, $waveFleets, (float)$anomaly->ship_share, (int)$anomaly->claim_cost) : null,
                 'ships' => $this->scannerService->getShownShipRange($user->id, $waveFleets, (float)$anomaly->ship_share),
                 'lifeform' => $this->scannerService->getShownLifeformRewards($user->id, $anomaly->type, $anomaly->level, $anomaly->stars, $anomaly->waves, $waveFleets),
                 'combat' => $anomaly->isCombat(),

@@ -512,6 +512,15 @@
                                     </square-checkbox>
                                 </div>
                             </div>
+                            <div class="fieldwrapper">
+                                <label class="styled textBeefy">{{ __('t_ingame.admin.orion_show_msu_per_lithium') }}</label>
+                                <div class="thefield">
+                                    <square-checkbox class="square-checkbox">
+                                        <input type="checkbox" id="square-checkMsuPerLithium" name="orion_show_msu_per_lithium" value="1" {{ $orion_show_msu_per_lithium ? 'checked' : '' }}>
+                                        <label for="square-checkMsuPerLithium"></label>
+                                    </square-checkbox>
+                                </div>
+                            </div>
                         </div>
                         @endif
 

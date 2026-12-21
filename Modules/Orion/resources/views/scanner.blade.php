@@ -103,7 +103,7 @@
                             <td>{{ $offer->waves }}</td>
                             <td class="tooltip" title="{{ $row['from'] }}">{{ \OGame\Facades\AppUtil::formatNumber($row['distance']) }}</td>
                             <td>@if ($row['combat'])<span class="orionBadge pvp">{{ __('t_orion.combat') }}</span>@else<span class="orionBadge delivery">{{ __('t_orion.delivery') }}</span>@endif</td>
-                            <td class="textRight">{{ \OGame\Facades\AppUtil::formatNumberLong($offer->claim_cost) }}</td>
+                            <td class="textRight">{{ \OGame\Facades\AppUtil::formatNumberLong($offer->claim_cost) }}@if ($row['msu_per_lithium'] !== null)<br><span class="tooltip js_msu_per_lithium" title="{{ __('t_orion.msu_per_lithium_tooltip') }}" style="color: #9c0;">{{ __('t_orion.msu_per_lithium') }} {{ number_format($row['msu_per_lithium'], 2) }}</span>@endif</td>
                         </tr>
                         <tr>
                             <td colspan="7">

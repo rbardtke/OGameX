@@ -256,6 +256,10 @@ return [
     'reward_costs' => 'Reward Costs',
     // Live label (user's screenshot).
     'possible_rewards_title' => 'Possible Rewards',
+    // AI-TRANSLATED: verify against original OGame text (OGameX only, not in the live game)
+    'msu_per_lithium' => 'MSU/Lithium',
+    // AI-TRANSLATED: verify against original OGame text (OGameX only, not in the live game)
+    'msu_per_lithium_tooltip' => 'Possible rewards in metal standard units (3:2:1: metal 1, crystal 1.5, deuterium 3; ships at their build cost) per Lithium of reward costs. Lifeform experience and artefacts are not counted.',
     // Live label (user's screenshot).
     'mission_briefing' => 'Mission Briefing',
     // Live label (user's screenshot).

@@ -50,6 +50,38 @@ class OrionAnomalyPageTest extends IsolatedAccountTestCase
     }
 
     /**
+     * MSU per Lithium on offers and missions: hidden by default, shown with the admin setting (OGameX only).
+     */
+    public function testMsuPerLithiumToggle(): void
+    {
+        User::where('id', $this->currentUserId)->update(['lithium' => 1000]);
+        $this->post('/orion/scan', ['_token' => csrf_token(), 'level' => 10, 'range' => 10]);
+        $offer = AnomalyOffer::where('user_id', $this->currentUserId)->firstOrFail();
+
+        $this->get('/orion?tab=scanner')->assertStatus(200)->assertDontSee('js_msu_per_lithium', false);
+
+        resolve(SettingsService::class)->set('orion_show_msu_per_lithium', 1);
+        $scanner = resolve(\Modules\Orion\Services\AnomalyScannerService::class);
+        $player = resolve(\OGame\Factories\PlayerServiceFactory::class)->make($this->currentUserId);
+        $rewards = $scanner->getShownRewards($player, new Resources($offer->reward_metal, $offer->reward_crystal, $offer->reward_deuterium, 0), (bool)$offer->pvp);
+        $expected = $scanner->getMsuPerLithium($this->currentUserId, $rewards, $offer->wave_fleets ?? [], (float)$offer->ship_share, (int)$offer->claim_cost);
+        $this->assertGreaterThan(0, $expected);
+        $this->assertEqualsWithDelta(
+            ($rewards->metal->get() + 1.5 * $rewards->crystal->get() + 3 * $rewards->deuterium->get()
+                + $scanner->getShipRewardMsu($this->currentUserId, $offer->wave_fleets ?? [], (float)$offer->ship_share)) / $offer->claim_cost,
+            $expected,
+            0.0001
+        );
+
+        $this->get('/orion?tab=scanner')->assertStatus(200)
+            ->assertSee('js_msu_per_lithium', false)
+            ->assertSee('MSU/Lithium ' . number_format($expected, 2));
+
+        $this->post('/orion/investigate', ['_token' => csrf_token(), 'offer_id' => $offer->id]);
+        $this->get('/orion?tab=missions')->assertStatus(200)->assertSee('js_msu_per_lithium', false);
+    }
+
+    /**
      * Scanner tab: scan, the offers with "Investigate", then the mission in the Missions tab.
      */
     public function testScanAndInvestigateFromThePage(): void

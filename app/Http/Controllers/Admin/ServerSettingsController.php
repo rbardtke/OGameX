@@ -49,6 +49,7 @@ class ServerSettingsController extends OGameController
             'orion_lithium_per_dark_matter' => $settingsService->orionLithiumPerDarkMatter(),
             'orion_chaos_mission_factor' => $settingsService->orionChaosMissionFactor(),
             'orion_ias_extra_fields' => $settingsService->orionIasExtraFields(),
+            'orion_show_msu_per_lithium' => $settingsService->orionShowMsuPerLithium(),
             'officer_prices' => resolve(OfficerHireService::class)->prices(),
             'auction_item_rows' => $this->auctionItemRows($settingsService),
             'debris_field_from_ships' => $settingsService->debrisFieldFromShips(),
@@ -148,6 +149,7 @@ class ServerSettingsController extends OGameController
             $settingsService->set('orion_lithium_per_dark_matter', max(1, (int)request('orion_lithium_per_dark_matter', 546)));
             $settingsService->set('orion_chaos_mission_factor', (int)request('orion_chaos_mission_factor', 25) === 32 ? 32 : 25);
             $settingsService->set('orion_ias_extra_fields', request('orion_ias_extra_fields', 0) ? 1 : 0);
+            $settingsService->set('orion_show_msu_per_lithium', request('orion_show_msu_per_lithium', 0) ? 1 : 0);
         }
         foreach (OfficerHireService::PRICES as $officer => $durations) {
             foreach (array_keys($durations) as $duration) {

@@ -234,6 +234,55 @@ class AnomalyScannerService
     }
 
     /**
+     * Value in MSU (3:2:1: metal 1, crystal 1.5, deuterium 3) of resources.
+     *
+     * @param Resources $resources
+     * @return float
+     */
+    public static function msu(Resources $resources): float
+    {
+        return $resources->metal->get() + 1.5 * $resources->crystal->get() + 3 * $resources->deuterium->get();
+    }
+
+    /**
+     * Value in MSU of the ships a full collection of these waves pays the player (Recovery Centre included), each
+     * ship at its build cost.
+     *
+     * @param array<int, array{units: array<string, int>}> $waveFleets
+     */
+    public function getShipRewardMsu(int $userId, array $waveFleets, float $shipShare): float
+    {
+        if ($waveFleets === [] || $shipShare <= 0) {
+            return 0.0;
+        }
+
+        $value = 0.0;
+        foreach ($waveFleets as $fleet) {
+            $share = $this->getShipRewardShare($userId, $this->getWaveShipShare($fleet, $shipShare));
+            if ($share <= 0) {
+                continue;
+            }
+            foreach ($this->getWaveShipRewards($fleet['units'], $share) as $machineName => $amount) {
+                $value += $amount * self::msu(ObjectService::getUnitObjectByMachineName($machineName)->price->resources);
+            }
+        }
+
+        return $value;
+    }
+
+    /**
+     * Possible rewards of an offer or anomaly in MSU per Lithium of its reward costs (OGameX only, see
+     * SettingsService::orionShowMsuPerLithium()): the shown resources plus the ships a full collection pays.
+     * Lifeform experience and artefacts are not counted.
+     *
+     * @param array<int, array{units: array<string, int>}> $waveFleets
+     */
+    public function getMsuPerLithium(int $userId, Resources $shownRewards, array $waveFleets, float $shipShare, int $claimCost): float
+    {
+        return (self::msu($shownRewards) + $this->getShipRewardMsu($userId, $waveFleets, $shipShare)) / max(1, $claimCost);
+    }
+
+    /**
      * The "Random Ships a – b" of a combat offer or anomaly for the player looking: b is what a full
      * collection brings (live: every logged case matched it), a is the fewest ships one wave pays
      * (invented). Null when the waves bring no ships.

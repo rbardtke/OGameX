@@ -301,6 +301,15 @@ class SettingsService
     }
 
     /**
+     * Whether Orion offers and missions show their value per Lithium in MSU (3:2:1). Not in the live game; off by
+     * default.
+     */
+    public function orionShowMsuPerLithium(): bool
+    {
+        return (bool)$this->get('orion_show_msu_per_lithium', 0);
+    }
+
+    /**
      * Item references the Auctioneer can offer (admin setting). Unset: AuctionConstants::DEFAULT_POOL. Unknown references
      * are dropped.
      *
