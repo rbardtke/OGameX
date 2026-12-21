@@ -8,12 +8,12 @@ use OGame\Models\FleetMission;
 use OGame\Models\Resources;
 use OGame\Services\DebrisFieldService;
 use OGame\Services\SettingsService;
-use Tests\AccountTestCase;
+use Tests\IsolatedAccountTestCase;
 
 /**
  * Test that the galaxy page works as expected.
  */
-class GalaxyTest extends AccountTestCase
+class GalaxyTest extends IsolatedAccountTestCase
 {
     /**
      * The galaxy and fleet pages use the universe's system count and wrap-around settings.

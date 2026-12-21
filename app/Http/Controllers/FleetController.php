@@ -104,8 +104,8 @@ class FleetController extends OGameController
         // Sent to an anomaly (Reinforce Mission), the fleet holds until the anomaly's last wave: the page
         // shows the return time from it.
         $anomalyLastWaveAt = null;
-        if ((int)$request->get('type') === PlanetType::DeepSpace->value) {
-            $anomalyLastWaveAt = resolve(Orion::class)->getAnomalyLastWaveAt((int)$request->get('galaxy'), (int)$request->get('system'), (int)$request->get('position'));
+        if ((int)$request->input('type') === PlanetType::DeepSpace->value) {
+            $anomalyLastWaveAt = resolve(Orion::class)->getAnomalyLastWaveAt((int)$request->input('galaxy'), (int)$request->input('system'), (int)$request->input('position'));
         }
 
         // The mission that holds until its target ends (Orion's Anomaly Encounter), while one is registered: its
@@ -127,11 +127,11 @@ class FleetController extends OGameController
             'units' => $units,
             'objects' => ObjectService::getShipObjects(),
             'shipAmount' => $planet->getFlightShipAmount(),
-            'galaxy' => $request->get('galaxy'),
-            'system' => $request->get('system'),
-            'position' => $request->get('position'),
-            'type' => $request->get('type'),
-            'mission' => $request->get('mission'),
+            'galaxy' => $request->input('galaxy'),
+            'system' => $request->input('system'),
+            'position' => $request->input('position'),
+            'type' => $request->input('type'),
+            'mission' => $request->input('mission'),
             'settings' => $settings,
             'fleetSlotsInUse' => $player->getFleetSlotsInUse(),
             'fleetSlotsMax' => $player->getFleetSlotsMax(),
@@ -375,7 +375,15 @@ class FleetController extends OGameController
         $targetCoordinates = new Coordinate($galaxy, $system, $position);
         $targetPlanet = $planetServiceFactory->makeForCoordinate($targetCoordinates, true, $planetType);
         $targetInhabited = true;
-        if ($targetPlanet !== null) {
+        if ($targetPlanet !== null && $targetPlanet->isDestroyed()) {
+            // Destroyed bodies show as "space" for manual fleet dispatch (no galaxy click-actions).
+            $targetPlayerId = 99999;
+            $targetPlanetName = $targetPlanet->isMoon()
+                ? $targetPlanet->getPlanetName()
+                : __('t_galaxy.planet.destroyed');
+            $targetPlayerName = 'Deep space';
+            $targetCoordinates = $targetPlanet->getPlanetCoordinates();
+        } elseif ($targetPlanet !== null) {
             $targetPlayer = $targetPlanet->getPlayer();
 
             $targetPlayerId = $targetPlayer?->getId() ?? 99999;

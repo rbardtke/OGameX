@@ -10,12 +10,12 @@ use OGame\Models\Resources;
 use OGame\Models\UnitQueue;
 use OGame\Models\User;
 use OGame\Services\HalvingService;
-use Tests\AccountTestCase;
+use Tests\IsolatedAccountTestCase;
 
 /**
  * Integration tests for the Dark Matter halving feature.
  */
-class HalvingIntegrationTest extends AccountTestCase
+class HalvingIntegrationTest extends IsolatedAccountTestCase
 {
     /**
      * Get the current user model, failing the test if it cannot be found.
@@ -167,7 +167,6 @@ class HalvingIntegrationTest extends AccountTestCase
         $user->refresh();
         $this->assertSame($balanceBefore - $complete['cost'], (int)$user->dark_matter);
 
-        $this->reloadApplication();
         $response = $this->get('/research');
         $this->assertObjectLevelOnPage($response, 'energy_technology', 11, 'The research should be finished');
     }

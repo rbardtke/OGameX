@@ -179,7 +179,7 @@ class OrionAnomalyPageTest extends IsolatedAccountTestCase
     {
         $own = $this->createAnomaly();
         $other = Anomaly::create([
-            'user_id' => $this->getSecondPlayerId(),
+            'user_id' => (int) $this->createForeignPlanet()->getPlayer()?->getId(),
             'planet_id' => null,
             'galaxy' => $own->galaxy,
             'system' => $own->system,

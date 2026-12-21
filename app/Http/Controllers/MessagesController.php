@@ -54,9 +54,9 @@ class MessagesController extends OGameController
         ];
 
         // By default open the "Fleets/Espionage" tab.
-        $tabKey = $request->get('tab', 'fleets');
-        $subtabKey = $request->get('subtab', 'espionage');
-        $page = (int) $request->get('pagination', 1);
+        $tabKey = $request->input('tab', 'fleets');
+        $subtabKey = $request->input('subtab', 'espionage');
+        $page = (int) $request->input('pagination', 1);
 
         $tabContent = $this->tabContent($messageService, $tabKey, $subtabKey, $page);
 
@@ -183,9 +183,9 @@ class MessagesController extends OGameController
      */
     public function ajaxGetTabContents(Request $request, MessageService $messageService): View
     {
-        $tabKey = $request->get('tab', 'fleets');
-        $subtabKey = $request->get('subtab', '');
-        $page = (int) $request->get('pagination', 1);
+        $tabKey = $request->input('tab', 'fleets');
+        $subtabKey = $request->input('subtab', '');
+        $page = (int) $request->input('pagination', 1);
 
         // If no subtab is provided, we load the tab template.
         if (empty($subtabKey)) {
@@ -207,8 +207,8 @@ class MessagesController extends OGameController
     public function ajaxGetMessage(int $messageId, Request $request, MessageService $messageService): View
     {
         // Get tab and subtab from request for pagination context
-        $tab = $request->get('tab');
-        $subtab = $request->get('subtab');
+        $tab = $request->input('tab');
+        $subtab = $request->input('subtab');
 
         // Get full message with pagination context
         $paginationData = $messageService->getMessagePaginationContext($messageId, $tab, $subtab);
@@ -229,8 +229,8 @@ class MessagesController extends OGameController
      */
     public function post(Request $request, MessageService $messageService): JsonResponse
     {
-        $messageId = $request->get('messageId');
-        $action = (int)$request->get('action');
+        $messageId = $request->input('messageId');
+        $action = (int)$request->input('action');
 
         // 101: mark as favourite, 102: remove from favourites (the game's message script reads the result per message
         // and the new token).
@@ -243,7 +243,7 @@ class MessagesController extends OGameController
 
         // 103 with message id -1: "Delete all in tab ...", the open (sub)tab, favourites kept.
         if ($action === 103 && (int)$messageId === -1) {
-            $tab = self::TAB_IDS[(int)$request->get('tabid')] ?? null;
+            $tab = self::TAB_IDS[(int)$request->input('tabid')] ?? null;
             if ($tab !== null) {
                 $messageService->deleteAllMessagesInTab($tab[0], $tab[1]);
             }

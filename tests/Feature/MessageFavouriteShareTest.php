@@ -11,13 +11,13 @@ use OGame\Models\User;
 use OGame\Services\AllianceService;
 use OGame\Services\BuddyService;
 use OGame\Services\MessageService;
-use Tests\AccountTestCase;
+use Tests\IsolatedAccountTestCase;
 
 /**
  * Favourites (the star in a report's footer, the Favourites tab) and sharing espionage reports with buddies and
  * alliance members.
  */
-class MessageFavouriteShareTest extends AccountTestCase
+class MessageFavouriteShareTest extends IsolatedAccountTestCase
 {
     /**
      * The star marks a report as favourite and back: the Favourites tab lists it while it is one.
@@ -298,7 +298,7 @@ class MessageFavouriteShareTest extends AccountTestCase
      */
     private function createBattleReportMessage(): Message
     {
-        $foreignPlanet = $this->getNearbyForeignPlanet();
+        $foreignPlanet = $this->createForeignPlanet();
         $coordinates = $foreignPlanet->getPlanetCoordinates();
 
         $report = new BattleReport();

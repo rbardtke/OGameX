@@ -4,12 +4,12 @@ namespace Tests\Feature;
 
 use Illuminate\Testing\TestResponse;
 use OGame\Services\ObjectService;
-use Tests\AccountTestCase;
+use Tests\IsolatedAccountTestCase;
 
 /**
  * The techtree info popup lists rapidfire "from" and "against" for ships and defences.
  */
-class TechtreeRapidfireTest extends AccountTestCase
+class TechtreeRapidfireTest extends IsolatedAccountTestCase
 {
     private function techinfo(string $machineName): TestResponse
     {

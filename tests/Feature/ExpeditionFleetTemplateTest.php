@@ -8,13 +8,13 @@ use OGame\Models\FleetMission;
 use OGame\Models\Resources;
 use OGame\Models\User;
 use OGame\Services\ObjectService;
-use Tests\AccountTestCase;
+use Tests\IsolatedAccountTestCase;
 
 /**
  * Expedition fleet templates (Admiral): saved from the galaxy's "Expedition Fleet" overlay, listed in the deep space
  * row's dropdown and sent from there.
  */
-class ExpeditionFleetTemplateTest extends AccountTestCase
+class ExpeditionFleetTemplateTest extends IsolatedAccountTestCase
 {
     private function hireAdmiral(): void
     {

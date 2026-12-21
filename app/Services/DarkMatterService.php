@@ -248,7 +248,11 @@ class DarkMatterService
     {
         $multiplier = (float)$this->settingsService->get('expedition_dark_matter_multiplier', '1.0');
 
-        [$min, $max] = self::EXPEDITION_DARK_MATTER_PACKAGES[$findSize] ?? self::EXPEDITION_DARK_MATTER_PACKAGES['normal'];
+        $range = self::EXPEDITION_DARK_MATTER_PACKAGES[$findSize] ?? self::EXPEDITION_DARK_MATTER_PACKAGES['normal'];
+        /** @var int $min */
+        $min = $range[0];
+        /** @var int $max */
+        $max = $range[1];
 
         return (int)(random_int($min, $max) * $multiplier);
     }

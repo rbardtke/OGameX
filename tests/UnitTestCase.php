@@ -26,6 +26,13 @@ abstract class UnitTestCase extends TestCase
         $this->setUpPlayerService();
         $this->setUpPlanetService();
         $this->setUpSettingsService();
+
+        // Reset production settings to defaults so values leaked by other tests
+        // (e.g. basic income set to 0) don't affect production assertions.
+        $this->settingsService->set('basic_income_metal', 30);
+        $this->settingsService->set('basic_income_crystal', 15);
+        $this->settingsService->set('basic_income_deuterium', 0);
+        $this->settingsService->set('basic_income_energy', 0);
     }
 
     /**
@@ -98,7 +105,7 @@ abstract class UnitTestCase extends TestCase
         // We do not use the factory as that would require a database connection.
         $this->playerService = resolve(PlayerService::class, ['player_id' => 0]);
 
-        // The building and research queues hold 5 items only with the Commander (see AccountTestCase::$hireCommander).
+        // The building and research queues hold 5 items only with the Commander (see IsolatedAccountTestCase::$hireCommander).
         $this->playerService->getUser()->officer_commander_until = Date::parse('2037-12-31 00:00:00');
     }
 

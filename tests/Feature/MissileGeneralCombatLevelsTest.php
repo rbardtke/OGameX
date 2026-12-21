@@ -3,13 +3,13 @@
 namespace Tests\Feature;
 
 use OGame\Enums\CharacterClass;
-use Tests\AccountTestCase;
+use Tests\IsolatedAccountTestCase;
 
 /**
  * Interplanetary missiles use the General's +2 weapon levels and the defender's +2 armour levels
  * (live OGame, confidence: sim).
  */
-class MissileGeneralCombatLevelsTest extends AccountTestCase
+class MissileGeneralCombatLevelsTest extends IsolatedAccountTestCase
 {
     /**
      * Fire one IPM at 100 Rocket Launchers of a fresh foreign planet and return how many survive.
@@ -25,7 +25,7 @@ class MissileGeneralCombatLevelsTest extends AccountTestCase
         $user->character_class = $attackerClass?->value;
         $user->save();
 
-        $target = $this->getNearbyForeignCleanPlanet();
+        $target = $this->createForeignPlanet();
         $target->addUnit('rocket_launcher', 100);
         $target->save();
         $defender = $target->getPlayer();

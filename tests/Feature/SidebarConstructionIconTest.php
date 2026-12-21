@@ -5,13 +5,13 @@ namespace Tests\Feature;
 use DOMDocument;
 use DOMXPath;
 use OGame\Models\Resources;
-use Tests\AccountTestCase;
+use Tests\IsolatedAccountTestCase;
 
 /**
  * The planet bar's construction icon follows each listed planet's own building queue (looked up for all planets at
  * once).
  */
-class SidebarConstructionIconTest extends AccountTestCase
+class SidebarConstructionIconTest extends IsolatedAccountTestCase
 {
     public function test_construction_icon_shows_only_on_the_planet_that_is_building(): void
     {

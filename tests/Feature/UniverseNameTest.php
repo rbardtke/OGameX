@@ -3,12 +3,12 @@
 namespace Tests\Feature;
 
 use OGame\Services\SettingsService;
-use Tests\AccountTestCase;
+use Tests\IsolatedAccountTestCase;
 
 /**
  * The universe name set in the server settings is shown on the login page and in-game.
  */
-class UniverseNameTest extends AccountTestCase
+class UniverseNameTest extends IsolatedAccountTestCase
 {
     private string $previousName = '';
 

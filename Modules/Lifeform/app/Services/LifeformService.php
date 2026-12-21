@@ -1006,10 +1006,12 @@ class LifeformService
     {
         $species = Planet::where('user_id', $player->getId())
             ->where('planet_type', PlanetType::Planet->value)
+            ->where('destroyed', 0)
             ->pluck('lifeform_species', 'id')
             ->all();
         $populations = Planet::where('user_id', $player->getId())
             ->where('planet_type', PlanetType::Planet->value)
+            ->where('destroyed', 0)
             ->pluck('lifeform_population', 'id')
             ->all();
         $populationService = resolve(LifeformPopulationService::class);

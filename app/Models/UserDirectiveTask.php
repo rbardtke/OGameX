@@ -21,8 +21,11 @@ use Illuminate\Support\Carbon;
 #[Guarded(['id'])]
 class UserDirectiveTask extends Model
 {
-    protected $casts = [
-        'done_actions' => 'array',
-        'counters' => 'array',
-    ];
+    protected function casts(): array
+    {
+        return [
+            'done_actions' => 'array',
+            'counters' => 'array',
+        ];
+    }
 }

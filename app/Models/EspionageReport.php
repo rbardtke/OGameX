@@ -52,17 +52,6 @@ use OGame\Services\ReportApiKeyService;
  */
 class EspionageReport extends Model
 {
-    protected $casts = [
-        'player_info' => 'array',
-        'resources' => 'array',
-        'debris' => 'array',
-        'buildings' => 'array',
-        'research' => 'array',
-        'lifeform_bonuses' => 'array',
-        'ships' => 'array',
-        'defense' => 'array',
-    ];
-
     /**
      * Every new report gets the random hash of its API key (see ReportApiKeyService).
      */
@@ -82,5 +71,19 @@ class EspionageReport extends Model
     public function planetUserId(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    protected function casts(): array
+    {
+        return [
+            'player_info' => 'array',
+            'resources' => 'array',
+            'debris' => 'array',
+            'buildings' => 'array',
+            'research' => 'array',
+            'lifeform_bonuses' => 'array',
+            'ships' => 'array',
+            'defense' => 'array',
+        ];
     }
 }

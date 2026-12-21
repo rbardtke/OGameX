@@ -8,12 +8,12 @@ use OGame\Models\User;
 use OGame\Models\UserDirectiveChapter;
 use OGame\Services\DirectiveService;
 use OGame\Services\SettingsService;
-use Tests\AccountTestCase;
+use Tests\IsolatedAccountTestCase;
 
 /**
  * Directives (live's guided tasks): Directive I – A Sound Economy, behind the admin setting.
  */
-class DirectivesTest extends AccountTestCase
+class DirectivesTest extends IsolatedAccountTestCase
 {
     private function enable(bool $scale = false): void
     {
@@ -108,7 +108,7 @@ class DirectivesTest extends AccountTestCase
         $this->playerSetResearchLevel('energy_technology', 1);
         $this->planetAddUnit('small_cargo', 1);
         $this->post('ajax/planet-abandon/rename', ['_token' => csrf_token(), 'newPlanetName' => 'Homeworld']);
-        $receiver = $this->getNearbyForeignPlanet()->getPlayer();
+        $receiver = $this->createForeignPlanet()->getPlayer();
         $this->assertNotNull($receiver);
         $this->post('/buddies/send-request', ['_token' => csrf_token(), 'receiver_id' => $receiver->getId()])->assertJson(['success' => true]);
 
@@ -139,7 +139,7 @@ class DirectivesTest extends AccountTestCase
         // A fleet sent and recalled.
         $this->planetAddUnit('small_cargo', 1);
         $this->planetAddResources(new \OGame\Models\Resources(0, 0, 10000, 0));
-        $target = $this->getNearbyForeignPlanet()->getPlanetCoordinates();
+        $target = $this->createForeignPlanet()->getPlanetCoordinates();
         $this->post('/ajax/fleet/dispatch/send-fleet', [
             'galaxy' => $target->galaxy, 'system' => $target->system, 'position' => $target->position,
             'type' => 1, 'mission' => 3, 'metal' => 0, 'crystal' => 0, 'deuterium' => 0,

@@ -94,7 +94,7 @@ class AllianceClassTest extends IsolatedAccountTestCase
     public function testMemberWithoutRightCannotChangeClass(): void
     {
         $alliance = $this->createAlliance();
-        $otherId = $this->getSecondPlayerId();
+        $otherId = (int) $this->createForeignPlanet()->getPlayer()?->getId();
         User::where('id', $otherId)->update(['alliance_id' => $alliance->id]);
         AllianceMember::create(['alliance_id' => $alliance->id, 'user_id' => $otherId, 'rank_id' => null, 'joined_at' => now()]);
 
@@ -195,7 +195,7 @@ class AllianceClassTest extends IsolatedAccountTestCase
     public function testWarriorFliesFasterToAllianceMembers(): void
     {
         $alliance = $this->createAlliance();
-        $otherId = $this->getSecondPlayerId();
+        $otherId = (int) $this->createForeignPlanet()->getPlayer()?->getId();
         User::where('id', $otherId)->update(['alliance_id' => $alliance->id]);
         AllianceMember::create(['alliance_id' => $alliance->id, 'user_id' => $otherId, 'rank_id' => null, 'joined_at' => now()]);
         $target = Planet::where('user_id', $otherId)->firstOrFail();

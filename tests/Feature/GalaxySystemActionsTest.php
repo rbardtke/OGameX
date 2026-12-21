@@ -29,7 +29,7 @@ class GalaxySystemActionsTest extends IsolatedAccountTestCase
      */
     public function testSystemEspionage(): void
     {
-        $target = $this->getNearbyForeignPlanet();
+        $target = $this->createForeignPlanet();
         $coordinates = $target->getPlanetCoordinates();
         $this->post('/ajax/galaxy/spy-system', ['galaxy' => $coordinates->galaxy, 'system' => $coordinates->system])
             ->assertJsonPath('response.success', false)->assertJsonPath('response.message', __('t_ingame.galaxy.system_espionage_warriors'));

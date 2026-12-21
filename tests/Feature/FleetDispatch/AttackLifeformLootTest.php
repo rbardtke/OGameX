@@ -35,7 +35,7 @@ class AttackLifeformLootTest extends FleetDispatchTestCase
      */
     private function target(): PlanetService
     {
-        $target = $this->getNearbyForeignCleanPlanet();
+        $target = $this->createForeignPlanet();
         $target->setLifeformSpecies(LifeformSpecies::Humans);
         $target->setLifeformLevel(11101, 30); // Residential Sector: living space for the population
         $target->setLifeformLevel(11102, 30); // Biosphere Farm: food, so the population does not eat it all
@@ -85,7 +85,6 @@ class AttackLifeformLootTest extends FleetDispatchTestCase
         $mission = $this->attack($target, true);
 
         $this->travelTo(Date::createFromTimestamp($mission->time_arrival + 1));
-        $this->reloadApplication();
         $this->get('/overview');
 
         $report = BattleReport::orderByDesc('id')->firstOrFail();
@@ -107,7 +106,6 @@ class AttackLifeformLootTest extends FleetDispatchTestCase
 
         // The food goes into the origin planet's storage when the fleet is home.
         $this->travelTo(Date::createFromTimestamp($return->time_arrival + 1));
-        $this->reloadApplication();
         $this->get('/overview');
         $this->assertGreaterThanOrEqual($expectedFood - 0.01, (float)$this->reload($this->planetService)->getLifeformFood());
 
@@ -125,7 +123,6 @@ class AttackLifeformLootTest extends FleetDispatchTestCase
         $mission = $this->attack($target, false);
 
         $this->travelTo(Date::createFromTimestamp($mission->time_arrival + 1));
-        $this->reloadApplication();
         $this->get('/overview');
 
         $report = BattleReport::orderByDesc('id')->firstOrFail();

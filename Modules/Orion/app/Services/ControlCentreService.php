@@ -74,7 +74,7 @@ class ControlCentreService
             $summed[$machineName] = 0;
         }
 
-        foreach (Planet::where('user_id', $userId)->get($machineNames) as $planet) {
+        foreach (Planet::where('user_id', $userId)->where('destroyed', 0)->get($machineNames) as $planet) {
             foreach ($machineNames as $machineName) {
                 $summed[$machineName] += (int)$planet->{$machineName};
             }

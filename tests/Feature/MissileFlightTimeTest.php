@@ -5,12 +5,12 @@ namespace Tests\Feature;
 use Illuminate\Support\Facades\Date;
 use OGame\Models\FleetMission;
 use OGame\Services\SettingsService;
-use Tests\AccountTestCase;
+use Tests\IsolatedAccountTestCase;
 
 /**
  * Missile launches use the war fleet speed and the game clock (live OGame, confidence: sim).
  */
-class MissileFlightTimeTest extends AccountTestCase
+class MissileFlightTimeTest extends IsolatedAccountTestCase
 {
     public function testMissileFlightTimeUsesWarFleetSpeed(): void
     {
@@ -28,7 +28,7 @@ class MissileFlightTimeTest extends AccountTestCase
             $this->playerSetResearchLevel('impulse_drive', 5);
             $this->planetAddUnit('interplanetary_missile', 1);
 
-            $target = $this->getNearbyForeignCleanPlanet();
+            $target = $this->createForeignPlanet();
             $coordinates = $target->getPlanetCoordinates();
             $systems = abs($coordinates->system - $this->planetService->getPlanetCoordinates()->system);
 

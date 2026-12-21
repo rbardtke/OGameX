@@ -47,7 +47,7 @@ class AnomalyPvpTest extends IsolatedAccountTestCase
         $settings = resolve(SettingsService::class);
         $settings->set('economy_speed', 1);
         $this->travelTo(Date::createFromTimestamp(self::START));
-        $this->ownerPlanet = $this->getNearbyForeignPlanet();
+        $this->ownerPlanet = $this->createForeignPlanet();
         $this->planetAddResources(new \OGame\Models\Resources(0, 0, 10_000_000, 0));
     }
 

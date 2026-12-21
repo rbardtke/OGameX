@@ -7,12 +7,12 @@ use OGame\Models\User;
 use OGame\Services\CharacterClassService;
 use OGame\Services\OfficerHireService;
 use OGame\Services\SettingsService;
-use Tests\AccountTestCase;
+use Tests\IsolatedAccountTestCase;
 
 /**
  * Class bonus values are universe settings, editable on the admin server settings page.
  */
-class AdminClassSettingsTest extends AccountTestCase
+class AdminClassSettingsTest extends IsolatedAccountTestCase
 {
     /**
      * Class bonus settings with their live defaults.
@@ -127,7 +127,6 @@ class AdminClassSettingsTest extends AccountTestCase
         $response = $this->post(route('admin.serversettings.update'), $payload);
         $response->assertRedirect(route('admin.serversettings.index'));
 
-        $this->reloadApplication();
         $this->assertSame('Buzz', resolve(SettingsService::class)->universeName());
         $this->assertTrue(resolve(SettingsService::class)->directivesEnabled());
         $this->assertTrue(resolve(SettingsService::class)->directivesScaleWithEconomy());

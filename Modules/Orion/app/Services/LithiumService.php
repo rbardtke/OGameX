@@ -247,7 +247,7 @@ class LithiumService
     public function getScannerLevels(int $userId): array
     {
         $levels = [];
-        foreach (Planet::where('user_id', $userId)->pluck(OrionConstants::IAS_MACHINE_NAME) as $level) {
+        foreach (Planet::where('user_id', $userId)->where('destroyed', 0)->pluck(OrionConstants::IAS_MACHINE_NAME) as $level) {
             $levels[] = (int)$level;
         }
 

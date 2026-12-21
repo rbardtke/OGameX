@@ -253,6 +253,11 @@ class ExpeditionFindService
     {
         $variant = (string)AppUtil::selectWeightedRandom(array_map(fn (array $size) => $size['weight'], self::FIND_SIZES));
 
-        return ['variant' => $variant, 'f' => random_int(self::FIND_SIZES[$variant]['f_min'], self::FIND_SIZES[$variant]['f_max'])];
+        /** @var int $min */
+        $min = self::FIND_SIZES[$variant]['f_min'];
+        /** @var int $max */
+        $max = self::FIND_SIZES[$variant]['f_max'];
+
+        return ['variant' => $variant, 'f' => random_int($min, $max)];
     }
 }

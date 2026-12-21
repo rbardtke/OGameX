@@ -23,8 +23,11 @@ use Illuminate\Support\Carbon;
 #[Table(name: 'universe_reward_progress')]
 class UniverseRewardProgress extends Model
 {
-    protected $casts = [
-        'tasks' => 'array',
-        'claimed' => 'array',
-    ];
+    protected function casts(): array
+    {
+        return [
+            'tasks' => 'array',
+            'claimed' => 'array',
+        ];
+    }
 }

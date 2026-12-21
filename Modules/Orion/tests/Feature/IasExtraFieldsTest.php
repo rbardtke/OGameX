@@ -35,7 +35,7 @@ class IasExtraFieldsTest extends IsolatedAccountTestCase
 
     public function testMoonsGetNone(): void
     {
-        $moon = $this->getNearbyForeignMoon();
+        $moon = $this->createForeignMoon();
         $base = (int)Planet::where('id', $moon->getPlanetId())->value('field_max');
         $lunarBase = (int)Planet::where('id', $moon->getPlanetId())->value('lunar_base');
         $this->assertSame($base + $lunarBase * 3, $moon->getPlanetFieldMax());

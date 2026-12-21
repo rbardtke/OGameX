@@ -39,7 +39,7 @@ class FleetFoodCargoTest extends FleetDispatchTestCase
     public function testTransportDeliversFood(): void
     {
         $this->basicSetup();
-        $target = $this->getNearbyForeignPlanet();
+        $target = $this->createForeignPlanet();
         $targetFoodBefore = (float)Planet::where('id', $target->getPlanetId())->value('lifeform_food');
 
         $mission = $this->send($target, 1200);
@@ -57,7 +57,7 @@ class FleetFoodCargoTest extends FleetDispatchTestCase
     public function testRecalledFleetBringsTheFoodBack(): void
     {
         $this->basicSetup();
-        $target = $this->getNearbyForeignPlanet();
+        $target = $this->createForeignPlanet();
         $mission = $this->send($target, 2000);
 
         $this->travelTo(Date::createFromTimestamp($mission->time_departure + 10));
@@ -73,7 +73,7 @@ class FleetFoodCargoTest extends FleetDispatchTestCase
     public function testCannotLoadMoreFoodThanInStock(): void
     {
         $this->basicSetup();
-        $target = $this->getNearbyForeignPlanet();
+        $target = $this->createForeignPlanet();
         $coordinates = $target->getPlanetCoordinates();
         $response = $this->post('/ajax/fleet/dispatch/send-fleet', [
             'galaxy' => $coordinates->galaxy, 'system' => $coordinates->system, 'position' => $coordinates->position,

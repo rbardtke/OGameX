@@ -9,12 +9,12 @@ use OGame\Models\AllianceHighscore;
 use OGame\Models\Highscore;
 use OGame\Models\User;
 use OGame\Services\AllianceService;
-use Tests\AccountTestCase;
+use Tests\IsolatedAccountTestCase;
 
 /**
  * Honour points (highscore type 7) in the highscore and on the overview page.
  */
-class HonourHighscoreTest extends AccountTestCase
+class HonourHighscoreTest extends IsolatedAccountTestCase
 {
     /**
      * Honour is ranked like the other highscore types: more honour is a better rank, Bandits last.

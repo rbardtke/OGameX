@@ -2,77 +2,143 @@
 
 namespace Tests;
 
+use Carbon\Carbon;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Str;
-use OGame\Actions\Fortify\CreateNewUser;
-use OGame\Factories\PlanetServiceFactory;
+use LogicException;
 use OGame\Factories\PlayerServiceFactory;
 use OGame\Models\User;
+use OGame\Services\InitialUserDataService;
+use OGame\Services\PlanetService;
 use OGame\Services\SettingsService;
+use Tests\Traits\AssertsMessages;
+use Tests\Traits\AssertsPageState;
+use Tests\Traits\CreatesForeignFixtures;
+use Tests\Traits\ManagesPlanetState;
+use Tests\Traits\SubmitsBuildRequests;
 
 /**
- * Isolated variant of AccountTestCase.
+ * Base class for tests that require an authenticated account, isolated per test.
  *
- * Differences from AccountTestCase:
- *  - Wraps each test in a database transaction (DatabaseTransactions) so no rows leak
- *    between tests and tests no longer depend on execution order.
- *  - Creates the user via the production CreateNewUser action + actingAs(), instead of a
- *    real HTTP /register + /login round-trip.
- *  - Starts the session up-front so csrf_token() returns a real token, avoiding a
- *    session-initializing GET request; CSRF stays fully enforced.
- *  - Neutralizes the "first user becomes admin" side effect (see createUser()).
- *  - Resets the stateful singleton services (SettingsService + service factories) on
- *    teardown, because their in-memory caches are NOT rolled back by DatabaseTransactions.
+ * Wraps each test in a database transaction (DatabaseTransactions) so no rows leak between
+ * tests and tests no longer depend on execution order. Creates the user via the standard
+ * Eloquent factories (User::factory()) + actingAs() instead of a real HTTP /register +
+ * /login round-trip, and starts the session up-front so csrf_token() returns a real token
+ * (CSRF stays fully enforced).
  *
- * Test intent (assertions) is identical to AccountTestCase-based tests; only the setup
- * mechanism changes. See docs/test-isolation-migration-plan.md (Phase 1).
+ * Shared test helpers are grouped into focused traits in Tests\Traits (planet state,
+ * page assertions, build requests, messages and foreign fixtures).
  */
-abstract class IsolatedAccountTestCase extends AccountTestCase
+abstract class IsolatedAccountTestCase extends TestCase
 {
     use DatabaseTransactions;
+    use ManagesPlanetState;
+    use AssertsPageState;
+    use SubmitsBuildRequests;
+    use AssertsMessages;
+    use CreatesForeignFixtures;
+
+    protected int $currentUserId = 0;
+    protected string $currentUsername = '';
+    protected int $userPlanetAmount = 2;
+
+    protected int $currentPlanetId = 0;
 
     /**
-     * @return void
+     * Default computer technology level for newly created users.
+     * Tests that require a different level can override this property.
+     */
+    protected int $defaultComputerTechnologyLevel = 5;
+
+    /**
+     * Whether the test user starts with the Commander. The building and research queues hold 5 items only with the
+     * Commander (1 without), and most tests queue several items, so test users get him unless a test opts out.
+     */
+    protected bool $hireCommander = true;
+
+    /**
+     * Expiry of the test user's Commander: far beyond any time the tests travel to (timestamp columns end in 2038).
+     */
+    protected const string TEST_COMMANDER_UNTIL = '2037-12-31 00:00:00';
+
+    /**
+     * Test user main planet.
+     */
+    protected PlanetService $planetService;
+
+    /**
+     * Test user second planet.
+     */
+    protected ?PlanetService $secondPlanetService = null;
+
+    /**
+     * The default test time that is used to start tests with.
+     */
+    protected Carbon $defaultTestTime;
+
+    /**
+     * Set up common test components.
      */
     protected function setUp(): void
     {
         parent::setUp();
 
-        // Start the session so csrf_token() returns a real token. Controllers verify the
-        // token themselves (e.g. AbstractUnitsController::addBuildRequest compares
-        // session()->token() to the posted _token), so this avoids needing a
-        // session-initializing GET request while keeping CSRF fully enforced.
+        // Set default test time to 2024-01-01 00:00:00 to ensure all tests have the same starting point.
+        $this->travelTo(Date::create(2024, 1, 1, 0, 0, 0));
+
+        // Set default server settings for all tests.
+        $settingsService = resolve(SettingsService::class);
+        $settingsService->set('economy_speed', 8);
+        // Establish a full speed baseline so settings mutated by earlier tests can't leak
+        // into this one. Without this, e.g. ResearchQueueTest sets research_speed=2 which
+        // then changes timing in unrelated tests like VacationModeTest (see #1021).
+        $settingsService->set('research_speed', 1);
+
+        // Set amount of planets to be created for the user because planet switching
+        // is a part of the test suite.
+        $settingsService->set('registration_planet_amount', $this->userPlanetAmount);
+
+        // Reset planet assignment to start within valid galaxy bounds.
+        // This ensures tests don't fail when the database has planets in galaxies
+        // beyond the configured max (e.g., from previous test runs with different settings).
+        $maxGalaxies = $settingsService->numberOfGalaxies();
+        $lastAssignedGalaxy = (int)$settingsService->get('last_assigned_galaxy', 1);
+        if ($lastAssignedGalaxy > $maxGalaxies) {
+            $settingsService->set('last_assigned_galaxy', 1);
+            $settingsService->set('last_assigned_system', 1);
+        }
+
+        // Create a new user and login so we can access ingame features.
+        $this->createAndLoginUser();
+
+        // Start the session up-front so csrf_token() returns a real token.
         $this->app['session']->driver()->start();
     }
 
     /**
-     * Reset stateful singletons between tests. Their in-memory caches (settings values,
-     * cached PlanetService/PlayerService instances) survive across tests because the app
-     * container is not rebuilt, so we clear them explicitly here.
-     *
-     * @return void
+     * Refreshing the application creates a connection outside this test's transaction,
+     * making its fixtures unavailable. Remove the underlying cache dependency before
+     * converting a test that needs this behavior.
      */
-    protected function tearDown(): void
+    final public function reloadApplication(): void
     {
-        $this->app->forgetInstance(SettingsService::class);
-        $this->app->forgetInstance(PlayerServiceFactory::class);
-        $this->app->forgetInstance(PlanetServiceFactory::class);
-
-        parent::tearDown();
+        throw new LogicException('reloadApplication() is incompatible with IsolatedAccountTestCase.');
     }
 
     /**
      * Create a user and authenticate without HTTP round-trips.
-     *
-     * Reuses the production CreateNewUser action (creates User + UserTech + initial planets
-     * + welcome message), then authenticates via actingAs() and wires up the planet services
-     * from the real factories — mirroring retrieveMetaFields() without the HTML parsing.
-     *
-     * @return void
      */
     protected function createAndLoginUser(): void
     {
+        // Seed the planet allocator so the homeworld lands at a fixed, collision-safe
+        // system far from both the seeded Legor admin account (1:1:2) and any planets
+        // leaked by non-transactional tests (Admin/Ban/Buddy populate systems 1..N).
+        // Without this, position-based colonisation tests collide with Legor's 1:1:2, and
+        // the distance between the two home planets drifts (raising deuterium fuel past
+        // the budget in FleetDispatchLargeResourcesTest).
+        resolve(SettingsService::class)->set('last_assigned_system', 400);
+
         $user = $this->createUser();
         if ($this->hireCommander) {
             $user->officer_commander_until = Date::parse(self::TEST_COMMANDER_UNTIL);
@@ -91,6 +157,10 @@ abstract class IsolatedAccountTestCase extends AccountTestCase
         $this->planetService = $playerService->planets->current();
         $this->currentPlanetId = $this->planetService->getPlanetId();
 
+        // Reproduce the page-load side effects real registration triggers.
+        $playerService->update();
+        $this->planetService->update();
+
         $allPlanets = $playerService->planets->allPlanets();
         if (isset($allPlanets[1])) {
             $this->secondPlanetService = $allPlanets[1];
@@ -101,28 +171,33 @@ abstract class IsolatedAccountTestCase extends AccountTestCase
     }
 
     /**
-     * Create a normal (non-admin) user through the production code path.
-     *
-     * Each isolated test runs in its own transaction, so CreateNewUser treats this user as
-     * the "first" registered user and promotes it to admin (username "Admin"). Tests need a
-     * normal user, so we revert that first-user side effect here.
-     *
-     * @return User
+     * Create a normal (non-admin) user using the standard Eloquent factories.
      */
     protected function createUser(): User
     {
-        $creator = resolve(CreateNewUser::class);
-        $user = $creator->create([
-            'email' => Str::random(10) . '@example.com',
-            'password' => 'password',
-        ]);
+        // Create without model events to skip the `created` hook that promotes the first
+        // user to admin. That hook issues a cross-row `update users`, which contends with
+        // the scheduler/queue worker and deadlocks (1205 lock wait) in tests.
+        $user = User::withoutEvents(fn (): User => User::factory()->create([
+            'username' => 'test_' . Str::random(16),
+        ]));
 
-        if ($user->hasRole('admin')) {
-            $user->removeRole('admin');
-            $user->username = Str::random(10);
-            $user->save();
-        }
+        resolve(InitialUserDataService::class)->createFor($user);
 
         return $user;
+    }
+
+    /**
+     * Set default computer technology level for newly created users.
+     * Tests that require a different level can override $defaultComputerTechnologyLevel.
+     */
+    protected function setDefaultComputerTechnology(): void
+    {
+        if ($this->defaultComputerTechnologyLevel === 0) {
+            // Skip setting if level is 0 (default game behavior).
+            return;
+        }
+
+        $this->playerSetResearchLevel('computer_technology', $this->defaultComputerTechnologyLevel);
     }
 }

@@ -249,7 +249,6 @@ class FleetDispatchMultiDefenderBattleTest extends FleetDispatchTestCase
         // With the new architecture, time_arrival includes hold time, so calculate physical arrival
         $physicalArrivalTime = $acsDefendMission->time_arrival - $acsDefendMission->time_holding;
         $this->travelTo(Date::createFromTimestamp($physicalArrivalTime + 10));
-        $this->reloadApplication();
 
         // Now send attack fleet - it should arrive while defend fleet is still holding
         $attackFleet = new UnitCollection();
@@ -269,7 +268,6 @@ class FleetDispatchMultiDefenderBattleTest extends FleetDispatchTestCase
 
         // Advance time for attack to arrive (defend fleet should still be holding)
         $this->travelTo(Date::createFromTimestamp($attackMission->time_arrival + 10));
-        $this->reloadApplication();
         $this->playerSetAllMessagesRead();
         $this->get('/overview');
 
@@ -325,7 +323,6 @@ class FleetDispatchMultiDefenderBattleTest extends FleetDispatchTestCase
         // With the new architecture, time_arrival includes hold time, so calculate physical arrival
         $physicalArrivalTime = $acsDefendMission->time_arrival - $acsDefendMission->time_holding;
         $this->travelTo(Date::createFromTimestamp($physicalArrivalTime + 10));
-        $this->reloadApplication();
         $this->get('/overview');
 
         // Send overwhelming attack to destroy everything
@@ -346,7 +343,6 @@ class FleetDispatchMultiDefenderBattleTest extends FleetDispatchTestCase
 
         // Advance time for attack to arrive
         $this->travelTo(Date::createFromTimestamp($attackMission->time_arrival + 10));
-        $this->reloadApplication();
         $this->playerSetAllMessagesRead();
         $this->get('/overview');
 
@@ -366,7 +362,6 @@ class FleetDispatchMultiDefenderBattleTest extends FleetDispatchTestCase
 
         // Advance time significantly to ensure no return mission would complete
         $this->travel(48)->hours();
-        $this->reloadApplication();
         $this->get('/overview');
 
         // Reload planet and check units are still 0
@@ -422,7 +417,6 @@ class FleetDispatchMultiDefenderBattleTest extends FleetDispatchTestCase
         // With the new architecture, time_arrival includes hold time, so calculate physical arrival
         $physicalArrivalTime = $acsDefendMission->time_arrival - $acsDefendMission->time_holding;
         $this->travelTo(Date::createFromTimestamp($physicalArrivalTime + 10));
-        $this->reloadApplication();
         $this->get('/overview');
 
         // Send weak attack that will be defeated
@@ -443,7 +437,6 @@ class FleetDispatchMultiDefenderBattleTest extends FleetDispatchTestCase
 
         // Advance time for attack to arrive - battle occurs, outbound mission unit counts updated
         $this->travelTo(Date::createFromTimestamp($attackMission->time_arrival + 10));
-        $this->reloadApplication();
         $this->playerSetAllMessagesRead();
         $this->get('/overview');
 
@@ -453,7 +446,6 @@ class FleetDispatchMultiDefenderBattleTest extends FleetDispatchTestCase
 
         // Advance time past hold expiry - now AcsDefendMission::processArrival() creates the return mission
         $this->travelTo(Date::createFromTimestamp($acsDefendMission->time_arrival + 10));
-        $this->reloadApplication();
         $acsDefenderPlayerService = resolve(PlayerService::class, ['player_id' => $acsDefender['user']->id]);
         $acsDefenderPlayerService->updateFleetMissions();
 
@@ -464,7 +456,6 @@ class FleetDispatchMultiDefenderBattleTest extends FleetDispatchTestCase
 
         // Advance time for return trip
         $this->travelTo(Date::createFromTimestamp($returnMission->time_arrival + 10));
-        $this->reloadApplication();
 
         // Process missions for the ACS defender (return mission belongs to them)
         $playerService = resolve(PlayerService::class, ['player_id' => $acsDefender['user']->id]);
@@ -516,7 +507,6 @@ class FleetDispatchMultiDefenderBattleTest extends FleetDispatchTestCase
         );
 
         $this->travelTo(Date::createFromTimestamp($acsDefendMission->time_arrival - $acsDefendMission->time_holding + 10));
-        $this->reloadApplication();
         $this->get('/overview');
 
         // The probes are always detected, so they fight the holding fleet.
@@ -543,7 +533,6 @@ class FleetDispatchMultiDefenderBattleTest extends FleetDispatchTestCase
         $espionage = FleetMission::where('user_id', $this->currentUserId)->where('mission_type', 6)->latest('id')->first();
         $this->assertNotNull($espionage);
         $this->travelTo(Date::createFromTimestamp($espionage->time_arrival + 10));
-        $this->reloadApplication();
         $this->app->instance(CounterEspionageService::class, new class () extends CounterEspionageService {
             public function rollCounterEspionage(int $chance): bool
             {
@@ -562,7 +551,6 @@ class FleetDispatchMultiDefenderBattleTest extends FleetDispatchTestCase
         $this->assertSame(100, (int)FleetMission::findOrFail($acsDefendMission->id)->light_fighter, 'Its surviving ships are kept on the holding mission');
 
         $this->travelTo(Date::createFromTimestamp($acsDefendMission->time_arrival + 10));
-        $this->reloadApplication();
         resolve(PlayerService::class, ['player_id' => $acsDefender['user']->id])->updateFleetMissions();
         $this->assertCount(1, FleetMission::where('parent_id', $acsDefendMission->id)->get(), 'Exactly one return flight when the hold ends');
     }
@@ -599,7 +587,6 @@ class FleetDispatchMultiDefenderBattleTest extends FleetDispatchTestCase
         // Advance time so ACS defend fleet physically arrives and starts holding
         $physicalArrivalTime = $acsDefendMission->time_arrival - $acsDefendMission->time_holding;
         $this->travelTo(Date::createFromTimestamp($physicalArrivalTime + 10));
-        $this->reloadApplication();
         $this->get('/overview');
 
         // Send 1 light fighter attack - it will be completely destroyed, all 100 ACS LFs survive
@@ -620,7 +607,6 @@ class FleetDispatchMultiDefenderBattleTest extends FleetDispatchTestCase
 
         // Advance time to attack arrival - battle occurs during ACS defend hold time
         $this->travelTo(Date::createFromTimestamp($attackMission->time_arrival + 10));
-        $this->reloadApplication();
         $this->get('/overview');
 
         // After battle: NO return mission yet - fleet is still holding, outbound mission unit counts updated
@@ -630,7 +616,6 @@ class FleetDispatchMultiDefenderBattleTest extends FleetDispatchTestCase
         // Advance time past hold time expiration - this triggers AcsDefendMission::processArrival()
         // which creates the single return mission using the post-battle unit counts
         $this->travelTo(Date::createFromTimestamp($acsDefendMission->time_arrival + 10));
-        $this->reloadApplication();
         $acsDefenderPlayerService = resolve(PlayerService::class, ['player_id' => $acsDefender['user']->id]);
         $acsDefenderPlayerService->updateFleetMissions();
 
@@ -644,7 +629,6 @@ class FleetDispatchMultiDefenderBattleTest extends FleetDispatchTestCase
             $this->fail('Return mission should exist.');
         }
         $this->travelTo(Date::createFromTimestamp($returnMission->time_arrival + 10));
-        $this->reloadApplication();
         $acsDefenderPlayerService = resolve(PlayerService::class, ['player_id' => $acsDefender['user']->id]);
         $acsDefenderPlayerService->updateFleetMissions();
 
@@ -709,7 +693,6 @@ class FleetDispatchMultiDefenderBattleTest extends FleetDispatchTestCase
         // Advance to physical arrival (fleet starts holding)
         $physicalArrivalTime = $acsDefendMission->time_arrival - $acsDefendMission->time_holding;
         $this->travelTo(Date::createFromTimestamp($physicalArrivalTime + 10));
-        $this->reloadApplication();
         $this->get('/overview');
 
         // Send a moderate attack during hold time that causes real combat
@@ -730,7 +713,6 @@ class FleetDispatchMultiDefenderBattleTest extends FleetDispatchTestCase
 
         // Advance to attack arrival - battle occurs during ACS defend hold time
         $this->travelTo(Date::createFromTimestamp($attackMission->time_arrival + 10));
-        $this->reloadApplication();
         $this->get('/overview');
 
         // After battle: no return mission yet - fleet is still holding with updated unit counts.
@@ -756,7 +738,6 @@ class FleetDispatchMultiDefenderBattleTest extends FleetDispatchTestCase
         // Advance past hold time expiration - AcsDefendMission::processArrival() creates the single
         // return mission using the post-battle unit counts (survivorCount LFs, not the original 100)
         $this->travelTo(Date::createFromTimestamp($acsDefendMission->time_arrival + 10));
-        $this->reloadApplication();
         $acsDefenderPlayerService = resolve(PlayerService::class, ['player_id' => $acsDefender['user']->id]);
         $acsDefenderPlayerService->updateFleetMissions();
 
@@ -770,7 +751,6 @@ class FleetDispatchMultiDefenderBattleTest extends FleetDispatchTestCase
 
         // Process the return trip
         $this->travelTo(Date::createFromTimestamp($returnMission->time_arrival + 10));
-        $this->reloadApplication();
         $acsDefenderPlayerService = resolve(PlayerService::class, ['player_id' => $acsDefender['user']->id]);
         $acsDefenderPlayerService->updateFleetMissions();
 
@@ -827,7 +807,6 @@ class FleetDispatchMultiDefenderBattleTest extends FleetDispatchTestCase
         // With the new architecture, time_arrival includes hold time, so calculate physical arrival
         $physicalArrivalTime = $acsDefendMission->time_arrival - $acsDefendMission->time_holding;
         $this->travelTo(Date::createFromTimestamp($physicalArrivalTime + 10));
-        $this->reloadApplication();
         $this->get('/overview');
 
         // Send attack
@@ -848,7 +827,6 @@ class FleetDispatchMultiDefenderBattleTest extends FleetDispatchTestCase
 
         // Advance time for attack to arrive
         $this->travelTo(Date::createFromTimestamp($attackMission->time_arrival + 10));
-        $this->reloadApplication();
         $this->playerSetAllMessagesRead();
         $this->get('/overview');
 
@@ -974,7 +952,6 @@ class FleetDispatchMultiDefenderBattleTest extends FleetDispatchTestCase
         $physicalArrivalTime2 = $acsDefendMission2->time_arrival - $acsDefendMission2->time_holding;
         $maxPhysicalArrivalTime = max($physicalArrivalTime1, $physicalArrivalTime2);
         $this->travelTo(Date::createFromTimestamp($maxPhysicalArrivalTime + 10));
-        $this->reloadApplication();
         $this->get('/overview');
 
         // Send attack
@@ -995,7 +972,6 @@ class FleetDispatchMultiDefenderBattleTest extends FleetDispatchTestCase
 
         // Advance time for attack to arrive
         $this->travelTo(Date::createFromTimestamp($attackMission->time_arrival + 10));
-        $this->reloadApplication();
         $this->playerSetAllMessagesRead();
         $this->get('/overview');
 
@@ -1054,7 +1030,6 @@ class FleetDispatchMultiDefenderBattleTest extends FleetDispatchTestCase
         // arrival (start of hold) is time_arrival - time_holding.
         $physicalArrivalTime = $acsDefendMission->time_arrival - $acsDefendMission->time_holding;
         $this->travelTo(Date::createFromTimestamp($physicalArrivalTime + 10));
-        $this->reloadApplication();
         $this->get('/overview');
 
         // Send an overwhelming attack that destroys the defending fleet during the hold.
@@ -1075,7 +1050,6 @@ class FleetDispatchMultiDefenderBattleTest extends FleetDispatchTestCase
 
         // Advance time for the attack to arrive: the battle occurs and destroys the ACS defend fleet.
         $this->travelTo(Date::createFromTimestamp($attackMission->time_arrival + 10));
-        $this->reloadApplication();
         $this->playerSetAllMessagesRead();
         $this->get('/overview');
 
@@ -1090,7 +1064,6 @@ class FleetDispatchMultiDefenderBattleTest extends FleetDispatchTestCase
         // Advance time PAST the hold end (time_arrival). This is exactly the window in which the
         // old query re-surfaced the destroyed mission in the fleet widget.
         $this->travelTo(Date::createFromTimestamp($acsDefendMission->time_arrival + 10));
-        $this->reloadApplication();
 
         // The destroyed mission must NOT be returned by the fleet widget query for the defender.
         $defenderPlayerService = resolve(PlayerService::class, ['player_id' => $acsDefender['user']->id]);
@@ -1140,7 +1113,6 @@ class FleetDispatchMultiDefenderBattleTest extends FleetDispatchTestCase
         // Advance time to within the hold period (fleet has arrived and is holding, not destroyed).
         $physicalArrivalTime = $acsDefendMission->time_arrival - $acsDefendMission->time_holding;
         $this->travelTo(Date::createFromTimestamp($physicalArrivalTime + 10));
-        $this->reloadApplication();
         $this->get('/overview');
 
         // The holding (processed=0) outbound mission must be returned by the fleet widget query.
