@@ -1,0 +1,77 @@
+/*
+ * MobileLayout base. Read this before adding a file.
+ *
+ * - Every rule must sit inside  @media (max-width: 899px) { ... }  so desktop browsers never match it.
+ *   "Desktop view" on a phone sets the viewport to 1024 px, so the media query stops matching there too.
+ * - Touch-only rules go inside  @media (max-width: 899px) and (pointer: coarse).
+ * - Files are joined in name order: 00 base, 10 frame, 20 economy pages, 30 fleet/galaxy/messages pages,
+ *   40 touch and dialogs, 50 module pages. Each file belongs to one part; don't edit another part's file.
+ * - Layout contract on phones (set here, refined by 10-frame):
+ *     #pageContent, #top, #middle, #contentWrapper, #inhalt: full width, no fixed 990/670 px widths
+ *     #links (left menu) and #rechts (planet list): hidden in place, shown as drawers by 10-frame
+ *     --ogx-gutter: side padding of the content area
+ * - Pages drawn at fixed pixel positions are scaled to fit with  OGXMobile.fit(selector)  (see 00-core.js),
+ *   not rebuilt.
+ */
+@media (max-width: 899px) {
+    :root {
+        --ogx-gutter: 6px;
+        --ogx-topbar-height: 48px;
+    }
+
+    html, body {
+        min-width: 0 !important;
+        width: 100% !important;
+        overflow-x: hidden;
+        -webkit-text-size-adjust: 100%;
+        text-size-adjust: 100%;
+    }
+
+    body {
+        background-size: auto !important;
+    }
+
+    #pageContent,
+    #top,
+    #middle {
+        width: 100% !important;
+        min-width: 0 !important;
+        margin-left: 0 !important;
+        margin-right: 0 !important;
+        left: auto !important;
+        float: none !important;
+    }
+
+    #links,
+    #rechts {
+        display: none;
+    }
+
+    #middle {
+        padding: 0 var(--ogx-gutter);
+        box-sizing: border-box;
+    }
+
+    /* Scaled pixel-exact blocks (OGXMobile.fit) keep their desktop width and are zoomed down. */
+    .ogx-fit {
+        transform-origin: 0 0;
+    }
+
+    /* Wide tables scroll sideways inside their box instead of widening the page. */
+    .ogx-scroll-x {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        max-width: 100%;
+    }
+
+    /* Phone-only markup added by the module; hidden again below on desktop. */
+    .ogx-mobile-only {
+        display: block;
+    }
+}
+
+@media (min-width: 900px) {
+    .ogx-mobile-only {
+        display: none !important;
+    }
+}

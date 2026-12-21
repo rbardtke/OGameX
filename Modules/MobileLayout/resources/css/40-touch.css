@@ -1,0 +1,86 @@
+/* MobileLayout part: 40-touch. Every rule inside @media (max-width: 899px). */
+
+/*
+ * Tooltips (Tipped 4). Only .tpd-content is styled: Tipped measures it and sizes the frame, stem and background
+ * boxes from that measurement, so those are left alone. 40-touch.js widens the viewport margin to 8 px.
+ */
+@media (max-width: 899px) {
+    .ogx-mobile .tpd-tooltip .tpd-content {
+        max-width: calc(100vw - 16px);
+        max-height: calc(100vh - 32px);
+        overflow-y: auto;
+        overflow-wrap: break-word;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .ogx-mobile .tpd-skin-cloud .tpd-content,
+    .ogx-mobile .tpd-skin-cloud .tpd-title,
+    .ogx-mobile .tpd-skin-premium .tpd-content,
+    .ogx-mobile .tpd-skin-premium .tpd-title {
+        font-size: 12px;
+        line-height: 17px;
+    }
+
+    .ogx-mobile .tpd-tooltip .htmlTooltip h1 {
+        font-size: 13px;
+        line-height: 17px;
+        white-space: normal;
+    }
+
+    /* Fixed-width content (API key field, images, tables) must not push the tooltip past the screen edge. */
+    .ogx-mobile .tpd-tooltip .tpd-content input,
+    .ogx-mobile .tpd-tooltip .tpd-content textarea,
+    .ogx-mobile .tpd-tooltip .tpd-content select,
+    .ogx-mobile .tpd-tooltip .tpd-content img,
+    .ogx-mobile .tpd-tooltip .tpd-content table {
+        max-width: 100%;
+        box-sizing: border-box;
+    }
+}
+
+/* Touch screens in the phone layout. 40-touch.js swaps body.no-touch for body.touch here. */
+@media (max-width: 899px) and (pointer: coarse) {
+    /* The original stylesheet has no .touch rules; the swap only drops its .no-touch hover effects.
+       These two .no-touch rules are layout, not hover, so they are kept. */
+    #premium.touch .benefits .help,
+    #officersmess.touch .benefits .help {
+        float: none;
+    }
+
+    /* No double-tap zoom delay; a faint OGame-blue flash replaces the hover feedback. */
+    body.touch a,
+    body.touch button,
+    body.touch input,
+    body.touch select,
+    body.touch label,
+    body.touch [onclick],
+    body.touch .tooltip,
+    body.touch .tooltipHTML,
+    body.touch .tooltipRel,
+    body.touch .tooltipCustom {
+        touch-action: manipulation;
+        -webkit-tap-highlight-color: rgba(111, 159, 200, 0.25);
+    }
+
+    /* Bigger hit areas for small sprite icons, drawn by a transparent pseudo-element so the sprite keeps its size. */
+    body.touch .close-tooltip::after,
+    body.touch a.help::after {
+        content: '';
+        position: absolute;
+        top: -11px;
+        right: -11px;
+        bottom: -11px;
+        left: -11px;
+    }
+
+    body.touch a.help {
+        position: relative;
+    }
+
+    /* Native check boxes and radio buttons (OGame's own .og-checkbox/.og-radiobutton are drawn by their labels). */
+    body.touch input[type="checkbox"]:not(.og-checkbox),
+    body.touch input[type="radio"]:not(.og-radiobutton) {
+        width: 18px;
+        height: 18px;
+    }
+}

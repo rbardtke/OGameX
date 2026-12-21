@@ -1,0 +1,917 @@
+/* MobileLayout part: 32-messages-social. Every rule inside @media (max-width: 899px). */
+
+/*
+ * Messages, alliance, highscore, buddies, options, class selection, officers and chat pages.
+ * Page boxes lose their fixed 670 px width and follow the screen; their sprite frames (header, side
+ * borders, footer) are stretched to that width. Tab rows scroll sideways, lists and forms reflow,
+ * wide tables scroll inside .ogx-scroll-x (added by 32-messages-social.js). Combat reports keep their
+ * pixel layout and are scaled with OGXMobile.fit.
+ */
+@media (max-width: 899px) {
+
+    /* ------------------------------------------------------------------ shared page boxes */
+
+    :is(#messages, #alliance, #highscore, #buddies, #preferences, #characterclassselection, #premium, #chat) #middle :is(.maincontent, #netz, #inhalt, #buttonz, #highscoreContent) {
+        width: auto !important;
+        max-width: 100%;
+        min-width: 0;
+        box-sizing: border-box;
+    }
+
+    :is(#messages, #alliance, #highscore, #buddies, #preferences, #characterclassselection, #premium, #chat) #middle #buttonz :is(.header, .content) {
+        width: auto;
+        background-size: 100% 100%;
+    }
+
+    :is(#messages, #alliance, #highscore, #buddies, #preferences, #characterclassselection, #premium, #chat) #middle #buttonz > .content {
+        background-size: 100% auto;
+    }
+
+    :is(#messages, #alliance, #highscore, #buddies, #preferences, #characterclassselection, #premium, #chat) #middle #buttonz > .footer,
+    :is(#messages, #alliance, #highscore, #buddies, #preferences, #characterclassselection, #premium, #chat) #middle #buttonz > .content > .footer {
+        width: 100%;
+        background-size: 100% 100%;
+    }
+
+    /* Page header picture (#planet): screen wide, picture scaled to cover, title and toggle kept inside. */
+    :is(#messages, #alliance, #highscore, #buddies, #preferences, #characterclassselection, #premium, #chat) #middle #planet {
+        width: auto !important;
+        max-width: 100%;
+        background-size: cover;
+        background-position: center top;
+    }
+
+    :is(#messages, #alliance, #highscore, #buddies, #preferences, #characterclassselection, #premium, #chat) #middle #planet:not(.shortHeader) {
+        height: auto !important;
+        aspect-ratio: 654 / 250;
+    }
+
+    :is(#messages, #alliance, #highscore, #buddies, #preferences, #characterclassselection, #premium, #chat) #middle #planet h2 {
+        width: auto !important;
+        margin-left: 40px !important;
+        margin-right: 40px !important;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    :is(#messages, #alliance, #highscore, #buddies, #preferences, #characterclassselection, #premium, #chat) #middle #planet.shortHeader {
+        background-size: auto 100%;
+        background-position: left top;
+    }
+
+    :is(#messages, #alliance, #highscore, #buddies, #preferences, #characterclassselection, #premium, #chat) #middle #planet.shortHeader h2 {
+        margin-left: 60px !important;
+    }
+
+    :is(#messages, #alliance, #highscore, #buddies, #preferences, #characterclassselection, #premium, #chat) #middle #planet h2 a {
+        width: auto !important;
+        float: none !important;
+    }
+
+    :is(#messages, #alliance, #highscore, #buddies, #preferences, #characterclassselection, #premium, #chat) #middle #planet .toggleHeader {
+        right: 4px;
+        top: 4px;
+        padding: 9px;
+        background-origin: content-box;
+    }
+
+    /* Corner pieces of the tab bar under the header: pinned to the box edges and to the scaled header's foot. */
+    :is(#alliance, #preferences, #characterclassselection, #premium, #highscore, #buddies) #middle #inhalt > .c-right {
+        left: auto;
+        right: 0;
+    }
+
+    :is(#alliance, #preferences, #premium, #characterclassselection) #middle #inhalt > #planet:not(.shortHeader) ~ :is(.c-left, .c-right) {
+        top: calc((100vw - 2 * var(--ogx-gutter)) * 250 / 654 - 36px);
+    }
+
+    /* Tab rows: one line, swipe sideways. */
+    .ogx-tabrow {
+        display: flex !important;
+        flex-wrap: nowrap !important;
+        overflow-x: auto;
+        overflow-y: hidden;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        max-width: 100%;
+        box-sizing: border-box;
+    }
+
+    .ogx-tabrow::-webkit-scrollbar {
+        display: none;
+    }
+
+    .ogx-tabrow > * {
+        flex: 0 0 auto;
+        float: none !important;
+    }
+
+    /* ------------------------------------------------------------------ messages */
+
+    #messages #buttonz .content {
+        padding: 10px 6px 0;
+    }
+
+    #messages .tabs_wrap,
+    #messages .tabs_wrap .ui-tabs-panel,
+    #messages .tab_ctn,
+    #messages .js_subtabs_fleets,
+    #messages [class*="js_subtabs"],
+    #messages #messagecontainercomponent {
+        width: auto !important;
+        max-width: 100%;
+        box-sizing: border-box;
+    }
+
+    #messages .tabs_wrap .tab_ctn {
+        padding: 7px 4px;
+    }
+
+    #messages ul.tabs_btn {
+        height: auto;
+        margin: 6px 0 0;
+        padding: 7px 0 0 7px;
+    }
+
+    #messages ul.tabs_btn .list_item {
+        position: relative;
+    }
+
+    #messages ul.subtabs {
+        width: auto !important;
+        margin: 2px 0 7px;
+        background-repeat: repeat-x;
+    }
+
+    #messages ul.subtabs .list_item {
+        display: block;
+        padding: 0 12px;
+    }
+
+    /* The sprite row is 28 px high (the swipe box clips anything taller). */
+    #messages ul.subtabs .list_item .txt_link {
+        position: relative;
+        margin: 0 -12px;
+        padding: 0 12px;
+    }
+
+    #messages ul.subtabs .list_item.first .txt_link {
+        left: 0;
+    }
+
+    #messages ul.subtabs .list_item.last .txt_link {
+        right: 0;
+    }
+
+    /* Message list */
+    #messages ul.tab_inner {
+        padding: 5px 3px 0;
+    }
+
+    #messages .no_msg {
+        position: static;
+        margin: 12px 0;
+    }
+
+    #messages .msg_bulk_actions {
+        line-height: 20px;
+    }
+
+    #messages .msg_bulk_actions .trash_action,
+    #messages .msg_bulk_actions .js_actionKillAll,
+    #messages .msg_bulk_actions .js_actionReadAll {
+        display: inline-block;
+        padding: 10px 4px;
+    }
+
+    #messages ul.pagination {
+        float: none;
+        margin: 4px auto;
+        text-align: center;
+    }
+
+    #messages ul.pagination li {
+        display: inline-block;
+        min-width: 40px;
+        line-height: 32px;
+        text-align: center;
+    }
+
+    #messages .msg_title,
+    .detail_msg .msg_title {
+        width: auto;
+        max-width: calc(100% - 100px);
+    }
+
+    #messages .msg_content .compacting {
+        overflow: hidden;
+    }
+
+    #messages span .resspan {
+        margin-right: 10px;
+    }
+
+    #messages .msg_ctn2,
+    #messages .msg_ctn3,
+    #messages .msg_ctn4 {
+        width: auto;
+        min-width: 45%;
+    }
+
+    /* Message footer: buttons wrap, all at least 40 px. */
+    message-footer {
+        flex-wrap: wrap;
+        box-sizing: border-box;
+        max-width: 100%;
+        row-gap: 6px;
+    }
+
+    message-footer-actions {
+        flex-wrap: wrap;
+        gap: 6px;
+    }
+
+    message-footer-actions gradient-button,
+    message-footer-actions gradient-button[sq28] {
+        width: 40px !important;
+        height: 40px !important;
+    }
+
+    message-footer-details {
+        margin-right: 6px;
+        margin-left: auto;
+    }
+
+    message-footer-details .msg_action_link {
+        display: inline-block;
+        line-height: 40px;
+        padding: 0 4px !important;
+    }
+
+    #messages .msg_head .icon_nf.icon_refuse {
+        margin: 4px;
+    }
+
+    /* ------------------------------------------------------------------ alliance */
+
+    #alliance #netz #tabs {
+        padding: 6px 4px 0;
+        background-size: 100% auto;
+    }
+
+    #alliance #tab-ally {
+        width: auto;
+        height: auto;
+    }
+
+    #alliance #tab-ally li,
+    #alliance #tab-ally li a {
+        min-width: 0 !important;
+        height: auto;
+        line-height: 32px;
+    }
+
+    #alliance #tab-ally li a {
+        height: 34px;
+        padding: 0 12px;
+        box-sizing: border-box;
+    }
+
+    #alliance .alliance_wrapper,
+    #alliance .allianceContent,
+    #alliance #allianceContent,
+    #alliance .sectioncontent,
+    #alliance .contentz,
+    #alliance .new_footer {
+        width: auto !important;
+        max-width: 100%;
+        box-sizing: border-box;
+        background-size: 100% auto;
+    }
+
+    #alliance #netz #inhalt .section {
+        width: auto !important;
+        margin-left: 8px;
+        margin-right: 8px;
+        background-size: 100% auto;
+    }
+
+    #alliance #rank_explanation,
+    #alliance .new_rank,
+    #alliance #newRank,
+    #alliance #form_newRank {
+        width: auto !important;
+        max-width: 100%;
+        box-sizing: border-box;
+    }
+
+    #alliance #newRank {
+        float: none;
+    }
+
+    #alliance .section h3,
+    #alliance .section h3 a,
+    #alliance .section h3 a span {
+        width: auto !important;
+    }
+
+    /* Section bars keep their 22 px sprite; the tap area reaches 8 px above and below. */
+    #alliance #inhalt div.section a {
+        position: relative;
+    }
+
+    #alliance #inhalt div.section a::after {
+        content: '';
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: -8px;
+        bottom: -8px;
+    }
+
+    /* Texts editor: its floated Save button stays inside the section (on desktop it overlaps the next bar). */
+    #alliance #allyText .ui-tabs-panel > form {
+        display: flow-root;
+        padding-bottom: 6px;
+    }
+
+    /* Alliance classes: two boxes per row. */
+    #alliance .allianceclass.boxes {
+        flex-wrap: wrap;
+        justify-content: center;
+    }
+
+    #alliance .allianceclass.box {
+        width: calc(50% - 10px);
+        padding: 8px !important;
+    }
+
+    /* Circular message form: plain reflow. */
+    #alliance #broadcastTable {
+        width: 100% !important;
+        table-layout: fixed;
+    }
+
+    #alliance #broadcastTable td.desc {
+        width: 30px;
+    }
+
+    #alliance #broadcastTable .select2-container {
+        max-width: 100%;
+    }
+
+    #alliance #broadcastTable .markItUp,
+    #alliance #broadcastTable .markItUpContainer,
+    #alliance #broadcastTable td > div {
+        width: auto !important;
+        max-width: 100%;
+        box-sizing: border-box;
+    }
+
+    #alliance #submitMail {
+        min-height: 40px;
+        padding: 0 20px;
+    }
+
+    #alliance table.settings_table {
+        width: 100% !important;
+    }
+
+    #alliance table.settings_table .dropdown,
+    #alliance table.settings_table select {
+        width: 100% !important;
+        max-width: 230px;
+        box-sizing: border-box;
+    }
+
+    #alliance #inhalt input[type="text"],
+    #alliance #inhalt input[type="text"].w290,
+    #alliance #inhalt textarea,
+    #alliance #inhalt select {
+        max-width: 100%;
+        box-sizing: border-box;
+    }
+
+    /* ------------------------------------------------------------------ officers (premium) */
+
+    #premium #buttonz ul#building {
+        width: auto;
+        height: auto !important;
+        margin: 10px 0 0;
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 6px;
+    }
+
+    #premium #buttonz ul#building li {
+        float: none;
+        margin: 0;
+    }
+
+    #premium #buttonz ul#building li.allOfficers {
+        width: 100%;
+        height: auto;
+        min-height: 60px;
+        box-sizing: border-box;
+        padding: 8px 4px;
+    }
+
+    #premium li.allOfficers span {
+        float: none;
+        display: inline-block;
+        margin: 4px 8px;
+    }
+
+    #premium #buttonz .content > br.clearfloat {
+        display: none;
+    }
+
+    /* Officer detail: shown inside the header on desktop; here the header grows to hold it. */
+    #premium #planet #detail {
+        position: relative;
+        width: auto;
+        height: auto;
+        min-height: 100%;
+        box-sizing: border-box;
+        padding-bottom: 8px;
+        background-size: cover;
+    }
+
+    #premium .officerHireDetail {
+        width: auto !important;
+        height: auto !important;
+        overflow: hidden;
+    }
+
+    #premium .officerHireDetail .image.officers200 {
+        zoom: 0.5;
+        margin: 6px 6px 0 4px;
+    }
+
+    #premium .officerHireDetail .ohd-content {
+        width: auto !important;
+        margin-left: 112px !important;
+        padding: 6px 6px 0 0 !important;
+    }
+
+    #premium .officerHireDetail .ohd-head {
+        height: auto !important;
+        overflow: hidden;
+    }
+
+    #premium .officerHireDetail .ohd-close {
+        width: 30px !important;
+        height: 30px !important;
+        line-height: 30px !important;
+    }
+
+    #premium .officerHireDetail .ohd-active {
+        float: none !important;
+        clear: left;
+        display: block;
+    }
+
+    #premium .officerHireDetail .ohd-desc {
+        float: none !important;
+        width: auto !important;
+        margin: 4px 0;
+    }
+
+    #premium .officerHireDetail .ohd-buy {
+        float: none !important;
+        width: auto !important;
+        clear: both;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        justify-content: center;
+    }
+
+    #premium .officerHireDetail .ohd-benefits {
+        position: static !important;
+        width: auto !important;
+        clear: both;
+        padding: 6px;
+    }
+
+    #premium .officerHireDetail .ohd-benefits .benefits,
+    #premium .officerHireDetail .ohd-benefits .benefitlist {
+        float: none !important;
+        width: auto !important;
+    }
+
+    /* ------------------------------------------------------------------ class selection */
+
+    #characterclassselection .boxWrapper {
+        width: auto;
+        max-width: 100%;
+    }
+
+    #characterclassselection .boxWrapper :is(.header, .content, .footer) {
+        background-size: 100% auto;
+    }
+
+    #characterclassselection .boxWrapper > .content {
+        padding: 10px 4px;
+    }
+
+    #characterclassselection .boxWrapper > .content > :is(h2, p) {
+        padding-left: 6px;
+        padding-right: 6px;
+    }
+
+    #characterclassselection .characterclass.boxes {
+        flex-wrap: wrap;
+        justify-content: center;
+    }
+
+    #characterclassselection .characterclass.box {
+        width: calc(50% - 10px);
+        padding: 8px !important;
+    }
+
+    #characterclassselection .characterclass.box :is(.boxClassBoni, .shipinfo) {
+        width: auto;
+        max-width: 100%;
+        padding-left: 0;
+        padding-right: 0;
+    }
+
+    /* ------------------------------------------------------------------ options */
+
+    #preferences #content .contentzs,
+    #preferences .contentzs .content,
+    #preferences .contentzs .footer,
+    #preferences .contentzs .tabwrapper,
+    #preferences #prefs,
+    #preferences #content .wrap,
+    #preferences div.group,
+    #preferences div.fieldwrapper {
+        width: auto !important;
+        max-width: 100%;
+        box-sizing: border-box;
+    }
+
+    #preferences #content .contentzs,
+    #preferences .contentzs .content,
+    #preferences .contentzs .footer,
+    #preferences .contentzs .tabwrapper {
+        background-size: 100% auto;
+    }
+
+    #preferences #planet h2 {
+        left: 40px;
+        right: 40px;
+    }
+
+    #preferences .contentzs .tabwrapper {
+        padding-left: 4px;
+        padding-right: 4px;
+    }
+
+    #preferences #content .tabsbelow {
+        width: auto;
+        margin: 0;
+        height: auto;
+    }
+
+    #preferences #inhalt .tabsbelow li,
+    #preferences #inhalt .tabsbelow li a {
+        min-width: 0 !important;
+    }
+
+    #preferences #inhalt .tabsbelow li a {
+        padding: 0 14px;
+    }
+
+    #preferences div.group {
+        margin-left: 4px;
+        margin-right: 4px;
+    }
+
+    #preferences div.fieldwrapper label.styled,
+    #preferences div.fieldwrapper label.accDel {
+        float: none;
+        display: block;
+        width: auto;
+        margin-right: 0;
+    }
+
+    #preferences div.fieldwrapper div.thefield {
+        padding-left: 10px;
+        padding-right: 6px;
+    }
+
+    #preferences div.fieldwrapper .thefield input[type="text"],
+    #preferences div.fieldwrapper .thefield input[type="password"],
+    #preferences div.fieldwrapper .thefield input[type="email"],
+    #preferences div.fieldwrapper .thefield select,
+    #preferences div.fieldwrapper .thefield .dropdown {
+        max-width: 100%;
+        box-sizing: border-box;
+    }
+
+    /* Collapsible bars keep their 22 px sprite; the tap area grows 8 px above and below. */
+    #preferences div.category.bar {
+        position: relative;
+        overflow: visible;
+        margin-left: 4px;
+        margin-right: 4px;
+    }
+
+    #preferences div.category.bar::after {
+        content: '';
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: -8px;
+        bottom: -8px;
+    }
+
+    #preferences .pw_check {
+        position: static;
+        width: auto;
+        margin: 4px 10px;
+    }
+
+    #preferences #inhalt table.prefstable {
+        width: 100% !important;
+    }
+
+    #preferences .textCenter input.btn_blue {
+        min-height: 40px;
+        padding: 0 20px;
+    }
+
+    /* ------------------------------------------------------------------ chat page */
+
+    #chat #chatList,
+    #chat #chatContent {
+        width: auto;
+        float: none;
+        box-sizing: border-box;
+    }
+
+    #chat #chatList .footer,
+    #chat #chatContent .footer {
+        width: auto;
+        margin-right: 14px;
+    }
+
+    #chat #chatMsgListContainer,
+    #chat #chatMsgList,
+    #chat #chatMsgList .msg {
+        width: auto !important;
+        max-width: 100%;
+    }
+
+    #chat #chatMsgList .msg > a {
+        display: block;
+        min-height: 40px;
+    }
+
+    #chat #chatContent .editor_wrap {
+        float: none;
+        width: auto;
+        overflow: hidden;
+    }
+
+    #chat #chatContent .replyText {
+        margin-left: 10px;
+    }
+
+    #chat #chatContent .send_new_msg {
+        min-height: 36px;
+        line-height: 36px;
+        padding: 0 16px;
+    }
+
+    #chat #chatContent .editor_wrap div,
+    #chat #chatContent textarea,
+    #chat #chatContent .markItUp,
+    #chat #chatContent .markItUpContainer {
+        max-width: 100%;
+        box-sizing: border-box;
+    }
+
+    /* Player list (sprite-framed, fixed 180 px): under the chats, centred. */
+    #chat #sideBar {
+        clear: both;
+        overflow: hidden;
+        padding-top: 8px;
+    }
+
+    #chat #sideBar .pl_container {
+        float: none;
+        margin: 0 auto;
+    }
+
+    #chat #sideBar .playerlist_top_box .playerlist {
+        line-height: 32px;
+        height: 34px;
+    }
+
+    /* ------------------------------------------------------------------ highscore */
+
+    #highscore #highscoreContent div.header,
+    #highscore #highscoreContent div.footer {
+        background-size: 100% auto;
+    }
+
+    #highscore #highscoreContent div.footer {
+        background-position: 0 100%;
+        background-size: 100% 46px;
+        background-image: url("/img/icons/997fd607a76c0b713e24cb7f2d41f5.png");
+    }
+
+    #highscore #highscoreContent div.content {
+        width: auto;
+        margin: 0;
+        padding: 10px 6px;
+        background-size: 100% auto;
+    }
+
+    #highscore #highscoreContent #send,
+    #highscore #highscoreContent #row,
+    #highscore #highscoreContent #stat_list_content,
+    #highscore #highscoreContent #stat_list_content > #content {
+        width: auto !important;
+        max-width: 100%;
+        box-sizing: border-box;
+    }
+
+    #highscore #highscoreContent #stat_list_content {
+        border-width: 6px;
+    }
+
+    #highscore #highscoreContent #row {
+        height: auto;
+        overflow: hidden;
+    }
+
+    /* Player / alliance, then the category row (swipe sideways) on its own line. */
+    #highscore #highscoreContent #categoryButtons {
+        float: none;
+        display: block;
+        width: auto;
+        height: 70px;
+        margin: 6px 0 0 7px;
+    }
+
+    #highscore #highscoreContent #typeButtons {
+        float: none;
+        display: flex;
+        width: auto;
+        height: 76px;
+        margin: 0;
+        padding: 7px 0 0 7px;
+    }
+
+    #highscore #highscoreContent #typeButtons .subnav {
+        flex: 0 0 auto;
+    }
+
+    #highscore #highscoreHeadline {
+        width: auto;
+        font-size: 18px;
+    }
+
+    #highscore #highscoreContent .ogx-scroll-x {
+        clear: both;
+    }
+
+    #highscore #highscoreContent div.content table#ranks {
+        width: 100%;
+        min-width: 330px;
+    }
+
+    #highscore #highscoreContent #ranks .position {
+        width: 46px;
+    }
+
+    #highscore #highscoreContent #ranks .movement {
+        width: 14px;
+    }
+
+    #highscore #highscoreContent #ranks .name {
+        width: auto;
+        overflow-wrap: anywhere;
+    }
+
+    #highscore #highscoreContent #ranks .sendmsg,
+    #highscore #highscoreContent #ranks .sendmsg_content {
+        width: 56px;
+    }
+
+    #highscore #highscoreContent #ranks .member_count {
+        width: 40px;
+    }
+
+    #highscore #highscoreContent #ranks .score {
+        width: 92px;
+    }
+
+    #highscore #highscoreContent #ranks td,
+    #highscore #highscoreContent #ranks th {
+        padding-left: 3px;
+        padding-right: 3px;
+    }
+
+    /* ------------------------------------------------------------------ message detail (overlay) */
+
+    .detail_msg {
+        width: auto;
+        max-width: 100%;
+        box-sizing: border-box;
+    }
+
+    .detail_msg #messagedetails,
+    .detail_msg .messageDetails,
+    .detail_msg .detailReport,
+    .detail_msg .detail_msg_ctn,
+    .detail_msg .mCSB_container,
+    .detail_msg .detail_txt,
+    .detail_msg .fightdetails,
+    .detail_msg .repairedDefensesContainer {
+        width: auto !important;
+        max-width: 100%;
+        box-sizing: border-box;
+    }
+
+    .detail_msg .detail_msg_head .msg_date {
+        float: none;
+        display: block;
+        padding: 0 5px 0 12px;
+    }
+
+    .detail_msg .section_title {
+        margin-right: 14px;
+    }
+
+    .detail_msg .detail_list_el {
+        max-width: calc(100% - 10px);
+    }
+
+    /* Espionage report: the dialog scrolls instead of the inner scroll box (removed by the JS on phones). */
+    .detail_msg .detail_msg_ctn {
+        height: auto !important;
+        max-height: none !important;
+    }
+
+    .detail_msg .detail_msg_ctn .mCustomScrollBox {
+        height: auto !important;
+        max-height: none !important;
+        overflow: visible !important;
+    }
+
+    .detail_msg .detail_msg_ctn .mCSB_container {
+        margin-right: 0 !important;
+        top: 0 !important;
+    }
+
+    .detail_msg .detail_msg_ctn .mCSB_scrollTools {
+        display: none !important;
+    }
+
+    /* Pagination above a detail view: 40 px taps. */
+    .ui-dialog .overlayDiv > ul.pagination {
+        max-width: 100%;
+        box-sizing: border-box;
+    }
+
+    /* Combat report: the attacker, defender, loot and debris blocks keep their 326 px layout and stack. */
+    .detail_msg .combat_round_list {
+        float: none;
+        clear: both;
+        display: block;
+        overflow: hidden;
+        padding: 4px 0;
+    }
+
+    .detail_msg .combat_round_list li.round_id a {
+        display: inline-block;
+        min-width: 28px;
+        line-height: 28px;
+        text-align: center;
+    }
+
+    @media (max-width: 699px) {
+        .detail_msg .detailReport .resourcedisplay,
+        .detail_msg .detailReport .combat_participant {
+            float: none;
+            margin: 6px auto;
+        }
+
+        .detail_msg .detail_list_el {
+            width: calc(100% - 10px);
+        }
+
+        /* Right-hand values of a message summary go under their row. */
+        #messages .msg_content .compacting > .fright {
+            float: none;
+            display: block;
+        }
+    }
+}

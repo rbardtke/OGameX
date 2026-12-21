@@ -1,0 +1,599 @@
+/* MobileLayout part: 20-overview-resources. Every rule inside @media (max-width: 899px). */
+/*
+ * Pages: /overview (planet header, planet data, buff bar and its item panel, queue boxes),
+ *        /resources (header, tile grid, queue boxes), /resources/settings, /resources/lifeform-bonuses.
+ * Nothing is scaled down: tiles and queue boxes keep their desktop size and reflow.
+ * - Tile grid (/resources): 100 px tiles, 3 per row on phones (< 600 px), as many as fit on tablets, 12 px apart.
+ * - Queue boxes: one full-width bar per row on phones, 220 px boxes side by side (12 px apart) on tablets.
+ * Phone widths (< 680 px) also reflow the overview header and the forms.
+ */
+@media (max-width: 899px) {
+    /* ---------- shared: queue boxes under overview / resources ---------- */
+    /* Tablets: the 220 px boxes side by side, wrapping, 12 px apart. */
+    body#overview #productionboxBottom,
+    body#resources #productionboxBottom {
+        width: auto;
+        min-height: 0;
+        flex-wrap: wrap;
+        justify-content: center;
+        column-gap: 12px;
+        row-gap: 0;
+        margin-left: auto;
+        margin-right: auto;
+    }
+
+    body#overview #productionboxBottom .boxColumn,
+    body#resources #productionboxBottom .boxColumn {
+        flex: 0 0 auto;
+    }
+
+    /* ---------- /resources: tile grid ---------- */
+    /* Tiles at their desktop size (100 px), 12 px apart, centred; the frame follows the box width. */
+    body#resources #supplies #technologies {
+        width: auto;
+        max-width: 654px;
+        margin: 0 max(3px, calc((100% - 654px) / 2)) 7px;
+    }
+
+    body#resources #supplies #technologies::before,
+    body#resources #supplies #technologies::after {
+        left: -9px;
+        right: -9px;
+        width: auto;
+    }
+
+    body#resources #supplies #technologies .icons {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, 100px);
+        justify-content: center;
+        column-gap: 12px;
+        row-gap: 12px;
+    }
+
+    body#resources #supplies #technologies .icons .technology {
+        margin: 0;
+    }
+
+    body#resources #supplies #technologies .icons .resbuggy {
+        margin-left: 0;
+        padding-right: 0;
+    }
+
+    body#overview .c-left,
+    body#overview .c-right {
+        display: none;
+    }
+
+    body#resources #suppliescomponent {
+        width: auto;
+        max-width: 100%;
+    }
+
+    /* The settings and bonus pages are drawn for a 670 px column: keep it centred on tablets. */
+    body#resourceSettings #resourcesettingscomponent,
+    body#lfbonuses #lfbonusescomponent {
+        max-width: 670px;
+        margin-left: auto;
+        margin-right: auto;
+    }
+}
+
+@media (max-width: 599px) {
+    /* ---------- queue boxes: one full-width bar per row, frame stretched ---------- */
+    body#overview #productionboxBottom,
+    body#resources #productionboxBottom {
+        display: block;
+    }
+
+    body#overview #productionboxBottom .boxColumn,
+    body#resources #productionboxBottom .boxColumn,
+    body#overview #productionboxBottom .injectedComponent,
+    body#resources #productionboxBottom .injectedComponent,
+    body#overview #productionboxBottom .content-box-s,
+    body#resources #productionboxBottom .content-box-s {
+        width: auto;
+    }
+
+    body#overview #productionboxBottom .content-box-s .header,
+    body#resources #productionboxBottom .content-box-s .header,
+    body#overview #productionboxBottom .content-box-s .footer,
+    body#resources #productionboxBottom .content-box-s .footer {
+        background-size: 100% 100%;
+    }
+
+    body#overview #productionboxBottom .content-box-s .content,
+    body#resources #productionboxBottom .content-box-s .content {
+        background-size: 100% auto;
+    }
+
+    body#overview #productionboxBottom .content-box-s .header h3,
+    body#resources #productionboxBottom .content-box-s .header h3,
+    body#overview #productionboxBottom .content-box-s .content td.idle,
+    body#resources #productionboxBottom .content-box-s .content td.idle {
+        width: auto;
+    }
+
+    body#overview #productionboxBottom .content-box-s .content table.construction,
+    body#resources #productionboxBottom .content-box-s .content table.construction {
+        width: 100%;
+    }
+
+    /* ---------- /resources: tile grid, three per row ---------- */
+    body#resources #supplies #technologies .icons {
+        grid-template-columns: repeat(3, 100px);
+    }
+}
+
+@media (max-width: 679px) {
+
+    /* ---------- /overview: planet header ---------- */
+    body#overview #planet {
+        width: auto;
+        height: auto;
+        min-height: 0;
+        padding-bottom: 6px;
+        background-position: left top;
+        overflow: hidden;
+    }
+
+    body#overview #detailWrapper {
+        position: relative;
+        width: auto;
+        height: auto;
+    }
+
+    body#overview #header_text h2 {
+        width: auto;
+        margin: 0;
+        padding: 7px 8px 0;
+    }
+
+    body#overview #header_text h2 a {
+        float: none;
+        width: auto;
+        display: inline;
+    }
+
+    body#overview #header_text .planetNameOverview {
+        display: inline;
+    }
+
+    /* The moon (on a planet) or the planet (on a moon) sits under the full-width title. */
+    body#overview #planet #moon {
+        top: 36px;
+        left: 10px;
+    }
+
+    body#overview #planet #planet_as_moon {
+        top: 32px;
+        left: 6px;
+    }
+
+    body#overview #planet #planet_as_moon img {
+        width: 100px;
+        height: auto;
+    }
+
+    body#overview #planetdata {
+        float: none;
+        width: auto;
+        height: auto;
+        margin: 118px 0 0;
+    }
+
+    body#overview #planetdata .overlay {
+        border-radius: 7px;
+    }
+
+    body#overview div#planetDetails {
+        height: auto;
+        position: relative;
+        z-index: 2;
+    }
+
+    body#overview div#planetDetails table {
+        position: relative;
+        width: 100%;
+    }
+
+    body#overview #planetdata td.data {
+        white-space: normal;
+    }
+
+    body#overview div#planetOptions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        height: auto;
+        margin: 0;
+        padding: 0 4px;
+    }
+
+    body#overview #planetOptions .planetMoveStart {
+        display: flex !important;
+        align-items: center;
+        min-height: 40px;
+    }
+
+    body#overview #planetOptions > a,
+    body#overview #planetOptions .planetMoveStart > a {
+        display: flex;
+        align-items: center;
+        min-height: 40px;
+        float: none;
+    }
+
+    body#overview #planetOptions .planetMoveGiveUp {
+        order: 2;
+    }
+
+    body#overview #planetOptions .planetMoveOverviewGivUpLink {
+        order: 1;
+        float: none;
+    }
+
+    /* Buff bar: back in the flow under the planet data; all running items in one wrapping row. */
+    body#overview #buffBar {
+        position: relative;
+        left: auto;
+        bottom: auto;
+        width: auto;
+        height: auto;
+        min-height: 38px;
+        margin: 6px 0 0;
+        border-radius: 3px;
+        overflow: hidden;
+    }
+
+    body#overview #buffBar .add_item {
+        margin: 2px 4px;
+    }
+
+    body#overview #buffBar div.anythingSlider {
+        float: none;
+        width: auto !important;
+        height: auto !important;
+        margin: 0 0 0 50px;
+        padding: 0;
+        overflow: visible;
+    }
+
+    body#overview #buffBar div.anythingSlider .anythingWindow {
+        width: auto !important;
+        height: auto !important;
+        overflow: visible;
+    }
+
+    body#overview #buffBar ul.active_items {
+        position: static;
+        display: flex;
+        flex-wrap: wrap;
+        width: auto !important;
+        padding: 2px 0;
+    }
+
+    body#overview #buffBar ul.active_items.hidden {
+        display: none;
+    }
+
+    body#overview #buffBar ul.active_items li {
+        width: auto !important;
+        height: auto !important;
+        margin: 0 4px 4px 0 !important;
+    }
+
+    body#overview #buffBar ul.active_items li.cloned,
+    body#overview #buffBar div.anythingSlider .arrow {
+        display: none !important;
+    }
+
+    body#overview #buffBar li > div.active_item {
+        width: 32px !important;
+        height: 32px !important;
+        margin: 0;
+    }
+
+    /* Item panel (buff bar "+"): opens in the flow at the top of the header, tiles above the details. */
+    body#overview div#detail.detail_screen {
+        position: relative;
+        top: auto;
+        width: auto !important;
+        height: auto !important;
+        margin: 0 0 6px !important;
+        padding: 0;
+        background-image: none;
+        border-radius: 5px;
+    }
+
+    body#overview #activeBuffDetails {
+        width: auto;
+        height: auto !important;
+        background-image: none;
+        padding-bottom: 6px;
+    }
+
+    body#overview #activeBuffDetails .detail_screen_h2 {
+        padding: 10px 44px 0 10px;
+    }
+
+    /* While the panel is open it takes the place of the planet data, as on desktop. */
+    body#overview #detail.detail_screen[style*="block"] ~ #planetdata {
+        display: none;
+    }
+
+    body#overview #activeBuffDetails .close_details {
+        position: absolute;
+        top: 8px;
+        right: 10px;
+        float: none;
+        margin: 0;
+        z-index: 3;
+    }
+
+    /* Larger tap area around the small close icon. */
+    body#overview #activeBuffDetails .close_details::after {
+        content: "";
+        position: absolute;
+        top: -12px;
+        right: -12px;
+        bottom: -12px;
+        left: -12px;
+    }
+
+    body#overview #activeBuffDetails .js_buffItemDetails {
+        display: flow-root;
+    }
+
+    body#overview #activeBuffDetails .active_item_details .build-it,
+    body#overview #activeBuffDetails .active_item_details .build-it_disabled {
+        float: none;
+        margin: 8px auto 0 !important;
+    }
+
+    body#overview #activeBuffDetails .active_item_slider {
+        float: none;
+        position: static;
+        width: auto;
+        height: auto;
+        padding-top: 10px;
+    }
+
+    body#overview #activeBuffDetails .js_buffPage {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+    }
+
+    body#overview #activeBuffDetails .js_buffPager {
+        padding: 4px 0 0;
+    }
+
+    body#overview #activeBuffDetails .js_buffPager a {
+        display: inline-block;
+        min-width: 40px;
+        line-height: 40px;
+        margin: 0 !important;
+    }
+
+    body#overview #activeBuffDetails .active_item_details {
+        width: auto;
+        height: auto;
+        margin: 6px 6px 0;
+        padding: 6px 8px;
+        border-top: 1px solid #29333d;
+    }
+
+    body#overview #activeBuffDetails .item_detail_content {
+        height: auto !important;
+        margin-bottom: 8px;
+    }
+
+    body#overview #activeBuffDetails .shop_link {
+        position: static !important;
+        display: block;
+        float: none;
+        margin: 4px 14px 0 !important;
+        line-height: 40px;
+        text-align: right;
+    }
+
+    /* ---------- /resources: header ---------- */
+    /* The title band is part of the header picture (from x = 144 px): shift the picture so it sits under the title. */
+    body#resources #supplies header {
+        width: auto;
+        height: 170px;
+        background-position: -136px 0;
+    }
+
+    body#resources #supplies header::after {
+        left: -6px;
+        right: -6px;
+        width: auto;
+    }
+
+    body#resources #supplies header h2 {
+        left: 8px;
+        right: 8px;
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+        font-size: 16px;
+    }
+
+    /* ---------- /resources/settings ---------- */
+    body#resourceSettings #planet.shortHeader {
+        width: auto;
+        background-position: right top;
+    }
+
+    body#resourceSettings #planet h2 {
+        width: auto;
+        margin-left: 54px;
+        padding-right: 8px;
+        font-size: 16px;
+    }
+
+    /* The box frame pictures are 670 px wide: stretch them so both edges show. */
+    body#resourceSettings #resourcesettingscomponent #inhalt .headerRS,
+    body#resourceSettings #resourcesettingscomponent #inhalt .footerRS {
+        background-size: 100% 100%;
+    }
+
+    body#resourceSettings #resourcesettingscomponent #inhalt .mainRS {
+        background-size: 100% auto;
+    }
+
+    body#resourceSettings #resourcesettingscomponent #inhalt .listOfResourceSettingsPerPlanet {
+        width: 100%;
+    }
+
+    body#resourceSettings #resourcesettingscomponent td#factor .secondcol > div {
+        width: auto !important;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: center;
+        gap: 4px 10px;
+        padding: 4px;
+    }
+
+    body#resourceSettings #resourcesettingscomponent td#factor span.factorkey,
+    body#resourceSettings #resourcesettingscomponent td#factor span.factorbutton {
+        float: none;
+        margin: 0;
+    }
+
+    body#resourceSettings #resourcesettingscomponent td#factor .btn_blue {
+        min-height: 40px;
+    }
+
+    body#resourceSettings #resourcesettingscomponent td#factor br.clearfloat {
+        display: none;
+    }
+
+    /*
+     * Each table row becomes two lines: the name with its icon or percentage dropdown, then the four
+     * resource values under the column titles. Every row has the same cells (name, icon/empty, metal,
+     * crystal, deuterium, energy, dropdown/empty); full-width rows use colspan="7".
+     */
+    body#resourceSettings .listOfResourceSettingsPerPlanet,
+    body#resourceSettings .listOfResourceSettingsPerPlanet tbody {
+        display: block;
+    }
+
+    body#resourceSettings .listOfResourceSettingsPerPlanet tr {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        align-items: center;
+    }
+
+    body#resourceSettings #resourcesettingscomponent .mainRS .listOfResourceSettingsPerPlanet td,
+    body#resourceSettings #resourcesettingscomponent .mainRS .listOfResourceSettingsPerPlanet th {
+        display: block;
+        height: auto;
+        min-height: 22px;
+        line-height: 22px;
+        padding: 0 5px;
+        white-space: nowrap;
+    }
+
+    body#resourceSettings .listOfResourceSettingsPerPlanet td[colspan="7"] {
+        grid-column: 1 / -1;
+    }
+
+    body#resourceSettings .listOfResourceSettingsPerPlanet th:first-child,
+    body#resourceSettings .listOfResourceSettingsPerPlanet th:last-child {
+        display: none !important;
+    }
+
+    body#resourceSettings #resourcesettingscomponent .listOfResourceSettingsPerPlanet td.label {
+        grid-column: 1 / 4;
+        grid-row: 1;
+        padding-top: 4px;
+        white-space: normal;
+        line-height: 16px;
+    }
+
+    body#resourceSettings .listOfResourceSettingsPerPlanet td.label + td:not([class]),
+    body#resourceSettings .listOfResourceSettingsPerPlanet td.label ~ td:last-child {
+        grid-column: 4;
+        grid-row: 1;
+        justify-self: end;
+    }
+
+    body#resourceSettings .listOfResourceSettingsPerPlanet td.label + td:not([class]) img {
+        display: block;
+    }
+
+    body#resourceSettings .listOfResourceSettingsPerPlanet tr.summary td.label {
+        border-top: 1px dotted #848484;
+    }
+
+    /* ---------- /resources/lifeform-bonuses ---------- */
+    body#lfbonuses #lfbonusescomponent,
+    body#lfbonuses #lfbonusescomponent #planet.shortHeader,
+    body#lfbonuses .lfBonusReportWrapper {
+        width: auto;
+        max-width: 100%;
+    }
+
+    body#lfbonuses #lfbonusescomponent #planet h2 {
+        width: auto;
+        margin-left: 8px;
+        padding-right: 8px;
+        font-size: 16px;
+    }
+
+    body#lfbonuses .lfsettingsContentWrapper {
+        margin: 10px 0 0;
+    }
+
+    body#lfbonuses .lfsettingsContentWrapper::before {
+        width: auto;
+        right: -6px;
+    }
+
+    body#lfbonuses .lfsettingsContentWrapper::after {
+        width: auto;
+        right: -8px;
+    }
+
+    body#lfbonuses .lfsettingsContentWrapper .lfsettingsContent {
+        width: auto;
+    }
+
+    body#lfbonuses #lfBonusXp lifeform-avatar-xp-holder {
+        zoom: 0.85;
+    }
+
+    /* Ship and defence rows: the six values move under the name when the row is too narrow. */
+    body#lfbonuses #lfbonusescomponent inner-bonus-item-heading {
+        flex-wrap: wrap;
+        row-gap: 2px;
+    }
+
+    body#lfbonuses #lfbonusescomponent bonus-item-content {
+        padding-left: 8px;
+        padding-right: 4px;
+    }
+
+    /* The percentage dropdown is 24 px tall: a 40 px tap area around it. */
+    body#resourceSettings .listOfResourceSettingsPerPlanet td.label ~ td:last-child,
+    body#resourceSettings .listOfResourceSettingsPerPlanet .dropdown.currentlySelected {
+        overflow: visible;
+    }
+
+    body#resourceSettings .listOfResourceSettingsPerPlanet .dropdown.currentlySelected {
+        z-index: 1;
+    }
+
+    body#resourceSettings .listOfResourceSettingsPerPlanet .dropdown.currentlySelected > a::after {
+        content: "";
+        position: absolute;
+        top: -8px;
+        right: -4px;
+        bottom: -8px;
+        left: -4px;
+    }
+}

@@ -1,0 +1,601 @@
+/* MobileLayout part: 41-dialogs. Every rule inside @media (max-width: 899px). */
+
+/*
+ * Window shell: jQuery UI dialogs (openOverlay windows, errorBoxDecision/errorBoxNotify, custom dialogs).
+ * On phones and upright tablets a dialog is pinned to the top of the screen, as wide as the screen at most
+ * (centred when it is narrower), and never taller than the screen. The dialog itself scrolls; its title bar
+ * stays stuck on top so the close button can always be reached. Position is pure CSS, so a rotation needs no
+ * re-centring; 41-dialogs.js only re-runs jQuery UI's own positioning when the layout switches back.
+ */
+@media (max-width: 899px) {
+    .ui-dialog {
+        position: fixed !important;
+        top: 0 !important;
+        left: 0 !important;
+        right: 0 !important;
+        bottom: auto !important;
+        margin: 0 auto !important;
+        max-width: 100% !important;
+        max-height: 100vh;
+        max-height: 100dvh;
+        box-sizing: border-box;
+        overflow-x: hidden !important;
+        overflow-y: auto !important;
+        overscroll-behavior: contain;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    /* An "auto" width window uses the whole width (a window with a pixel width keeps it, at most the screen). */
+    .ui-dialog[style*="width: auto"] {
+        width: 100% !important;
+    }
+
+    /* Content grows with its text; the dialog scrolls instead (explicit heights from desktop are dropped). */
+    .ui-dialog .ui-dialog-content {
+        height: auto !important;
+        min-height: 0 !important;
+        max-height: none !important;
+        max-width: 100%;
+        box-sizing: border-box;
+        overflow-x: auto !important;
+        overflow-y: visible !important;
+    }
+
+    /* Title bar: sticky, taller, close button with a 44 x 40 px tap area. */
+    .ui-dialog .ui-dialog-titlebar {
+        position: -webkit-sticky;
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        min-height: 40px;
+        padding: 0 48px 0 10px;
+        box-sizing: border-box;
+    }
+
+    .ui-dialog .ui-dialog-title {
+        float: none;
+        display: block;
+        margin: 0;
+        line-height: 38px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .ui-dialog .ui-dialog-titlebar-close {
+        top: 0;
+        right: 0;
+        width: 44px;
+        height: 40px;
+        margin: 0;
+        padding: 0;
+        touch-action: manipulation;
+    }
+
+    .ui-dialog .ui-dialog-titlebar-close .ui-icon {
+        top: 50%;
+        left: 50%;
+        margin: -8px 0 0 -8px;
+    }
+
+    .ui-dialog .ui-dialog-buttonpane {
+        position: -webkit-sticky;
+        position: sticky;
+        bottom: 0;
+        z-index: 2;
+    }
+
+    .ui-widget-overlay {
+        position: fixed !important;
+        top: 0 !important;
+        left: 0 !important;
+        width: 100% !important;
+        height: 100% !important;
+    }
+
+    /* Confirm / notice boxes (errorBoxDecision, errorBoxNotify): 400 px wide on desktop, kept a bit below the top. */
+    .ui-dialog.errorBox {
+        top: 12vh !important;
+        width: calc(100% - 16px) !important;
+        max-width: 400px !important;
+        max-height: 88vh;
+        max-height: 88dvh;
+    }
+
+    .ui-dialog.errorBox .response a,
+    #errorBoxDecision .response a,
+    #errorBoxNotify .response a {
+        touch-action: manipulation;
+    }
+
+    /* Fading notice (fadeBox): stays inside the screen. */
+    #fadeBox {
+        max-width: calc(100vw - 16px);
+    }
+
+    #fadeBox #fadeBoxContent {
+        max-width: calc(100vw - 100px);
+    }
+}
+
+/* Phones: every window except the confirm boxes uses the full screen width. */
+@media (max-width: 599px) {
+    .ui-dialog:not(.errorBox) {
+        width: 100% !important;
+    }
+}
+
+/* Upright tablets: the small windows below are only as wide as their content (at most the screen), centred. */
+@media (min-width: 600px) and (max-width: 899px) {
+    .ui-dialog[style*="width: auto"]:has(#noteList, #createNote, .serversettingsoverlay, #abandonplanet, #supplydepotlayer, .buddyRequest, .searchLayer, #rocketattack, #jumpgate, #sharereport, #FederationLayer, form#prefs) {
+        width: -webkit-fit-content !important;
+        width: fit-content !important;
+    }
+}
+
+/*
+ * Contents of the small overlays: their desktop widths (387 - 930 px) give way to the dialog width.
+ * Every rule is scoped to .ui-dialog so the same ids on full pages stay untouched.
+ */
+@media (max-width: 899px) {
+    /* Text inputs and selects never wider than their box. */
+    .ui-dialog .ui-dialog-content input.textInput,
+    .ui-dialog .ui-dialog-content input.text,
+    .ui-dialog .ui-dialog-content textarea,
+    .ui-dialog .ui-dialog-content .dropdown {
+        max-width: 100%;
+        box-sizing: border-box;
+    }
+
+    /* Confirm / notice boxes */
+    .ui-dialog .errorBox .head,
+    .ui-dialog .errorBox .middle,
+    .ui-dialog .errorBox .foot {
+        width: auto;
+        background-size: 100% 100%;
+    }
+
+    .ui-dialog .errorBox .response > div {
+        width: 50% !important;
+    }
+
+    /* Notes: list and editor */
+    .ui-dialog #noteList,
+    .ui-dialog #createNote {
+        min-width: 0;
+        padding: 10px 4px;
+    }
+
+    .ui-dialog #noteList select.choose {
+        width: auto;
+        max-width: 60%;
+    }
+
+    .ui-dialog #createNote th {
+        width: 60px;
+    }
+
+    .ui-dialog #createNote textarea {
+        width: 100%;
+        height: 40vh;
+    }
+
+    /* Search */
+    .ui-dialog .searchLayer #netz #inhalt .contentz {
+        max-width: 100%;
+    }
+
+    .ui-dialog .searchLayer #netz,
+    .ui-dialog .searchLayer #message,
+    .ui-dialog .searchLayer #inhalt {
+        width: auto !important;
+        min-width: 0 !important;
+    }
+
+    .ui-dialog .searchLayer #searchText {
+        width: 60%;
+        height: 32px;
+    }
+
+    /* Tab rows inside windows (search categories, union buddies / alliance): share the width. */
+    .ui-dialog ul.subsection_tabs,
+    .ui-dialog ul.tabsbelow {
+        display: flex;
+        width: auto !important;
+        height: auto;
+        min-height: 27px;
+    }
+
+    .ui-dialog ul.subsection_tabs li,
+    .ui-dialog ul.tabsbelow li {
+        flex: 1 1 0;
+        min-width: 0 !important;
+        width: auto !important;
+        height: auto;
+        min-height: 27px;
+    }
+
+    .ui-dialog ul.subsection_tabs li a,
+    .ui-dialog ul.tabsbelow li a {
+        float: none;
+        width: auto !important;
+        min-width: 0 !important;
+        height: auto;
+        min-height: 25px;
+        padding: 6px 2px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .ui-dialog .searchLayer .ajaxContent {
+        overflow-x: auto;
+    }
+
+    /* Change player name (shared .group / .fieldwrapper form rows) */
+    .ui-dialog div.group,
+    .ui-dialog div.fieldwrapper {
+        max-width: 100%;
+        box-sizing: border-box;
+    }
+
+    .ui-dialog div.fieldwrapper label.styled {
+        float: none;
+        display: block;
+        width: auto;
+        margin: 0 0 4px;
+    }
+
+    .ui-dialog div.fieldwrapper div.thefield {
+        padding-left: 10px;
+    }
+
+    .ui-dialog div.fieldwrapper div.thefield input.textInput {
+        width: 100%;
+        height: 32px;
+    }
+
+    /* Abandon / rename planet */
+    .ui-dialog #abandonplanet {
+        max-width: 100%;
+        box-sizing: border-box;
+    }
+
+    .ui-dialog #abandonplanet > img.float_left {
+        width: 25%;
+        max-width: 100px;
+        height: auto;
+        margin: 0 8px 4px 0;
+    }
+
+    .ui-dialog #abandonplanet .desc_txt {
+        margin: 0;
+    }
+
+    .ui-dialog #abandonplanet #planetName,
+    .ui-dialog #abandonplanet .pw_field {
+        width: 55%;
+        height: 32px;
+    }
+
+    .ui-dialog #abandonplanet table {
+        clear: both;
+    }
+
+    /* Server settings */
+    .ui-dialog #serversettingsoverlay {
+        max-width: 100%;
+    }
+
+    /* Directives window */
+    .ui-dialog #ipioverviewlayer {
+        max-width: 100%;
+    }
+
+    .ui-dialog #ipiOverviewChapters {
+        flex-wrap: wrap;
+    }
+
+    .ui-dialog #ipiOverviewChapters .ipiChapterItem {
+        width: auto;
+        flex: 1 0 40px;
+    }
+
+    .ui-dialog #ipiOverviewContent {
+        padding: 0 6px;
+    }
+
+    .ui-dialog #ipiOverviewChapterTitle {
+        font-size: 15px;
+    }
+
+    /* Taller task rows; the 23 x 44 arrow sprite moves to a pseudo element so only one arrow shows. */
+    .ui-dialog .ipiTaskItem .ipiTaskItemHeader {
+        position: relative;
+        height: auto;
+        min-height: 40px;
+        align-items: stretch;
+        background-image: none;
+    }
+
+    .ui-dialog .ipiTaskItem .ipiTaskItemHeader::before {
+        content: "";
+        position: absolute;
+        left: 0;
+        top: 50%;
+        width: 23px;
+        height: 22px;
+        margin-top: -11px;
+        background: url("/img/icons/d55059f8c9bab5ebf9e8a3563f26d1.gif") no-repeat 0 0;
+        pointer-events: none;
+    }
+
+    .ui-dialog .ipiTaskItem.active .ipiTaskItemHeader::before {
+        background-position: 0 -22px;
+    }
+
+    .ui-dialog .ipiTaskItem .ipiTaskItemHeader div {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .ui-dialog .ipiTaskItem .ipiTaskItemTitle {
+        justify-content: flex-start !important;
+        padding: 0 6px 0 30px;
+        white-space: normal;
+        text-wrap: wrap;
+        line-height: 14px;
+    }
+
+    .ui-dialog .ipiTaskItem .ipiTaskItemTitle,
+    .ui-dialog .ipiTaskItem .ipiTaskItemProgress,
+    .ui-dialog .ipiTaskItem .ipiTaskItemTrack {
+        min-width: 0;
+    }
+
+    .ui-dialog .ipiTaskItem .ipiTaskItemDescriptionInner {
+        padding: 8px;
+        width: auto;
+        flex: 1 1 auto;
+    }
+
+    .ui-dialog .ipiTaskItem .ipiTaskItemImage {
+        flex: 0 0 64px;
+        height: 64px;
+        width: 64px;
+    }
+
+    .ui-dialog .ipiTaskItem .ipiTaskItemContentSplit {
+        flex-direction: column;
+    }
+
+    .ui-dialog .ipiTaskItem .ipiTaskItemActions,
+    .ui-dialog .ipiTaskItem .ipiTaskItemRewards {
+        width: auto;
+    }
+
+    .ui-dialog .ipiTaskItem .ipiTaskItemContentCollect {
+        padding: 10px;
+    }
+
+    .ui-dialog #ipiOverviewChapterRewards {
+        left: 2%;
+        width: 96%;
+        flex-wrap: wrap;
+        gap: 6px;
+    }
+}
+
+/* Buddy request window (galaxy) and other BBCode editors in windows */
+@media (max-width: 899px) {
+    .ui-dialog .buddyRequest .ajaxContent {
+        max-width: 100%;
+        min-height: 0;
+        box-sizing: border-box;
+    }
+
+    .ui-dialog .markItUp,
+    .ui-dialog .markItUpContainer,
+    .ui-dialog .markItUpEditor {
+        max-width: 100%;
+        box-sizing: border-box;
+    }
+}
+
+/* Missile attack window (galaxy) */
+@media (max-width: 899px) {
+    .ui-dialog #rocketattack {
+        max-width: 100%;
+        box-sizing: border-box;
+    }
+
+    .ui-dialog #rocketattack #target,
+    .ui-dialog #rocketattack #priority ul {
+        width: auto;
+        max-width: 420px;
+    }
+
+    .ui-dialog #rocketattack #priority ul {
+        justify-content: center;
+    }
+
+    .ui-dialog #rocketattack #target {
+        height: auto;
+    }
+
+    .ui-dialog #rocketattack #numberrockets .textinput {
+        height: 32px;
+    }
+}
+
+/* Jump gate window (moon facilities): one ship per line instead of two. */
+@media (max-width: 899px) {
+    .ui-dialog #jumpgate {
+        max-width: 100%;
+        box-sizing: border-box;
+    }
+
+    .ui-dialog #jumpgate div.fleft,
+    .ui-dialog #jumpgate div.fright {
+        float: none;
+        width: auto;
+        margin: 4px 0;
+    }
+
+    .ui-dialog #jumpgate .ship_selection_table,
+    .ui-dialog #jumpgate .ship_selection_table tbody {
+        display: block;
+        width: 100%;
+    }
+
+    .ui-dialog #jumpgate .ship_selection_table tr {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+    }
+
+    .ui-dialog #jumpgate .ship_selection_table .ship_txt_row {
+        flex: 1 1 calc(100% - 110px);
+        width: auto;
+        min-width: 0;
+        box-sizing: border-box;
+    }
+
+    .ui-dialog #jumpgate .ship_selection_table .ship_input_row {
+        flex: 0 0 100px;
+        width: auto;
+        box-sizing: border-box;
+        padding-right: 4px;
+    }
+
+    .ui-dialog #jumpgate .ship_selection_table .ship_input_row input {
+        width: 100%;
+        height: 32px;
+        box-sizing: border-box;
+    }
+
+    .ui-dialog #jumpgate .secondcol {
+        height: auto;
+        overflow: hidden;
+    }
+}
+
+/* Alliance depot window (facilities) */
+@media (max-width: 899px) {
+    .ui-dialog #supplydepotlayer #inner > .sprite.large {
+        zoom: 0.4;
+        margin-right: 20px;
+    }
+
+    .ui-dialog #supplydepotlayer #inner div.content {
+        float: none;
+        width: auto;
+        max-width: 450px;
+        margin: 0;
+    }
+
+    .ui-dialog #supplydepotlayer #supportWrap {
+        width: 100%;
+    }
+
+    .ui-dialog #supplydepotlayer #supportWrap td,
+    .ui-dialog #supplydepotlayer #supportWrap th {
+        width: auto;
+    }
+
+    .ui-dialog #supplydepotlayer #supplyFleetID {
+        max-width: 100%;
+    }
+}
+
+/* Share report window (messages) */
+@media (max-width: 899px) {
+    .ui-dialog #sharereport {
+        max-width: 100%;
+        padding: 6px !important;
+        box-sizing: border-box;
+    }
+
+    .ui-dialog #sharereport .shareMessageContainer {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
+    }
+
+    .ui-dialog #sharereport .selectHolder {
+        flex: 1 1 200px;
+        min-width: 0;
+    }
+
+    .ui-dialog #sharereport .selectHolder .select2-container {
+        width: 100% !important;
+    }
+
+    .ui-dialog #sharereport .msg_content,
+    .ui-dialog #sharereport .messageDetails {
+        overflow-x: auto;
+    }
+}
+
+/* Fleet union window (ACS: invite buddies / alliance members): lists stacked, buttons between them. */
+@media (max-width: 899px) {
+    .ui-dialog div#changefleetname {
+        max-width: 100%;
+    }
+
+    .ui-dialog #FederationLayer .wrap .col {
+        float: none;
+        margin: 4px 0;
+    }
+
+    .ui-dialog #FederationLayer #groupNameInput {
+        width: 100%;
+        height: 32px;
+        box-sizing: border-box;
+    }
+
+    .ui-dialog #FederationLayer #changefleetname .wrapInner {
+        float: none;
+        width: auto;
+    }
+
+    .ui-dialog #FederationLayer #changefleetname .buttonWrap {
+        float: none;
+        width: auto;
+        margin: 6px 0;
+        display: flex;
+        justify-content: center;
+        gap: 10px;
+    }
+
+    .ui-dialog #FederationLayer .federationTab {
+        padding: 11px 0;
+    }
+
+    .ui-dialog #FederationLayer #buddyselect,
+    .ui-dialog #FederationLayer #participantselect {
+        height: auto;
+        max-height: 200px;
+        min-height: 90px;
+    }
+
+    .ui-dialog #FederationLayer #buddyselect li,
+    .ui-dialog #FederationLayer #participantselect li {
+        line-height: 32px;
+    }
+
+    .ui-dialog #FederationLayer #fleetOK {
+        position: static;
+        margin: 10px 0 0;
+    }
+
+    .ui-dialog #FederationLayer #searchFed {
+        float: none;
+        width: 100%;
+        height: auto;
+        clear: both;
+        padding-top: 6px;
+    }
+}

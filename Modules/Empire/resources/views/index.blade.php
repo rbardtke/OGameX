@@ -36,6 +36,7 @@
         .items img { width: 22px; height: 22px; border: 1px solid #2b3a4d; }
         tbody tr.row:hover td { background: #16202c; }
     </style>
+@moduleSlot('ingame.head')
 </head>
 <body>
 <div class="wrap">

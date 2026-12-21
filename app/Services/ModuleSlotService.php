@@ -14,7 +14,9 @@ use InvalidArgumentException;
  * these explicit, documented boundaries.
  *
  * Slots are additive and renderer output is plain HTML appended at a fixed
- * position. No slot may inject JavaScript or replace arbitrary core markup.
+ * position. No slot may inject JavaScript or replace arbitrary core markup,
+ * except the four layout asset slots (ingame.head, ingame.body.end, outgame.head,
+ * outgame.body.end), which exist for a module's <meta>, <link> and <script> tags.
  *
  * Available slot names:
  *   admin.modules — a module's admin controls, rendered on the Modules admin page
@@ -30,6 +32,10 @@ use InvalidArgumentException;
  *   resources.settings   — extra <tr> rows (7 columns) at the top of the resource settings table
  *   messages.espionage.actions — extra footer buttons of an espionage report (each a <gradient-button sq28>), after
  *                   its API button; data: api_key (string), message_id (int).
+ *   ingame.head      — extra tags at the end of the in-game layout's <head> (<meta>, <link>, <script>)
+ *   ingame.body.end  — extra markup and <script> tags at the end of the in-game layout's <body>
+ *   outgame.head     — the same for the login/registration layout's <head>
+ *   outgame.body.end — the same for the end of the login/registration layout's <body>
  *   alliance.tabs — extra tabs on the player's own alliance page; data: alliance (Alliance), member (AllianceMember|null).
  *                   A tab is an <li> whose link has the core `navi` class and a `rel` URL returning the tab's HTML.
  */
@@ -52,6 +58,10 @@ class ModuleSlotService
         'overview.research',
         'resources.settings',
         'messages.espionage.actions',
+        'ingame.head',
+        'ingame.body.end',
+        'outgame.head',
+        'outgame.body.end',
     ];
 
     /** @var array<string, array<callable>> */

@@ -88,6 +88,10 @@ class ModuleSlotServiceTest extends TestCase
             'overview.research',
             'resources.settings',
             'messages.espionage.actions',
+            'ingame.head',
+            'ingame.body.end',
+            'outgame.head',
+            'outgame.body.end',
         ], ModuleSlotService::SLOTS);
     }
 

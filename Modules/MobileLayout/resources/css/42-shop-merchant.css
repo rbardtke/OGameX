@@ -1,0 +1,791 @@
+/* MobileLayout part: 42-shop-merchant. Every rule inside @media (max-width: 899px). */
+/*
+ * Shop / inventory (body#shop), merchant overview and the four merchants (#traderOverviewcomponent),
+ * Universe Rewards (#rewardingcomponent) and Rewards (#rewardscomponent).
+ * The merchant header sprite (a picture) is scaled by 42-shop-merchant.js with OGXMobile.fit; everything else
+ * reflows here. Item sliders are not scaled: on phones (< 600 px) the shop / inventory slider shows all items of
+ * the chosen category as 105 px tiles, and the scrap merchant all ships / defences as 80 px tiles, 3 per row,
+ * 12 px apart (no paging); from 600 px the sliders fit as they are.
+ * Several views ship their own <style> blocks after this stylesheet, hence the !important flags.
+ */
+@media (max-width: 899px) {
+
+    /* ---------- shared: page header picture and content boxes ---------- */
+
+    #traderOverviewcomponent,
+    #traderOverview,
+    #rewardingcomponent,
+    #rewardscomponent,
+    #rewardscomponent #content,
+    body#shop #inhalt,
+    #traderOverviewcomponent #inhalt,
+    #rewardingcomponent #inhalt,
+    #rewardscomponent #inhalt {
+        width: 100% !important;
+        position: relative;
+    }
+
+    /* Plain header pictures (one image each): full width, cropped like a cover. */
+    body#shop #planet,
+    #rewardingcomponent #planet,
+    #rewardscomponent #planet {
+        width: 100% !important;
+        height: auto !important;
+        aspect-ratio: 654 / 250;
+        margin: 0 0 3px !important;
+        background-size: cover !important;
+        background-position: center top !important;
+    }
+
+    /* Merchant header: a sprite moved by background-position; scaled as a whole by OGXMobile.fit. */
+    #traderOverviewcomponent #planet {
+        margin: 0 auto 3px !important;
+    }
+
+    body#shop #header_text h2,
+    #rewardingcomponent #header_text h2,
+    #rewardscomponent #header_text h2 {
+        width: auto;
+        margin-left: 0;
+        padding-left: 12px;
+        padding-right: 12px;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+    }
+
+    body#shop #inhalt > .c-left,
+    body#shop #inhalt > .c-right,
+    #traderOverviewcomponent #inhalt > .c-left,
+    #traderOverviewcomponent #inhalt > .c-right {
+        display: none !important;
+    }
+
+    /* Boxes with a 667 px header / body / footer picture. */
+    body#shop #buttonz,
+    #traderOverviewcomponent .div_trader,
+    #rewardingcomponent #rewardings,
+    #rewardscomponent #buttonz {
+        width: 100% !important;
+        margin-left: 0 !important;
+        margin-right: 0 !important;
+        position: relative;
+    }
+
+    body#shop #buttonz > .header,
+    body#shop #buttonz > .content,
+    body#shop #buttonz .footer,
+    #traderOverviewcomponent .div_trader > .header,
+    #traderOverviewcomponent .div_trader > .content,
+    #traderOverviewcomponent .div_trader > .footer,
+    #rewardingcomponent #rewardings > .header,
+    #rewardingcomponent #rewardings > .content,
+    #rewardingcomponent #rewardings .footer,
+    #rewardscomponent #buttonz > .header,
+    #rewardscomponent #buttonz > .content,
+    #rewardscomponent #buttonz > .footer {
+        width: 100% !important;
+        box-sizing: border-box;
+        background-size: 100% 100% !important;
+    }
+
+    body#shop #buttonz > .content,
+    #traderOverviewcomponent .div_trader > .content,
+    #rewardingcomponent #rewardings > .content,
+    #rewardscomponent #buttonz > .content {
+        height: auto !important;
+        min-height: 0 !important;
+        background-size: 100% auto !important;
+    }
+
+    body#shop #buttonz .footer,
+    #traderOverviewcomponent .div_trader > .footer,
+    #rewardingcomponent #rewardings .footer,
+    #rewardscomponent #buttonz > .footer {
+        position: static !important;
+    }
+
+    /* ---------- shop / inventory ---------- */
+
+    body#shop #buttonz .content {
+        padding: 8px 6px 6px;
+    }
+
+    body#shop #buttonz .to_shop,
+    body#shop #buttonz .to_inventory {
+        width: calc(50% - 8px);
+        margin: 0 0 0 2px;
+        box-sizing: border-box;
+        background-position-x: center;
+        overflow: hidden;
+        white-space: nowrap;
+    }
+
+    body#shop #buttonz .to_inventory {
+        margin: 0 2px 0 4px;
+    }
+
+    body#shop #itemBox {
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+        height: auto !important;
+        box-sizing: border-box;
+    }
+
+    body#shop #itemBox > *,
+    body#shop #itemBox > .aside > * {
+        flex-shrink: 0;
+    }
+
+    body#shop #itemBox > .aside {
+        display: contents;
+    }
+
+    /* Categories: two columns of large rows instead of a 200 px scrolling list. */
+    body#shop #itemBox .listfilter {
+        order: 1;
+        float: none;
+        width: 100%;
+        max-height: none !important;
+        overflow: visible !important;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 2px;
+        padding: 2px;
+        box-sizing: border-box;
+    }
+
+    body#shop #itemBox .listfilter[style*="display: none"] {
+        display: none !important;
+    }
+
+    body#shop #itemBox .listfilter li {
+        width: auto;
+        min-height: 40px;
+        margin: 0;
+        display: flex;
+        align-items: stretch;
+    }
+
+    body#shop #itemBox .listfilter li a {
+        display: flex;
+        align-items: center;
+        width: 100%;
+        padding: 0 6px;
+        box-sizing: border-box;
+        height: auto;
+        line-height: 14px;
+    }
+
+    body#shop #js_shopSliderBox,
+    body#shop #js_inventorySliderBox {
+        order: 2;
+        float: none;
+        margin: 8px auto 0 !important;
+    }
+
+    body#shop #itemBox .btn_wrap {
+        order: 3;
+        width: 100%;
+        margin: 8px 0 0;
+        box-sizing: border-box;
+    }
+
+    body#shop #itemBox .btn_wrap .btn {
+        display: block;
+        width: 100%;
+        box-sizing: border-box;
+        line-height: 38px;
+        text-align: center;
+    }
+
+    body#shop .inv_active {
+        width: auto;
+    }
+
+    /* Item details: shown in the header picture on desktop; a full-width panel here. */
+    body#shop #planet #detail {
+        position: relative !important;
+        width: 100% !important;
+        height: auto !important;
+        min-height: 100%;
+        box-sizing: border-box;
+        padding: 6px !important;
+        background-size: 100% 100%;
+        scroll-margin-top: calc(var(--ogx-topbar-height, 48px) + 6px);
+    }
+
+    body#shop #detail #itemDetails {
+        display: block;
+        height: auto;
+        width: 100%;
+    }
+
+    body#shop #detail #itemDetails::after {
+        content: "";
+        display: table;
+        clear: both;
+    }
+
+    body#shop #detail #itemDetails #pic {
+        float: left;
+        width: 72px !important;
+        height: 72px !important;
+        background-size: 72px 72px !important;
+        margin: 0 8px 4px 0 !important;
+    }
+
+    body#shop #detail #itemDetails #content {
+        float: none;
+        width: auto !important;
+        height: auto !important;
+        overflow: visible !important;
+        padding: 0 !important;
+        position: static !important;
+    }
+
+    body#shop #detail #itemDetails #content h2 {
+        float: none;
+        width: auto;
+        margin: 2px 40px 4px 0 !important;
+        white-space: normal;
+        line-height: 18px;
+        overflow: visible;
+    }
+
+    body#shop #detail #itemDetails #content .level {
+        float: none;
+        display: block;
+        margin: 0 !important;
+        width: auto;
+        text-align: left;
+    }
+
+    /* Close button: a 40 px tap area round the 16 px icon, top right of the panel. */
+    body#shop #detail #itemDetails .close_details {
+        left: auto !important;
+        right: 0 !important;
+        top: 0 !important;
+        width: 40px;
+        height: 40px;
+        margin: 0;
+        background-origin: content-box;
+        padding: 12px;
+        box-sizing: border-box;
+        background-clip: content-box;
+    }
+
+    body#shop #detail #itemDetails #wrapper {
+        width: auto;
+        margin: 6px 0 0 !important;
+        padding: 0 !important;
+    }
+
+    body#shop #detail #itemDetails #features {
+        position: static !important;
+        clear: left;
+        width: auto !important;
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 6px;
+        margin: 0 0 6px !important;
+        padding-top: 4px;
+    }
+
+    body#shop #detail #itemDetails #features .build-it_wrap {
+        margin: 0 !important;
+    }
+
+    body#shop #detail #itemDetails .itemHelp {
+        position: static !important;
+        clear: both;
+        width: auto !important;
+        margin-top: 6px;
+    }
+
+    /* ---------- merchant: the four merchants below the header ---------- */
+
+    #traderOverviewcomponent .div_trader {
+        float: none;
+    }
+
+    #traderOverviewcomponent p.stimulus {
+        width: auto;
+        padding: 8px 10px;
+    }
+
+    /* Offer / trade boxes side by side on desktop: stacked full width here. */
+    #traderOverviewcomponent .div_trader .left_box,
+    #traderOverviewcomponent .div_trader .right_box {
+        float: none !important;
+        width: auto !important;
+        height: auto !important;
+        margin: 0 6px 8px !important;
+        position: relative;
+    }
+
+    #traderOverviewcomponent .left_header,
+    #traderOverviewcomponent .left_footer,
+    #traderOverviewcomponent .right_header,
+    #traderOverviewcomponent .right_footer,
+    #traderOverviewcomponent .history_header,
+    #traderOverviewcomponent .history_footer {
+        width: auto !important;
+        background-size: 100% 100% !important;
+    }
+
+    #traderOverviewcomponent .left_content,
+    #traderOverviewcomponent .right_content,
+    #traderOverviewcomponent .history_content {
+        width: auto !important;
+        height: auto !important;
+        min-height: 0 !important;
+        background-size: 100% auto !important;
+    }
+
+    #traderOverviewcomponent .left_content::after,
+    #traderOverviewcomponent .right_content::after {
+        content: "";
+        display: table;
+        clear: both;
+    }
+
+    #traderOverviewcomponent .image_140px {
+        margin: 10px auto;
+    }
+
+    #traderOverviewcomponent .import_price {
+        float: none;
+    }
+
+    #traderOverviewcomponent .noAuctionOverlay {
+        width: 100% !important;
+        height: 100% !important;
+        left: 0;
+    }
+
+    /* Payment (auctioneer bid, import / export): planet select, then one row per resource. */
+    #traderOverviewcomponent .right_content {
+        padding: 8px 8px 10px !important;
+        box-sizing: border-box;
+    }
+
+    #traderOverviewcomponent .resourceSelection .selectWrapper {
+        position: static !important;
+        width: auto !important;
+        margin: 0 0 8px !important;
+    }
+
+    #traderOverviewcomponent .resourceSelection .selectWrapper .dropdown {
+        width: 100% !important;
+        box-sizing: border-box;
+    }
+
+    #traderOverviewcomponent .resourceSelection .selectWrapper .dropdown a {
+        height: 32px;
+        line-height: 32px;
+    }
+
+    #traderOverviewcomponent .table_ressources {
+        position: static !important;
+        width: 100% !important;
+        margin: 0 !important;
+    }
+
+    #traderOverviewcomponent .table_ressources td {
+        width: auto !important;
+        padding: 0 1px;
+    }
+
+    #traderOverviewcomponent .table_ressources td.multiplier {
+        white-space: nowrap;
+    }
+
+    #traderOverviewcomponent .table_ressources td:first-child {
+        width: 48px !important;
+    }
+
+    #traderOverviewcomponent .table_ressources .resource_label {
+        width: 48px;
+        margin: 0;
+    }
+
+    #traderOverviewcomponent .table_ressources .resourceAmount {
+        width: 100% !important;
+        min-width: 70px;
+        height: 32px;
+        margin: 0;
+        box-sizing: border-box;
+        font-size: 14px;
+    }
+
+    /* "+" and ">>" sprite buttons: same picture, a 40 px tall invisible tap area round it. */
+    #traderOverviewcomponent .table_ressources .value-control::before {
+        content: "";
+        position: absolute;
+        top: -9px;
+        bottom: -9px;
+        left: -3px;
+        right: -3px;
+    }
+
+    #traderOverviewcomponent .table_ressources_sum {
+        position: static !important;
+        width: 100% !important;
+        margin: 8px 0 0 !important;
+    }
+
+    #traderOverviewcomponent .right_content .pay,
+    #traderOverviewcomponent .right_content .scrap_it {
+        position: static !important;
+        float: none !important;
+        display: block;
+        margin: 10px auto 0 !important;
+    }
+
+    /* Auction history: one entry per row block instead of fixed columns. */
+    #traderOverviewcomponent .auction_history {
+        width: auto !important;
+        margin: 5px 6px 0 !important;
+    }
+
+    #traderOverviewcomponent .auction_history li {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 2px 12px;
+        height: auto !important;
+    }
+
+    #traderOverviewcomponent .auction_history li > span {
+        float: none !important;
+        width: auto !important;
+        height: auto !important;
+        padding: 0 !important;
+        display: inline;
+    }
+
+    #traderOverviewcomponent .auction_history li > .item_name {
+        flex: 0 0 100%;
+    }
+
+    #traderOverviewcomponent .auction_history li > .date_time {
+        margin-left: auto;
+    }
+
+    /* Scrap merchant: offer picture and bar, then the object slider (a plain grid on phones, see the end). */
+    #div_traderScrap .left_content {
+        padding: 10px !important;
+    }
+
+    #div_traderScrap .resource_amount {
+        width: calc(100% - 52px) !important;
+        box-sizing: border-box;
+    }
+
+    #div_traderScrap .scrap_trader_quote {
+        width: auto;
+        clear: both;
+    }
+
+    #div_traderScrap .right_content {
+        padding: 8px 0 10px !important;
+    }
+
+    #div_traderScrap .scrap_ships,
+    #div_traderScrap .scrap_defense {
+        width: calc(50% - 8px);
+        max-width: 177px;
+        margin: 0;
+        min-height: 32px;
+        line-height: 26px;
+        box-sizing: border-box;
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+    }
+
+    #div_traderScrap .scrap_ships {
+        margin-left: max(8px, calc(50% - 177px));
+    }
+
+    #div_traderScrap .anythingSlider {
+        float: none !important;
+        clear: both;
+        margin: 0 auto !important;
+    }
+
+    #div_traderScrap .allornonewrap {
+        margin: 12px 0 0 12px;
+    }
+
+    /* ---------- Universe Rewards and Rewards ---------- */
+
+    #rewardingcomponent .rewardlist,
+    #rewardscomponent .rewardlist {
+        width: auto !important;
+        margin: 0 6px !important;
+        padding: 8px 6px !important;
+    }
+
+    /* Tasks tab and the rank tabs: one grid of large buttons, four per row. */
+    #rewardingcomponent .titlebar {
+        display: grid !important;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 4px;
+        height: auto;
+    }
+
+    #rewardingcomponent .tierlist {
+        display: contents !important;
+    }
+
+    #rewardingcomponent #buttonTasks,
+    #rewardingcomponent .tierlist .btn_blue {
+        width: auto;
+        min-height: 40px;
+        line-height: 30px;
+        padding: 5px 2px;
+        margin: 0;
+        box-sizing: border-box;
+        text-align: center;
+        white-space: nowrap;
+    }
+
+    #rewardingcomponent #welcome,
+    #rewardingcomponent #rewarddescription,
+    #rewardingcomponent #commandingstaff {
+        width: auto;
+    }
+
+    /* Tritium: the player's amount on its own row instead of beside the first value. */
+    #rewardingcomponent .tritiumstage {
+        max-width: 100%;
+    }
+
+    #rewardingcomponent .tritiumstage.playervalue {
+        position: relative !important;
+        top: auto !important;
+        left: auto !important;
+        margin: 0 0 6px auto !important;
+    }
+
+    /* Task / award rows: the 621 px frame picture cropped to the screen, text beside the 78 px icon. */
+    /* Never wider than the 621 px frame picture, or the next sprite piece shows (tablets). */
+    #rewardingcomponent .rewardlist-item,
+    #rewardscomponent .rewardlist-item {
+        width: auto !important;
+        max-width: 621px;
+        margin-left: auto;
+        margin-right: auto;
+    }
+
+    #rewardingcomponent .rewardlistimage,
+    #rewardscomponent .rewardlistimg {
+        width: auto !important;
+        min-height: 92px;
+        margin: 0 !important;
+        height: auto !important;
+    }
+
+    #rewardingcomponent .rewardlist-item-text,
+    #rewardscomponent .rewardlist-item-text {
+        width: auto !important;
+        height: auto !important;
+        margin-left: 92px !important;
+    }
+
+    #rewardingcomponent .rewardlist-item-text h3,
+    #rewardscomponent .rewardlist-item-text h3 {
+        width: auto !important;
+        margin: 4px 8px 6px 10px !important;
+        white-space: normal;
+    }
+
+    #rewardingcomponent .rewardlist-item-wrapper,
+    #rewardscomponent .rewardlist-item-wrapper {
+        width: auto !important;
+        height: auto !important;
+        padding: 6px 10px !important;
+    }
+
+    #rewardingcomponent .rewardlist-item-wrapper p,
+    #rewardscomponent .rewardlist-item-wrapper p {
+        width: auto !important;
+        margin-right: 40px;
+    }
+
+    #rewardscomponent .rewardlist-item-wrapper p {
+        margin-right: 0;
+    }
+
+    #rewardingcomponent .rewardlist-item-bottom,
+    #rewardscomponent .rewardlist-item-bottom {
+        width: auto !important;
+    }
+
+    #rewardingcomponent .reward-claimed-text {
+        left: auto !important;
+        right: 8px;
+    }
+
+    #rewardscomponent .rewardlist a.reward-button {
+        position: relative !important;
+        display: block;
+        top: auto !important;
+        left: auto !important;
+        bottom: auto !important;
+        right: auto !important;
+        margin: 8px 0 2px auto;
+    }
+
+    #rewardscomponent .rewardlist a.reward-button::before {
+        content: "";
+        position: absolute;
+        top: -8px;
+        bottom: -8px;
+        left: 0;
+        right: 0;
+    }
+
+    /* Rank tab: the rewards to pick from, two per row. */
+    #rewardingcomponent .normalRewards,
+    #rewardingcomponent .additionalRewards {
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 6px;
+        width: auto !important;
+        margin-left: 0 !important;
+        margin-right: 0 !important;
+    }
+
+    #rewardingcomponent .singleReward {
+        flex: 0 1 calc(50% - 6px);
+        min-width: 0;
+        width: auto !important;
+        margin: 0 !important;
+        box-sizing: border-box;
+        justify-content: center;
+    }
+
+    #rewardingcomponent #select_one {
+        width: auto;
+    }
+}
+
+/* ---------- shop / inventory items on phones: all items of the category, 3 per row, desktop size ---------- */
+@media (max-width: 599px) {
+    body#shop #js_shopSliderBox,
+    body#shop #js_inventorySliderBox {
+        width: auto !important;
+        height: auto !important;
+        margin: 8px 0 0 !important;
+    }
+
+    body#shop #js_shopSliderBox .itemGroupSlider,
+    body#shop #js_inventorySliderBox .itemGroupSlider {
+        width: auto !important;
+        height: auto !important;
+    }
+
+    body#shop #js_shopSliderBox .anythingSlider,
+    body#shop #js_inventorySliderBox .anythingSlider {
+        width: auto !important;
+        height: auto !important;
+        padding: 0 !important;
+        overflow: visible !important;
+    }
+
+    body#shop #js_shopSliderBox .anythingWindow,
+    body#shop #js_inventorySliderBox .anythingWindow {
+        width: auto !important;
+        height: auto !important;
+        overflow: visible !important;
+    }
+
+    body#shop #js_shopSliderBox ul.anythingBase,
+    body#shop #js_inventorySliderBox ul.anythingBase {
+        position: static !important;
+        left: auto !important;
+        width: auto !important;
+        display: grid;
+        grid-template-columns: repeat(3, 105px);
+        justify-content: center;
+        column-gap: 12px;
+        row-gap: 12px;
+    }
+
+    body#shop #js_shopSliderBox ul.anythingBase > li,
+    body#shop #js_inventorySliderBox ul.anythingBase > li {
+        display: contents !important;
+    }
+
+    body#shop #js_shopSliderBox ul.anythingBase > li.cloned,
+    body#shop #js_inventorySliderBox ul.anythingBase > li.cloned {
+        display: none !important;
+    }
+
+    body#shop #js_shopSliderBox .item_img,
+    body#shop #js_inventorySliderBox .item_img {
+        float: none;
+        margin: 0 !important;
+    }
+
+    /* Every item is on screen: the page arrows and page numbers have nothing left to do. */
+    body#shop #js_shopSliderBox .anythingSlider .arrow,
+    body#shop #js_shopSliderBox .anythingControls,
+    body#shop #js_inventorySliderBox .anythingSlider .arrow,
+    body#shop #js_inventorySliderBox .anythingControls {
+        display: none !important;
+    }
+}
+
+/* ---------- scrap merchant objects on phones: all ships / defences, 3 per row, desktop size ---------- */
+@media (max-width: 599px) {
+    #div_traderScrap .anythingSlider {
+        width: auto !important;
+        height: auto !important;
+        padding: 0 !important;
+        overflow: visible !important;
+    }
+
+    #div_traderScrap .anythingWindow {
+        width: auto !important;
+        height: auto !important;
+        overflow: visible !important;
+    }
+
+    #div_traderScrap ul.anythingBase {
+        position: static !important;
+        left: auto !important;
+        width: auto !important;
+        display: grid;
+        grid-template-columns: repeat(3, 80px);
+        justify-content: center;
+        column-gap: 12px;
+        row-gap: 12px;
+        padding: 4px 0;
+    }
+
+    #div_traderScrap ul.anythingBase > li {
+        display: contents !important;
+    }
+
+    #div_traderScrap ul.anythingBase > li.cloned {
+        display: none !important;
+    }
+
+    /* A page holding a single object stretches it to the page size (inline): back to the tile size. */
+    #div_traderScrap ul.anythingBase .item {
+        float: none;
+        width: auto !important;
+        height: auto !important;
+        margin: 0 !important;
+    }
+
+    #div_traderScrap .anythingSlider .arrow,
+    #div_traderScrap .anythingControls {
+        display: none !important;
+    }
+}

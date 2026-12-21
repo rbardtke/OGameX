@@ -1,0 +1,351 @@
+/* MobileLayout: login and registration pages. Every rule inside @media (max-width: 899px). */
+/*
+ * One column, as wide as the desktop page (718 px) at most and centred, so the background art (logo and the
+ * panel frames painted into it) lines up as on desktop: header (logo, Login button), the login panel when it is open,
+ * the registration form, the Home/About/Media tabs, the footer. Forms are full width with finger-sized fields
+ * (16 px text, so phones don't zoom into a focused field). The original sprites stay; the tab bar sprite is
+ * stretched to the column width.
+ */
+@media (max-width: 899px) {
+    /* Only on html: with body also clipped, body would become the scroll box instead of the page. */
+    html {
+        overflow-x: hidden;
+    }
+
+    html,
+    body {
+        min-width: 0 !important;
+        -webkit-text-size-adjust: 100%;
+        text-size-adjust: 100%;
+    }
+
+    #start {
+        min-height: 0;
+        margin: 0;
+    }
+
+    #push {
+        height: 16px;
+    }
+
+    /* Header: logo on the left, Login/Close button on the right. */
+    #header {
+        width: auto;
+        max-width: 718px;
+        height: auto;
+        margin: 0 auto;
+        padding: 32px 8px 0;
+        box-sizing: border-box;
+    }
+
+    #header::after {
+        content: "";
+        display: block;
+        clear: both;
+    }
+
+    #header h1 {
+        width: calc(100% - 130px);
+        max-width: 260px;
+    }
+
+    /* Same 102x30 sprite; the transparent border makes the tap area 112x44. */
+    a#loginBtn {
+        margin: 23px 0 0;
+        border: 7px solid transparent;
+        border-width: 7px 5px;
+        background-clip: padding-box;
+        background-origin: padding-box;
+    }
+
+    /* Login panel: in the page flow below the header instead of a 223 px popup. */
+    #login {
+        position: static;
+        width: auto;
+        height: auto;
+        clear: both;
+        margin: 0 0 8px;
+        padding: 6px 0 4px;
+        background: #000;
+        border: 1px solid #2e363e;
+        border-radius: 3px;
+    }
+
+    #loginForm {
+        width: auto;
+        height: auto;
+        margin: 0;
+        padding: 0 10px;
+    }
+
+    #loginForm .black-border,
+    #subscribeForm .black-border {
+        width: auto;
+    }
+
+    #loginForm label,
+    #subscribeForm label {
+        display: block;
+        width: auto;
+        margin: 8px 0 4px;
+        font-size: 13px;
+    }
+
+    #loginForm .black-border input,
+    #loginForm .black-border select,
+    #subscribeForm .black-border input,
+    #subscribeForm .black-border select {
+        display: block;
+        width: 100%;
+        height: 42px;
+        box-sizing: border-box;
+        font-size: 16px;
+        padding: 0 8px;
+    }
+
+    #loginForm #loginSubmit {
+        width: 100%;
+        height: 44px;
+        line-height: 44px;
+        margin: 12px 0 8px;
+        background-size: 100% 200%;
+        background-position: 0 0;
+        -webkit-appearance: none;
+        appearance: none;
+        border: 0;
+        border-radius: 0;
+    }
+
+    #loginForm #loginSubmit:hover {
+        background-position: 0 100%;
+    }
+
+    #loginForm a {
+        display: inline-block;
+        height: auto;
+        font-size: 13px;
+        line-height: 20px;
+        padding: 10px 0 10px 11px;
+        background-position: 0 14px;
+    }
+
+    #loginForm br {
+        display: none;
+    }
+
+    #loginForm #emailLost {
+        margin-left: 12px;
+    }
+
+    #TermsAndConditionsAcceptWithLogin {
+        padding: 4px 0 6px;
+        line-height: 24px;
+    }
+
+    /* Content column: registration form, then the tabs. */
+    #content {
+        width: auto;
+        max-width: 718px;
+        margin: 0 auto;
+        padding: 0 8px;
+        box-sizing: border-box;
+    }
+
+    #subscribe {
+        display: block;
+        float: none;
+        width: auto;
+        margin: 4px 0 12px;
+    }
+
+    #subscribeForm {
+        width: auto;
+        height: auto;
+        padding-bottom: 12px;
+    }
+
+    #subscribeForm h2 {
+        height: auto;
+        line-height: 32px;
+    }
+
+    #subscribeForm .input-wrap,
+    #subscribeForm .first {
+        height: auto;
+        padding: 0 10px;
+    }
+
+    #subscribeForm .input-wrap .input-wrap {
+        padding: 0;
+    }
+
+    #subscribeForm .first label {
+        line-height: 24px;
+        background-position: 0 7px;
+    }
+
+    #subscribeForm .first label a {
+        display: inline-block;
+        padding: 10px 0;
+        margin: -10px 0;
+        line-height: 20px;
+        font-size: 13px;
+    }
+
+    #subscribeForm #agbLabel {
+        margin-top: 12px;
+        line-height: 20px;
+        background-position: 0 5px;
+    }
+
+    #subscribeForm #agbLabel span {
+        font-size: 13px;
+    }
+
+    #subscribeForm #regSubmit {
+        margin-top: 12px;
+    }
+
+    #contentWrap {
+        float: none;
+        width: auto;
+    }
+
+    /* Tab bar: the sprite is stretched to the column and to 40 px rows; the active row follows the active tab.
+       The tabs are 39 px plus their 1 px bottom border, which covers the sprite's transparent row separator. */
+    #menu {
+        background-size: 100% 200px;
+        background-position: 0 -40px !important;
+    }
+
+    #menu:has(#tabs li:nth-child(2).ui-tabs-active) {
+        background-position: 0 -80px !important;
+    }
+
+    #menu:has(#tabs li:nth-child(3).ui-tabs-active) {
+        background-position: 0 -120px !important;
+    }
+
+    #tabs {
+        width: 74.4%;
+        height: 39px;
+        margin: 0 0 0 0.45%;
+    }
+
+    #tabs li {
+        width: 33.33%;
+        height: 39px;
+    }
+
+    #menu #tab4 {
+        width: 24.6%;
+        height: 39px;
+    }
+
+    #tabs li a,
+    #menu #tab4 {
+        font-size: 13px;
+        line-height: 39px;
+        white-space: nowrap;
+        overflow: hidden;
+    }
+
+    #menu br.clearfloat {
+        display: none;
+    }
+
+    #tabContentContainer {
+        clear: both;
+    }
+
+    .tabContent {
+        width: auto;
+        padding: 8px;
+        background: #0d1014;
+        border: 1px solid #1d2228;
+        border-top: 0;
+        border-radius: 0 0 3px 3px;
+    }
+
+    #contentFooter {
+        display: none;
+    }
+
+    .tabContent .inner-box h2 {
+        height: auto;
+        line-height: 27px;
+    }
+
+    .tabContent .inner-box p {
+        line-height: 18px;
+    }
+
+    #ajaxContent a.button {
+        padding: 12px 24px;
+    }
+
+    #flashTrailer {
+        width: 100%;
+        height: auto;
+        aspect-ratio: 425 / 270;
+        background-size: cover;
+        box-sizing: border-box;
+    }
+
+    #flashTrailer iframe {
+        display: block;
+        width: 100%;
+        height: 100%;
+    }
+
+    /* Footer: in the flow, links spaced for fingers. */
+    #footer {
+        height: auto;
+        padding-bottom: 12px;
+    }
+
+    .linksAndCopyright {
+        display: block;
+    }
+
+    #footerLinks {
+        float: none;
+        line-height: 20px;
+        padding: 0 8px;
+    }
+
+    #footerLinks a {
+        display: inline-block;
+        padding: 10px 4px;
+    }
+
+    #footerLinks .align_center a {
+        padding: 4px;
+    }
+
+    /* Overlays (footer links, distinctions): no wider than the screen. */
+    .fancybox-slide > * {
+        max-width: 100%;
+        box-sizing: border-box;
+    }
+
+    .fancybox-slide > .tabContent {
+        width: 450px;
+        padding: 15px;
+        border: 0;
+    }
+
+    /* Full desktop width: the button sits on its slot in the background art, as on desktop. */
+    @media (min-width: 718px) {
+        a#loginBtn {
+            margin-right: 19px;
+        }
+    }
+
+    /* Narrower than the desktop page: the art is placed from the left edge so the logo stays in view. */
+    @media (max-width: 717px) {
+        #start {
+            background-position: -344px 32px;
+        }
+    }
+}

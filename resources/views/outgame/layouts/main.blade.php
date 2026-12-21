@@ -143,6 +143,7 @@
         var emailOnlySignup = 1;
         var emailOnlyLogin = 1;
     </script>
+@moduleSlot('outgame.head')
 </head>
 <body class='{{ app()->getLocale() }}'>
 <div id="dieIE6">
@@ -441,5 +442,6 @@
         });
     });
 </script>
+@moduleSlot('outgame.body.end')
 </body>
 </html>

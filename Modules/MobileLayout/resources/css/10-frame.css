@@ -1,0 +1,629 @@
+/* MobileLayout part: 10-frame. Every rule inside @media (max-width: 899px). */
+/*
+ * The phone frame around every game page: fixed top bar, menu and planet drawers (filled by 10-frame.js),
+ * a compact resource bar, the messages / fleet events row, and the header, footer and chat bar out of the way.
+ * Page contents inside #middle belong to the other parts.
+ */
+@media (max-width: 899px) {
+    body {
+        padding-top: var(--ogx-topbar-height);
+    }
+
+    html.ogx-drawer-open,
+    html.ogx-drawer-open body {
+        overflow: hidden;
+    }
+
+    /* ---- Top bar ---------------------------------------------------------------------------------------- */
+    #ogx-topbar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        z-index: 900;
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        height: var(--ogx-topbar-height);
+        padding: 0 4px;
+        box-sizing: border-box;
+        background: linear-gradient(#1c2830 0%, #0d1014 100%);
+        border-bottom: 1px solid #000;
+        box-shadow: inset 0 -1px 0 #2d3743, 0 2px 6px rgba(0, 0, 0, 0.7);
+        font: 11px Verdana, Arial, Helvetica, sans-serif;
+    }
+
+    #ogx-topbar .ogx-tb-btn {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex: none;
+        min-width: 44px;
+        height: 40px;
+        margin: 0;
+        padding: 0 6px;
+        box-sizing: border-box;
+        color: #6f9fc8;
+        background: linear-gradient(#38505f 0%, #1c2830 100%);
+        border: 1px solid #000;
+        border-radius: 5px;
+        box-shadow: inset 0 1px 1px #8497a3;
+        font: inherit;
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    #ogx-topbar .ogx-tb-btn:active,
+    #ogx-topbar .ogx-tb-btn[aria-expanded="true"] {
+        color: #fff;
+        background: linear-gradient(#1c2830 0%, #38505f 100%);
+    }
+
+    #ogx-topbar .ogx-burger {
+        font-size: 22px;
+        line-height: 1;
+    }
+
+    #ogx-planet-btn {
+        flex: 1 1 auto !important;
+        min-width: 0;
+        justify-content: flex-start !important;
+        gap: 6px;
+        text-align: left;
+    }
+
+    #ogx-planet-pic {
+        flex: none;
+        width: 32px;
+        height: 32px;
+        object-fit: contain;
+    }
+
+    #ogx-planet-btn.ogx-moon #ogx-planet-pic {
+        width: 24px;
+        height: 24px;
+        margin: 0 4px;
+    }
+
+    #ogx-planet-btn .ogx-planet-text {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+        line-height: 14px;
+    }
+
+    #ogx-planet-name {
+        overflow: hidden;
+        color: #9c0;
+        font-size: 12px;
+        font-weight: bold;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+    }
+
+    #ogx-planet-coords {
+        color: #6f9fc8;
+        font-size: 10px;
+    }
+
+    #ogx-planet-btn .ogx-caret {
+        flex: none;
+        width: 0;
+        height: 0;
+        margin-left: auto;
+        border-top: 5px solid #6f9fc8;
+        border-right: 5px solid transparent;
+        border-left: 5px solid transparent;
+    }
+
+    #ogx-events-btn {
+        position: relative;
+    }
+
+    #ogx-events-btn .menu_icon {
+        display: block;
+    }
+
+    #ogx-events-count {
+        position: absolute;
+        top: -3px;
+        right: -3px;
+        min-width: 12px;
+        height: 16px;
+        padding: 0 2px;
+        color: #fff;
+        background-color: #242d37;
+        border: 1px solid #40c4c1;
+        border-radius: 8px;
+        font: bold 10px/16px Verdana, Arial, Helvetica, sans-serif;
+        text-align: center;
+    }
+
+    #ogx-events-count[hidden] {
+        display: none;
+    }
+
+    #ogx-events-btn.ogx-hostile {
+        border-color: #d43635;
+        box-shadow: inset 0 1px 1px #8497a3, 0 0 6px #d43635;
+    }
+
+    #ogx-events-btn.ogx-hostile #ogx-events-count {
+        background-color: #d43635;
+        border-color: #f33c3c;
+    }
+
+    /* ---- Drawers ---------------------------------------------------------------------------------------- */
+    #ogx-backdrop {
+        display: none;
+        position: fixed;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        left: 0;
+        z-index: 940;
+        background: rgba(0, 0, 0, 0.6);
+    }
+
+    html.ogx-drawer-open #ogx-backdrop {
+        display: block;
+    }
+
+    #ogx-topbar ~ .ogx-drawer {
+        position: fixed;
+        top: 0;
+        bottom: 0;
+        z-index: 950;
+        display: flex;
+        flex-direction: column;
+        max-width: 88vw;
+        box-sizing: border-box;
+        overflow-x: hidden;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        -webkit-overflow-scrolling: touch;
+        background: #0d1014;
+        visibility: hidden;
+        transition: transform 0.2s ease-out, visibility 0s linear 0.2s;
+    }
+
+    #ogx-menu-drawer {
+        left: 0;
+        width: 270px;
+        border-right: 1px solid #2d3743;
+        box-shadow: 4px 0 12px #000;
+        transform: translateX(-105%);
+    }
+
+    #ogx-planet-drawer {
+        right: 0;
+        width: 190px;
+        border-left: 1px solid #2d3743;
+        box-shadow: -4px 0 12px #000;
+        transform: translateX(105%);
+    }
+
+    #ogx-topbar ~ .ogx-drawer.ogx-open {
+        visibility: visible;
+        transform: none;
+        transition: transform 0.2s ease-out;
+    }
+
+    .ogx-drawer .ogx-drawer-head {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        display: flex;
+        justify-content: flex-end;
+        flex: none;
+        height: var(--ogx-topbar-height);
+        padding: 4px;
+        box-sizing: border-box;
+        background: linear-gradient(#1c2830 0%, #0d1014 100%);
+        box-shadow: inset 0 -1px 0 #2d3743;
+    }
+
+    .ogx-drawer .ogx-drawer-close {
+        width: 44px;
+        height: 40px;
+        padding: 0;
+        color: #6f9fc8;
+        background: linear-gradient(#38505f 0%, #1c2830 100%);
+        border: 1px solid #000;
+        border-radius: 5px;
+        box-shadow: inset 0 1px 1px #8497a3;
+        font: 24px/1 Verdana, Arial, Helvetica, sans-serif;
+        cursor: pointer;
+    }
+
+    #ogx-menu-slots,
+    #ogx-planet-slots {
+        flex: 1 0 auto;
+        padding: 8px 0;
+    }
+
+    /* Directives box */
+    #ogx-menu-drawer #ipimenucomponent {
+        padding: 0 8px;
+    }
+
+    #ogx-menu-drawer #ipimenucomponent .ipiMenuTrackedAction {
+        width: auto;
+    }
+
+    /* Left menu: the game's own buttons, enlarged so every entry is a ~40 px tap target. */
+    #ogx-menu-drawer #toolbarcomponent {
+        float: none;
+    }
+
+    #ogx-menu-drawer #links {
+        display: block;
+        float: none;
+        zoom: 1.35;
+        margin: 0 auto;
+    }
+
+    #ogx-menu-drawer #links #attackblock {
+        margin-left: 69px;
+    }
+
+    /* Character class, officers and module icons */
+    #ogx-menu-drawer #commandercomponent {
+        position: static;
+        float: none;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        margin: 10px 8px 0;
+        padding: 8px 0;
+        border-top: 1px solid #2d3743;
+    }
+
+    #ogx-menu-drawer #commandercomponent > * {
+        float: none;
+        position: relative;
+        top: auto;
+        left: auto;
+        right: auto;
+        margin: 0;
+    }
+
+    /* Player name, highscore, notes, buddies, search, options, support, log out */
+    #ogx-menu-drawer #headerbarcomponent {
+        position: static;
+        width: auto;
+        margin: 0 8px;
+        padding-top: 6px;
+        border-top: 1px solid #2d3743;
+    }
+
+    #ogx-menu-drawer #bar ul {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 2px 6px;
+        margin: 0;
+        padding: 0;
+    }
+
+    #ogx-menu-drawer #bar ul li {
+        display: block;
+        float: none;
+        margin: 0;
+        line-height: 36px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    #ogx-menu-drawer #bar ul li#playerName,
+    #ogx-menu-drawer #bar ul li.OGameClock {
+        grid-column: 1 / -1;
+    }
+
+    #ogx-menu-drawer #bar ul li#playerName {
+        display: flex;
+    }
+
+    #ogx-menu-drawer #bar ul li.OGameClock {
+        line-height: 24px;
+        text-align: center;
+    }
+
+    #ogx-menu-drawer #bar a {
+        min-height: 36px;
+    }
+
+    /* Advice bar */
+    #ogx-menu-drawer #advice-bar {
+        width: auto;
+    }
+
+    /* Admin bar (admins and masquerading only) */
+    #ogx-menu-drawer #adminbar {
+        height: auto;
+        margin: 10px 0 0;
+        padding: 0 8px 6px;
+        background-size: auto 100%;
+    }
+
+    #ogx-menu-drawer #adminbar #mmoContent {
+        width: auto;
+        height: auto;
+    }
+
+    #ogx-menu-drawer #adminbar #adminLogo {
+        float: none;
+        height: auto;
+        padding: 8px 0 4px;
+        text-align: left;
+    }
+
+    #ogx-menu-drawer #adminbar ul {
+        float: none;
+        max-width: none;
+        margin: 0;
+        overflow: visible;
+        white-space: normal;
+        text-align: left;
+    }
+
+    #ogx-menu-drawer #adminbar ul li {
+        display: inline-block;
+        margin: 0 4px 6px 0;
+    }
+
+    #ogx-menu-drawer #adminbar ul li a {
+        display: inline-block;
+        padding: 9px 8px;
+        line-height: 14px;
+    }
+
+    .ogx-drawer .ogx-drawer-foot {
+        flex: none;
+        padding: 8px;
+        border-top: 1px solid #2d3743;
+        text-align: center;
+    }
+
+    #ogx-desktop-view-link {
+        display: block;
+        color: #6f9fc8;
+        font: 11px/40px Verdana, Arial, Helvetica, sans-serif;
+        text-decoration: none;
+    }
+
+    /* Planet list (incl. moons) */
+    #ogx-planet-drawer #planetbarcomponent #rechts {
+        display: block;
+        float: none;
+        margin: 0;
+    }
+
+    #ogx-planet-drawer #planetbarcomponent #countColonies {
+        margin-bottom: 6px;
+    }
+
+    /* ---- Header: logo, background, columns emptied into the drawers ---------------------------------------- */
+    #siteHeader,
+    #pageReloader,
+    #left,
+    #right,
+    #bannerSkyscrapercomponent {
+        display: none !important;
+    }
+
+    #top {
+        height: auto;
+        background: none;
+    }
+
+    /* ---- Resource bar: all boxes in one or two compact rows -------------------------------------------- */
+    #resourcesbarcomponent {
+        position: static;
+        float: none;
+        width: auto;
+        height: auto;
+        padding: 4px var(--ogx-gutter) 0;
+    }
+
+    #resourcesbarcomponent div#resources {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(84px, 1fr));
+        gap: 3px;
+    }
+
+    #resourcesbarcomponent .resource_tile {
+        order: 2;
+        width: auto;
+        min-width: 0;
+        height: 30px;
+        margin: 0;
+        padding: 0;
+        background: linear-gradient(#171d23 0%, #0d1014 100%) !important;
+        border: 1px solid #2d3743;
+        border-radius: 4px;
+        box-sizing: border-box;
+    }
+
+    #resourcesbarcomponent .resource_tile.metal,
+    #resourcesbarcomponent .resource_tile.crystal,
+    #resourcesbarcomponent .resource_tile.deuterium,
+    #resourcesbarcomponent .resource_tile.energy {
+        order: 0;
+    }
+
+    #resourcesbarcomponent .resource_tile.darkmatter {
+        order: 1;
+    }
+
+    #resourcesbarcomponent div#resources div.resource,
+    #resourcesbarcomponent div#resources div.resource.darkmatter {
+        position: relative;
+        display: flex;
+        align-items: center;
+        gap: 2px;
+        width: auto;
+        height: 100%;
+        padding: 0 2px;
+        box-sizing: border-box;
+    }
+
+    #resourcesbarcomponent div#resources .resourceIcon,
+    #resourcesbarcomponent div#resources div.resource img {
+        flex: none;
+        float: none;
+        width: 48px;
+        height: 32px;
+        margin: 0;
+        zoom: 0.625;
+    }
+
+    #resourcesbarcomponent div#resources div.resource.darkmatter a {
+        position: relative;
+        flex: none;
+        height: auto;
+    }
+
+    #resourcesbarcomponent span.value {
+        position: static;
+        display: block;
+        flex: 1 1 auto;
+        width: auto;
+        min-width: 0;
+        word-break: normal;
+    }
+
+    #resourcesbarcomponent span.value > span:first-of-type {
+        position: static;
+        display: block;
+        width: auto;
+        overflow: hidden;
+        font-size: 10px;
+        line-height: 12px;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+        text-align: center;
+    }
+
+    /* ---- Messages, chat and fleet events row ----------------------------------------------------------- */
+    #notificationbarcomponent {
+        position: static;
+        width: auto;
+        height: auto;
+        margin: 4px var(--ogx-gutter) 0;
+    }
+
+    #notificationbarcomponent #message-wrapper {
+        position: relative;
+        display: flex;
+        align-items: center;
+        width: auto;
+        height: 40px;
+        background: linear-gradient(#171d23 0%, #0d1014 100%);
+        border: 1px solid #2d3743;
+        border-radius: 4px;
+    }
+
+    #notificationbarcomponent .comm_menu,
+    #notificationbarcomponent .comm_menu.messages,
+    #notificationbarcomponent .comm_menu.chat {
+        position: relative;
+        left: auto;
+        flex: none;
+        width: 52px;
+        height: 40px;
+    }
+
+    #notificationbarcomponent .comm_menu.messages {
+        background-position: 11px 1px;
+    }
+
+    #notificationbarcomponent .comm_menu.chat {
+        background-position: 4px -117px;
+    }
+
+    #notificationbarcomponent .comm_menu.messages.selected {
+        background-position: 11px -39px;
+    }
+
+    #notificationbarcomponent .comm_menu.chat.selected {
+        background-position: 4px -161px;
+    }
+
+    #notificationbarcomponent #messages_collapsed {
+        position: relative;
+        left: auto;
+        flex: 1 1 auto;
+        width: auto;
+        min-width: 0;
+        height: 38px;
+        margin: 0 4px;
+        overflow: hidden;
+    }
+
+    #notificationbarcomponent #eventboxFilled .next_event {
+        width: auto;
+        margin-right: 8px;
+    }
+
+    #notificationbarcomponent #attack_alert {
+        position: relative;
+        right: auto;
+        flex: none;
+    }
+
+    #notificationbarcomponent #attack_alert.noAttack {
+        display: none;
+    }
+
+    /* ---- Fleet event list (opened from the top bar or the row above) ---------------------------------------- */
+    #eventboxContent {
+        max-width: 100%;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    /* ---- Footer, chat bar, "back to top" --------------------------------------------------------------------- */
+    #chatBar {
+        position: relative;
+        right: auto;
+        bottom: auto;
+        z-index: 1;
+        display: flex;
+        justify-content: flex-end;
+        padding: 0 var(--ogx-gutter);
+    }
+
+    #siteFooter {
+        position: static;
+        height: auto;
+        padding: 4px var(--ogx-gutter);
+        box-sizing: border-box;
+        background-size: auto 100%;
+        line-height: 24px;
+    }
+
+    #siteFooter .content {
+        width: auto;
+        height: auto;
+    }
+
+    #siteFooter .fleft,
+    #siteFooter .fright {
+        float: none;
+        max-width: none;
+        text-align: center;
+    }
+
+    #siteFooter a,
+    #siteFooter a:link {
+        display: inline-block;
+        margin: 0 4px;
+    }
+
+    #pageContent {
+        margin-bottom: 8px;
+    }
+}

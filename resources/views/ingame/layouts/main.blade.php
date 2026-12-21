@@ -110,6 +110,7 @@
     </script>
 
     <!-- Removed all custom close button CSS to restore normal jQuery UI behavior -->
+@moduleSlot('ingame.head')
 </head>
 <body id="{{ !empty($body_id) ? $body_id : 'ingamepage' }}" class="ogame lang-en default no-touch">
 <div id="initial_welcome_dialog" title="Welcome to OGame!" style="display: none;">
@@ -2063,5 +2064,6 @@ However, the Space Dock's engineers think that some of the remains can be salvag
         'colorPicker'        => ['ok' => __('t_ingame.messages.bbcode_ok'), 'cancel' => __('t_ingame.messages.bbcode_cancel'), 'rgbR' => 'R', 'rgbG' => 'G', 'rgbB' => 'B'],
         'backgroundImagePicker' => ['ok' => __('t_ingame.messages.bbcode_ok'), 'repeatX' => __('t_ingame.messages.bbcode_repeat_x'), 'repeatY' => __('t_ingame.messages.bbcode_repeat_y')],
     ]) !!};</script>
+@moduleSlot('ingame.body.end')
 </body>
 </html>

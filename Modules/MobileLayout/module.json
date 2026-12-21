@@ -1,0 +1,15 @@
+{
+    "name": "MobileLayout",
+    "alias": "mobilelayout",
+    "description": "Optional phone layout for the game pages. Only changes screens under 900 px wide; desktop stays as it is.",
+    "keywords": [
+        "mobile",
+        "layout",
+        "ogamex"
+    ],
+    "priority": 0,
+    "providers": [
+        "Modules\\MobileLayout\\Providers\\MobileLayoutServiceProvider"
+    ],
+    "files": []
+}

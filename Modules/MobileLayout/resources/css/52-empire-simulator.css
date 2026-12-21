@@ -1,0 +1,115 @@
+/* MobileLayout part: 52-empire-simulator. Every rule inside @media (max-width: 899px). */
+
+/*
+ * Empire view (/empire, Modules/Empire). A standalone page (no game layout): these rules only apply once that
+ * page loads the module stylesheet. Scoped to `body > .wrap`, which no game page has.
+ * The view's own `.scroll` box already scrolls both ways with a sticky header row and a sticky first column,
+ * so no extra .ogx-scroll-x wrapper (it would break the sticky header).
+ */
+@media (max-width: 899px) {
+    /* No game frame (top bar, drawers) on this page: drop the frame's room for its top bar. */
+    body:has(> .wrap > .scroll) {
+        padding-top: 0;
+    }
+
+    /* The page fills the screen; the table box takes what the header leaves, however many lines it wraps to. */
+    body > .wrap {
+        display: flex;
+        flex-direction: column;
+        height: 100vh;
+        height: 100dvh;
+        padding: var(--ogx-gutter, 6px);
+        box-sizing: border-box;
+    }
+
+    body > .wrap > .head {
+        flex-wrap: wrap;
+        gap: 6px 10px;
+        margin-bottom: 6px;
+    }
+
+    body > .wrap > .head h1 {
+        font-size: 13px;
+        padding: 5px 10px;
+    }
+
+    body > .wrap > .head .switch a,
+    body > .wrap > .head .back {
+        display: inline-flex;
+        align-items: center;
+        min-height: 40px;
+        box-sizing: border-box;
+    }
+
+    body > .wrap > .head .back {
+        padding: 0 4px;
+    }
+
+    body > .wrap > .scroll {
+        flex: 1 1 auto;
+        min-height: 0;
+        max-height: none;
+        -webkit-overflow-scrolling: touch;
+        overscroll-behavior: contain;
+    }
+
+    /* Narrower first column; long names wrap instead of hiding behind an ellipsis (no hover titles on touch). */
+    body > .wrap td.label,
+    body > .wrap th.label {
+        min-width: 96px;
+        max-width: 96px;
+        width: 96px;
+        white-space: normal;
+        overflow-wrap: anywhere;
+        line-height: 13px;
+        padding: 3px 4px;
+    }
+
+    body > .wrap td.v {
+        min-width: 0;
+        padding: 3px 5px;
+    }
+
+    body > .wrap td.total,
+    body > .wrap th.total {
+        min-width: 0;
+        padding: 3px 5px;
+    }
+
+    /* Smaller planet heads keep the sticky header row short. */
+    body > .wrap thead th.planet {
+        padding: 3px 4px;
+    }
+
+    body > .wrap .planet .name {
+        max-width: 76px;
+        margin: 0 auto 2px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    body > .wrap .planet img {
+        width: 36px;
+        height: 36px;
+    }
+
+    /* Section heads are the collapse toggles: full tap height. */
+    body > .wrap tr.section td {
+        height: 40px;
+        box-sizing: border-box;
+    }
+
+    /* Phones: only the first column stays pinned; the total column scrolls with the planets (last column). */
+    @media (max-width: 599px) {
+        body > .wrap td.total,
+        body > .wrap th.total {
+            position: static;
+        }
+
+        body > .wrap thead th.total {
+            position: sticky;
+            top: 0;
+            right: auto;
+        }
+    }
+}

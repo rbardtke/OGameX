@@ -1,0 +1,568 @@
+/* MobileLayout part: 31-galaxy. Every rule inside @media (max-width: 899px). */
+
+/*
+ * Galaxy page (/galaxy).
+ * Scaling the whole 670 px table with OGXMobile.fit() gives a zoom of about 0.54 on a 375 px phone
+ * (6 px text, 9 px action icons), so the table is reflowed instead:
+ *   - below 900 px: the page uses the full width, navigation, filters and action icons get finger-sized;
+ *   - below 700 px: every position stays one compact row on a grid:
+ *       position | planet | planet name over "player (status)  alliance" | moon | debris | (anomaly) | actions
+ *     Names are cut with an ellipsis (the tooltips show them in full). Empty positions are slim one-line rows.
+ *     The action column shows up to four 24 px icons; the missile icon is hidden there, missile attacks stay in the
+ *     planet / moon tooltip. The column header row uses the same grid, so its labels stay above their cells.
+ */
+@media (max-width: 899px) {
+    /* ---- Page width ---- */
+    #galaxycomponent,
+    #galaxycomponent #inhalt,
+    #galaxycomponent #galaxyContent {
+        width: auto !important;
+        max-width: 100%;
+        float: none;
+    }
+
+    #galaxyContent .galaxyTable {
+        width: auto;
+        margin: 0 0 1px;
+        border-left: 0;
+        border-right: 0;
+    }
+
+    #galaxyLoading {
+        left: 50%;
+        transform: translateX(-50%);
+    }
+
+    /* ---- Navigation: galaxy / system inputs, arrows, Go, system buttons ---- */
+    #galaxyHeader {
+        height: auto;
+        margin: 0;
+        padding: 6px 4px;
+    }
+
+    #galaxyHeader form {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: center;
+        gap: 6px 2px;
+    }
+
+    #galaxyHeader form > * {
+        margin: 0;
+    }
+
+    #galaxyHeader .galaxy_icons {
+        float: none;
+        flex: 0 0 auto;
+    }
+
+    #galaxyHeader .galaxy_icons.solarsystem,
+    #galaxyHeader form > .btn_blue {
+        margin-left: 6px;
+    }
+
+    /* Arrows: the sprite stays 16 px (zoomed to 20 px); padding with a content-box background makes the tap area 40 px. */
+    #galaxyHeader .galaxy_icons.prev,
+    #galaxyHeader .galaxy_icons.next {
+        zoom: 1.25;
+        box-sizing: content-box;
+        padding: 8px 6px;
+        background-origin: content-box;
+        background-clip: content-box;
+        cursor: pointer;
+    }
+
+    #galaxyHeader #galaxy_input,
+    #galaxyHeader #system_input {
+        box-sizing: border-box;
+        width: 44px;
+        height: 40px;
+        padding: 0 2px;
+        font-size: 16px;
+        text-align: center;
+        flex: 0 0 auto;
+    }
+
+    #galaxyHeader .btn_blue {
+        float: none;
+        height: 40px;
+        line-height: 40px;
+        margin: 0;
+        padding: 0 10px;
+        font-size: 13px;
+        box-sizing: border-box;
+    }
+
+    #galaxyHeader .systembuttons {
+        float: none;
+        flex: 1 0 100%;
+        display: flex;
+        gap: 4px;
+    }
+
+    #galaxyHeader .systembuttons .btn_system_action {
+        flex: 1 1 0;
+        min-width: 0;
+        height: auto;
+        min-height: 40px;
+        line-height: 14px;
+        padding: 4px 6px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+        text-align: center;
+        white-space: normal;
+        font-size: 11px;
+    }
+
+    #galaxycomponent #galaxyHeader .systembuttons .icon_allianceBonus {
+        float: none;
+        flex: 0 0 auto;
+        margin-left: 0;
+    }
+
+    /* System espionage dialog: shown in the flow below the system buttons instead of floating over the table. */
+    #galaxyHeader #systemSpyDialog {
+        position: static !important;
+        flex: 1 1 100%;
+        box-sizing: border-box;
+    }
+
+    #galaxyHeader #systemSpyDialog p {
+        margin: 6px 0;
+        line-height: 32px;
+    }
+
+    #galaxyHeader #systemSpyDialog input,
+    #galaxyHeader #systemSpyDialog select {
+        height: 32px;
+        font-size: 16px;
+        box-sizing: border-box;
+    }
+
+    #galaxyHeader #systemSpyDialog .js_send {
+        display: block;
+        height: 40px;
+        line-height: 40px;
+        text-align: center;
+    }
+
+    /* ---- Table head: probe / recycler / missile / slot counts and the E I N S V filters ---- */
+    #galaxyContent .galaxyRow.ctGalaxyHead,
+    #galaxyContent .galaxyRow.ctGalaxyFooter,
+    #galaxyContent .galaxyRow.ctGalaxyFleetInfo {
+        height: auto !important;
+        min-height: 24px !important;
+    }
+
+    #galaxyContent .galaxyRow.ctGalaxyHead:not(.headBold) {
+        flex-wrap: wrap;
+        padding: 4px 0;
+        background-size: 100% 100%;
+    }
+
+    #galaxyContent .ctGalaxyHead .span11 {
+        flex: 1 1 100%;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 2px 10px;
+        padding: 0 4px;
+        line-height: 16px;
+    }
+
+    #galaxyContent .ctGalaxyHead .filterCell {
+        flex: 1 1 100%;
+        gap: 8px;
+        padding: 4px 0 0;
+    }
+
+    #galaxyContent .ctGalaxyHead .filterCell > div {
+        width: 40px;
+        height: 40px;
+        border-radius: 4px;
+        font-size: 16px;
+    }
+
+    #galaxyContent .ctGalaxyFooter #legend .icon_info {
+        zoom: 1.5;
+    }
+
+    #galaxyContent .ctGalaxyFooter #legend a {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 40px;
+        min-height: 40px;
+    }
+
+    /* ---- Rows: position, planet, moon, debris and action icons ---- */
+    #galaxyContent .galaxyRow.ctContentRow {
+        min-height: 36px;
+    }
+
+    #galaxyContent .galaxyRow .cellPosition {
+        width: 26px;
+        flex: 0 0 auto;
+        font-weight: 700;
+    }
+
+    /* Action icons (discover, espionage, message, buddy, missile, colonize, relocate): 20 px icons in 40 px slots. */
+    #galaxyContent .ctContentRow .cellAction {
+        width: 200px;
+        flex: 0 0 auto;
+        gap: 0;
+        justify-content: flex-start;
+    }
+
+    #galaxyContent .ctContentRow .cellAction > * {
+        zoom: 1.25;
+        box-sizing: content-box;
+        padding: 8px;
+        background-origin: content-box;
+        background-clip: content-box;
+    }
+
+    #galaxyContent .ctContentRow .cellAction > .planetDiscoverIcons,
+    #galaxyContent .ctContentRow .cellAction > .planetMoveIcons {
+        width: 16px;
+        height: 16px;
+    }
+
+    #galaxyContent .ctContentRow .cellAction > .planetDiscoverIcons > a {
+        display: block;
+        width: 100%;
+        height: 100%;
+    }
+
+    #galaxyContent .galaxyRow.headBold .cellAction {
+        width: 200px;
+        flex: 0 0 auto;
+    }
+
+    /* ---- Position 16: deep space (expedition) ---- */
+    #galaxyContent .expeditionDebrisSlotBoxRow {
+        align-items: stretch;
+        gap: 3px;
+    }
+
+    #galaxyContent .expeditionDebrisSlotBoxCell {
+        width: 26px !important;
+        height: auto;
+        min-height: 43px;
+        font-weight: 700;
+        flex: 0 0 auto;
+    }
+
+    #galaxyContent .expeditionDebrisSlotBox {
+        flex: 1 1 auto;
+        min-width: 0;
+        height: auto;
+        flex-wrap: wrap;
+        padding: 2px 4px 4px;
+    }
+
+    #galaxyContent .expeditionDebrisSlotBox > div {
+        width: auto;
+    }
+
+    #galaxyContent .expeditionDebrisSlotBox > div:first-child {
+        flex: 1 1 auto;
+        justify-content: flex-start;
+    }
+
+    #galaxyContent .expeditionDebrisSlotBox > div#expeditionDebrisSlotDebrisContainer {
+        width: auto;
+    }
+
+    #galaxyContent .expeditionDebrisSlotBox > div#expeditionDebrisSlotActions {
+        flex: 1 1 100%;
+        width: 100%;
+        flex-wrap: wrap;
+        gap: 4px;
+    }
+
+    #galaxyContent .expeditionDebrisSlotBox > div#expeditionDebrisSlotActions > div#galaxyExpeditionFleetTemplateContainer {
+        flex: 1 1 auto;
+        width: auto;
+        min-width: 0;
+        gap: 4px;
+        justify-content: flex-end;
+    }
+
+    #galaxyContent .expeditionDebrisSlotBox > div#expeditionDebrisSlotActions > div#galaxyExpeditionFleetTemplateContainer > a#expeditionFleetTemplateBtn {
+        width: auto;
+        min-height: 40px;
+        flex: 0 1 auto;
+    }
+
+    #galaxyContent .expeditionDebrisSlotBox > div#expeditionDebrisSlotActions #expeditionFleetTemplateBtn > span.expedtionFleetTemplateBtnTitle {
+        word-break: normal;
+        white-space: nowrap;
+        max-width: none;
+    }
+
+    #galaxyContent .expeditionDebrisSlotBox > div#expeditionDebrisSlotActions > div#galaxyExpeditionFleetTemplateContainer > select {
+        width: 110px;
+        height: 36px;
+        font-size: 14px;
+    }
+
+    #galaxyContent #expeditionDebrisSlotActions .btn_system_action {
+        float: none;
+        height: 40px;
+        line-height: 40px;
+        min-width: 110px;
+        padding: 0 12px;
+        box-sizing: border-box;
+        text-align: center;
+    }
+
+    /* ---- Galaxy tooltips (planet, moon, debris, player, alliance): finger-sized links ---- */
+    .galaxyTooltip .ListLinks li > a {
+        display: inline-block;
+        width: auto;
+        height: auto;
+        padding: 12px 0;
+        line-height: 16px;
+        white-space: nowrap;
+    }
+
+    /* ---- Expedition fleet templates (opened from "Expedition Fleet" in the deep space row). The ids are
+       prefixed so these rules beat the component's own <style>; the edit form is moved into a jQuery UI dialog. ---- */
+    #expeditionfleettemplatecomponent #expeditionFleetTemplates {
+        width: auto !important;
+        max-width: 100%;
+    }
+
+    #expeditionfleettemplatecomponent #expeditionFleetTemplates table.list td.slotNumber {
+        width: auto;
+        padding: 0 4px;
+    }
+
+    #expeditionfleettemplatecomponent #expeditionFleetTemplates table.list td.slotName {
+        width: auto;
+        word-break: break-word;
+    }
+
+    #expeditionfleettemplatecomponent #expeditionFleetTemplates table.list td.slotActions {
+        width: auto;
+        white-space: nowrap;
+    }
+
+    #expeditionfleettemplatecomponent #expeditionFleetTemplates table.list td.slotActions .icon_link {
+        display: inline-block;
+        box-sizing: content-box;
+        padding: 12px 10px;
+        background-origin: content-box;
+        background-clip: content-box;
+        vertical-align: middle;
+    }
+
+    #expeditionfleettemplatecomponent #expeditionFleetTemplates .addTemplate .btn_blue {
+        height: 40px;
+        line-height: 40px;
+    }
+
+    .ogx-mobile #expeditionFleetTemplatesEdit {
+        width: auto !important;
+        min-width: 0 !important;
+        max-width: 100%;
+    }
+
+    .ogx-mobile #expeditionFleetTemplatesEdit .nameRow input {
+        width: 100%;
+        max-width: 280px;
+        box-sizing: border-box;
+        font-size: 16px;
+    }
+
+    .ogx-mobile #expeditionFleetTemplatesEdit .ships {
+        width: auto;
+    }
+
+    .ogx-mobile #expeditionFleetTemplatesEdit .ship {
+        flex: 0 0 calc(50% - 3px);
+        width: auto;
+        min-width: 0;
+    }
+
+    .ogx-mobile #expeditionFleetTemplatesEdit .ship input {
+        width: 100%;
+        height: 32px;
+        box-sizing: border-box;
+        font-size: 16px;
+    }
+
+    .ogx-mobile #expeditionFleetTemplatesEdit .buttons .btn_blue {
+        width: 46%;
+        height: 40px;
+        line-height: 40px;
+    }
+
+    /* Phones: one compact grid row per position. */
+    @media (max-width: 699px) {
+        #galaxyContent .galaxyRow.ctContentRow,
+        #galaxyContent .galaxyRow.headBold {
+            display: grid;
+            grid-template-columns: 18px 30px minmax(0, 1fr) auto 28px 28px 96px;
+            grid-template-rows: auto auto;
+            column-gap: 2px;
+            row-gap: 0;
+            min-height: 28px;
+            align-items: center;
+        }
+
+        #galaxyContent .galaxyRow.ctContentRow:has(> .cellAnomaly),
+        #galaxyContent .galaxyRow.headBold:has(> .cellAnomaly) {
+            grid-template-columns: 18px 30px minmax(0, 1fr) auto 28px 28px 24px 96px;
+        }
+
+        #galaxyContent .galaxyRow.ctContentRow > .galaxyCell,
+        #galaxyContent .galaxyRow.headBold > .galaxyCell {
+            width: auto;
+            min-width: 0;
+            min-height: 0;
+        }
+
+        /* Cells that fill the row's height. */
+        #galaxyContent .galaxyRow .cellPosition,
+        #galaxyContent .galaxyRow .span1-2,
+        #galaxyContent .galaxyRow .cellPlanet,
+        #galaxyContent .galaxyRow .cellMoon,
+        #galaxyContent .galaxyRow .cellDebris,
+        #galaxyContent .galaxyRow .cellAnomaly,
+        #galaxyContent .galaxyRow .cellAction {
+            grid-row: 1 / span 2;
+            align-self: stretch;
+        }
+
+        #galaxyContent .galaxyRow .cellPosition { grid-column: 1; width: auto; font-size: 10px; }
+        #galaxyContent .galaxyRow .span1-2 { grid-column: 1 / span 2; width: auto; }
+        #galaxyContent .galaxyRow .cellPlanet { grid-column: 2; }
+        #galaxyContent .galaxyRow .cellPlanetName { grid-column: 3 / span 2; grid-row: 1; }
+        #galaxyContent .galaxyRow .cellPlayerName { grid-column: 3; grid-row: 2; }
+        #galaxyContent .galaxyRow .cellAlliance { grid-column: 4; grid-row: 2; }
+        #galaxyContent .galaxyRow .cellMoon { grid-column: 5; }
+        #galaxyContent .galaxyRow .cellDebris { grid-column: 6; }
+        #galaxyContent .galaxyRow .cellAnomaly { grid-column: 7; }
+        #galaxyContent .galaxyRow .cellAction { grid-column: -2 / -1; }
+
+        /* The middle cell: one dark box behind name, player and alliance. */
+        #galaxyContent .galaxyRow.ctContentRow::before {
+            content: "";
+            grid-column: 3 / span 2;
+            grid-row: 1 / span 2;
+            align-self: stretch;
+            background-color: rgba(0, 0, 0, 0.66);
+            border-radius: 6px;
+        }
+
+        #galaxyContent .galaxyRow.ctContentRow .cellPlanetName,
+        #galaxyContent .galaxyRow.ctContentRow .cellPlayerName,
+        #galaxyContent .galaxyRow.ctContentRow .cellAlliance {
+            display: block;
+            background: none;
+            border-radius: 0;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            text-align: left;
+            padding: 0 4px;
+        }
+
+        #galaxyContent .galaxyRow.ctContentRow .cellPlanetName {
+            line-height: 14px;
+            align-self: end;
+        }
+
+        #galaxyContent .galaxyRow.ctContentRow .cellPlanetName:empty {
+            align-self: center;
+        }
+
+        #galaxyContent .galaxyRow.ctContentRow .cellPlanetName > div {
+            display: inline-block;
+            vertical-align: middle;
+        }
+
+        #galaxyContent .galaxyRow.ctContentRow .cellPlayerName,
+        #galaxyContent .galaxyRow.ctContentRow .cellAlliance {
+            font-size: 10px;
+            line-height: 15px;
+            align-self: start;
+        }
+
+        #galaxyContent .galaxyRow.ctContentRow .cellPlayerName > span,
+        #galaxyContent .galaxyRow.ctContentRow .cellPlayerName pre {
+            display: inline;
+            font-size: inherit;
+        }
+
+        #galaxyContent .galaxyRow.ctContentRow .cellAlliance {
+            max-width: 64px;
+            padding-left: 2px;
+        }
+
+        /* Planet picture 30 px, moon and debris 27 px. */
+        #galaxyContent .galaxyRow.ctContentRow .cellPlanet > a {
+            zoom: 0.8;
+        }
+
+        #galaxyContent .galaxyRow.ctContentRow .cellMoon > a,
+        #galaxyContent .galaxyRow.ctContentRow .cellDebris > a {
+            zoom: 0.9;
+        }
+
+        /* Actions: up to four 24 px icons; spacers and the missile icon (also in the planet tooltip) are hidden. */
+        #galaxyContent .ctContentRow .cellAction {
+            width: auto;
+            justify-content: flex-start;
+            gap: 0;
+        }
+
+        #galaxyContent .ctContentRow .cellAction > .emptyAction,
+        #galaxyContent .ctContentRow .cellAction > .missleattack {
+            display: none;
+        }
+
+        #galaxyContent .ctContentRow .cellAction > * {
+            zoom: 1.2;
+            padding: 2px;
+        }
+
+        /* Header row: same grid, small labels. */
+        #galaxyContent .galaxyRow.headBold {
+            font-size: 10px;
+            line-height: 12px;
+            padding: 2px 0;
+        }
+
+        #galaxyContent .galaxyRow.headBold .cellPlanetName,
+        #galaxyContent .galaxyRow.headBold .cellPlayerName,
+        #galaxyContent .galaxyRow.headBold .cellAlliance {
+            justify-content: flex-start;
+            padding: 0 4px;
+            white-space: nowrap;
+            font-weight: 400;
+        }
+
+        #galaxyContent .galaxyRow.headBold .cellPlanetName {
+            font-weight: 700;
+        }
+
+        #galaxyContent .galaxyRow.headBold .cellAlliance {
+            padding-left: 2px;
+        }
+
+        #galaxyContent .galaxyRow.headBold .cellAction {
+            width: auto;
+        }
+
+        /* Position 16 (deep space) lines up with the position column. */
+        #galaxyContent .expeditionDebrisSlotBoxCell {
+            width: 18px !important;
+            font-size: 10px;
+        }
+    }
+}

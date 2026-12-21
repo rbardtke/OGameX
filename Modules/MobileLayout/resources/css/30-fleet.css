@@ -1,0 +1,952 @@
+/* MobileLayout part: 30-fleet. Every rule inside @media (max-width: 899px). */
+/*
+ * Fleet dispatch (/fleet: #fleet1 ship selection, #fleet2 destination, mission, briefing and cargo)
+ * and fleet movement (/fleet/movement). Everything is reflowed to the screen width; the ship tiles keep
+ * their 80 px size, 12 px apart: 3 per row on phones (< 600 px), as many as fit on tablets. Only the route
+ * track of an opened movement row (a picture) is scaled, with OGXMobile.fit in 30-fleet.js.
+ */
+@media (max-width: 899px) {
+
+    /* ---------- shared frame of both pages ---------- */
+
+    #fleetdispatchcomponent,
+    #fleetdispatchcomponent #fleet1,
+    #fleetdispatchcomponent #fleet2,
+    #fleetdispatchcomponent #inhalt,
+    #movementcomponent,
+    #movementcomponent #movement,
+    #movementcomponent #inhalt {
+        width: auto !important;
+        min-width: 0 !important;
+        max-width: 100%;
+    }
+
+    #fleetdispatchcomponent #inhalt,
+    #movementcomponent #inhalt {
+        position: relative;
+    }
+
+    /* Page banner: same picture, cropped to a lower strip. */
+    #fleetdispatchcomponent #planet,
+    #movementcomponent #planet {
+        width: auto !important;
+        height: 120px;
+        margin: 0;
+        padding: 0 !important;
+        background-size: cover;
+        background-position: center top;
+    }
+
+    #fleetdispatchcomponent #planet.shortHeader,
+    #movementcomponent #planet.shortHeader {
+        height: 36px;
+        background-size: cover;
+    }
+
+    #fleetdispatchcomponent #planet h2,
+    #movementcomponent #planet h2 {
+        width: auto !important;
+        margin: 0 !important;
+        padding: 4px 40px 0 8px !important;
+        font-size: 15px;
+        line-height: 22px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        text-align: left;
+        text-shadow: 0 0 4px #000, 0 0 2px #000;
+    }
+
+    #fleetdispatchcomponent #planet .toggleHeader,
+    #movementcomponent #planet .toggleHeader {
+        right: 6px;
+    }
+
+    #fleetdispatchcomponent .c-left,
+    #fleetdispatchcomponent .c-right,
+    #movementcomponent .c-left,
+    #movementcomponent .c-right {
+        display: none;
+    }
+
+    /* Status bars (slots, tactical retreat, mission/target/player): wrap onto several lines. */
+    #fleetdispatchcomponent .fleetStatus,
+    #movementcomponent .fleetStatus {
+        width: auto !important;
+        height: auto !important;
+        min-height: 28px;
+        margin-left: 0 !important;
+        margin-right: 0 !important;
+        padding: 2px 6px;
+        box-sizing: border-box;
+        line-height: 24px;
+        background-size: 100% 100%;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        column-gap: 12px;
+    }
+
+    #fleetdispatchcomponent .fleetStatus > br.clearfloat,
+    #fleetdispatchcomponent .fleetStatus #slots > br.clearfloat {
+        display: none;
+    }
+
+    #fleetdispatchcomponent .fleetStatus #slots {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        column-gap: 12px;
+        float: none;
+        width: auto;
+        margin: 0;
+        padding: 0;
+    }
+
+    #fleetdispatchcomponent .fleetStatus #slots > div,
+    #fleetdispatchcomponent .fleetStatus #slots .tactical_retreat form {
+        float: none;
+        margin: 0;
+        padding: 0;
+    }
+
+    #fleetdispatchcomponent .fleetStatus #slots .tactical_retreat {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+    }
+
+    #fleetdispatchcomponent .fleetStatus #slots .tactical_retreat a.help {
+        float: none;
+        margin: 0;
+    }
+
+    #fleetdispatchcomponent .fleetStatus #movements {
+        float: none;
+        margin: 0 0 0 auto;
+        padding: 0;
+    }
+
+    #fleetdispatchcomponent .fleetStatus #movements a {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        min-height: 40px;
+    }
+
+    #fleetdispatchcomponent #statusBarFleet ul {
+        width: auto;
+        margin: 0;
+        padding: 0;
+        display: flex;
+        flex-wrap: wrap;
+        column-gap: 12px;
+        line-height: 20px;
+    }
+
+    #fleetdispatchcomponent #statusBarFleet ul li {
+        margin: 0;
+        padding: 0;
+        white-space: nowrap;
+    }
+
+    /* Panels drawn with fixed-width background pictures: stretch them to the screen. */
+    #fleetdispatchcomponent #buttonz,
+    #fleetdispatchcomponent #buttonz > div,
+    #fleetdispatchcomponent #buttonz .content,
+    #fleetdispatchcomponent #buttonz .header {
+        width: auto !important;
+        max-width: 100%;
+        box-sizing: border-box;
+    }
+
+    #fleetdispatchcomponent #buttonz .content {
+        background-size: 100% auto;
+    }
+
+    #fleetdispatchcomponent #buttonz .header {
+        background-size: 100% 100%;
+    }
+
+    #fleetdispatchcomponent #buttonz .footer {
+        width: 100% !important;
+        left: 0;
+        background-size: 100% 100%;
+    }
+
+    /* ---------- step 1: ship selection ---------- */
+
+    /* "No ships on this planet" box. */
+    #fleetdispatchcomponent #warning {
+        width: auto !important;
+        height: auto;
+        min-height: 110px;
+        background-size: 100% 100%;
+    }
+
+
+    #fleetdispatchcomponent #fleet1 #technologies {
+        display: block;
+        width: auto;
+    }
+
+    #fleetdispatchcomponent #fleet1 #battleships,
+    #fleetdispatchcomponent #fleet1 #civilships {
+        width: auto !important;
+        float: none;
+    }
+
+    #fleetdispatchcomponent #fleet1 #technologies .header h2 {
+        width: auto;
+    }
+
+    /* Ship tiles at their desktop size (80 px), 12 px apart, centred: as many per row as fit (tablets),
+       3 per row on phones. The amount field hangs 31 px below each tile; 12 px from it to the next row. */
+    #fleetdispatchcomponent #fleet1 #buttonz ul#military,
+    #fleetdispatchcomponent #fleet1 #buttonz ul#civil {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, 80px);
+        justify-content: center;
+        column-gap: 12px;
+        row-gap: 12px;
+        width: auto !important;
+        height: auto !important;
+        padding: 0 4px !important;
+    }
+
+    #fleetdispatchcomponent #fleet1 #technologies li.technology {
+        margin: 0 0 31px;
+    }
+
+    #fleetdispatchcomponent #fleet1 #technologies li.technology input {
+        height: 32px;
+        bottom: -31px;
+        top: auto;
+        font-size: 16px;
+        box-sizing: border-box;
+    }
+
+    #fleetdispatchcomponent #fleet1 #allornone .allornonewrap {
+        width: auto !important;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px 10px;
+        padding: 12px 10px 16px;
+    }
+
+    #fleetdispatchcomponent #fleet1 #allornone .allornonewrap > .clearfloat {
+        display: none;
+    }
+
+    #fleetdispatchcomponent #fleet1 #allornone .secondcol {
+        order: 1;
+        float: none;
+        width: auto;
+        margin: 0;
+        padding: 0;
+    }
+
+    #fleetdispatchcomponent #fleet1 #allornone .secondcol a {
+        margin: 0 4px;
+    }
+
+    #fleetdispatchcomponent #fleet1 #allornone #continueToFleet2 {
+        order: 2;
+        float: none;
+        margin: 0 0 0 auto;
+    }
+
+    #fleetdispatchcomponent #fleet1 #allornone .firstcol {
+        order: 3;
+        float: none;
+        flex: 1 1 100%;
+        width: auto;
+        margin: 0;
+        padding: 0;
+    }
+
+    #fleetdispatchcomponent #fleet1 #allornone .firstcol > a,
+    #fleetdispatchcomponent #fleet1 #allornone #fleetExpeditionFleetTemplateContainer > a {
+        min-height: 36px;
+        line-height: 36px;
+    }
+
+    #fleetdispatchcomponent #fleet1 #allornone .show_fleet_apikey {
+        order: 4;
+    }
+
+    #fleetdispatchcomponent #fleet1 #allornone p.info {
+        order: 5;
+        flex: 1 1 100%;
+        margin: 0;
+        width: auto;
+    }
+
+    /* Standard fleets overlay (opened in a dialog, so not under #fleetdispatchcomponent any more):
+       one template per line, and the editor lists one ship per line. */
+    #sftcontainer #fleetTemplates,
+    #sftcontainer #fleetTemplates tbody,
+    #fleetTemplatesEdit table.ship_selection_table,
+    #fleetTemplatesEdit table.ship_selection_table tbody {
+        display: block;
+        width: auto !important;
+    }
+
+    #sftcontainer #fleetTemplates tr {
+        display: grid;
+        grid-template-columns: 36px minmax(0, 1fr) auto;
+        align-items: center;
+    }
+
+    #sftcontainer #fleetTemplates tr.separator th:nth-child(n+4) {
+        display: none;
+    }
+
+    #sftcontainer #fleetTemplates th,
+    #sftcontainer #fleetTemplates td {
+        display: block;
+        width: auto !important;
+        min-height: 36px;
+        padding-top: 0;
+        padding-bottom: 0;
+        align-content: center;
+    }
+
+    #sftcontainer #fleetTemplates td a {
+        position: relative;
+        margin: 0 6px;
+    }
+
+    #sftcontainer #fleetTemplates td a::after {
+        content: '';
+        position: absolute;
+        top: -12px;
+        right: -8px;
+        bottom: -12px;
+        left: -8px;
+    }
+
+    #sftcontainer #fleetTemplates td[colspan] {
+        grid-column: 1 / -1;
+        min-height: 0;
+    }
+
+    #fleetTemplatesEdit form {
+        width: auto !important;
+        max-width: 100%;
+        box-sizing: border-box;
+    }
+
+    #fleetTemplatesEdit .fleet_tpl_name {
+        display: block;
+        width: auto;
+        min-height: 0;
+        text-align: left;
+    }
+
+    #fleetTemplatesEdit #template_name {
+        width: 100% !important;
+        max-width: 100%;
+        height: 32px;
+        font-size: 16px;
+        box-sizing: border-box;
+    }
+
+    #fleetTemplatesEdit table.ship_selection_table tr {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 110px;
+        align-items: center;
+    }
+
+    #fleetTemplatesEdit table.ship_selection_table td {
+        display: block;
+        width: auto !important;
+    }
+
+    #fleetTemplatesEdit table.ship_selection_table td[colspan] {
+        grid-column: 1 / -1;
+    }
+
+    #fleetTemplatesEdit table.ship_selection_table td.shipValue input {
+        width: 100% !important;
+        height: 32px;
+        font-size: 16px;
+        box-sizing: border-box;
+    }
+
+    #fleetTemplatesEdit table.ship_selection_table td.name a.icon_link {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 40px;
+        min-height: 40px;
+    }
+
+    /* ---------- step 2: destination, mission, briefing, cargo, speed ---------- */
+
+    #fleetdispatchcomponent #fleet2 #buttonz {
+        overflow: visible;
+    }
+
+    /* Origin / destination table: the two planet boxes side by side, distance and shortcuts below. */
+    #fleetdispatchcomponent #fleet2 table#mission,
+    #fleetdispatchcomponent #fleet2 table#mission tbody {
+        display: block;
+        width: auto !important;
+    }
+
+    #fleetdispatchcomponent #fleet2 table#mission {
+        margin: -37px 6px 0 !important;
+    }
+
+    #fleetdispatchcomponent #fleet2 table#mission tr {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        column-gap: 6px;
+    }
+
+    #fleetdispatchcomponent #fleet2 table#mission tr:first-child th:nth-child(2),
+    #fleetdispatchcomponent #fleet2 table#mission tr:first-child th:nth-child(4) {
+        display: none;
+    }
+
+    #fleetdispatchcomponent #fleet2 table#mission th,
+    #fleetdispatchcomponent #fleet2 table#mission td {
+        display: block;
+        width: auto !important;
+        min-width: 0;
+    }
+
+    #fleetdispatchcomponent #fleet2 table#mission th h2 {
+        width: auto;
+    }
+
+    #fleetdispatchcomponent #fleet2 table#mission td#start {
+        grid-column: 1;
+        grid-row: 1;
+    }
+
+    #fleetdispatchcomponent #fleet2 table#mission td#target {
+        grid-column: 2;
+        grid-row: 1;
+    }
+
+    #fleetdispatchcomponent #fleet2 table#mission td#distance {
+        grid-column: 1 / -1;
+        grid-row: 2;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        padding: 6px 0 0;
+    }
+
+    #fleetdispatchcomponent #fleet2 table#mission td#distance #distanceValue {
+        margin: 0;
+    }
+
+    #fleetdispatchcomponent #fleet2 table#mission td#distance .coords {
+        height: auto;
+    }
+
+    #fleetdispatchcomponent #fleet2 table#mission td#shortcuts {
+        grid-column: 1 / -1;
+        grid-row: 3;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        column-gap: 6px;
+        padding: 6px 0 4px !important;
+    }
+
+    #fleetdispatchcomponent #fleet2 table#mission td#shortcuts > div {
+        padding: 0 !important;
+        min-width: 0;
+    }
+
+    #fleetdispatchcomponent #fleet2 table#mission td#shortcuts .glow {
+        display: block;
+    }
+
+    #fleetdispatchcomponent #fleet2 table#mission td#shortcuts .dropdown {
+        float: none;
+        width: 100% !important;
+    }
+
+    #fleetdispatchcomponent #fleet2 .planetname {
+        width: auto;
+    }
+
+    #fleetdispatchcomponent #fleet2 .target {
+        display: flex;
+        justify-content: center;
+    }
+
+    #fleetdispatchcomponent #fleet2 .target > br.clearfloat {
+        display: none;
+    }
+
+    #fleetdispatchcomponent #fleet2 #start .target a,
+    #fleetdispatchcomponent #fleet2 #target .target a {
+        float: none !important;
+        margin: 0 !important;
+        flex: none;
+    }
+
+    #fleetdispatchcomponent #fleet2 .coords {
+        height: auto;
+        padding-bottom: 6px;
+    }
+
+    #fleetdispatchcomponent #fleet2 .coords .coordsSection {
+        margin: 3px 0 1px;
+    }
+
+    #fleetdispatchcomponent #fleet2 .coords .galaxy,
+    #fleetdispatchcomponent #fleet2 .coords .system,
+    #fleetdispatchcomponent #fleet2 .coords .planet {
+        width: 42px;
+        height: 32px;
+        font-size: 16px;
+        box-sizing: border-box;
+    }
+
+    #fleetdispatchcomponent #fleet2 #fleetboxdestination .content {
+        height: auto !important;
+        padding-bottom: 14px;
+    }
+
+    /* Mission icons wrap; the label under each icon needs its own row height. */
+    #fleetdispatchcomponent #fleet2 #buttonz ul#missions {
+        float: none;
+        width: auto !important;
+        height: auto !important;
+        margin: 10px 4px 0 !important;
+        padding: 0;
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        row-gap: 30px;
+    }
+
+    #fleetdispatchcomponent #fleet2 #buttonz ul#missions li {
+        float: none;
+        margin: 0 5px;
+    }
+
+    #fleetdispatchcomponent #fleet2 #buttonz #missionNameWrapper {
+        padding-top: 30px;
+    }
+
+    /* Briefing, then cargo, then speed, one under the other. */
+    #fleetdispatchcomponent #fleet2 div#mission {
+        width: auto !important;
+        margin: -37px 6px 0 !important;
+        grid-template-columns: minmax(0, 1fr);
+        column-gap: 0;
+    }
+
+    #fleetdispatchcomponent #fleet2 div#mission > .missionHeader {
+        order: 1;
+    }
+
+    #fleetdispatchcomponent #fleet2 div#mission > #start {
+        order: 2;
+    }
+
+    #fleetdispatchcomponent #fleet2 div#mission > .missionHeader + .missionHeader {
+        order: 3;
+    }
+
+    #fleetdispatchcomponent #fleet2 div#mission > #start + .border5px {
+        order: 4;
+    }
+
+    #fleetdispatchcomponent #fleet2 div#mission > .percentageBarWrapper {
+        order: 5;
+        grid-column: 1;
+    }
+
+    #fleetdispatchcomponent #fleet2 ul.fleetBriefing {
+        display: block;
+        float: none;
+        width: auto;
+        margin: 10px 8px 10px 22px;
+    }
+
+    #fleetdispatchcomponent #fleet2 ul.fleetBriefing li {
+        line-height: 18px;
+    }
+
+    #fleetdispatchcomponent #fleet2 #holdingtime,
+    #fleetdispatchcomponent #fleet2 #expeditiontime {
+        min-height: 30px;
+        font-size: 14px;
+    }
+
+    /* Cargo: resource rows on the left, "all resources" and the cargo bar on the right, larger inputs. */
+    #fleetdispatchcomponent #fleet2 div#mission > #start + .border5px {
+        display: flex;
+        justify-content: center;
+    }
+
+    #fleetdispatchcomponent #fleet2 #resources {
+        float: none;
+        width: 100%;
+        max-width: 340px;
+        min-height: 215px;
+    }
+
+    #fleetdispatchcomponent #fleet2 #resources .res_wrap {
+        width: calc(100% - 150px) !important;
+        height: 38px;
+        box-sizing: border-box;
+    }
+
+    #fleetdispatchcomponent #fleet2 #resources .res {
+        width: auto !important;
+        margin-right: 2px;
+    }
+
+    #fleetdispatchcomponent #fleet2 #resources .res input {
+        width: 100% !important;
+        height: 20px;
+        font-size: 13px;
+        box-sizing: border-box;
+    }
+
+    #fleetdispatchcomponent #fleet2 #resources #loadAllResources,
+    #fleetdispatchcomponent #fleet2 #resources #loadRoom {
+        left: auto;
+        right: 2px;
+        width: 139px;
+    }
+
+    #fleetdispatchcomponent #fleet2 #resources .bar_container {
+        width: 129px;
+    }
+
+    /* Speed bar: full width, the steps share it. */
+    #fleetdispatchcomponent #fleet2 #speedPercentage {
+        float: none !important;
+        width: auto !important;
+        margin: 16px 0 0 !important;
+        height: 32px;
+    }
+
+    #fleetdispatchcomponent #fleet2 #speedPercentage .bar {
+        background-size: 100% 100%;
+    }
+
+    #fleetdispatchcomponent #fleet2 #speedPercentage .steps .step {
+        flex: 1 1 0;
+        width: auto;
+        min-width: 0;
+        line-height: 32px;
+        font-size: 10px;
+    }
+
+    #fleetdispatchcomponent #fleet2 #speedPercentage .steps .step.selected {
+        line-height: 28px;
+    }
+
+    #fleetdispatchcomponent #fleet2 #percentStatus {
+        float: none !important;
+    }
+
+    #fleetdispatchcomponent #fleet2 #additionalFleetSpeedInfo {
+        margin-top: 6px !important;
+    }
+
+    #fleetdispatchcomponent #fleet2 #naviActions {
+        display: flex;
+        flex-wrap: wrap-reverse;
+        justify-content: center;
+        gap: 8px;
+        padding: 10px 0;
+    }
+
+    #fleetdispatchcomponent #fleet2 #naviActions > a {
+        float: none !important;
+        margin: 0 !important;
+    }
+
+    #fleetdispatchcomponent #fleet2 #naviActions > br.clearfloat {
+        display: none;
+    }
+}
+
+/* ---------- fleet movement ---------- */
+@media (max-width: 899px) {
+    #movementcomponent #planet h2 {
+        left: 0;
+        top: 4px;
+        right: 0;
+    }
+
+    #movementcomponent .fleetStatus {
+        padding-right: 30px;
+        column-gap: 16px;
+    }
+
+    #movementcomponent .fleetStatus .fleetSlots,
+    #movementcomponent .fleetStatus .expSlots {
+        margin-left: 0;
+    }
+
+    #movementcomponent .fleetStatus .reload a {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        min-height: 36px;
+    }
+
+    #movementcomponent .fleetStatus .closeAll {
+        right: 2px;
+        top: 50%;
+        margin-top: -11px;
+    }
+}
+
+/* Rows of 656 px fit as they are down to here; below, each row becomes a card. */
+@media (max-width: 679px) {
+    #movementcomponent .fleetDetails {
+        width: auto !important;
+        margin: 5px 0 0;
+        box-sizing: border-box;
+    }
+
+    /* Opened: times and mission | return; origin, recall/union, destination; then the route track. */
+    #movementcomponent .fleetDetails.detailsOpened {
+        height: auto;
+        min-height: 92px;
+        padding: 92px 0 4px;
+    }
+
+    #movementcomponent .detailsOpened .timer {
+        left: 7px;
+        width: auto;
+        max-width: calc(50% - 10px);
+    }
+
+    #movementcomponent .detailsOpened .mission {
+        width: calc(50% - 10px);
+    }
+
+    #movementcomponent .detailsOpened .nextTimer,
+    #movementcomponent .detailsOpened .nextabsTime,
+    #movementcomponent .detailsOpened .nextMission {
+        left: auto;
+        right: 44px;
+        width: auto;
+        max-width: calc(50% - 50px);
+        text-align: right;
+    }
+
+    #movementcomponent .detailsOpened .nextTimer {
+        top: 0;
+    }
+
+    #movementcomponent .detailsOpened .marker01,
+    #movementcomponent .detailsOpened .marker02 {
+        display: none;
+    }
+
+
+    #movementcomponent .detailsOpened .originData {
+        left: 7px;
+    }
+
+    #movementcomponent .detailsOpened .originData .originPlanet {
+        position: static;
+        display: block;
+        width: auto;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        padding: 0;
+    }
+
+    #movementcomponent .detailsOpened .destinationData {
+        left: auto;
+        right: 7px;
+    }
+
+    #movementcomponent .detailsOpened .destinationData .destinationPlanet {
+        position: static;
+        display: block;
+        width: auto;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        padding: 0;
+    }
+
+    #movementcomponent .detailsOpened .originData,
+    #movementcomponent .detailsOpened .destinationData {
+        top: 50px;
+        height: 32px;
+        width: calc(50% - 48px);
+        white-space: nowrap;
+        overflow: hidden;
+    }
+
+    #movementcomponent .detailsOpened .destinationData .destinationCoords {
+        position: absolute;
+        top: 2px;
+        right: 0;
+    }
+
+    #movementcomponent .detailsOpened .destinationData .destinationPlanet {
+        margin-top: 15px;
+    }
+
+    #movementcomponent .detailsOpened .originData .originPlanet {
+        margin-top: 0;
+    }
+
+    /* The route track keeps its pictures and is scaled to the card width (30-fleet.js). */
+    #movementcomponent .detailsOpened .starStreak {
+        position: relative;
+        display: block;
+        left: 0;
+        top: 0;
+        margin: 0 auto;
+        padding: 0;
+    }
+
+    /* Recall, fleet union and the open/close switch: 40 px tap targets. */
+    #movementcomponent .fleetDetails .reversal,
+    #movementcomponent .fleetDetails .fedAttack,
+    #movementcomponent .fleetDetails .openDetails {
+        width: 40px !important;
+        height: 40px !important;
+        padding: 0;
+        line-height: normal;
+    }
+
+    #movementcomponent .fleetDetails .reversal,
+    #movementcomponent .fleetDetails .fedAttack,
+    #movementcomponent .fleetDetails .openDetails {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: visible;
+    }
+
+    /* The icons keep their size; an invisible frame around each takes the tap. */
+    #movementcomponent .fleetDetails .reversal a,
+    #movementcomponent .fleetDetails .fedAttack a,
+    #movementcomponent .fleetDetails .openDetails a {
+        position: relative;
+        display: block;
+    }
+
+    #movementcomponent .fleetDetails .reversal a::after,
+    #movementcomponent .fleetDetails .fedAttack a::after,
+    #movementcomponent .fleetDetails .openDetails a::after {
+        content: '';
+        position: absolute;
+        top: -12px;
+        right: -12px;
+        bottom: -12px;
+        left: -12px;
+    }
+
+    #movementcomponent .fleetDetails .openDetails {
+        left: auto !important;
+        right: 0;
+        top: 0 !important;
+    }
+
+    #movementcomponent .detailsOpened .reversal,
+    #movementcomponent .detailsOpened .fedAttack {
+        top: 46px !important;
+    }
+
+    #movementcomponent .detailsOpened .reversal {
+        left: calc(50% - 40px) !important;
+    }
+
+    #movementcomponent .detailsOpened .fedAttack {
+        left: 50% !important;
+    }
+
+    /* Closed: time and mission, recall/union, switch; then origin, direction, destination. */
+    #movementcomponent .fleetDetails.detailsClosed {
+        height: 64px;
+    }
+
+    #movementcomponent .detailsClosed .timer {
+        top: 2px;
+        width: auto;
+    }
+
+    #movementcomponent .detailsClosed .mission {
+        left: 7px;
+        top: 18px;
+        width: calc(50% - 50px);
+    }
+
+    #movementcomponent .detailsClosed .reversal,
+    #movementcomponent .detailsClosed .fedAttack {
+        top: 0 !important;
+    }
+
+    #movementcomponent .detailsClosed .reversal {
+        left: calc(50% - 40px) !important;
+    }
+
+    #movementcomponent .detailsClosed .fedAttack {
+        left: 50% !important;
+    }
+
+    #movementcomponent .detailsClosed .nextTimer,
+    #movementcomponent .detailsClosed .nextabsTime,
+    #movementcomponent .detailsClosed .nextMission,
+    #movementcomponent .detailsClosed .marker01,
+    #movementcomponent .detailsClosed .marker02,
+    #movementcomponent .detailsClosed .fleetVisualisation,
+    #movementcomponent .detailsClosed .starStreak {
+        display: none;
+    }
+
+    #movementcomponent .detailsClosed .originData,
+    #movementcomponent .detailsClosed .destinationData {
+        top: 40px;
+        width: calc(50% - 22px);
+    }
+
+    #movementcomponent .detailsClosed .originData {
+        left: 7px;
+    }
+
+    #movementcomponent .detailsClosed .destinationData {
+        left: auto;
+        right: 7px;
+        text-align: right;
+    }
+
+    #movementcomponent .detailsClosed .destinationData .destinationPlanet {
+        position: static;
+        display: inline;
+        width: auto;
+        padding: 0;
+    }
+
+    #movementcomponent .detailsClosed .destinationData .destinationCoords {
+        position: static;
+        display: inline;
+        padding: 0;
+    }
+
+    #movementcomponent .detailsClosed .fleetDetailButton {
+        left: calc(50% - 8px);
+        top: 44px;
+    }
+}
+
+@media (max-width: 599px) {
+    #fleetdispatchcomponent #fleet1 #buttonz ul#military,
+    #fleetdispatchcomponent #fleet1 #buttonz ul#civil {
+        grid-template-columns: repeat(3, 80px);
+    }
+}

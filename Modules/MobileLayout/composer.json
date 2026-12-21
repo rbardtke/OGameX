@@ -1,0 +1,10 @@
+{
+    "name": "ogamex/mobile-layout",
+    "description": "Optional phone layout for the OGameX game pages.",
+    "type": "library",
+    "autoload": {
+        "psr-4": {
+            "Modules\\MobileLayout\\": "app/"
+        }
+    }
+}

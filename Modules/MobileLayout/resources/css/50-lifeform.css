@@ -1,0 +1,406 @@
+/* MobileLayout part: 50-lifeform. Every rule inside @media (max-width: 899px). */
+/*
+ * Lifeform buildings (/lifeform), lifeform research (/lifeform/research), lifeforms selection (/lifeform/settings)
+ * and the Artefact Shop (/artefact-shop). The fixed 654-670 px boxes become fluid (capped at their desktop width).
+ * Nothing is scaled down: tiles keep their 100 px size, 12 px apart, centred: 3 per row on phones (< 600 px), as
+ * many as fit on tablets; the research tiers (6 tiles each) sit side by side 2 per row from 700 px and stack 3 per
+ * row below. Queue boxes: one full-width bar per row on phones, 220 px boxes side by side on tablets.
+ * Narrow phones also stack the species card columns and the artefact shop tier rows.
+ * The technology details panel itself belongs to 21-buildings-research-shipyard.
+ */
+@media (max-width: 899px) {
+
+    /* ---- Page containers ------------------------------------------------------------------------------- */
+    #lfbuildingscomponent.maincontent,
+    #lfresearchcomponent.maincontent,
+    #lfsettingscomponent.maincontent,
+    #artifactshopcomponent.maincontent {
+        width: auto !important;
+        max-width: 670px;
+        margin-left: auto;
+        margin-right: auto;
+        float: none;
+    }
+
+    /* ---- Buildings / research: picture header ---------------------------------------------------------- */
+    #lfbuildings header,
+    #lfresearch header {
+        width: auto;
+        max-width: 654px;
+        height: 170px;
+        margin: 0 3px 8px;
+        background-size: cover;
+        background-position: center;
+    }
+
+    #lfbuildings header::after,
+    #lfresearch header::after {
+        left: -6px;
+        right: -6px;
+        width: auto;
+    }
+
+    #lfbuildings header h2,
+    #lfresearch header h2 {
+        left: 8px;
+        right: 8px;
+        overflow: hidden;
+        font-size: 15px;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+    }
+
+    /* The header link slots keep their sprite width; never wider than the header. */
+    #lfbuildings header .slot,
+    #lfresearch header .slot {
+        max-width: calc(100% - 8px);
+    }
+
+    /* Research: the artefacts counter (inline-placed over the bottom link slot) moves under the title, so the
+       Lifeform Buildings link stays tappable. */
+    #lfresearch header > div.slot[style] {
+        top: 36px;
+        bottom: auto !important;
+        right: 8px !important;
+        width: auto;
+        height: auto;
+        line-height: 16px;
+    }
+
+    /* ---- Buildings / research: tile boxes -------------------------------------------------------------- */
+    #lfbuildings #technologies,
+    #lfresearch #technologies,
+    #lfresearch #additionalinformation {
+        width: auto;
+        max-width: 654px;
+        margin: 0 3px 7px;
+    }
+
+    #lfbuildings #technologies::before,
+    #lfbuildings #technologies::after,
+    #lfresearch #technologies::before,
+    #lfresearch #technologies::after,
+    #lfresearch #additionalinformation::before,
+    #lfresearch #additionalinformation::after {
+        left: -9px;
+        right: -9px;
+        width: auto;
+    }
+
+    /* Slot choice of a reset research slot (inline 654 px). */
+    #lfresearch #lfdetails_wrapper .lfdetails {
+        width: auto !important;
+        max-width: 654px;
+        margin: 0 3px 7px !important;
+        scroll-margin-top: calc(var(--ogx-topbar-height, 48px) + 8px);
+    }
+
+    #lfresearch #lfdetails_wrapper .lfdetails .content {
+        overflow-x: auto;
+    }
+
+    /* ---- Buildings / research: tile grids (desktop tile size, 12 px apart, centred) ----------------------- */
+    #lfbuildings #technologies .icons,
+    #lfresearch #technologies .icons {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, 100px);
+        justify-content: center;
+        column-gap: 12px;
+        row-gap: 12px;
+        padding: 0;
+    }
+
+    /* The desktop row filler would take a grid cell. */
+    #lfbuildings #technologies .icons::after,
+    #lfresearch #technologies .icons::after {
+        display: none;
+    }
+
+    /* Production queue boxes: 220 px boxes side by side, wrapping, 12 px apart (one per row on phones). */
+    #lfbuildingscomponent #productionboxBottom,
+    #lfresearchcomponent #productionboxBottom {
+        width: auto;
+        min-height: 0;
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        column-gap: 12px;
+        row-gap: 0;
+    }
+
+    #lfbuildingscomponent #productionboxBottom .boxColumn,
+    #lfresearchcomponent #productionboxBottom .boxColumn {
+        flex: 0 0 auto;
+        float: none;
+        margin-left: 0;
+        margin-right: 0;
+    }
+
+    /* ---- Lifeforms selection (settings) ---------------------------------------------------------------- */
+    #lfsettingscomponent #planet {
+        width: auto;
+        max-width: 670px;
+    }
+
+    /* Title next to the header emblem, clear of the toggle arrow. */
+    #lfsettingscomponent #planet h2 {
+        width: auto;
+        margin: 0 40px 0 56px;
+    }
+
+    /* Moon / no lifeform possible notice. */
+    #lfsettingscomponent #warning {
+        width: auto;
+        max-width: 670px;
+        background-size: 100% 100%;
+    }
+
+    #lfsettingscomponent #technologies {
+        width: auto;
+        max-width: 664px;
+    }
+
+    #lfsettingscomponent #technologies .lfsettingsContentWrapper {
+        margin: 10px 3px 0;
+    }
+
+    #lfsettingscomponent #technologies .lfsettingsContentWrapper::before,
+    #lfsettingscomponent #technologies .lfsettingsContentWrapper::after {
+        left: -6px;
+        right: -6px;
+        width: auto;
+    }
+
+    #lfsettingscomponent #technologies .lfsettingsContentWrapper .lfsettingsContent {
+        width: 100%;
+        max-width: 640px;
+    }
+
+    #lfsettingscomponent .lifeform-item-text {
+        width: auto;
+        max-width: 521px;
+    }
+
+    #lfsettingscomponent .lifeform-item-wrapper > p,
+    #lfsettingscomponent .lifeform-item-bottom {
+        width: auto;
+    }
+
+    #lfsettingscomponent #technologies .lifeformTechnology {
+        width: auto;
+        margin-right: 7px;
+    }
+
+    #lfsettingscomponent #technologies .lifeformTechnologyRows,
+    #lfsettingscomponent #technologies .technologyRow {
+        width: 100%;
+    }
+
+    /* ---- Artefact Shop -------------------------------------------------------------------------------- */
+    #artifactshopcomponent #planet {
+        width: auto;
+        max-width: 670px;
+    }
+
+    #artifactshopcomponent #header_text h2 {
+        width: auto;
+        margin: 0 8px;
+        text-align: center;
+    }
+
+    #artifactshopcomponent #artifactshop .as_info,
+    #artifactshopcomponent #artifactshop .as_tier,
+    #artifactshopcomponent #artifactshop .as_note {
+        margin-left: 3px;
+        margin-right: 3px;
+    }
+
+    /* ---- Research tiers: one below the other below 700 px (two 100 px tiles + gap need 212 px per tier) ---- */
+    @media (max-width: 699px) {
+        #lfresearch #technologies {
+            flex-direction: column;
+        }
+
+        #lfresearch #technologies .tier1Container,
+        #lfresearch #technologies .tier2Container,
+        #lfresearch #technologies .tier3Container {
+            width: auto;
+        }
+
+        /* Six tiles per tier: two full rows of three. */
+        #lfresearch #technologies .icons {
+            grid-template-columns: repeat(3, 100px);
+        }
+
+        #lfresearch #technologies .tier1Container h3::after,
+        #lfresearch #technologies .tier2Container h3::after {
+            right: -5px;
+            background: url("/img/icons/80db96934a5b82ce002f839cd85a44.png");
+        }
+
+        #lfresearch #technologies .tier2Container h3::before,
+        #lfresearch #technologies .tier3Container h3::before {
+            left: -5px;
+            background: url("/img/icons/127bd495b9325216af08a588ecc540.png");
+        }
+    }
+
+    /* ---- Phones: tiles 3 per row, queue boxes one full-width bar per row ------------------------------- */
+    @media (max-width: 599px) {
+        #lfbuildings #technologies .icons {
+            grid-template-columns: repeat(3, 100px);
+        }
+
+        #lfbuildingscomponent #productionboxBottom,
+        #lfresearchcomponent #productionboxBottom {
+            display: block;
+        }
+
+        #lfbuildingscomponent #productionboxBottom .boxColumn,
+        #lfresearchcomponent #productionboxBottom .boxColumn,
+        #lfbuildingscomponent #productionboxBottom .injectedComponent,
+        #lfresearchcomponent #productionboxBottom .injectedComponent,
+        #lfbuildingscomponent #productionboxBottom .content-box-s,
+        #lfresearchcomponent #productionboxBottom .content-box-s {
+            width: auto;
+        }
+
+        #lfbuildingscomponent #productionboxBottom .content-box-s .header,
+        #lfresearchcomponent #productionboxBottom .content-box-s .header,
+        #lfbuildingscomponent #productionboxBottom .content-box-s .footer,
+        #lfresearchcomponent #productionboxBottom .content-box-s .footer {
+            background-size: 100% 100%;
+        }
+
+        #lfbuildingscomponent #productionboxBottom .content-box-s .content,
+        #lfresearchcomponent #productionboxBottom .content-box-s .content {
+            background-size: 100% auto;
+        }
+
+        #lfbuildingscomponent #productionboxBottom .content-box-s .header h3,
+        #lfresearchcomponent #productionboxBottom .content-box-s .header h3,
+        #lfbuildingscomponent #productionboxBottom .content-box-s .content td.idle,
+        #lfresearchcomponent #productionboxBottom .content-box-s .content td.idle {
+            width: auto;
+        }
+
+        #lfbuildingscomponent #productionboxBottom .content-box-s .content table.construction,
+        #lfresearchcomponent #productionboxBottom .content-box-s .content table.construction {
+            width: 100%;
+        }
+    }
+
+    /* ---- Phones: one column ----------------------------------------------------------------------------- */
+    @media (max-width: 659px) {
+        #lfresearch #additionalinformation {
+            flex-direction: column;
+            padding-top: 4px;
+            padding-bottom: 4px;
+        }
+
+        /* Lifeforms: the select button below the text, the technology lists as name over description. */
+        #lfsettingscomponent .lifeform-item-text {
+            margin-left: 92px;
+        }
+
+        #lfsettingscomponent .lifeform-item-wrapper {
+            padding: 6px 8px;
+        }
+
+        #lfsettingscomponent a.select-button {
+            position: relative;
+            display: block;
+            right: auto;
+            bottom: auto;
+            margin: 8px 0 12px auto;
+        }
+
+        #lfsettingscomponent .lifeformSelectForm {
+            padding-right: 8px;
+        }
+
+        #lfsettingscomponent #technologies .technologyRow {
+            flex-direction: column;
+            margin-bottom: 4px;
+        }
+
+        #lfsettingscomponent #technologies .technologyInfo {
+            width: auto;
+            min-height: 0;
+        }
+
+        /* Artefact Shop: each tier as standard rewards in a row, then the staff bonus below. */
+        #artifactshopcomponent #artifactshop .as_tier {
+            display: flex;
+            flex-wrap: wrap;
+        }
+
+        #artifactshopcomponent #artifactshop .as_tier h3 {
+            box-sizing: border-box;
+            flex: 0 0 100%;
+            order: 0;
+        }
+
+        #artifactshopcomponent #artifactshop .as_headers,
+        #artifactshopcomponent #artifactshop .as_items {
+            display: contents;
+        }
+
+        #artifactshopcomponent #artifactshop .as_headers div {
+            flex: 0 0 100%;
+            box-sizing: border-box;
+            order: 1;
+        }
+
+        #artifactshopcomponent #artifactshop .as_item {
+            box-sizing: border-box;
+            flex: 1 1 0;
+            min-width: 0;
+            order: 2;
+        }
+
+        #artifactshopcomponent #artifactshop .as_item:nth-last-child(2):not(.bonus),
+        #artifactshopcomponent #artifactshop .as_item:last-child {
+            border-right: none;
+        }
+
+        #artifactshopcomponent #artifactshop .as_headers div.bonus {
+            flex: 0 0 100%;
+            order: 3;
+            border-top: 1px solid #1e2328;
+            background: #1a1610;
+        }
+
+        #artifactshopcomponent #artifactshop .as_item.bonus {
+            flex: 0 0 100%;
+            order: 4;
+        }
+    }
+}
+
+@media (max-width: 899px) and (pointer: coarse) {
+    /* Reset / restore tier and slot choice buttons, Artefact Shop buy buttons: finger-sized. */
+    #lfresearch #technologies form .btn_blue,
+    #lfresearch #lfdetails_wrapper .btn_blue {
+        min-height: 40px;
+        padding-left: 12px;
+        padding-right: 12px;
+    }
+
+    #artifactshopcomponent #artifactshop .as_btn {
+        min-height: 40px;
+        line-height: 38px;
+        box-sizing: border-box;
+        padding: 0 16px;
+    }
+
+    /* The species select button keeps its 25 px sprite; its tap area reaches 41 px. */
+    #lfsettingscomponent a.select-button::after {
+        position: absolute;
+        top: -8px;
+        right: 0;
+        bottom: -8px;
+        left: 0;
+        content: "";
+    }
+}

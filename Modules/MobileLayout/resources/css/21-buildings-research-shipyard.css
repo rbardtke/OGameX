@@ -1,0 +1,516 @@
+/* MobileLayout part: 21-buildings-research-shipyard. Every rule inside @media (max-width: 899px). */
+
+/*
+ * Facilities, research, shipyard and defence pages (tile grids, header picture, queue boxes) and the
+ * technology details panel (#technologydetails). The panel rules are generic: the same panel opens on
+ * resources, lifeform and other pages. Everything else is scoped to the four page components.
+ * Nothing is scaled down: tiles keep their desktop size (100 px facilities / defence, 80 px research /
+ * shipyard), 3 per row on phones (< 600 px), as many as fit on tablets, 12 px apart. Queue boxes: one
+ * full-width bar per row on phones, 220 px boxes side by side (12 px apart) on tablets.
+ */
+@media (max-width: 899px) {
+
+    #facilitiescomponent,
+    #facilitiescomponent #facilities,
+    #researchcomponent,
+    #researchcomponent #research,
+    #shipyardcomponent,
+    #shipyardcomponent #shipyard,
+    #defensescomponent,
+    #defensescomponent #defense {
+        width: auto;
+        max-width: 100%;
+    }
+
+    /* ---------------------------------------------------------------- header picture */
+
+    #facilitiescomponent header[data-anchor],
+    #researchcomponent header[data-anchor],
+    #shipyardcomponent header[data-anchor],
+    #defensescomponent header[data-anchor] {
+        width: auto;
+        height: 150px;
+        margin: 0 0 6px;
+        background-size: cover;
+        background-position: center;
+    }
+
+    #facilitiescomponent header[data-anchor] h2,
+    #researchcomponent header[data-anchor] h2,
+    #shipyardcomponent header[data-anchor] h2,
+    #defensescomponent header[data-anchor] h2 {
+        left: 0;
+        max-width: 100%;
+        box-sizing: border-box;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    /* Corner pieces of the facilities header: keep them on the shortened header's bottom corners. */
+    #facilitiescomponent #facilities > .c-left,
+    #facilitiescomponent #facilities > .c-right {
+        top: 114px;
+    }
+
+    #facilitiescomponent #facilities > .c-right {
+        left: auto;
+        right: 0;
+    }
+
+    /* Jump gate / alliance depot link in the header (sprite button, kept at its size). */
+    #facilitiescomponent header[data-anchor] .slot {
+        right: 0;
+        bottom: 0;
+        max-width: 100%;
+    }
+
+    /* ---------------------------------------------------------------- tile grids */
+
+    #facilitiescomponent #technologies,
+    #researchcomponent #technologies,
+    #shipyardcomponent #technologies,
+    #defensescomponent #technologies {
+        width: auto;
+        margin: 0 0 6px;
+        padding: 0 4px;
+        box-sizing: border-box;
+    }
+
+    /* Research and shipyard: sections side by side while they fit, stacked otherwise. */
+    #researchcomponent #technologies,
+    #shipyardcomponent #technologies {
+        flex-wrap: wrap;
+        column-gap: 12px;
+    }
+
+    #researchcomponent #technologies > div,
+    #shipyardcomponent #technologies > div {
+        flex: 1 0 264px;
+        max-width: 100%;
+        min-width: 0;
+    }
+
+    /* Basis = the section's desktop row (5, 4 or 3 tiles of 80 px, 12 px apart), so wide sections never
+       share a phone row. */
+    #researchcomponent #technologies > #technologies_basic,
+    #researchcomponent #technologies > #technologies_advanced {
+        flex-basis: 448px;
+    }
+
+    #shipyardcomponent #technologies > #technologies_battle {
+        flex-basis: 356px;
+    }
+
+    #shipyardcomponent #technologies > #technologies_civil {
+        flex-basis: 264px;
+    }
+
+    #facilitiescomponent #technologies h3,
+    #researchcomponent #technologies h3,
+    #shipyardcomponent #technologies h3,
+    #defensescomponent #technologies h3 {
+        width: auto;
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+    }
+
+    /* Tile grids: desktop tile size, 12 px apart, centred; as many per row as fit (tablets). */
+    #facilitiescomponent #technologies ul.icons,
+    #researchcomponent #technologies ul.icons,
+    #shipyardcomponent #technologies ul.icons,
+    #defensescomponent #technologies ul.icons {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, 80px);
+        justify-content: center;
+        column-gap: 12px;
+        row-gap: 12px;
+        width: auto;
+        padding: 0;
+    }
+
+    #facilitiescomponent #technologies ul.icons,
+    #defensescomponent #technologies ul.icons {
+        grid-template-columns: repeat(auto-fill, 100px);
+    }
+
+    /* ---------------------------------------------------------------- queue boxes */
+
+    /* Tablets: the 220 px boxes side by side, wrapping, 12 px apart. */
+    #facilitiescomponent #productionboxBottom,
+    #researchcomponent #productionboxBottom,
+    #shipyardcomponent #productionboxBottom,
+    #defensescomponent #productionboxBottom {
+        width: auto;
+        min-height: 0;
+        flex-wrap: wrap;
+        justify-content: center;
+        column-gap: 12px;
+        row-gap: 0;
+    }
+
+    #facilitiescomponent #productionboxBottom .boxColumn,
+    #researchcomponent #productionboxBottom .boxColumn,
+    #shipyardcomponent #productionboxBottom .boxColumn,
+    #defensescomponent #productionboxBottom .boxColumn {
+        flex: 0 0 auto;
+    }
+
+    #facilitiescomponent .content-box-s .build-faster,
+    #researchcomponent .content-box-s .build-faster,
+    #shipyardcomponent .content-box-s .build-faster,
+    #defensescomponent .content-box-s .build-faster {
+        min-height: 40px;
+    }
+
+    /* Phones: tiles 3 per row; queue boxes one full-width bar per row, frame stretched. */
+    @media (max-width: 599px) {
+        #facilitiescomponent #technologies ul.icons,
+        #defensescomponent #technologies ul.icons {
+            grid-template-columns: repeat(3, 100px);
+        }
+
+        #researchcomponent #technologies ul.icons,
+        #shipyardcomponent #technologies ul.icons {
+            grid-template-columns: repeat(3, 80px);
+        }
+
+        #facilitiescomponent #productionboxBottom,
+        #researchcomponent #productionboxBottom,
+        #shipyardcomponent #productionboxBottom,
+        #defensescomponent #productionboxBottom {
+            display: block;
+        }
+
+        #facilitiescomponent #productionboxBottom .boxColumn,
+        #researchcomponent #productionboxBottom .boxColumn,
+        #shipyardcomponent #productionboxBottom .boxColumn,
+        #defensescomponent #productionboxBottom .boxColumn,
+        #facilitiescomponent #productionboxBottom .injectedComponent,
+        #researchcomponent #productionboxBottom .injectedComponent,
+        #shipyardcomponent #productionboxBottom .injectedComponent,
+        #defensescomponent #productionboxBottom .injectedComponent,
+        #facilitiescomponent #productionboxBottom .content-box-s,
+        #researchcomponent #productionboxBottom .content-box-s,
+        #shipyardcomponent #productionboxBottom .content-box-s,
+        #defensescomponent #productionboxBottom .content-box-s {
+            width: auto;
+        }
+
+        #facilitiescomponent #productionboxBottom .content-box-s .header,
+        #researchcomponent #productionboxBottom .content-box-s .header,
+        #shipyardcomponent #productionboxBottom .content-box-s .header,
+        #defensescomponent #productionboxBottom .content-box-s .header,
+        #facilitiescomponent #productionboxBottom .content-box-s .footer,
+        #researchcomponent #productionboxBottom .content-box-s .footer,
+        #shipyardcomponent #productionboxBottom .content-box-s .footer,
+        #defensescomponent #productionboxBottom .content-box-s .footer {
+            background-size: 100% 100%;
+        }
+
+        #facilitiescomponent #productionboxBottom .content-box-s .content,
+        #researchcomponent #productionboxBottom .content-box-s .content,
+        #shipyardcomponent #productionboxBottom .content-box-s .content,
+        #defensescomponent #productionboxBottom .content-box-s .content {
+            background-size: 100% auto;
+        }
+
+        #facilitiescomponent #productionboxBottom .content-box-s .header h3,
+        #researchcomponent #productionboxBottom .content-box-s .header h3,
+        #shipyardcomponent #productionboxBottom .content-box-s .header h3,
+        #defensescomponent #productionboxBottom .content-box-s .header h3,
+        #facilitiescomponent #productionboxBottom .content-box-s .content td.idle,
+        #researchcomponent #productionboxBottom .content-box-s .content td.idle,
+        #shipyardcomponent #productionboxBottom .content-box-s .content td.idle,
+        #defensescomponent #productionboxBottom .content-box-s .content td.idle {
+            width: auto;
+        }
+
+        #facilitiescomponent #productionboxBottom .content-box-s .content table.construction,
+        #researchcomponent #productionboxBottom .content-box-s .content table.construction,
+        #shipyardcomponent #productionboxBottom .content-box-s .content table.construction,
+        #defensescomponent #productionboxBottom .content-box-s .content table.construction {
+            width: 100%;
+        }
+    }
+
+    /* ---------------------------------------------------------------- technology details panel */
+
+    /* In the page flow instead of sliding over the header; the header steps aside while it is open. */
+    #technologydetails_wrapper {
+        position: static !important;
+        width: auto !important;
+        height: auto !important;
+        overflow: visible;
+        margin: 0 0 6px;
+        scroll-margin-top: calc(var(--ogx-topbar-height, 48px) + 6px);
+    }
+
+    #technologydetails_wrapper.slide-down:not(.slide-up) {
+        display: none;
+    }
+
+    header[data-anchor="technologyDetails"]:has(+ #technologydetails_wrapper.slide-up) {
+        display: none;
+    }
+
+    #technologydetails_content {
+        position: relative !important;
+        top: 0 !important;
+        left: 0 !important;
+        width: auto !important;
+        height: auto !important;
+        animation: none !important;
+        /* The desktop background is a 654 x 300 picture of the old layout; use its colours instead. */
+        background: linear-gradient(to bottom, #18232e 0, #22303d 110px, #1e2b39 200px, #151f29 100%);
+        border: 1px solid #000;
+        box-sizing: border-box;
+    }
+
+    #technologydetails {
+        position: relative !important;
+        top: auto !important;
+        left: auto !important;
+        width: auto !important;
+        height: auto !important;
+        box-sizing: border-box;
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+        grid-template-areas:
+            "title  title"
+            "pic    info"
+            "pic    down"
+            "costs  costs"
+            "amount amount"
+            "build  build"
+            "desc   desc";
+        grid-template-rows: auto auto 1fr;
+        column-gap: 8px;
+        row-gap: 6px;
+        padding-bottom: 6px;
+    }
+
+    #technologydetails > .content,
+    #technologydetails > .content > .information {
+        display: contents;
+    }
+
+    #technologydetails > .content > h3 {
+        grid-area: title;
+        position: relative;
+        top: auto;
+        left: auto;
+        right: auto;
+        width: auto;
+        margin: 0;
+        padding-right: 40px;
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+    }
+
+    #technologydetails > .content > .close {
+        grid-area: title;
+        justify-self: end;
+        align-self: center;
+        position: relative;
+        top: auto;
+        right: auto;
+        width: 26px;
+        height: 26px;
+        margin-right: 4px;
+        font-size: 16px;
+        line-height: 24px;
+    }
+
+    /* Bigger touch area than the visible box. */
+    #technologydetails > .content > .close::after,
+    #technologydetails .description .details::after {
+        content: "";
+        position: absolute;
+        inset: -8px;
+    }
+
+    #technologydetails > .content > .information > .level,
+    #technologydetails > .content > .information > .amount {
+        grid-area: title;
+        justify-self: end;
+        align-self: center;
+        position: relative;
+        top: auto;
+        left: auto;
+        right: auto;
+        margin-right: 40px;
+        background: none;
+        z-index: 1;
+    }
+
+    /* Picture at 60 %; the tech tree button keeps a usable size. */
+    #technologydetails > .sprite {
+        grid-area: pic;
+        position: relative;
+        top: auto;
+        left: auto;
+        zoom: 0.6;
+        align-self: start;
+        background-color: #000;
+    }
+
+    #technologydetails > .sprite .technology_tree {
+        zoom: 1.4;
+        top: auto;
+        bottom: 0;
+    }
+
+    #technologydetails > .content > .information > ul.narrow {
+        grid-area: info;
+        display: block;
+        width: auto;
+        min-width: 0;
+        margin: 0;
+        padding-right: 4px;
+    }
+
+    #technologydetails ul.narrow li {
+        margin-bottom: 6px;
+        line-height: 16px;
+    }
+
+    #technologydetails .shipyardSelection {
+        row-gap: 4px;
+    }
+
+    #technologydetails .shipyardSelection label {
+        line-height: 20px;
+    }
+
+    #technologydetails > .content > .information > .downgrade {
+        grid-area: down;
+        justify-self: start;
+        align-self: start;
+        position: relative;
+        top: auto;
+        left: auto;
+        right: auto;
+    }
+
+    #technologydetails > .content > .information > .costs {
+        grid-area: costs;
+        position: relative;
+        top: auto;
+        left: auto;
+        right: auto;
+        width: auto;
+        padding: 0 4px;
+    }
+
+    #technologydetails .costs ul li {
+        margin-bottom: 4px;
+    }
+
+    #technologydetails > .content > .information > .build_amount {
+        grid-area: amount;
+        position: relative;
+        top: auto;
+        right: auto;
+        left: auto;
+        margin: 0 4px;
+        align-items: center;
+        flex-wrap: wrap;
+    }
+
+    #technologydetails .build_amount label {
+        position: static;
+        flex: 0 0 100%;
+        margin-bottom: 4px;
+    }
+
+    #technologydetails #build_amount {
+        flex: 1 1 0;
+        min-width: 0;
+        height: 40px;
+        box-sizing: border-box;
+    }
+
+    #technologydetails .build_amount .maximum {
+        position: relative;
+        height: 40px;
+    }
+
+    #technologydetails .build_amount .maximum::before {
+        left: -36px;
+    }
+
+    #technologydetails > .content > .information > .build-it_wrap {
+        grid-area: build;
+        justify-self: center;
+        position: relative;
+        top: auto;
+        left: auto;
+        right: auto;
+        margin: 0;
+    }
+
+    #technologydetails > .description {
+        grid-area: desc;
+        position: relative;
+        top: auto;
+        left: auto;
+        right: auto;
+        width: auto;
+        height: auto;
+        overflow: hidden;
+    }
+
+    #technologydetails .description .txt_box {
+        float: none;
+        width: auto;
+    }
+
+    #technologydetails .description .details {
+        position: relative;
+        width: 24px;
+        height: 24px;
+        margin: 0 6px 4px 0;
+    }
+
+    /* Storage / missile silo capacity row: stacked instead of 195 + 447 px side by side. */
+    #technologydetails .description .capacity,
+    #technologydetails .description .fill_capacity_info {
+        float: none;
+        width: auto;
+        height: auto;
+        min-height: 52px;
+    }
+
+    #technologydetails .description .capacity {
+        margin-bottom: 4px;
+    }
+
+    #technologydetails .description .fill_capacity_info {
+        display: flex;
+        margin-bottom: 4px;
+    }
+
+    #technologydetails .description .fill_capacity_info .action {
+        float: none;
+        width: auto;
+        flex: 1 1 auto;
+        gap: 6px;
+        padding: 4px 6px;
+    }
+
+    #technologydetails .description .fill_capacity_info .action .description {
+        width: auto;
+        flex: 1 1 auto;
+    }
+
+    #technologydetails .description .fill_capacity_info .btn {
+        white-space: nowrap;
+    }
+
+    #technologydetails .capacity meter {
+        width: 100%;
+    }
+}
