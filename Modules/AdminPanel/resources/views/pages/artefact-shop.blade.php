@@ -14,6 +14,10 @@
         .tier-row .amount { display: flex; align-items: center; gap: 6px; white-space: nowrap; color: var(--muted); }
         .tier-row .amount input { width: 60px; text-align: center; }
         .tier-row input.price { width: 120px; }
+        /* Tier cards side by side, two per row, down to narrow windows. */
+        .grid.tiers { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        @media (max-width: 760px) { .grid.tiers { grid-template-columns: minmax(0, 1fr); } }
+        button.small { padding: 3px 10px; }
         @container (max-width: 460px) {
             .tier-row { grid-template-columns: minmax(0, 1fr) auto; }
             .tier-row > label { grid-column: 1 / -1; }
@@ -51,9 +55,9 @@
             </div>
         </div>
 
-        <div class="grid two mt">
+        <div class="grid tiers mt">
             @for ($t = 0; $t < $tierCount; $t++)
-                @php $tier = $config['tiers'][$t] ?? ['price' => 0, 'items' => [], 'bonus' => null]; @endphp
+                @php $tier = $config['tiers'][$t] ?? ['price' => 0, 'items' => [], 'bonus' => []]; @endphp
                 <div class="card">
                     <h2>{{ __('t_items.artefact_shop.tier', ['tier' => $t + 1]) }}</h2>
                     <div class="body">
@@ -72,12 +76,12 @@
                                 <span class="amount">{{ __('t_items.artefact_shop.admin_amount') }} <input type="text" name="tiers[{{ $t }}][items][{{ $i }}][amount]" value="{{ $reward['amount'] ?? 1 }}"></span>
                             </div>
                         @endfor
-                        @php $bonusRef = (string)($tier['bonus']['ref'] ?? ''); @endphp
-                        <div class="tier-row">
-                            <label>{{ __('t_items.artefact_shop.admin_bonus') }}</label>
-                            @include('adminpanel::partials.item-picker', ['list' => 'items', 'name' => 'tiers[' . $t . '][bonus][ref]', 'value' => $bonusRef, 'label' => $bonusRef === '' ? '' : ($itemLabels[$bonusRef] ?? $bonusRef)])
-                            <span class="amount">{{ __('t_items.artefact_shop.admin_amount') }} <input type="text" name="tiers[{{ $t }}][bonus][amount]" value="{{ $tier['bonus']['amount'] ?? 1 }}"></span>
+                        <div class="js-bonus-list" data-tier="{{ $t }}" data-next="{{ count($tier['bonus']) }}">
+                            @foreach ($tier['bonus'] as $b => $bonus)
+                                @include('adminpanel::partials.artefact-bonus-row', ['t' => $t, 'b' => $b, 'bonus' => $bonus])
+                            @endforeach
                         </div>
+                        <button type="button" class="secondary small js-add-bonus">+ {{ __('t_items.artefact_shop.admin_add_bonus') }}</button>
                     </div>
                 </div>
             @endfor
@@ -88,6 +92,9 @@
             <button type="submit">{{ __('t_items.artefact_shop.admin_save') }}</button>
         </div>
     </form>
+
+    {{-- Bonus rows added in the browser: placeholders __T__ (tier) and __B__ (row). --}}
+    <template id="tplBonusRow">@include('adminpanel::partials.artefact-bonus-row', ['t' => '__T__', 'b' => '__B__', 'bonus' => null])</template>
 
     <div class="card mt">
         <h2>{{ __('t_items.artefact_shop.admin_grant') }}</h2>
@@ -102,3 +109,23 @@
         </div>
     </div>
 @endsection
+
+@push('scripts')
+    <script>
+        // Commanding Staff bonus items can be added (up to {{ \Modules\Lifeform\GameConstants\ArtefactShopConstants::MAX_BONUS_ITEMS }} a tier) and removed.
+        document.addEventListener('click', function (e) {
+            var add = e.target.closest('.js-add-bonus');
+            if (add) {
+                var list = add.previousElementSibling;
+                if (list.children.length >= {{ \Modules\Lifeform\GameConstants\ArtefactShopConstants::MAX_BONUS_ITEMS }}) { return; }
+                var holder = document.createElement('div');
+                holder.innerHTML = document.getElementById('tplBonusRow').innerHTML.split('__T__').join(list.dataset.tier).split('__B__').join(list.dataset.next).trim();
+                list.dataset.next = +list.dataset.next + 1;
+                list.appendChild(holder.firstElementChild);
+                list.lastElementChild.querySelector('input[data-picker]').focus();
+            }
+            var remove = e.target.closest('.js-remove-bonus');
+            if (remove) { remove.closest('.bonus-row').remove(); }
+        });
+    </script>
+@endpush

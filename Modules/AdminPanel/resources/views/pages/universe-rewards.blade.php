@@ -14,6 +14,8 @@
         .rewards-table input.num { width: 70px; text-align: center; }
         .rewards-table select { max-width: 300px; }
         .rewards-table .picker { width: 100%; min-width: 200px; }
+        button.small { padding: 3px 10px; }
+        .day-buttons { display: flex; gap: 12px; align-items: center; border-top: 1px solid var(--line); }
         .rewards-sub { color: var(--muted); font-size: 12px; margin: 10px 0 4px; }
         details.rewards { border-bottom: 1px solid var(--line); padding: 8px 16px; }
         details.rewards:last-child { border-bottom: 0; }
@@ -50,60 +52,53 @@
                 <details class="rewards" @if ($t < 2) open @endif>
                     <summary>{{ __('t_rewards.rank', ['rank' => $t + 1]) }}</summary>
                     <p>{{ __('t_rewards.admin.threshold') }}: <input type="text" class="num" style="width: 100px; text-align: center;" name="tiers[{{ $t }}][threshold]" value="{{ $tier['threshold'] }}"></p>
-                    @foreach (['rewards' => [$rewardRows, 't_rewards.admin.pick_one'], 'staff' => [$staffRows, 't_rewards.admin.staff_rewards']] as $list => [$rows, $label])
-                        <p class="rewards-sub">{{ __($label) }}</p>
-                        <table class="rewards-table">
-                            <tr><th>{{ __('t_rewards.admin.reward') }}</th><th>{{ __('t_rewards.admin.amount') }}</th><th>{{ __('t_rewards.admin.days') }}</th></tr>
-                            @for ($r = 0; $r < max($rows, count($tier[$list])); $r++)
-                                @php
-                                    $reward = $tier[$list][$r] ?? null;
-                                    $value = $reward === null ? '' : $reward['kind'] . ':' . $reward['ref'];
-                                @endphp
-                                <tr>
-                                    <td>
-                                        @include('adminpanel::partials.item-picker', ['list' => 'rewards', 'name' => 'tiers[' . $t . '][' . $list . '][' . $r . '][reward]', 'value' => $value, 'label' => $value === '' ? '' : ($rewardLabels[$value] ?? $value)])
-                                    </td>
-                                    <td><input type="text" class="num" name="tiers[{{ $t }}][{{ $list }}][{{ $r }}][amount]" value="{{ $reward['amount'] ?? 1 }}"></td>
-                                    <td><input type="text" class="num" name="tiers[{{ $t }}][{{ $list }}][{{ $r }}][days]" value="{{ $reward['days'] ?? '' }}"></td>
-                                </tr>
-                            @endfor
-                        </table>
-                    @endforeach
+                    <p class="rewards-sub">{{ __('t_rewards.admin.pick_one') }}</p>
+                    <table class="rewards-table">
+                        <tr><th>{{ __('t_rewards.admin.reward') }}</th><th>{{ __('t_rewards.admin.amount') }}</th><th>{{ __('t_rewards.admin.days') }}</th></tr>
+                        @for ($r = 0; $r < max($rewardRows, count($tier['rewards'])); $r++)
+                            @php
+                                $reward = $tier['rewards'][$r] ?? null;
+                                $value = $reward === null ? '' : $reward['kind'] . ':' . $reward['ref'];
+                            @endphp
+                            <tr>
+                                <td>
+                                    @include('adminpanel::partials.item-picker', ['list' => 'rewards', 'name' => 'tiers[' . $t . '][rewards][' . $r . '][reward]', 'value' => $value, 'label' => $value === '' ? '' : ($rewardLabels[$value] ?? $value)])
+                                </td>
+                                <td><input type="text" class="num" name="tiers[{{ $t }}][rewards][{{ $r }}][amount]" value="{{ $reward['amount'] ?? 1 }}"></td>
+                                <td><input type="text" class="num" name="tiers[{{ $t }}][rewards][{{ $r }}][days]" value="{{ $reward['days'] ?? '' }}"></td>
+                            </tr>
+                        @endfor
+                    </table>
+                    <p class="rewards-sub">{{ __('t_rewards.admin.staff_rewards') }}</p>
+                    <table class="rewards-table js-staff" data-tier="{{ $t }}" data-next="{{ count($tier['staff']) }}">
+                        <tr><th>{{ __('t_rewards.admin.reward') }}</th><th>{{ __('t_rewards.admin.amount') }}</th><th>{{ __('t_rewards.admin.days') }}</th><th></th></tr>
+                        @foreach ($tier['staff'] as $r => $reward)
+                            @include('adminpanel::partials.rewards-staff-row', ['t' => $t, 'r' => $r, 'reward' => $reward])
+                        @endforeach
+                    </table>
+                    <p><button type="button" class="secondary small js-add-staff">+ {{ __('t_rewards.admin.add_row') }}</button></p>
                 </details>
             @endfor
         </div>
 
         <div class="card mt">
             <h2>{{ __('t_rewards.admin.tasks') }}</h2>
-            @for ($d = 1; $d <= 7; $d++)
-                @php $tasks = $config['days'][$d] ?? []; @endphp
-                <details class="rewards" @if ($d === 1) open @endif>
-                    <summary>{{ __('t_rewards.admin.day', ['day' => $d]) }} ({{ count($tasks) }})</summary>
-                    <table class="rewards-table">
-                        <tr><th>{{ __('t_rewards.admin.task_type') }}</th><th>{{ __('t_rewards.admin.target') }}</th><th>{{ __('t_rewards.admin.amount') }}</th><th>{{ __('t_rewards.admin.tritium') }}</th></tr>
-                        @for ($i = 0; $i < max($taskRows, count($tasks)); $i++)
-                            @php $task = $tasks[$i] ?? null; @endphp
-                            <tr>
-                                <td>
-                                    <select name="days[{{ $d }}][{{ $i }}][type]">
-                                        <option value="">{{ __('t_rewards.admin.none') }}</option>
-                                        @foreach ($taskTypes as $type)
-                                            <option value="{{ $type }}" @selected(($task['type'] ?? '') === $type)>{{ __('t_rewards.task.' . $type . '.title') }}</option>
-                                        @endforeach
-                                    </select>
-                                </td>
-                                <td>
-                                    @php $target = (string)($task['target'] ?? ''); @endphp
-                                    @include('adminpanel::partials.item-picker', ['list' => 'targets', 'name' => 'days[' . $d . '][' . $i . '][target]', 'value' => $target, 'label' => $target === '' ? '' : ($targetLabels[$target] ?? $target)])
-                                </td>
-                                <td><input type="text" class="num" name="days[{{ $d }}][{{ $i }}][amount]" value="{{ $task['amount'] ?? 1 }}"></td>
-                                <td><input type="text" class="num" name="days[{{ $d }}][{{ $i }}][tritium]" value="{{ $task['tritium'] ?? 100 }}"></td>
-                            </tr>
-                        @endfor
-                    </table>
-                </details>
-            @endfor
+            <input type="hidden" name="day_count" value="{{ $config['day_count'] }}" id="rewardsDayCount">
+            <div id="rewardsDays">
+                @for ($d = 1; $d <= $config['day_count']; $d++)
+                    @include('adminpanel::partials.rewards-day', ['d' => $d, 'tasks' => $config['days'][$d] ?? [], 'open' => $d === 1])
+                @endfor
+            </div>
+            <div class="body day-buttons">
+                <button type="button" class="secondary js-remove-day">&minus; {{ __('t_rewards.admin.remove_day') }}</button>
+                <span class="muted"><span id="rewardsDayCountText">{{ $config['day_count'] }}</span> {{ __('t_rewards.admin.day_count') }}</span>
+                <button type="button" class="secondary js-add-day">+ {{ __('t_rewards.admin.add_day') }}</button>
+            </div>
         </div>
+
+        {{-- Rows and days added in the browser: placeholders __T__ (rank), __R__ (row) and __D__ (day). --}}
+        <template id="tplStaffRow">@include('adminpanel::partials.rewards-staff-row', ['t' => '__T__', 'r' => '__R__', 'reward' => null])</template>
+        <template id="tplDay">@include('adminpanel::partials.rewards-day', ['d' => '__D__', 'tasks' => [], 'open' => true])</template>
 
         <div class="actions-bar">
             <button type="submit">{{ __('t_rewards.admin.save') }}</button>
@@ -114,6 +109,39 @@
 
 @push('scripts')
     <script>
+        // Commanding Staff rows and event days can be added and removed; new ones come from the templates above.
+        (function () {
+            var max = {{ \OGame\Services\UniverseRewardsService::MAX_EVENT_DAYS }};
+            function fromTemplate(id, replace) {
+                var html = document.getElementById(id).innerHTML;
+                Object.keys(replace).forEach(function (key) { html = html.split(key).join(replace[key]); });
+                var holder = document.createElement(id === 'tplStaffRow' ? 'tbody' : 'div');
+                holder.innerHTML = html.trim();
+                return holder.firstElementChild;
+            }
+            document.addEventListener('click', function (e) {
+                var add = e.target.closest('.js-add-staff');
+                if (add) {
+                    var table = add.parentElement.previousElementSibling;
+                    var row = fromTemplate('tplStaffRow', { __T__: table.dataset.tier, __R__: table.dataset.next });
+                    table.dataset.next = +table.dataset.next + 1;
+                    (table.tBodies[0] || table).appendChild(row);
+                    row.querySelector('input[data-picker]').focus();
+                }
+                var remove = e.target.closest('.js-remove-row');
+                if (remove) { remove.closest('tr').remove(); }
+                var days = document.getElementById('rewardsDays'), count = document.getElementById('rewardsDayCount');
+                function setCount(n) { count.value = n; document.getElementById('rewardsDayCountText').textContent = n; }
+                if (e.target.closest('.js-add-day') && days.children.length < max) {
+                    days.appendChild(fromTemplate('tplDay', { __D__: days.children.length + 1 }));
+                    setCount(days.children.length);
+                }
+                if (e.target.closest('.js-remove-day') && days.children.length > 1) {
+                    days.lastElementChild.remove();
+                    setCount(days.children.length);
+                }
+            });
+        })();
         // The reset button asks before it submits (the save button does not).
         document.querySelectorAll('button[data-confirm-click]').forEach(function (button) {
             button.addEventListener('click', function (e) { if (!confirm(button.dataset.confirmClick)) { e.preventDefault(); } });

@@ -27,7 +27,7 @@ class ArtefactShopService
     /**
      * The shop's setup: event id (claims belong to one event), start and end (null: no event), artefact cap and tiers.
      *
-     * @return array{event_id: int, start: int|null, end: int|null, cap: int, bonus_per_day: int, bonus_artefact_chance: int, tiers: array<int, array{price: int, items: array<int, array{ref: string, amount: int}>, bonus: array{ref: string, amount: int}|null}>}
+     * @return array{event_id: int, start: int|null, end: int|null, cap: int, bonus_per_day: int, bonus_artefact_chance: int, tiers: array<int, array{price: int, items: array<int, array{ref: string, amount: int}>, bonus: array<int, array{ref: string, amount: int}>}>}
      */
     public function config(): array
     {
@@ -35,7 +35,7 @@ class ArtefactShopService
         $config = $raw === '' ? null : json_decode($raw, true);
         $default = ['event_id' => 1, 'start' => null, 'end' => null, 'cap' => ArtefactShopConstants::DEFAULT_ARTEFACT_CAP,
             'bonus_per_day' => ArtefactShopConstants::DEFAULT_BONUS_MISSIONS_PER_DAY, 'bonus_artefact_chance' => ArtefactShopConstants::DEFAULT_BONUS_ARTEFACT_CHANCE,
-            'tiers' => ArtefactShopConstants::DEFAULT_TIERS];
+            'tiers' => $this->cleanTiers(ArtefactShopConstants::DEFAULT_TIERS)];
         if (!is_array($config)) {
             return $default;
         }
@@ -184,14 +184,14 @@ class ArtefactShopService
     }
 
     /**
-     * Take a tier's bonus item (Commanding Staff only), free, once the player has reached the tier.
+     * Take a tier's bonus items (Commanding Staff only), free and all together, once the player has reached the tier.
      */
     public function claimBonus(PlayerService $player, int $tier, int|null $now = null): void
     {
         $now ??= (int)Date::now()->timestamp;
         $config = $this->config();
-        $reward = $config['tiers'][$tier - 1]['bonus'] ?? null;
-        if ($reward === null) {
+        $rewards = $config['tiers'][$tier - 1]['bonus'] ?? [];
+        if ($rewards === []) {
             throw new RuntimeException(__('t_items.artefact_shop.error_unknown'));
         }
         if (!$player->hasCommandingStaff()) {
@@ -199,7 +199,7 @@ class ArtefactShopService
         }
         $this->checkOpen($tier, $now);
 
-        DB::transaction(function () use ($player, $tier, $reward, $config, $now): void {
+        DB::transaction(function () use ($player, $tier, $rewards, $config, $now): void {
             User::query()->whereKey($player->getId())->lockForUpdate()->firstOrFail();
             if ($tier > $this->currentTier($player->getId())) {
                 throw new RuntimeException(__('t_items.artefact_shop.error_tier'));
@@ -211,9 +211,11 @@ class ArtefactShopService
             }
             ArtefactShopClaim::query()->create([
                 'user_id' => $player->getId(), 'event_id' => $config['event_id'], 'tier' => $tier, 'slot' => 'bonus',
-                'item_index' => 0, 'item_ref' => $reward['ref'], 'claimed_at' => $now,
+                'item_index' => 0, 'item_ref' => $rewards[0]['ref'], 'claimed_at' => $now,
             ]);
-            $this->itemService->add($player->getId(), $reward['ref'], $reward['amount']);
+            foreach ($rewards as $reward) {
+                $this->itemService->add($player->getId(), $reward['ref'], $reward['amount']);
+            }
         });
     }
 
@@ -238,9 +240,10 @@ class ArtefactShopService
                 $items[] = $this->rewardView($reward, $tier['price']) + ['index' => $index, 'claimed' => $standard !== null && $standard->item_index === $index];
             }
             $bonus = null;
-            if ($tier['bonus'] !== null) {
+            if ($tier['bonus'] !== []) {
                 $bonusClaimed = $claims->contains(fn (ArtefactShopClaim $c): bool => $c->tier === $number && $c->slot === 'bonus');
-                $bonus = $this->rewardView($tier['bonus'], 0) + [
+                $bonus = [
+                    'items' => array_map(fn (array $reward): array => $this->rewardView($reward, 0), $tier['bonus']),
                     'claimed' => $bonusClaimed,
                     'available' => !$bonusClaimed && $staff && $number <= $current && $this->tierUnlocked($number, $now) && $this->isActive($now),
                 ];
@@ -303,7 +306,7 @@ class ArtefactShopService
      * Keep only well-formed tiers with known items and positive amounts.
      *
      * @param array<mixed> $tiers
-     * @return array<int, array{price: int, items: array<int, array{ref: string, amount: int}>, bonus: array{ref: string, amount: int}|null}>
+     * @return array<int, array{price: int, items: array<int, array{ref: string, amount: int}>, bonus: array<int, array{ref: string, amount: int}>}>
      */
     private function cleanTiers(array $tiers): array
     {
@@ -322,7 +325,14 @@ class ArtefactShopService
             if ($items === []) {
                 continue;
             }
-            $clean[] = ['price' => max(0, (int)($tier['price'] ?? 0)), 'items' => array_slice($items, 0, ArtefactShopConstants::ITEMS_PER_TIER), 'bonus' => $this->cleanReward($tier['bonus'] ?? null)];
+            // Bonus items: a list; a single item (the earlier format) counts as a list of one.
+            $bonus = $tier['bonus'] ?? [];
+            $bonus = is_array($bonus) && isset($bonus['ref']) ? [$bonus] : (array)$bonus;
+            $clean[] = [
+                'price' => max(0, (int)($tier['price'] ?? 0)),
+                'items' => array_slice($items, 0, ArtefactShopConstants::ITEMS_PER_TIER),
+                'bonus' => array_slice(array_values(array_filter(array_map(fn ($reward): array|null => $this->cleanReward($reward), $bonus))), 0, ArtefactShopConstants::MAX_BONUS_ITEMS),
+            ];
         }
 
         return $clean;

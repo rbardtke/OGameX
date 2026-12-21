@@ -126,6 +126,7 @@ return [
         'admin_item' => 'Item :n',
         'admin_bonus' => 'Bonus item (Commanding Staff)',
         'admin_amount' => 'Amount',
+        'admin_add_bonus' => 'Add a bonus item',
         'admin_none' => '(none)',
         'admin_not_in_shop' => 'not in the shop',
         'admin_save' => 'Save',

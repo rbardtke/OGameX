@@ -305,4 +305,36 @@ class UniverseRewardsTest extends IsolatedAccountTestCase
         $this->assertStringContainsString('Visit the Scrap Merchant', $tasks);
         $this->assertStringContainsString('Transport 1337 units of Metal to one of your planets', $tasks);
     }
+
+    /**
+     * The admin can give the event another number of days than live's 7 (1 to 30): the event ends that many days after
+     * its start and days past live's known ones repeat day 1.
+     */
+    public function testVariableNumberOfDays(): void
+    {
+        $start = (int)Date::now()->timestamp - 8 * 86400 - 3600;
+        $this->service()->saveConfig(['start' => $start, 'end' => null, 'day_count' => 10, 'tiers' => UniverseRewardsService::DEFAULT_TIERS, 'days' => [12 => [['type' => 'login', 'amount' => 1, 'tritium' => 100]]]]);
+        $this->assertSame(10, $this->service()->dayCount());
+        $this->assertSame(9, $this->service()->day());
+        $this->assertTrue($this->service()->isActive());
+        $this->assertSame($start + 10 * 86400, $this->service()->end());
+        $this->assertCount(10, $this->service()->config()['days']);
+        $this->assertSame(UniverseRewardsService::DEFAULT_TASKS, $this->service()->config()['days'][9]);
+
+        // Fewer days: the event is over after 3.
+        $this->service()->saveConfig(['start' => $start, 'end' => null, 'day_count' => 3, 'tiers' => UniverseRewardsService::DEFAULT_TIERS, 'days' => []]);
+        $this->assertSame(3, $this->service()->day());
+        $this->assertFalse($this->service()->isActive());
+
+        // Out-of-range counts are clamped; a save without a count keeps the current one.
+        $this->service()->saveConfig(['start' => $start, 'day_count' => 99, 'tiers' => [], 'days' => []]);
+        $this->assertSame(UniverseRewardsService::MAX_EVENT_DAYS, $this->service()->dayCount());
+        $this->service()->saveConfig(['start' => $start, 'tiers' => [], 'days' => []]);
+        $this->assertSame(UniverseRewardsService::MAX_EVENT_DAYS, $this->service()->dayCount());
+
+        // The admin form sends the count.
+        User::findOrFail($this->currentUserId)->assignRole('admin');
+        $this->post('/admin/universe-rewards', ['start' => '', 'day_count' => 5, 'tiers' => [], 'days' => []])->assertRedirect();
+        $this->assertSame(5, $this->service()->dayCount());
+    }
 }

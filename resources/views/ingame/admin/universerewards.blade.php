@@ -84,7 +84,7 @@
 
                     <div class="block">
                         <p class="textBeefy">{{ __('t_rewards.admin.tasks') }}</p>
-                        @for ($d = 1; $d <= 7; $d++)
+                        @for ($d = 1; $d <= $config['day_count']; $d++)
                             @php $tasks = $config['days'][$d] ?? []; @endphp
                             <details @if ($d === 1) open @endif>
                                 <summary>{{ __('t_rewards.admin.day', ['day' => $d]) }} ({{ count($tasks) }})</summary>

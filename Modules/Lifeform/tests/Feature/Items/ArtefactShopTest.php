@@ -124,7 +124,7 @@ class ArtefactShopTest extends IsolatedAccountTestCase
             $player->setOfficerUntil($officer, Date::now()->addMonth());
         }
         $shop->claimBonus($player, 1);
-        $bonus = ArtefactShopConstants::DEFAULT_TIERS[0]['bonus'];
+        $bonus = ArtefactShopConstants::DEFAULT_TIERS[0]['bonus'][0];
         $this->assertSame($bonus['amount'], resolve(ItemService::class)->count($this->currentUserId, $bonus['ref']));
         $this->assertSame(0, $shop->artefacts($this->currentUserId));
 
@@ -142,7 +142,7 @@ class ArtefactShopTest extends IsolatedAccountTestCase
     {
         $this->startEvent();
         $this->setArtefacts(3000);
-        $package = ArtefactShopConstants::DEFAULT_TIERS[3]['bonus']['ref']; // Artefact Package (2,000)
+        $package = ArtefactShopConstants::DEFAULT_TIERS[3]['bonus'][0]['ref']; // Artefact Package (2,000)
         resolve(ItemService::class)->add($this->currentUserId, $package);
         resolve(ItemActivationService::class)->activate($this->player(), $this->planetService, $package);
         $this->assertSame(5000, resolve(ArtefactShopService::class)->artefacts($this->currentUserId));
@@ -175,6 +175,47 @@ class ArtefactShopTest extends IsolatedAccountTestCase
         $this->assertSame(5000, $config['cap']);
         $this->assertCount(1, $config['tiers']);
         $this->assertSame(4, $config['tiers'][0]['items'][0]['amount']);
-        $this->assertNull($config['tiers'][0]['bonus']);
+        $this->assertSame([], $config['tiers'][0]['bonus']);
+    }
+
+    /**
+     * A tier can have several Commanding Staff bonus items (not in live): taking the bonus gives all of them. A single
+     * bonus item saved in the earlier format still reads as one.
+     */
+    public function testSeveralBonusItems(): void
+    {
+        $tiers = ArtefactShopConstants::DEFAULT_TIERS;
+        $first = $tiers[0]['bonus'][0];
+        $second = $tiers[1]['bonus'][0];
+        $tiers[0]['bonus'] = [$first, $second];
+        $tiers[1]['bonus'] = $second; // The earlier format: one item, not a list.
+        $shop = resolve(ArtefactShopService::class);
+        $shop->saveConfig(['start' => $this->start, 'end' => $this->start + 10 * 86400, 'cap' => 3600, 'tiers' => $tiers]);
+        $config = $shop->config();
+        $this->assertSame([$first, $second], $config['tiers'][0]['bonus']);
+        $this->assertSame([$second], $config['tiers'][1]['bonus']);
+
+        $player = $this->player();
+        foreach ([Officer::COMMANDER, Officer::ADMIRAL, Officer::ENGINEER, Officer::GEOLOGIST, Officer::TECHNOCRAT] as $officer) {
+            $player->setOfficerUntil($officer, Date::now()->addMonth());
+        }
+        $items = resolve(ItemService::class);
+        $before = [$items->count($this->currentUserId, $first['ref']), $items->count($this->currentUserId, $second['ref'])];
+        $shop->claimBonus($player, 1);
+        $this->assertSame($before[0] + $first['amount'], $items->count($this->currentUserId, $first['ref']));
+        $this->assertSame($before[1] + $second['amount'], $items->count($this->currentUserId, $second['ref']));
+        $this->assertCount(2, $shop->state($player)['tiers'][0]['bonus']['items']);
+
+        // The admin form sends the bonus items as a list.
+        $user = auth()->user();
+        if ($user === null) {
+            $this->fail('Not authenticated.');
+        }
+        $user->assignRole('admin');
+        $this->post('/admin/artefact-shop', [
+            'start' => '2030-01-20T10:00', 'end' => '2030-01-28T10:00', 'cap' => 3600,
+            'tiers' => [['price' => 100, 'items' => [['ref' => $tiers[0]['items'][0]['ref'], 'amount' => 1]], 'bonus' => [['ref' => $first['ref'], 'amount' => 2], ['ref' => '', 'amount' => 1], ['ref' => $second['ref'], 'amount' => 3]]]],
+        ])->assertRedirect();
+        $this->assertSame([['ref' => $first['ref'], 'amount' => 2], ['ref' => $second['ref'], 'amount' => 3]], $shop->config()['tiers'][0]['bonus']);
     }
 }

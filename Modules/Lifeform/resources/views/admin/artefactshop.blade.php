@@ -53,7 +53,7 @@
                         </div>
 
                         @for ($t = 0; $t < $tierCount; $t++)
-                            @php $tier = $config['tiers'][$t] ?? ['price' => 0, 'items' => [], 'bonus' => null]; @endphp
+                            @php $tier = $config['tiers'][$t] ?? ['price' => 0, 'items' => [], 'bonus' => []]; @endphp
                             <div class="tier">
                                 <p class="textBeefy">{{ __('t_items.artefact_shop.tier', ['tier' => $t + 1]) }}</p>
                                 <div class="row">
@@ -73,16 +73,20 @@
                                         {{ __('t_items.artefact_shop.admin_amount') }} <input type="text" class="amount" name="tiers[{{ $t }}][items][{{ $i }}][amount]" value="{{ $reward['amount'] ?? 1 }}">
                                     </div>
                                 @endfor
-                                <div class="row">
-                                    <label>{{ __('t_items.artefact_shop.admin_bonus') }}</label>
-                                    <select name="tiers[{{ $t }}][bonus][ref]" data-value="{{ $tier['bonus']['ref'] ?? '' }}">
-                                        <option value="">{{ __('t_items.artefact_shop.admin_none') }}</option>
-                                        @foreach ($options as $ref => $label)
-                                            <option value="{{ $ref }}" @selected(($tier['bonus']['ref'] ?? '') === $ref)>{{ $label }}</option>
-                                        @endforeach
-                                    </select>
-                                    {{ __('t_items.artefact_shop.admin_amount') }} <input type="text" class="amount" name="tiers[{{ $t }}][bonus][amount]" value="{{ $tier['bonus']['amount'] ?? 1 }}">
-                                </div>
+                                {{-- The bonus items, plus one empty row to add another. --}}
+                                @for ($b = 0; $b <= count($tier['bonus'] ?? []) && $b < \Modules\Lifeform\GameConstants\ArtefactShopConstants::MAX_BONUS_ITEMS; $b++)
+                                    @php $bonus = $tier['bonus'][$b] ?? null; @endphp
+                                    <div class="row">
+                                        <label>{{ __('t_items.artefact_shop.admin_bonus') }}</label>
+                                        <select name="tiers[{{ $t }}][bonus][{{ $b }}][ref]">
+                                            <option value="">{{ __('t_items.artefact_shop.admin_none') }}</option>
+                                            @foreach ($options as $ref => $label)
+                                                <option value="{{ $ref }}" @selected(($bonus['ref'] ?? '') === $ref)>{{ $label }}</option>
+                                            @endforeach
+                                        </select>
+                                        {{ __('t_items.artefact_shop.admin_amount') }} <input type="text" class="amount" name="tiers[{{ $t }}][bonus][{{ $b }}][amount]" value="{{ $bonus['amount'] ?? 1 }}">
+                                    </div>
+                                @endfor
                             </div>
                         @endfor
 

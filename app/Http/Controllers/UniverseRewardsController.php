@@ -45,6 +45,7 @@ class UniverseRewardsController extends OGameController
             'claimed' => $claimed,
             'currentTier' => $currentTier,
             'day' => $rewards->day(),
+            'eventDays' => $rewards->dayCount(),
             'nextTasksAt' => $rewards->nextTasksAt(),
         ]);
     }

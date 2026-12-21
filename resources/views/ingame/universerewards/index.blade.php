@@ -35,7 +35,7 @@
                             </div>
                             <div id="welcome">{{ __('t_rewards.welcome') }}</div>
                             <div id="rewarddescription">{{ __('t_rewards.description') }}
-                                <a class="tooltipLeft fright questionIcons" style="display: inline-block;" data-tooltip-title="{{ $nextTasksAt !== null ? __('t_rewards.new_tasks_at', ['time' => \Illuminate\Support\Facades\Date::createFromTimestamp($nextTasksAt)->format('H:i:s')]) . '<br/>' : '' }}{{ __('t_rewards.event_progress', ['day' => $day, 'days' => \OGame\Services\UniverseRewardsService::EVENT_DAYS]) }}">
+                                <a class="tooltipLeft fright questionIcons" style="display: inline-block;" data-tooltip-title="{{ $nextTasksAt !== null ? __('t_rewards.new_tasks_at', ['time' => \Illuminate\Support\Facades\Date::createFromTimestamp($nextTasksAt)->format('H:i:s')]) . '<br/>' : '' }}{{ __('t_rewards.event_progress', ['day' => $day, 'days' => $eventDays]) }}">
                                     <span class="rewardDetail"></span>
                                 </a>
                             </div>

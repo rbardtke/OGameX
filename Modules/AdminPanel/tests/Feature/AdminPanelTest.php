@@ -159,7 +159,12 @@ class AdminPanelTest extends IsolatedAccountTestCase
         // Each row keeps its saved choice in the field the form sends.
         $page->assertSee('name="tiers[0][rewards][0][reward]" value="' . $reward['kind'] . ':' . $reward['ref'] . '"', false);
 
+        // Commanding Staff rows and days can be added in the browser.
+        $page->assertSee('<template id="tplStaffRow">', false)->assertSee('<template id="tplDay">', false)
+            ->assertSee('name="day_count" value="7"', false)->assertSee('name="tiers[__T__][staff][__R__][reward]"', false);
+
         $shop = $this->get(route('adminpanel.page', ['page' => 'artefact-shop']))->assertOk();
+        $shop->assertSee('<template id="tplBonusRow">', false)->assertSee('name="tiers[0][bonus][0][ref]"', false);
         $shop->assertSee('<script type="application/json" id="picker-items">', false);
         $shop->assertSee('data-picker="items"', false);
         $this->assertSame(0, substr_count((string)$shop->getContent(), '<option'));

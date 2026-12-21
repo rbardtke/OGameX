@@ -65,7 +65,7 @@ class ArtefactShopController extends OGameController
                 $tiers[] = [
                     'price' => (int)($tier['price'] ?? 0),
                     'items' => array_values(array_filter((array)($tier['items'] ?? []), fn ($r): bool => is_array($r) && ($r['ref'] ?? '') !== '')),
-                    'bonus' => is_array($tier['bonus'] ?? null) && ($tier['bonus']['ref'] ?? '') !== '' ? $tier['bonus'] : null,
+                    'bonus' => array_values(array_filter((array)($tier['bonus'] ?? []), fn ($r): bool => is_array($r) && ($r['ref'] ?? '') !== '')),
                 ];
             }
         }

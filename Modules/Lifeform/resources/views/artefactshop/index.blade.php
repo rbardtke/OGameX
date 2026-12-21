@@ -67,8 +67,10 @@
                     @endforeach
                     @if ($tier['bonus'])
                         <div class="as_item bonus">
-                            <div>{{ $tier['bonus']['title'] }}</div>
-                            <div class="as_box r_{{ $tier['bonus']['rarity'] }} tooltipHTML js_hideTipOnMobile" data-tooltip-title="{{ $tier['bonus']['tooltip'] }}"><span class="as_amount">{{ $tier['bonus']['amount'] }}</span></div>
+                            @foreach ($tier['bonus']['items'] as $bonusItem)
+                                <div>{{ $bonusItem['title'] }}</div>
+                                <div class="as_box r_{{ $bonusItem['rarity'] }} tooltipHTML js_hideTipOnMobile" data-tooltip-title="{{ $bonusItem['tooltip'] }}"><span class="as_amount">{{ $bonusItem['amount'] }}</span></div>
+                            @endforeach
                             @if ($tier['bonus']['claimed'])
                                 <span class="as_claimed">✓</span>
                             @elseif ($tier['bonus']['available'])

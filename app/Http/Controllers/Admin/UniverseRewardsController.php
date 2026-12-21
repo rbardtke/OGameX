@@ -96,6 +96,7 @@ class UniverseRewardsController extends OGameController
             'start' => $this->timestamp($request->input('start')),
             'end' => $this->timestamp($request->input('end')),
             'staff_bonus' => (int)$request->input('staff_bonus', UniverseRewardsService::DEFAULT_STAFF_BONUS),
+            'day_count' => (int)$request->input('day_count', $rewards->dayCount()),
             'tiers' => $tiers,
             'days' => $days,
         ]);

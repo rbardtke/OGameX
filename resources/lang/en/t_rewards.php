@@ -66,10 +66,15 @@ return [
 
     // Admin page (not in live).
     'admin' => [
-        'intro' => 'Universe Rewards runs for 7 days from its start; new tasks come every day at the start time. Players collect Tritium with tasks (more with the Commanding Staff) and pick one reward per rank they reach; with the Commanding Staff active they also get the rank\'s additional rewards. A new start time starts a new event.',
+        'intro' => 'Universe Rewards runs for its number of days (7 on live) from its start; new tasks come every day at the start time. Players collect Tritium with tasks (more with the Commanding Staff) and pick one reward per rank they reach; with the Commanding Staff active they also get the rank\'s additional rewards. A new start time starts a new event.',
         'start' => 'Start',
         'end' => 'End',
-        'end_hint' => 'empty: 7 days after the start',
+        'end_hint' => 'empty: the number of days after the start',
+        'day_count' => 'Days',
+        'add_day' => 'Add a day',
+        'remove_day' => 'Remove the last day',
+        'add_row' => 'Add a reward',
+        'remove_row' => 'Remove',
         'staff_bonus' => 'More Tritium with the Commanding Staff (%)',
         'ranks' => 'Ranks',
         'threshold' => 'Tritium needed',

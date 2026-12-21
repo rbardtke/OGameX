@@ -27,6 +27,11 @@ class UniverseRewardsService
     public const int EVENT_DAYS = 7;
 
     /**
+     * The most days an admin can give the event (not in live; live runs 7).
+     */
+    public const int MAX_EVENT_DAYS = 30;
+
+    /**
      * Task types with the target they need (null: none) and whether they count an amount.
      *
      * @var array<string, array{target: string|null, counted: bool}>
@@ -166,20 +171,21 @@ class UniverseRewardsService
     /**
      * The event setup.
      *
-     * @return array{event_id: int, start: int|null, end: int|null, staff_bonus: int, tiers: array<int, array{threshold: int, rewards: array<int, array{kind: string, ref: string, amount: int, days: int|null}>, staff: array<int, array{kind: string, ref: string, amount: int, days: int|null}>}>, days: array<int, array<int, array{type: string, target: string|null, amount: int, tritium: int}>>}
+     * @return array{event_id: int, start: int|null, end: int|null, staff_bonus: int, day_count: int, tiers: array<int, array{threshold: int, rewards: array<int, array{kind: string, ref: string, amount: int, days: int|null}>, staff: array<int, array{kind: string, ref: string, amount: int, days: int|null}>}>, days: array<int, array<int, array{type: string, target: string|null, amount: int, tritium: int}>>}
      */
     public function config(): array
     {
         if ($this->cache !== null) {
-            /** @var array{event_id: int, start: int|null, end: int|null, staff_bonus: int, tiers: array<int, array{threshold: int, rewards: array<int, array{kind: string, ref: string, amount: int, days: int|null}>, staff: array<int, array{kind: string, ref: string, amount: int, days: int|null}>}>, days: array<int, array<int, array{type: string, target: string|null, amount: int, tritium: int}>>} */
+            /** @var array{event_id: int, start: int|null, end: int|null, staff_bonus: int, day_count: int, tiers: array<int, array{threshold: int, rewards: array<int, array{kind: string, ref: string, amount: int, days: int|null}>, staff: array<int, array{kind: string, ref: string, amount: int, days: int|null}>}>, days: array<int, array<int, array{type: string, target: string|null, amount: int, tritium: int}>>} */
             return $this->cache;
         }
         $raw = (string)$this->settingsService->get(self::SETTING, '');
         $config = $raw === '' ? null : json_decode($raw, true);
         $config = is_array($config) ? $config : [];
 
+        $dayCount = min(self::MAX_EVENT_DAYS, max(1, (int)($config['day_count'] ?? self::EVENT_DAYS)));
         $days = [];
-        for ($day = 1; $day <= self::EVENT_DAYS; $day++) {
+        for ($day = 1; $day <= $dayCount; $day++) {
             $tasks = $config['days'][$day] ?? $config['days'][(string)$day] ?? null;
             $days[$day] = is_array($tasks) ? $this->cleanTasks($tasks) : (self::DAY_TASKS[$day] ?? self::DEFAULT_TASKS);
         }
@@ -189,6 +195,7 @@ class UniverseRewardsService
             'start' => isset($config['start']) ? (int)$config['start'] : null,
             'end' => isset($config['end']) ? (int)$config['end'] : null,
             'staff_bonus' => (int)($config['staff_bonus'] ?? self::DEFAULT_STAFF_BONUS),
+            'day_count' => $dayCount,
             'tiers' => is_array($config['tiers'] ?? null) ? $this->cleanTiers($config['tiers']) : self::DEFAULT_TIERS,
             'days' => $days,
         ];
@@ -203,13 +210,21 @@ class UniverseRewardsService
     {
         $current = $this->config();
         $start = isset($setup['start']) ? (int)$setup['start'] : null;
+        $dayCount = min(self::MAX_EVENT_DAYS, max(1, (int)($setup['day_count'] ?? $current['day_count'])));
+        $days = [];
+        foreach ((array)($setup['days'] ?? []) as $day => $tasks) {
+            if ((int)$day >= 1 && (int)$day <= $dayCount) {
+                $days[(int)$day] = $this->cleanTasks((array)$tasks);
+            }
+        }
         $this->settingsService->set(self::SETTING, (string)json_encode([
             'event_id' => $start !== $current['start'] ? $current['event_id'] + 1 : $current['event_id'],
             'start' => $start,
             'end' => isset($setup['end']) ? (int)$setup['end'] : null,
             'staff_bonus' => max(0, (int)($setup['staff_bonus'] ?? $current['staff_bonus'])),
+            'day_count' => $dayCount,
             'tiers' => $this->cleanTiers((array)($setup['tiers'] ?? [])),
-            'days' => array_map(fn ($tasks): array => $this->cleanTasks((array)$tasks), (array)($setup['days'] ?? [])),
+            'days' => $days,
         ]));
         $this->cache = null;
     }
@@ -232,17 +247,25 @@ class UniverseRewardsService
     }
 
     /**
-     * When the event ends: the set end, else 7 days after the start.
+     * When the event ends: the set end, else its number of days (7 like live, unless the admin changed it) after the start.
      */
     public function end(): int
     {
         $config = $this->config();
 
-        return $config['end'] ?? (int)$config['start'] + self::EVENT_DAYS * 86400;
+        return $config['end'] ?? (int)$config['start'] + $config['day_count'] * 86400;
     }
 
     /**
-     * The event day (1–7) at a time; new tasks come at the event's start time of day.
+     * How many days the event has (live: 7).
+     */
+    public function dayCount(): int
+    {
+        return $this->config()['day_count'];
+    }
+
+    /**
+     * The event day (1 to the day count) at a time; new tasks come at the event's start time of day.
      */
     public function day(int|null $time = null): int
     {
@@ -252,7 +275,7 @@ class UniverseRewardsService
             return 1;
         }
 
-        return min(self::EVENT_DAYS, intdiv($time - $start, 86400) + 1);
+        return min($this->dayCount(), intdiv($time - $start, 86400) + 1);
     }
 
     /**
@@ -262,7 +285,7 @@ class UniverseRewardsService
     {
         $start = $this->config()['start'];
         $day = $this->day($time);
-        if ($start === null || $day >= self::EVENT_DAYS) {
+        if ($start === null || $day >= $this->dayCount()) {
             return null;
         }
 
