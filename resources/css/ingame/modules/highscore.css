@@ -660,3 +660,32 @@ div.claimsmall p {
 .tooltipRow .actionBtn .icon {
     vertical-align: middle;
 }
+
+/* Sub-buttons: live's sprite with the Military and Lifeform icons (normal, then active). */
+#highscoreContent .subnavButton {
+    background-image: url("/img/icons/23ee30745f5abab29dcec5a1fee4c6.png");
+}
+
+#highscoreContent .subnavButton_lfbuilt {
+    background-position: -266px 0
+}
+
+#highscoreContent .subnavButton_lfresearch {
+    background-position: -300px 0
+}
+
+#highscoreContent .subnavButton_lfdiscover {
+    background-position: -333px 0
+}
+
+#highscoreContent .subnavButton_lfbuilt.active {
+    background-position: -366px 0
+}
+
+#highscoreContent .subnavButton_lfresearch.active {
+    background-position: -400px 0
+}
+
+#highscoreContent .subnavButton_lfdiscover.active {
+    background-position: -433px 0
+}
