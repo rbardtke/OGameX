@@ -225,7 +225,13 @@
             input.previousElementSibling.value = value;
             input.value = label;
             input.dataset.label = label;
+            input.title = label;
         }
+        function settle(input) {
+            // Leaving the field keeps the last choice; an emptied field means no choice.
+            if (input.value.trim() === '') { setValue(input, '', ''); } else { input.value = input.dataset.label; }
+        }
+        function isPicker(el) { return el instanceof HTMLInputElement && el.matches('input[data-picker]'); }
         function open(input) {
             active = input;
             popup();
@@ -235,23 +241,38 @@
         }
         function close() {
             if (pop) { pop.style.display = 'none'; }
-            if (active) {
-                // Leaving the field keeps the last choice; an emptied field means no choice.
-                if (active.value.trim() === '') { setValue(active, '', ''); } else { active.value = active.dataset.label; }
-            }
+            if (active) { settle(active); }
             active = null;
         }
         function choose(o) {
-            if (o) { setValue(active, o.v, o.l); }
+            var input = active;
+            if (o) { setValue(input, o.v, o.l); }
             close();
+            // Typing again replaces the choice instead of adding to it.
+            if (document.activeElement === input) { input.select(); }
         }
+        // After a pick the field keeps the focus with the list closed: typing, clicking or the arrow keys open it again.
         document.addEventListener('focusin', function (e) {
-            if (e.target.matches('input[data-picker]')) { open(e.target); e.target.select(); }
+            if (isPicker(e.target)) { open(e.target); e.target.select(); }
         });
-        document.addEventListener('focusout', function (e) { if (e.target === active) { close(); } });
-        document.addEventListener('input', function (e) { if (e.target === active) { render(); place(); } });
+        document.addEventListener('focusout', function (e) {
+            if (e.target === active) { close(); } else if (isPicker(e.target)) { settle(e.target); }
+        });
+        document.addEventListener('input', function (e) {
+            if (!isPicker(e.target)) { return; }
+            if (e.target !== active) { open(e.target); } else { render(); place(); }
+        });
+        document.addEventListener('mousedown', function (e) {
+            if (isPicker(e.target) && e.target !== active && document.activeElement === e.target) { open(e.target); }
+        });
         document.addEventListener('keydown', function (e) {
-            if (e.target !== active) { return; }
+            if (!isPicker(e.target)) { return; }
+            if (e.target !== active) {
+                // Enter in a closed picker must not submit the form.
+                if (e.key === 'Enter') { e.preventDefault(); }
+                if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); open(e.target); }
+                return;
+            }
             if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
                 e.preventDefault();
                 if (shown.length) { highlight(e.key === 'ArrowDown' ? (hi + 1) % shown.length : (hi <= 0 ? shown.length - 1 : hi - 1)); }
