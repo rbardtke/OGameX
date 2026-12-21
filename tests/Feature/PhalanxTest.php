@@ -212,8 +212,8 @@ class PhalanxTest extends FleetDispatchTestCase
         $this->moonService->setObjectLevel($phalanxObject->id, 5);
         $this->moonService->addResources(new Resources(0, 0, 10000, 0));
 
-        // Get a nearby foreign planet
-        $targetPlanet = $this->getNearbyForeignPlanet();
+        // A clean foreign planet: another player's random planet can have fleets of earlier tests heading to it.
+        $targetPlanet = $this->getNearbyForeignCleanPlanet();
         $coords = $targetPlanet->getPlanetCoordinates();
 
         // Check deuterium before scan

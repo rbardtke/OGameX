@@ -44,7 +44,7 @@ trait OverridesModuleStatuses
             unlink($this->moduleStatusesFile);
         }
         $this->moduleStatusesFile = null;
-        putenv('MODULES_STATUSES_FILE');
+        putenv('MODULES_STATUSES_FILE=tests/modules_statuses.json');
         $_ENV['MODULES_STATUSES_FILE'] = $_SERVER['MODULES_STATUSES_FILE'] = 'tests/modules_statuses.json';
     }
 }

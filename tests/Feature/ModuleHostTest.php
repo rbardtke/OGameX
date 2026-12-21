@@ -53,8 +53,10 @@ class ModuleHostTest extends TestCase
         if (isset($this->statusesFile) && is_file($this->statusesFile)) {
             unlink($this->statusesFile);
         }
-        putenv('MODULES_STATUSES_FILE');
-        unset($_ENV['MODULES_STATUSES_FILE'], $_SERVER['MODULES_STATUSES_FILE']);
+        // Back to the tests' fixture (phpunit.xml), not unset: without the variable the activator falls back to the
+        // working copy's modules_statuses.json, and later tests in this process would run with its modules.
+        putenv('MODULES_STATUSES_FILE=tests/modules_statuses.json');
+        $_ENV['MODULES_STATUSES_FILE'] = $_SERVER['MODULES_STATUSES_FILE'] = 'tests/modules_statuses.json';
 
         parent::tearDown();
     }

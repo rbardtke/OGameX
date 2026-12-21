@@ -8,6 +8,7 @@ use OGame\GameObjects\Models\Units\UnitCollection;
 use OGame\Models\AllianceMember;
 use OGame\Models\Enums\PlanetType;
 use OGame\Models\FleetMission;
+use OGame\Models\Message;
 use OGame\Models\Planet;
 use OGame\Models\Resources;
 use OGame\Models\User;
@@ -416,6 +417,9 @@ class FleetDispatchAcsDefendTest extends FleetDispatchTestCase
 
         // Set all messages as read to avoid unread messages count in the overview.
         $this->playerSetAllMessagesRead();
+
+        // The foreign player is picked at random: drop messages earlier tests sent them, so only this arrival counts.
+        Message::where('user_id', $foreignPlanet->getPlayer()?->getId())->delete();
 
         // Increase time to trigger arrival.
         $this->travel(10)->hours();

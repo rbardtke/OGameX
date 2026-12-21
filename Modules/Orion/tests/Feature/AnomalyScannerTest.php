@@ -335,11 +335,20 @@ class AnomalyScannerTest extends IsolatedAccountTestCase
      */
     private function notPaidAsResources(AnomalyOffer $offer): float
     {
-        $flags = array_filter(array_map(static fn (array $fleet): bool|null => $fleet['ships'] ?? null, $offer->wave_fleets ?? []), static fn (bool|null $flag): bool => $flag !== null);
-        if ($flags === []) {
-            return (float)$offer->ship_share;
+        // As the scanner computes it: a mixed offer's share is its ship waves (a wave without a flag pays
+        // resources); Lifeform Rescue's artefact waves pay no resources either; otherwise the offer's ship share.
+        $share = (float)$offer->ship_share;
+        $fleets = $offer->wave_fleets ?? [];
+        $ships = 0;
+        $artefacts = 0;
+        for ($wave = 1; $wave <= $offer->waves; $wave++) {
+            $ships += !empty($fleets[$wave]['ships']) ? 1 : 0;
+            $artefacts += !empty($fleets[$wave]['artefacts']) ? 1 : 0;
+        }
+        if ($artefacts > 0) {
+            return ($ships + $artefacts) / $offer->waves;
         }
 
-        return count(array_filter($flags)) / $offer->waves;
+        return $share > 0 && $share < 1 ? $ships / $offer->waves : $share;
     }
 }

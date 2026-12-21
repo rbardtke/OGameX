@@ -7,6 +7,7 @@ use OGame\GameMissions\TransportMission;
 use OGame\GameObjects\Models\Units\UnitCollection;
 use OGame\Models\Enums\PlanetType;
 use OGame\Models\FleetMission;
+use OGame\Models\Message;
 use OGame\Models\Resources;
 use OGame\Services\FleetMissionService;
 use OGame\Services\ObjectService;
@@ -142,6 +143,8 @@ class FleetDispatchTransportTest extends FleetDispatchTestCase
         $unitCollection = new UnitCollection();
         $unitCollection->addUnit(ObjectService::getUnitObjectByMachineName('small_cargo'), 1);
         $foreignPlanet = $this->sendMissionToOtherPlayerPlanet($unitCollection, new Resources(100, 0, 0, 0));
+        // The foreign player is picked at random: drop messages earlier tests sent them, so only this arrival counts.
+        Message::where('user_id', $foreignPlanet->getPlayer()?->getId())->delete();
 
         // Increase time by 10 hours to ensure the mission is done.
         $this->travel(10)->hours();

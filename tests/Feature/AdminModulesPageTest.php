@@ -33,7 +33,8 @@ class AdminModulesPageTest extends IsolatedAccountTestCase
         if (isset($this->statusesFile) && is_file($this->statusesFile)) {
             unlink($this->statusesFile);
         }
-        putenv('MODULES_STATUSES_FILE');
+        // Back to the tests' fixture (phpunit.xml), not unset (see ModuleHostTest).
+        putenv('MODULES_STATUSES_FILE=tests/modules_statuses.json');
 
         parent::tearDown();
     }

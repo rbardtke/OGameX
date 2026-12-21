@@ -80,7 +80,7 @@ class ReaperDebrisCollectionTest extends FleetDispatchTestCase
         // Launch attack mission to foreign planet
         $units = new UnitCollection();
         $units->addUnit(ObjectService::getShipObjectByMachineName('reaper'), 10);
-        $foreignPlanet = $this->sendMissionToOtherPlayerPlanet($units, new Resources(0, 0, 0, 0));
+        $foreignPlanet = $this->sendMissionToOtherPlayerCleanPlanet($units, new Resources(0, 0, 0, 0));
 
         // Disable tactical retreat so defender ships stay and create debris.
         $foreignPlayer = $foreignPlanet->getPlayer();
@@ -209,7 +209,7 @@ class ReaperDebrisCollectionTest extends FleetDispatchTestCase
         // Launch attack mission to foreign planet
         $units = new UnitCollection();
         $units->addUnit(ObjectService::getShipObjectByMachineName('reaper'), 10);
-        $foreignPlanet = $this->sendMissionToOtherPlayerPlanet($units, new Resources(0, 0, 0, 0));
+        $foreignPlanet = $this->sendMissionToOtherPlayerCleanPlanet($units, new Resources(0, 0, 0, 0));
 
         // Disable tactical retreat so defender ships stay and create debris.
         $foreignPlayer = $foreignPlanet->getPlayer();
@@ -299,7 +299,7 @@ class ReaperDebrisCollectionTest extends FleetDispatchTestCase
         // Launch attack mission to foreign planet
         $units = new UnitCollection();
         $units->addUnit(ObjectService::getShipObjectByMachineName('light_fighter'), 200);
-        $foreignPlanet = $this->sendMissionToOtherPlayerPlanet($units, new Resources(0, 0, 0, 0));
+        $foreignPlanet = $this->sendMissionToOtherPlayerCleanPlanet($units, new Resources(0, 0, 0, 0));
 
         // Disable tactical retreat so defender ships stay in combat.
         $foreignPlayer = $foreignPlanet->getPlayer();
@@ -374,7 +374,7 @@ class ReaperDebrisCollectionTest extends FleetDispatchTestCase
 
         $units = new UnitCollection();
         $units->addUnit(ObjectService::getShipObjectByMachineName('reaper'), 30);
-        $foreignPlanet = $this->sendMissionToOtherPlayerPlanet($units, new Resources(0, 0, 0, 0));
+        $foreignPlanet = $this->sendMissionToOtherPlayerCleanPlanet($units, new Resources(0, 0, 0, 0));
 
         $foreignPlayer = $foreignPlanet->getPlayer();
         if ($foreignPlayer === null) {
@@ -456,7 +456,7 @@ class ReaperDebrisCollectionTest extends FleetDispatchTestCase
 
             $units = new UnitCollection();
             $units->addUnit(ObjectService::getShipObjectByMachineName('light_fighter'), 150);
-            $foreignPlanet = $this->sendMissionToOtherPlayerPlanet($units, new Resources(0, 0, 0, 0));
+            $foreignPlanet = $this->sendMissionToOtherPlayerCleanPlanet($units, new Resources(0, 0, 0, 0));
 
             $foreignPlayer = $foreignPlanet->getPlayer();
             if ($foreignPlayer === null) {

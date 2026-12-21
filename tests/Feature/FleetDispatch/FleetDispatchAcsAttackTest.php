@@ -420,10 +420,10 @@ class FleetDispatchAcsAttackTest extends FleetDispatchTestCase
         // The overlay lists the buddy (not the stranger) and counts only the creator so far.
         $overlay = $this->get('/overlay/fleet/federation?fleet=' . $mission->id);
         $overlay->assertStatus(200);
-        $overlay->assertSee('ref="' . $this->allyUser()->username . '" class="ui-selectee" data-lists="buddy"', false);
+        $overlay->assertSee('ref="' . e($this->allyUser()->username) . '" class="ui-selectee" data-lists="buddy"', false);
         $overlay->assertSee('data-list="buddy">' . __('t_ingame.fleet.buddy_list') . '</a>', false);
         $overlay->assertSee('data-list="alliance">' . __('t_ingame.fleet.alliance') . '</a>', false);
-        $overlay->assertDontSee('ref="' . $stranger->username . '"', false);
+        $overlay->assertDontSee('ref="' . e($stranger->username) . '"', false);
         $overlay->assertSee('(1/5)', false);
 
         // "Search user": a buddy can be added, a stranger cannot.
@@ -680,8 +680,9 @@ class FleetDispatchAcsAttackTest extends FleetDispatchTestCase
         $page = $this->get('/ajax/messages/' . $message->id);
         $page->assertSee('<select class="participant_select" id="attacker_select_combatreport">', false);
         $page->assertSee('>' . __('t_ingame.messages.battle_everyone') . '</option>', false);
-        $page->assertSee('<option value="' . $this->allyUser()->username . '">', false);
-        $page->assertSee('value="' . $this->allyUser()->username . '|' . $allyMission->id . '" data-coords="' . $this->allyPlanet()->getPlanetCoordinates()->asString() . '"', false);
+        // The page escapes the name (a generated name can contain an apostrophe, e.g. "O'Hara").
+        $page->assertSee('<option value="' . e($this->allyUser()->username) . '">', false);
+        $page->assertSee('value="' . e($this->allyUser()->username) . '|' . $allyMission->id . '" data-coords="' . $this->allyPlanet()->getPlanetCoordinates()->asString() . '"', false);
         $lastRound = $battleReport->rounds[count($battleReport->rounds ?? []) - 1] ?? [];
         $this->assertEqualsCanonicalizing([$initiatorMission->id, $allyMission->id], array_keys($lastRound['attacker_ships_per_fleet'] ?? []), 'Each round keeps every attacking fleet\'s ships');
     }
