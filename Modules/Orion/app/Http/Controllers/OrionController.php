@@ -26,6 +26,7 @@ use OGame\Models\Planet\Coordinate;
 use OGame\Models\Resources;
 use OGame\Models\User;
 use OGame\Services\BuildingQueueService;
+use OGame\Services\DirectiveService;
 use OGame\Services\FleetMissionService;
 use OGame\Services\ObjectService;
 use OGame\Services\PlanetService;
@@ -83,6 +84,10 @@ class OrionController extends OGameController
         if (!in_array($tab, ['missions', 'production', 'scanner', 'controlcentre'], true)) {
             $tab = 'missions';
         }
+        // Directives: the IAS page and its tabs opened.
+        $directives = resolve(DirectiveService::class);
+        $directives->recordEvent($player->getId(), 'orion_open');
+        $directives->recordEvent($player->getId(), 'orion_tab', $tab);
 
         $tabData = match ($tab) {
             'scanner' => $this->getScannerData($player, $fleetMissionService),
@@ -146,6 +151,10 @@ class OrionController extends OGameController
 
             $resource = ResourceType::tryFrom((string)($planetSettings['resource'] ?? '')) ?? $planet->getLithiumConversionResource();
             $this->conversionService->configure($planet, $resource, $percent, $active);
+            if ($active && $percent > 0) {
+                // Directives: a Lithium conversion started.
+                resolve(DirectiveService::class)->recordEvent($player->getId(), 'lithium_conversion');
+            }
         }
 
         return redirect()->route('orion.index')->with('status', __('t_orion.conversion_saved'));

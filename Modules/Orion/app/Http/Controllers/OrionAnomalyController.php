@@ -9,6 +9,7 @@ use Modules\Orion\Services\AnomalyScannerService;
 use Modules\Orion\Services\AnomalyService;
 use OGame\Facades\AppUtil;
 use OGame\Http\Controllers\OGameController;
+use OGame\Services\DirectiveService;
 use OGame\Services\PlayerService;
 use OGame\Services\SettingsService;
 use Throwable;
@@ -38,6 +39,11 @@ class OrionAnomalyController extends OGameController
 
         try {
             $offers = $this->scannerService->scan($player, $player->planets->current(), (int)$request->input('level'), (int)$request->input('range'));
+            // Directives: a scan, and one that found missions.
+            resolve(DirectiveService::class)->recordEvent($player->getId(), 'orion_scan');
+            if ($offers->count() > 0) {
+                resolve(DirectiveService::class)->recordEvent($player->getId(), 'orion_discover');
+            }
         } catch (Throwable $e) {
             return $this->back('scanner')->with('error', $e->getMessage());
         }
@@ -92,6 +98,8 @@ class OrionAnomalyController extends OGameController
 
         try {
             $transport = $this->rewardService->collect($player, (int)$request->input('anomaly_id'), (int)$request->input('waves'));
+            // Directives: a mission reward collected.
+            resolve(DirectiveService::class)->recordEvent($player->getId(), 'orion_collect');
         } catch (Throwable $e) {
             return $this->back('missions')->with('error', $e->getMessage());
         }

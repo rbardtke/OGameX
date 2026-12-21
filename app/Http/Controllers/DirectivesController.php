@@ -35,12 +35,12 @@ class DirectivesController extends OGameController
         $this->directives->refresh($player);
 
         $chapterId = (int)$request->query('chapter', 1);
-        if (!isset(DirectiveConstants::CHAPTERS[$chapterId])) {
+        if (!isset($this->directives->chapters()[$chapterId])) {
             $chapterId = 1;
         }
 
         $chapters = [];
-        foreach (DirectiveConstants::CHAPTERS as $id => $chapter) {
+        foreach ($this->directives->chapters() as $id => $chapter) {
             $chapters[$id] = [
                 'roman' => $chapter['roman'],
                 'collected' => $this->directives->chapterCollected($player->getId(), $id),
@@ -64,10 +64,10 @@ class DirectivesController extends OGameController
 
         return view('ingame.directives.overlay')->with([
             'chapterId' => $chapterId,
-            'chapter' => DirectiveConstants::CHAPTERS[$chapterId],
+            'chapter' => $this->directives->chapters()[$chapterId],
             'chapters' => $chapters,
             'tasks' => $tasks,
-            'chapterReward' => $this->directives->scaledReward(DirectiveConstants::CHAPTERS[$chapterId]['reward']),
+            'chapterReward' => $this->directives->scaledReward($this->directives->chapters()[$chapterId]['reward']),
             'chapterCollected' => $chapters[$chapterId]['collected'],
             'chapterComplete' => $this->directives->chapterComplete($player->getId(), $chapterId),
         ]);
@@ -160,7 +160,7 @@ class DirectivesController extends OGameController
         $parts = [];
         foreach ($reward as $type => $amount) {
             if ($amount > 0) {
-                $name = in_array($type, ['metal', 'crystal', 'deuterium', 'dark_matter'], true)
+                $name = in_array($type, ['metal', 'crystal', 'deuterium', 'dark_matter', 'lithium'], true)
                     ? __('t_directives.reward_' . $type)
                     : ObjectService::getUnitObjectByMachineName($type)->title;
                 $parts[] = $name . ': ' . AppUtil::formatNumber($amount);

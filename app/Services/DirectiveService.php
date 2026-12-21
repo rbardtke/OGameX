@@ -6,7 +6,10 @@ use Exception;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use OGame\Contracts\Lifeforms;
+use OGame\Contracts\Orion;
 use OGame\Enums\DarkMatterTransactionType;
+use OGame\Enums\LifeformSpecies;
 use OGame\GameConstants\DirectiveConstants;
 use OGame\Models\Resources;
 use OGame\Models\User;
@@ -41,7 +44,11 @@ class DirectiveService
         }
 
         $rows = $this->rows($player->getId());
+        $listed = array_merge(...array_values(array_map(fn (array $chapter): array => $chapter['tasks'], $this->chapters())));
         foreach (DirectiveConstants::TASKS as $taskId => $task) {
+            if (!in_array($taskId, $listed, true)) {
+                continue;
+            }
             $row = $rows->get($taskId);
             if ($row?->collected_at !== null) {
                 continue;
@@ -77,12 +84,31 @@ class DirectiveService
                 if ($type === 'percent' && (($action['object'] ?? '') !== $object || (int)($action['percent'] ?? 0) !== $value)) {
                     continue;
                 }
-                if (in_array($type, ['techtree', 'teardown', 'expedition'], true) && ($action['object'] ?? '') !== $object) {
+                if ($type !== 'percent' && isset($action['object']) && $action['object'] !== $object) {
+                    continue;
+                }
+                if (isset($action['amount']) && $type === 'artefacts_found') {
+                    // A counted mission: done once the total reaches the amount.
+                    $this->count($userId, $taskId, $index, $value, (int)$action['amount']);
                     continue;
                 }
                 $this->markDone($userId, $taskId, $index);
             }
         }
+    }
+
+    /**
+     * The directives listed: those whose module (if any) is on.
+     *
+     * @return array<int, array{roman: string, title: string, tasks: list<int>, reward: array<string, int>, requires?: string}>
+     */
+    public function chapters(): array
+    {
+        return array_filter(DirectiveConstants::CHAPTERS, fn (array $chapter): bool => match ($chapter['requires'] ?? null) {
+            'lifeforms' => resolve(Lifeforms::class)->enabled(),
+            'orion' => resolve(Orion::class)->enabled(),
+            default => true,
+        });
     }
 
     /**
@@ -95,7 +121,7 @@ class DirectiveService
         $rows = $this->rows($userId);
         $tracked = (int)(User::where('id', $userId)->value('directive_tracked_task_id') ?? 0);
         $tasks = [];
-        foreach (DirectiveConstants::CHAPTERS[$chapterId]['tasks'] ?? [] as $taskId) {
+        foreach ($this->chapters()[$chapterId]['tasks'] ?? [] as $taskId) {
             $actions = DirectiveConstants::TASKS[$taskId]['actions'];
             $doneIndexes = $rows->get($taskId)->done_actions ?? [];
             $done = [];
@@ -121,7 +147,7 @@ class DirectiveService
     public function collectableCount(int $userId, int|null $chapterId = null): int
     {
         $count = 0;
-        foreach (array_keys(DirectiveConstants::CHAPTERS) as $id) {
+        foreach (array_keys($this->chapters()) as $id) {
             if ($chapterId !== null && $id !== $chapterId) {
                 continue;
             }
@@ -227,7 +253,7 @@ class DirectiveService
      */
     public function collectChapter(PlayerService $player, int $chapterId): array
     {
-        $chapter = DirectiveConstants::CHAPTERS[$chapterId] ?? null;
+        $chapter = $this->chapters()[$chapterId] ?? null;
         if (!$this->enabled() || $chapter === null) {
             throw new Exception(__('t_directives.error_unknown_task'));
         }
@@ -287,42 +313,26 @@ class DirectiveService
      */
     public function actionTitle(array $action): string
     {
+        $object = isset($action['object']) && !in_array($action['type'], ['orion_tab'], true)
+            ? ObjectService::getObjectByMachineName((string)$action['object'])
+            : null;
+        $name = isset($action['name']) ? __((string)$action['name']) : (string)$object?->title;
+
         return match ($action['type']) {
-            'open_overview' => __('t_directives.action_open_overview'),
-            'energy_positive' => __('t_directives.action_energy_positive'),
-            'techtree' => __('t_directives.action_techtree_' . $action['object']),
-            'research' => __('t_directives.action_research', [
-                'research' => isset($action['name']) ? __((string)$action['name']) : ObjectService::getObjectByMachineName((string)$action['object'])->title,
-                'level' => (int)$action['level'],
-            ]),
-            'ships' => __('t_directives.action_ships', [
-                'ship' => ObjectService::getObjectByMachineName((string)$action['object'])->title,
-                'amount' => (int)$action['amount'],
-            ]),
-            'teardown' => __('t_directives.action_teardown', [
-                'building' => ObjectService::getObjectByMachineName((string)$action['object'])->title,
-            ]),
-            'spy_player' => __('t_directives.action_spy_player'),
-            'fleet_to_16' => __('t_directives.action_fleet_to_16'),
-            'recall' => __('t_directives.action_recall'),
-            'colonise' => __('t_directives.action_colonise'),
-            'rename_colony' => __('t_directives.action_rename_colony'),
-            'building_colony' => __('t_directives.action_building_colony', [
-                'building' => ObjectService::getObjectByMachineName((string)$action['object'])->title,
-                'level' => (int)$action['level'],
-            ]),
-            'expedition' => __('t_directives.action_expedition_' . $action['object']),
-            'alliance' => __('t_directives.action_alliance'),
-            'rename_home_planet' => __('t_directives.action_rename_home_planet'),
-            'buddy_request' => __('t_directives.action_buddy_request'),
-            'percent' => __('t_directives.action_percent', [
-                'building' => ObjectService::getObjectByMachineName((string)$action['object'])->title,
-                'percent' => (int)$action['percent'],
-            ]),
-            default => __('t_directives.action_building', [
-                'building' => ObjectService::getObjectByMachineName((string)$action['object'])->title,
-                'level' => (int)$action['level'],
-            ]),
+            'building' => __('t_directives.action_building', ['building' => $name, 'level' => (int)$action['level']]),
+            'research' => __('t_directives.action_research', ['research' => $name, 'level' => (int)$action['level']]),
+            'ships' => __('t_directives.action_ships', ['ship' => $name, 'amount' => (int)$action['amount']]),
+            'teardown' => __('t_directives.action_teardown', ['building' => $name]),
+            'building_colony' => __('t_directives.action_building_colony', ['building' => $name, 'level' => (int)$action['level']]),
+            'percent' => __('t_directives.action_percent', ['building' => $name, 'percent' => (int)$action['percent']]),
+            'techtree', 'expedition', 'orion_tab' => __('t_directives.action_' . $action['type'] . '_' . $action['object']),
+            'lf_building' => __('t_directives.action_lf_building', ['building' => $name, 'level' => (int)$action['level']]),
+            'lf_research_slot' => __('t_directives.action_lf_research', ['research' => $name, 'level' => (int)$action['level']]),
+            'lf_slot_unlocked' => __('t_directives.action_lf_slot_unlocked', ['slot' => (int)$action['slot']]),
+            'lf_slot_chosen' => __('t_directives.action_lf_slot_chosen', ['slot' => (int)$action['slot']]),
+            'artefacts_found' => __('t_directives.action_artefacts_found', ['amount' => (int)$action['amount']]),
+            'building_nth' => __('t_directives.action_building_nth_' . (int)$action['nth'], ['building' => __('t_directives.name_ias'), 'level' => (int)$action['level']]),
+            default => __('t_directives.action_' . $action['type']),
         };
     }
 
@@ -355,6 +365,21 @@ class DirectiveService
                 return $player->getUser()->alliance_id !== null;
             case 'colonise':
                 return count($player->planets->allPlanets()) > 1;
+            case 'character_class':
+                return $player->getUser()->character_class !== null;
+            case 'building_nth':
+                $count = 0;
+                foreach ($player->planets->allPlanets() as $planet) {
+                    $count += $planet->getObjectLevel((string)$action['object']) >= (int)$action['level'] ? 1 : 0;
+                }
+
+                return $count >= (int)$action['nth'];
+            case 'lf_assigned':
+            case 'lf_building':
+            case 'lf_research_slot':
+            case 'lf_slot_unlocked':
+            case 'lf_slot_chosen':
+                return $this->lifeformFulfilled($player, $action);
             case 'building_colony':
                 $home = $player->planets->first()?->getPlanetId();
                 foreach ($player->planets->allPlanets() as $planet) {
@@ -366,6 +391,57 @@ class DirectiveService
                 return false;
             default:
                 return false;
+        }
+    }
+
+    /**
+     * The lifeform missions, on any of the player's planets (assumed): the planet species' own buildings, and its
+     * research slots.
+     *
+     * @param array<string, int|string> $action
+     */
+    private function lifeformFulfilled(PlayerService $player, array $action): bool
+    {
+        $lifeforms = resolve(Lifeforms::class);
+        if (!$lifeforms->enabled()) {
+            return false;
+        }
+        foreach ($player->planets->allPlanets() as $planet) {
+            $species = $lifeforms->getSpecies($planet);
+            if ($species === LifeformSpecies::None) {
+                continue;
+            }
+            $met = match ($action['type']) {
+                'lf_assigned' => true,
+                'lf_building' => $lifeforms->getBuildingLevel($planet, $species->buildingId((int)$action['index'])) >= (int)$action['level'],
+                'lf_research_slot' => $lifeforms->getResearchSlot($planet, (int)$action['slot'])['level'] >= (int)$action['level'],
+                'lf_slot_unlocked' => $lifeforms->getResearchSlot($planet, (int)$action['slot'])['unlocked'],
+                default => $lifeforms->getResearchSlot($planet, (int)$action['slot'])['research_id'] > 0,
+            };
+            if ($met) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Add to a counted mission's total; it is done once the total reaches $target.
+     */
+    private function count(int $userId, int $taskId, int $index, int $add, int $target): void
+    {
+        DB::transaction(function () use ($userId, $taskId, $index, $add) {
+            $row = UserDirectiveTask::where('user_id', $userId)->where('task_id', $taskId)->lockForUpdate()->first()
+                ?? new UserDirectiveTask(['user_id' => $userId, 'task_id' => $taskId, 'done_actions' => []]);
+            $counters = $row->counters ?? [];
+            $counters[$index] = (int)($counters[$index] ?? 0) + max(0, $add);
+            $row->counters = $counters;
+            $row->save();
+        });
+        $total = (int)(UserDirectiveTask::where('user_id', $userId)->where('task_id', $taskId)->first()?->counters[$index] ?? 0);
+        if ($total >= $target) {
+            $this->markDone($userId, $taskId, $index);
         }
     }
 
@@ -419,8 +495,11 @@ class DirectiveService
         if (($reward['dark_matter'] ?? 0) > 0) {
             resolve(DarkMatterService::class)->credit($player->getUser(), $reward['dark_matter'], DarkMatterTransactionType::DIRECTIVES->value, 'Directives');
         }
+        if (($reward['lithium'] ?? 0) > 0) {
+            resolve(Orion::class)->creditLithiumIgnoringCap($player->getUser(), $reward['lithium']);
+        }
         foreach ($reward as $type => $amount) {
-            if (!in_array($type, ['metal', 'crystal', 'deuterium', 'dark_matter'], true) && $amount > 0) {
+            if (!in_array($type, ['metal', 'crystal', 'deuterium', 'dark_matter', 'lithium'], true) && $amount > 0) {
                 $player->planets->current()->addUnit($type, $amount);
             }
         }

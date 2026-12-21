@@ -62,6 +62,9 @@ class MerchantService
         // Generate trade rates for this merchant call
         $tradeRates = self::generateTradeRates($merchantType);
 
+        // Directives: the resource merchant summoned.
+        resolve(DirectiveService::class)->recordEvent($player->getId(), 'merchant');
+
         return [
             'success' => true,
             'message' => __('t_merchant.success.merchant_called'),

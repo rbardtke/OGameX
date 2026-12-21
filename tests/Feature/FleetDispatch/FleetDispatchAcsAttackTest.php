@@ -120,6 +120,10 @@ class FleetDispatchAcsAttackTest extends FleetDispatchTestCase
                     ->delete();
 
                 // --- Battle / espionage reports ---
+                // Messages of other players that point at these reports go too: a message whose report is gone
+                // cannot be rendered, and a later test opening that player's messages would fail.
+                $battleReportIds = DB::table('battle_reports')->whereIn('planet_user_id', $createdUserIds)->pluck('id');
+                DB::table('messages')->whereIn('battle_report_id', $battleReportIds)->delete();
                 DB::table('battle_reports')->whereIn('planet_user_id', $createdUserIds)->delete();
                 DB::table('espionage_reports')->whereIn('planet_user_id', $createdUserIds)->delete();
 

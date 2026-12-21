@@ -15,6 +15,7 @@ use OGame\Models\FleetMission;
 use OGame\Models\Planet\Coordinate;
 use OGame\Models\Resources;
 use OGame\Services\DebrisFieldService;
+use OGame\Services\DirectiveService;
 use OGame\Services\ObjectService;
 use OGame\Services\PlanetService;
 use RuntimeException;
@@ -130,6 +131,8 @@ class RecycleMission extends GameMission
         if ($resourcesHarvested->any()) {
             $debrisField->deductResources($resourcesHarvested);
             $debrisField->save();
+            // Directives: resources earned by recycling a debris field.
+            resolve(DirectiveService::class)->recordEvent($mission->user_id, 'recycle');
         }
 
         // Send a message to the player that the mission has arrived and the resources (if any) have been collected.

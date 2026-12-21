@@ -17,6 +17,7 @@ use OGame\Models\Enums\PlanetType;
 use OGame\Models\FleetMission;
 use OGame\Models\Planet\Coordinate;
 use OGame\Models\User;
+use OGame\Services\DirectiveService;
 use OGame\Services\PlanetService;
 use OGame\Services\PlayerService;
 
@@ -57,6 +58,8 @@ class LifeformDiscoveryMission extends GameMission
                 $range = DiscoveryConstants::ARTEFACT_SIZES[$size];
                 $amount = random_int($range['min'], $range['max']);
                 $added = resolve(ArtefactShopService::class)->addArtefacts($player->getId(), $amount);
+                // Directives: artefacts found on discovery missions are counted.
+                resolve(DirectiveService::class)->recordEvent($player->getId(), 'artefacts_found', '', $added);
                 $params = $added > 0
                     ? $params + ['artefacts' => (string)$added, 'size' => $size]
                     : ['outcome' => 'artefacts_full', 'coordinates' => $params['coordinates']];
@@ -71,6 +74,15 @@ class LifeformDiscoveryMission extends GameMission
         });
 
         $this->messageService->sendSystemMessageToPlayer($player, LifeformDiscoveryReport::class, $params);
+    }
+
+    /**
+     * @inheritdoc
+     */
+    protected function prepareMission(FleetMission $mission, PlanetService $planet, Coordinate $targetCoordinate): void
+    {
+        // Directives: a discovery mission sent.
+        resolve(DirectiveService::class)->recordEvent($mission->user_id, 'discovery_start');
     }
 
     protected function processReturn(FleetMission $mission): void
@@ -96,6 +108,8 @@ class LifeformDiscoveryMission extends GameMission
             $known[] = $species->value;
             $user->lifeforms_discovered = $known;
             $user->save();
+            // Directives: a new lifeform found.
+            resolve(DirectiveService::class)->recordEvent($player->getId(), 'lifeform_found');
 
             return ['outcome' => 'lifeform', 'lifeform' => $species->getName()];
         }

@@ -26,6 +26,7 @@ use OGame\Models\Planet\Coordinate;
 use OGame\Models\Resources;
 use OGame\Services\CharacterClassService;
 use OGame\Services\DebrisFieldService;
+use OGame\Services\DirectiveService;
 use OGame\Services\HonourService;
 use OGame\Services\ObjectService;
 use OGame\Services\PlanetService;
@@ -106,6 +107,8 @@ class AttackMission extends GameMission
         // An attack on an anomaly (Orion) records which anomaly it flies to.
         if ($mission->type_to === PlanetType::DeepSpace->value) {
             $mission->anomaly_id = resolve(Orion::class)->getAnomalyIdAt($targetCoordinate);
+            // Directives: attacking a PvP anomaly's holders joins a PvP Orion mission (assumed).
+            resolve(DirectiveService::class)->recordEvent($mission->user_id, 'orion_pvp');
         }
     }
 

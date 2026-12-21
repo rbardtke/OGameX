@@ -205,6 +205,47 @@ class DirectivesTest extends AccountTestCase
     }
 
     /**
+     * Directive VII – Further Tips: a Recycler, recycling, a character class and the merchant. Directive VIII (Orion)
+     * is not listed while Orion is off.
+     */
+    public function testDirectiveSevenAndOrionGate(): void
+    {
+        $this->enable();
+        $this->planetAddUnit('recycler', 1);
+        $directives = resolve(DirectiveService::class);
+        $directives->recordEvent($this->currentUserId, 'recycle');
+        $directives->recordEvent($this->currentUserId, 'merchant');
+
+        $this->get('/overlay/directives?chapter=7')->assertStatus(200)
+            ->assertSee('Directive VII – Further Tips')
+            ->assertSee('Earn resources by recycling a debris field')
+            ->assertSee('data-taskid="5067" data-state="completed"', false)
+            ->assertSee('data-taskid="5068" data-state="completed"', false)
+            ->assertSee('data-taskid="5070" data-state="completed"', false);
+
+        $this->assertArrayNotHasKey(8, $directives->chapters());
+        $this->get('/overlay/directives?chapter=8')->assertSee('Directive I – A Sound Economy');
+    }
+
+    /**
+     * Directive VI – Alien Life: lifeform missions, and artefacts found on discovery missions counted up to 200.
+     */
+    public function testDirectiveSixLifeforms(): void
+    {
+        $this->enable();
+        $directives = resolve(DirectiveService::class);
+        $this->assertArrayHasKey(6, $directives->chapters());
+        $directives->recordEvent($this->currentUserId, 'artefacts_found', '', 150);
+        $this->get('/overlay/directives?chapter=6')->assertStatus(200)
+            ->assertSee('Directive VI – Alien Life')
+            ->assertSee('Upgrade the Biosphere Farm lifeform building to level 22')
+            ->assertSee('Find 200 Artefacts on discovery missions')
+            ->assertSee('data-taskid="5064" data-state="none"', false);
+        $directives->recordEvent($this->currentUserId, 'artefacts_found', '', 50);
+        $this->get('/overlay/directives?chapter=6')->assertSee('data-taskid="5064" data-state="completed"', false);
+    }
+
+    /**
      * Claim All needs every task done; it pays the tasks not collected and the directive's reward.
      */
     public function testClaimAll(): void

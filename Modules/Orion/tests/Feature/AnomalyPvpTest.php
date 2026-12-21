@@ -15,7 +15,6 @@ use OGame\Models\BattleReport;
 use OGame\Models\DebrisField;
 use OGame\Models\FleetMission;
 use OGame\Models\Message;
-use OGame\Models\Planet;
 use OGame\Services\PlanetService;
 use OGame\Services\PlayerService;
 use OGame\Services\SettingsService;
@@ -229,18 +228,17 @@ class AnomalyPvpTest extends IsolatedAccountTestCase
      */
     private function createOwnerAnomaly(bool $pvp): Anomaly
     {
-        $coordinate = $this->planetService->getPlanetCoordinates();
-        $system = $coordinate->system >= 490 ? $coordinate->system - 2 : $coordinate->system + 2;
-        Planet::where('galaxy', $coordinate->galaxy)->where('system', $system)->where('planet', 8)->delete();
-        Anomaly::where('galaxy', $coordinate->galaxy)->where('system', $system)->where('position', 8)->delete();
+        // A free position nearby (deleting a planet there could fail on its fleets in a full run).
+        $empty = $this->getNearbyEmptyCoordinate();
+        Anomaly::where('galaxy', $empty->galaxy)->where('system', $empty->system)->where('position', $empty->position)->delete();
 
         $fleet = ['units' => ['light_fighter' => 1], 'weapon' => 0, 'shield' => 0, 'armor' => 0];
         $offer = AnomalyOffer::create([
             'user_id' => $this->ownerId(),
             'planet_id' => $this->ownerPlanet->getPlanetId(),
-            'galaxy' => $coordinate->galaxy,
-            'system' => $system,
-            'position' => 8,
+            'galaxy' => $empty->galaxy,
+            'system' => $empty->system,
+            'position' => $empty->position,
             'level' => 100,
             'highest_level' => 100,
             'type' => 'fighter_patrol',

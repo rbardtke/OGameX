@@ -22,6 +22,7 @@ use OGame\Models\Resources;
 use OGame\Models\User;
 use OGame\Models\UserLifeformXp;
 use OGame\Services\DarkMatterService;
+use OGame\Services\DirectiveService;
 use OGame\Services\ObjectService;
 use OGame\Services\PlanetLockService;
 use OGame\Services\PlanetService;
@@ -562,6 +563,8 @@ class LifeformService
                     }
                     $user->artefacts = (int)$user->artefacts - $price;
                     $user->save();
+                    // Directives: a lifeform research bought with artefacts.
+                    resolve(DirectiveService::class)->recordEvent($player->getId(), 'artefact_tech');
                 }
             }
 

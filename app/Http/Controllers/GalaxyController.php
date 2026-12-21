@@ -23,6 +23,7 @@ use OGame\Services\AllianceClassService;
 use OGame\Services\CharacterClassService;
 use OGame\Services\CoordinateDistanceCalculator;
 use OGame\Services\DebrisFieldService;
+use OGame\Services\DirectiveService;
 use OGame\Services\FleetUnionService;
 use OGame\Services\PhalanxService;
 use OGame\Services\PlanetMoveService;
@@ -56,6 +57,8 @@ class GalaxyController extends OGameController
      */
     public function index(Request $request, PlayerService $player, SettingsService $settingsService, PlanetServiceFactory $planetServiceFactory): View
     {
+        // Directives: the galaxy view opened.
+        resolve(DirectiveService::class)->recordEvent($player->getId(), 'open_galaxy');
         $this->playerService = $player;
         $this->planetServiceFactory = $planetServiceFactory;
 

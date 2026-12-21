@@ -84,6 +84,18 @@ interface Lifeforms
      */
     public function getResearchLevel(PlanetService $planet, int $object_id, bool $active_only = true): int;
 
+    /**
+     * A lifeform research slot of the planet's species: the research chosen for it (0: none), its level, and whether
+     * the planet's population unlocks the slot. Asked by Directives.
+     *
+     * Neutral: ['research_id' => 0, 'level' => 0, 'unlocked' => false].
+     *
+     * @param PlanetService $planet
+     * @param int $slot 1–18.
+     * @return array{research_id: int, level: int, unlocked: bool}
+     */
+    public function getResearchSlot(PlanetService $planet, int $slot): array;
+
     // ------------------------------------------------------------------
     // Bonuses (0 when lifeforms are off)
     // ------------------------------------------------------------------

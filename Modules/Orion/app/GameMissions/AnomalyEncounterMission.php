@@ -15,6 +15,7 @@ use OGame\GameObjects\Models\Units\UnitCollection;
 use OGame\Models\Enums\PlanetType;
 use OGame\Models\FleetMission;
 use OGame\Models\Planet\Coordinate;
+use OGame\Services\DirectiveService;
 use OGame\Services\PlanetService;
 use RuntimeException;
 
@@ -86,7 +87,14 @@ class AnomalyEncounterMission extends GameMission
      */
     protected function prepareMission(FleetMission $mission, PlanetService $planet, Coordinate $targetCoordinate): void
     {
-        $mission->anomaly_id = $this->findTargetAnomaly($planet, $targetCoordinate)?->id;
+        $anomaly = $this->findTargetAnomaly($planet, $targetCoordinate);
+        $mission->anomaly_id = $anomaly?->id;
+
+        // Directives: a fleet sent on an Orion mission (on PvP: joining a PvP mission).
+        resolve(DirectiveService::class)->recordEvent($mission->user_id, 'orion_send');
+        if ($anomaly?->pvp) {
+            resolve(DirectiveService::class)->recordEvent($mission->user_id, 'orion_pvp');
+        }
     }
 
     /**

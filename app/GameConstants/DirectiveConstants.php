@@ -5,7 +5,7 @@ namespace OGame\GameConstants;
 /**
  * Directives: live's guided tasks ("Directive I – A Sound Economy", …). Each directive (chapter) has tasks; each task
  * has missions (actions) to complete and rewards to collect; collecting every task's rewards and then the directive
- * (Claim All) pays the directive's own reward. Live (en-283 screenshots, 2026-12-21): Directives I to V.
+ * (Claim All) pays the directive's own reward. Live (en-283 screenshots, 2026-12-21): Directives I to VIII.
  *
  * Action types (an action's optional `name` is the translation key of the object's name in its text, where live's
  * mission text names it differently from the object's title):
@@ -29,9 +29,21 @@ namespace OGame\GameConstants;
  * - rename_colony: a colonised planet (not the home planet, not a moon) renamed.
  * - building_colony: a building at level `level` or higher on a colonised planet.
  * - expedition: an expedition with `object` ships in the fleet completed (its outcome reached).
+ * - lf_building: the planet species' lifeform building `index` (1 housing, 2 food, 3 research centre) at `level`.
+ * - lf_research_slot: the research in lifeform research slot `slot` at `level`.
+ * - lf_slot_unlocked / lf_slot_chosen: lifeform research slot `slot` has its population / a research chosen.
+ * - lf_assigned: a planet with a lifeform. discovery_start: a discovery mission sent. lifeform_found: a new lifeform
+ *   discovered. artefacts_found: `amount` artefacts found on discovery missions (counted). artefact_tech: a lifeform
+ *   research bought with artefacts.
+ * - character_class: a character class chosen. recycle: resources harvested from a debris field. merchant: the
+ *   resource merchant summoned.
+ * - Orion: orion_open (the IAS page), orion_tab (its `object` tab), orion_scan (a scan), orion_discover (a scan
+ *   found offers), orion_send (a fleet sent to an anomaly), lithium_conversion (a conversion switched on),
+ *   orion_collect (rewards collected), open_galaxy (the galaxy view), orion_pvp (a fleet sent to a PvP anomaly).
+ * - building_nth: `nth` planets with `object` at `level`.
  *
- * Rewards: metal, crystal, deuterium (to the current planet; assumed), dark_matter, and ships by machine name
- * (to the current planet; assumed). With the admin setting
+ * Rewards: metal, crystal, deuterium (to the current planet; assumed), dark_matter, lithium, and ships by machine
+ * name (to the current planet; assumed). With the admin setting
  * "scale with economy", the resource rewards are multiplied by the economy speed (dark matter is not).
  */
 class DirectiveConstants
@@ -39,7 +51,9 @@ class DirectiveConstants
     /**
      * Directives by id: roman numeral, the translation key of its title, its tasks in order and its reward.
      *
-     * @var array<int, array{roman: string, title: string, tasks: list<int>, reward: array<string, int>}>
+     * A directive with `requires` is only listed while that module is on (lifeforms, orion).
+     *
+     * @var array<int, array{roman: string, title: string, tasks: list<int>, reward: array<string, int>, requires?: string}>
      */
     public const array CHAPTERS = [
         1 => [
@@ -71,6 +85,26 @@ class DirectiveConstants
             'title' => 't_directives.chapter_5',
             'tasks' => [5043, 5044, 5045, 5046, 5047, 5048, 5049, 5050, 5051, 5052, 5053],
             'reward' => ['metal' => 15000, 'crystal' => 7500, 'deuterium' => 1500, 'dark_matter' => 5000],
+        ],
+        6 => [
+            'roman' => 'VI',
+            'title' => 't_directives.chapter_6',
+            'tasks' => [5054, 5055, 5056, 5057, 5058, 5059, 5060, 5061, 5062, 5063, 5064, 5065, 5066],
+            'reward' => ['metal' => 15000, 'crystal' => 7500, 'deuterium' => 1500, 'dark_matter' => 6000],
+            'requires' => 'lifeforms',
+        ],
+        7 => [
+            'roman' => 'VII',
+            'title' => 't_directives.chapter_7',
+            'tasks' => [5067, 5068, 5069, 5070],
+            'reward' => ['metal' => 5000, 'crystal' => 2500, 'deuterium' => 1500, 'dark_matter' => 3000],
+        ],
+        8 => [
+            'roman' => 'VIII',
+            'title' => 't_directives.chapter_8',
+            'tasks' => [5071, 5072, 5073, 5074, 5075, 5076, 5077],
+            'reward' => ['lithium' => 1000, 'dark_matter' => 5000],
+            'requires' => 'orion',
         ],
     ];
 
@@ -209,6 +243,55 @@ class DirectiveConstants
         5051 => ['image' => 'research_lab', 'actions' => [['type' => 'building', 'object' => 'research_lab', 'level' => 6]], 'reward' => ['metal' => 4800, 'crystal' => 9600, 'deuterium' => 4800]],
         5052 => ['image' => 'shielding_technology', 'actions' => [['type' => 'research', 'object' => 'shielding_technology', 'level' => 1, 'name' => 't_directives.name_shielding_technology']], 'reward' => ['metal' => 100, 'crystal' => 300]],
         5053 => ['image' => 'heavy_fighter', 'actions' => [['type' => 'ships', 'object' => 'heavy_fighter', 'amount' => 1]], 'reward' => ['metal' => 3000, 'crystal' => 2000]],
+
+        // Directive VI – Alien Life (lifeforms). Live names the Humans' buildings and research; the missions count the
+        // species of the planet (building 1: housing, 2: food, 3: research centre; research slot 1).
+        5054 => ['image' => null, 'actions' => [
+            ['type' => 'lf_building', 'index' => 2, 'level' => 22, 'name' => 't_directives.name_biosphere_farm'],
+            ['type' => 'lf_building', 'index' => 1, 'level' => 21, 'name' => 't_directives.name_residential_sector'],
+        ], 'reward' => ['metal' => 35000, 'crystal' => 10000]],
+        5055 => ['image' => null, 'actions' => [['type' => 'lf_building', 'index' => 3, 'level' => 1, 'name' => 't_directives.name_research_centre']], 'reward' => ['metal' => 10000, 'crystal' => 12500, 'deuterium' => 5000]],
+        5056 => ['image' => null, 'actions' => [['type' => 'lf_research_slot', 'slot' => 1, 'level' => 1, 'name' => 't_directives.name_intergalactic_envoys']], 'reward' => ['metal' => 2500, 'crystal' => 1250, 'deuterium' => 250]],
+        5057 => ['image' => 'computer_technology', 'actions' => [['type' => 'research', 'object' => 'computer_technology', 'level' => 2]], 'reward' => ['crystal' => 400, 'deuterium' => 600]],
+        5058 => ['image' => null, 'actions' => [['type' => 'discovery_start']], 'reward' => ['metal' => 2500, 'crystal' => 500, 'deuterium' => 250]],
+        5059 => ['image' => null, 'actions' => [['type' => 'lifeform_found']], 'reward' => ['metal' => 25000, 'crystal' => 5000, 'deuterium' => 2500]],
+        5060 => ['image' => null, 'actions' => [['type' => 'lf_assigned']], 'reward' => ['metal' => 5000, 'crystal' => 2000, 'deuterium' => 500]],
+        5061 => ['image' => null, 'actions' => [
+            ['type' => 'lf_building', 'index' => 2, 'level' => 23, 'name' => 't_directives.name_biosphere_farm'],
+            ['type' => 'lf_building', 'index' => 1, 'level' => 22, 'name' => 't_directives.name_residential_sector'],
+        ], 'reward' => ['metal' => 9000, 'crystal' => 3000]],
+        5062 => ['image' => null, 'actions' => [['type' => 'lf_slot_unlocked', 'slot' => 2]], 'reward' => ['metal' => 2000, 'crystal' => 1000]],
+        5063 => ['image' => null, 'actions' => [['type' => 'lf_slot_chosen', 'slot' => 2]], 'reward' => ['metal' => 500, 'crystal' => 500, 'deuterium' => 500]],
+        5064 => ['image' => null, 'actions' => [['type' => 'artefacts_found', 'amount' => 200]], 'reward' => ['metal' => 62500, 'crystal' => 12500, 'deuterium' => 6250]],
+        5065 => ['image' => null, 'actions' => [
+            ['type' => 'lf_building', 'index' => 2, 'level' => 24, 'name' => 't_directives.name_biosphere_farm'],
+            ['type' => 'lf_building', 'index' => 1, 'level' => 23, 'name' => 't_directives.name_residential_sector'],
+            ['type' => 'lf_slot_unlocked', 'slot' => 3],
+        ], 'reward' => ['metal' => 10000, 'crystal' => 3500]],
+        5066 => ['image' => null, 'actions' => [['type' => 'artefact_tech']], 'reward' => ['metal' => 5000, 'crystal' => 2500]],
+
+        // Directive VII – Further Tips.
+        5067 => ['image' => 'recycler', 'actions' => [['type' => 'ships', 'object' => 'recycler', 'amount' => 1]], 'reward' => ['metal' => 5000, 'crystal' => 2500, 'deuterium' => 1000]],
+        5068 => ['image' => 'recycler', 'actions' => [['type' => 'recycle']], 'reward' => ['metal' => 10000, 'crystal' => 5000]],
+        5069 => ['image' => null, 'actions' => [['type' => 'character_class']], 'reward' => ['metal' => 2500, 'crystal' => 1000, 'deuterium' => 500]],
+        5070 => ['image' => null, 'actions' => [['type' => 'merchant']], 'reward' => ['dark_matter' => 2500]],
+
+        // Directive VIII – Orion (Orion). Explore Orion's live reward is 5 of an item not identified yet: left out.
+        5071 => ['image' => null, 'actions' => [['type' => 'building', 'object' => 'interstellar_anomaly_scanner', 'level' => 1, 'name' => 't_directives.name_ias']], 'reward' => ['lithium' => 1420]],
+        5072 => ['image' => null, 'actions' => [
+            ['type' => 'orion_open'],
+            ['type' => 'orion_tab', 'object' => 'scanner'],
+            ['type' => 'orion_scan'],
+            ['type' => 'orion_discover'],
+        ], 'reward' => []],
+        5073 => ['image' => null, 'actions' => [['type' => 'orion_tab', 'object' => 'missions'], ['type' => 'orion_send']], 'reward' => ['lithium' => 300]],
+        5074 => ['image' => null, 'actions' => [['type' => 'orion_tab', 'object' => 'production'], ['type' => 'lithium_conversion']], 'reward' => ['lithium' => 200]],
+        5075 => ['image' => null, 'actions' => [['type' => 'orion_collect']], 'reward' => ['lithium' => 500]],
+        5076 => ['image' => null, 'actions' => [
+            ['type' => 'building_nth', 'object' => 'interstellar_anomaly_scanner', 'level' => 10, 'nth' => 1],
+            ['type' => 'building_nth', 'object' => 'interstellar_anomaly_scanner', 'level' => 10, 'nth' => 2],
+        ], 'reward' => ['metal' => 20000, 'crystal' => 10000, 'deuterium' => 5000]],
+        5077 => ['image' => null, 'actions' => [['type' => 'open_galaxy'], ['type' => 'orion_pvp']], 'reward' => ['metal' => 20000, 'crystal' => 10000, 'deuterium' => 5000]],
     ];
 
     /**
