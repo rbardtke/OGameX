@@ -134,23 +134,6 @@ class ShopCategoryService
     }
 
     /**
-     * Item kinds the shop and the inventory leave out: avatars (profile pictures), which OGameX has no use for.
-     *
-     * @var array<int, string>
-     */
-    public const array HIDDEN_KINDS = ['avatar'];
-
-    /**
-     * Whether an item is left out of the shop and the inventory.
-     *
-     * @param array{category: string} $item
-     */
-    public function isHidden(array $item): bool
-    {
-        return in_array($item['category'], self::HIDDEN_KINDS, true);
-    }
-
-    /**
      * The category key of an item, or null when it shows only under "all".
      *
      * @param array{ref: string, category: string, duration: int|null} $item

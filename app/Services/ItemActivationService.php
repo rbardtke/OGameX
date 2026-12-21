@@ -23,7 +23,7 @@ use RuntimeException;
  * extends it.
  * Assumed: another item of the same kind (e.g. a Gold Metal Booster while a Silver one runs) is refused until the first
  * ends; a booster's percentage joins the other production bonuses (additive).
- * Not built (refused with a message): M.O.O.N.S., avatars, the Expedition Computer, alliance class items, lifeform
+ * Not built (refused with a message): M.O.O.N.S., the Expedition Computer, alliance class items, lifeform
  * experience and Robotics Factory+.
  */
 class ItemActivationService
@@ -88,7 +88,7 @@ class ItemActivationService
         $category = ItemService::types()[ItemService::items()[$ref]['type']]['category'];
 
         $key = match ($category) {
-            'avatar', 'moons', 'expedition_computer', 'alliance_class', 'lifeform_experience', 'robotics_factory_plus' => 'error_not_built',
+            'moons', 'expedition_computer', 'alliance_class', 'lifeform_experience', 'robotics_factory_plus' => 'error_not_built',
             'moon_fields' => $body->isMoon() ? null : 'error_planet',
             'planet_fields', 'production_booster', 'energy_booster', 'resource_package' => $body->isMoon() ? 'error_moon' : null,
             default => null,

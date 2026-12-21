@@ -43,7 +43,6 @@ return [
         'group_fleet' => 'Fleet and expeditions',
         'group_orion' => 'Orion',
         'group_classes' => 'Classes',
-        'group_avatars' => 'Avatars',
     ],
 
     // Admin page for the shop and inventory categories (not in live; written to fit).
@@ -310,27 +309,11 @@ return [
 +5% larger planets on colonisation
 Access to system phalanx: for 40,000 deuterium this can be used to scan fleet movements in whole systems, as long as these are within range.',
     ],
-    'avatar_laser_cat' => [
-        'title' => 'Avatar: Laser Cat',
-        'description' => 'Select this avatar in your player profile to apply it and give your profile a personal touch. This item will be unlocked for all universes on your account. Please note that the synchronisation between universes may take some time.',
-    ],
-    'avatar_weightless' => [
-        'title' => 'Avatar: Weightless',
-        'description' => 'Select this avatar in your player profile to apply it and give your profile a personal touch. This item will be unlocked for all universes on your account. Please note that the synchronisation between universes may take some time.',
-    ],
     'traders_alliance' => [
         'title' => 'Traders (Alliance)',
         'description' => '+10% speed for transporters
 +5% production on resources and energy
 +10% storage capacity on moons and planets',
-    ],
-    'avatar_little_alien' => [
-        'title' => 'Avatar: Little Alien',
-        'description' => 'Select this avatar in your player profile to apply it and give your profile a personal touch. This item will be unlocked for all universes on your account. Please note that the synchronisation between universes may take some time.',
-    ],
-    'avatar_ice_cold' => [
-        'title' => 'Avatar: Ice Cold',
-        'description' => 'Select this avatar in your player profile to apply it and give your profile a personal touch. This item will be unlocked for all universes on your account. Please note that the synchronisation between universes may take some time.',
     ],
     'warriors_alliance' => [
         'title' => 'Warriors (Alliance)',
@@ -339,41 +322,13 @@ Access to system phalanx: for 40,000 deuterium this can be used to scan fleet mo
 +1 espionage research levels
 Access to espionage system: sends the selected number of espionage probes out to scan a whole system. You can set the type of celestial body to research, the time since the last espionage attack or desired player activity.',
     ],
-    'avatar_augmented' => [
-        'title' => 'Avatar: Augmented',
-        'description' => 'Select this avatar in your player profile to apply it and give your profile a personal touch. This item will be unlocked for all universes on your account. Please note that the synchronisation between universes may take some time.',
-    ],
-    'avatar_cyberspace' => [
-        'title' => 'Avatar: Cyberspace',
-        'description' => 'Select this avatar in your player profile to apply it and give your profile a personal touch. This item will be unlocked for all universes on your account. Please note that the synchronisation between universes may take some time.',
-    ],
-    'avatar_retro_kitties' => [
-        'title' => 'Avatar: Retro Kitties',
-        'description' => 'Select this avatar in your player profile to apply it and give your profile a personal touch. This item will be unlocked for all universes on your account. Please note that the synchronisation between universes may take some time.',
-    ],
-    'avatar_fate' => [
-        'title' => 'Avatar: Fate',
-        'description' => 'Select this avatar in your player profile to apply it and give your profile a personal touch. This item will be unlocked for all universes on your account. Please note that the synchronisation between universes may take some time.',
-    ],
     'expedition_resource_booster_10_bronze' => [
         'title' => 'Expedition Resource Booster (10%) Bronze',
         'description' => '+10% expedition resources',
     ],
-    'avatar_warbringer' => [
-        'title' => 'Avatar: Warbringer',
-        'description' => 'Select this avatar in your player profile to apply it and give your profile a personal touch. This item will be unlocked for all universes on your account. Please note that the synchronisation between universes may take some time.',
-    ],
-    'avatar_burning_rage' => [
-        'title' => 'Avatar: Burning Rage',
-        'description' => 'Select this avatar in your player profile to apply it and give your profile a personal touch. This item will be unlocked for all universes on your account. Please note that the synchronisation between universes may take some time.',
-    ],
     'expedition_resource_booster_15_bronze' => [
         'title' => 'Expedition Resource Booster (15%) Bronze',
         'description' => '+15% expedition resources',
-    ],
-    'avatar_commander_kitty' => [
-        'title' => 'Avatar: Commander Kitty',
-        'description' => 'Select this avatar in your player profile to apply it and give your profile a personal touch. This item will be unlocked for all universes on your account. Please note that the synchronisation between universes may take some time.',
     ],
     'expedition_computer_bronze' => [
         'title' => 'Expedition Computer Bronze',

@@ -33,8 +33,6 @@ class ShopCategoriesTest extends IsolatedAccountTestCase
         $this->assertSame(['special_offers', 'class_selection', 'construction', 'resources', 'booster_30', 'booster_90', 'all'], array_keys($service->categoriesFor('shop')));
         $this->assertArrayHasKey('time_limited', $service->categoriesFor('inventory'));
 
-        // Avatars are left out everywhere.
-        $this->assertTrue($service->isHidden(['category' => 'avatar']));
         // 171 items for sale with the Orion module's 48 items, 123 without.
         $this->get('/shop')->assertDontSee('Profile (', false)
             ->assertSee('all (<span class="amount">' . (resolve(Orion::class)->enabled() ? 171 : 123) . '</span>)', false);
