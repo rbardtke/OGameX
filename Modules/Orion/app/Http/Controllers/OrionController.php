@@ -127,7 +127,7 @@ class OrionController extends OGameController
 
         $settings = $request->input('conversion', []);
         if (!is_array($settings)) {
-            return redirect()->route('orion.index');
+            return redirect()->route('orion.index', ['tab' => 'production']);
         }
 
         foreach ($settings as $planetId => $planetSettings) {
@@ -157,7 +157,7 @@ class OrionController extends OGameController
             }
         }
 
-        return redirect()->route('orion.index')->with('status', __('t_orion.conversion_saved'));
+        return redirect()->route('orion.index', ['tab' => 'production'])->with('status', __('t_orion.conversion_saved'));
     }
 
     /**
@@ -172,10 +172,10 @@ class OrionController extends OGameController
         try {
             $bought = $this->lithiumService->buyWithDarkMatter($player->getUser(), (int)$request->input('dark_matter', 0));
         } catch (Exception $e) {
-            return redirect()->route('orion.index')->with('error', $e->getMessage());
+            return redirect()->route('orion.index', ['tab' => 'production'])->with('error', $e->getMessage());
         }
 
-        return redirect()->route('orion.index')->with('status', __('t_orion.lithium_bought', ['amount' => AppUtil::formatNumber($bought)]));
+        return redirect()->route('orion.index', ['tab' => 'production'])->with('status', __('t_orion.lithium_bought', ['amount' => AppUtil::formatNumber($bought)]));
     }
 
     /**
@@ -188,7 +188,7 @@ class OrionController extends OGameController
         }
 
         if ($player->isInVacationMode()) {
-            return redirect()->route('orion.index')->with('error', __('t_ingame.buildings.vacation_mode_error'));
+            return redirect()->route('orion.index', ['tab' => 'controlcentre'])->with('error', __('t_ingame.buildings.vacation_mode_error'));
         }
 
         try {
@@ -203,10 +203,10 @@ class OrionController extends OGameController
                 $queue->add($player->planets->current(), $object->id);
             }
         } catch (Exception $e) {
-            return redirect()->route('orion.index')->with('error', $e->getMessage());
+            return redirect()->route('orion.index', ['tab' => 'controlcentre'])->with('error', $e->getMessage());
         }
 
-        return redirect()->route('orion.index')->with('status', __('t_ingame.buildings.building_started'));
+        return redirect()->route('orion.index', ['tab' => 'controlcentre'])->with('status', __('t_ingame.buildings.building_started'));
     }
 
     /**

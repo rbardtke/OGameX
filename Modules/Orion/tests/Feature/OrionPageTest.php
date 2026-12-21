@@ -78,7 +78,7 @@ class OrionPageTest extends IsolatedAccountTestCase
             $request['conversion'][$foreign->id] = ['resource' => 'deuterium', 'percent' => '10', 'active' => '1'];
         }
 
-        $this->post('/orion/conversion', $request)->assertRedirect(route('orion.index'));
+        $this->post('/orion/conversion', $request)->assertRedirect(route('orion.index', ['tab' => 'production']));
 
         $this->planetService->reloadPlanet();
         $this->assertSame(ResourceType::Crystal, $this->planetService->getLithiumConversionResource());
@@ -99,7 +99,7 @@ class OrionPageTest extends IsolatedAccountTestCase
         User::where('id', $this->currentUserId)->update(['dark_matter' => 100, 'lithium' => 0]);
 
         $this->post('/orion/buy-lithium', ['_token' => csrf_token(), 'dark_matter' => '2'])
-            ->assertRedirect(route('orion.index'));
+            ->assertRedirect(route('orion.index', ['tab' => 'production']));
 
         $this->assertSame(1092, User::findOrFail($this->currentUserId)->lithium);
     }
@@ -116,7 +116,7 @@ class OrionPageTest extends IsolatedAccountTestCase
 
         User::where('id', $this->currentUserId)->update(['orion_max_completed_mission_level' => 300]);
         $this->post('/orion/control-centre/build', ['_token' => csrf_token(), 'technologyId' => 4006])
-            ->assertRedirect(route('orion.index'));
+            ->assertRedirect(route('orion.index', ['tab' => 'controlcentre']));
         $this->assertTrue(BuildingQueue::where('planet_id', $this->planetService->getPlanetId())->where('object_id', 4006)->exists());
 
         // Only Control Centre buildings can be queued here.
@@ -135,7 +135,7 @@ class OrionPageTest extends IsolatedAccountTestCase
         $metalBefore = $this->planetService->metal()->get();
 
         $this->post('/orion/control-centre/build', ['_token' => csrf_token(), 'technologyId' => 4006, 'levels' => 10])
-            ->assertRedirect(route('orion.index'));
+            ->assertRedirect(route('orion.index', ['tab' => 'controlcentre']));
 
         $item = BuildingQueue::where('planet_id', $this->planetService->getPlanetId())->where('object_id', 4006)->firstOrFail();
         $this->assertSame(10, $item->object_level_target);
