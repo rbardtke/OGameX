@@ -26,7 +26,10 @@ class GenerateHighscoreRanks extends Command
 
         foreach (HighscoreTypeEnum::cases() as $type) {
             $this->updatePlayerRank($type, $adminVisible);
-            $this->updateAllianceRank($type);
+            // Alliances have no military built, destroyed or lost ranking.
+            if (!in_array($type, [HighscoreTypeEnum::military_lost, HighscoreTypeEnum::military_built, HighscoreTypeEnum::military_destroyed], true)) {
+                $this->updateAllianceRank($type);
+            }
         }
 
         // Clear highscore cache so changes are reflected immediately
@@ -138,7 +141,7 @@ class GenerateHighscoreRanks extends Command
         $query = AllianceHighscore::query()
             ->join('alliances', 'alliance_highscores.alliance_id', '=', 'alliances.id')
             ->select('alliance_highscores.*')
-            ->orderByDesc($type->name)
+            ->orderByDesc($type->allianceColumn())
             ->oldest('alliances.created_at');
 
         $bar = $this->output->createProgressBar();
@@ -147,7 +150,7 @@ class GenerateHighscoreRanks extends Command
         $query->chunk(200, function ($highscores) use ($type, &$bar, &$rank) {
             /** @var Collection<int, AllianceHighscore> $highscores */
             foreach ($highscores as $highscore) {
-                $highscore->{$type->name.'_rank'} = $rank;
+                $highscore->{$type->allianceColumn() . '_rank'} = $rank;
                 $highscore->save();
                 $bar->advance();
                 $rank++;

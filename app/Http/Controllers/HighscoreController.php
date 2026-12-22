@@ -73,6 +73,7 @@ class HighscoreController extends OGameController
         // 1 = economy
         // 2 = research
         // 3 = military
+        // 4 = military lost, 5 = military built, 6 = military destroyed
         // 7 = honour points
         $type = $request->input('type', '0');
         if (!empty($type)) {
@@ -155,13 +156,18 @@ class HighscoreController extends OGameController
         // 0 = points
         // 1 = economy
         // 2 = research
-        // 3 = military
+        // 3 = military (4, 5 and 6 too: alliances have no military built, destroyed or lost ranking)
         // 7 = honour points
         $type = $request->input('type', '0');
         if (!empty($type)) {
             $type = (int)$type;
         } else {
             $type = 0;
+        }
+
+        // Alliances have no military built, destroyed or lost ranking: those show military points.
+        if ($type >= 4 && $type <= 6) {
+            $type = 3;
         }
 
         $highscoreService->setHighscoreType($type);

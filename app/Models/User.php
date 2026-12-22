@@ -67,6 +67,8 @@ use Spatie\Permission\Traits\HasRoles;
  * @property Carbon|null $officer_engineer_until
  * @property Carbon|null $officer_geologist_until
  * @property Carbon|null $officer_technocrat_until
+ * @property int $military_units_destroyed_points
+ * @property int $military_units_lost_points
  * @property-read DatabaseNotificationCollection<int, DatabaseNotification> $notifications
  * @property-read int|null $notifications_count
  * @property-read UserTech|null $tech

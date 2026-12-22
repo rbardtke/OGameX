@@ -26,16 +26,21 @@ class GenerateHighscores extends Command
         $users->chunk(200, function ($players) use ($playerServiceFactory, $highscoreService, &$bar) {
             foreach ($players as $player) {
                 $playerService = $playerServiceFactory->make($player->id);
+                $military = $highscoreService->getPlayerScoreMilitary($playerService);
                 Highscore::updateOrCreate(['player_id' => $player->id], [
                     'general' => $highscoreService->getPlayerScore($playerService),
                     'economy' => $highscoreService->getPlayerScoreEconomy($playerService),
                     'research' => $highscoreService->getPlayerScoreResearch($playerService),
-                    'military' => $highscoreService->getPlayerScoreMilitary($playerService),
+                    'military' => $military,
                     'honour' => (int)$player->honour_points,
                     'lifeform' => $highscoreService->getPlayerScoreLifeform($playerService),
                     'lifeform_economy' => $highscoreService->getPlayerScoreLifeformEconomy($playerService),
                     'lifeform_technology' => $highscoreService->getPlayerScoreLifeformTechnology($playerService),
                     'lifeform_discovery' => $highscoreService->getPlayerScoreLifeformDiscovery($playerService),
+                    // Military points built: what the player has now plus what they lost in battles.
+                    'military_built' => $military + (int)$player->military_units_lost_points,
+                    'military_destroyed' => (int)$player->military_units_destroyed_points,
+                    'military_lost' => (int)$player->military_units_lost_points,
                 ]);
                 unset($playerService);
                 $bar->advance();

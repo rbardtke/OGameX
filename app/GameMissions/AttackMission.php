@@ -24,10 +24,12 @@ use OGame\Models\FleetMission;
 use OGame\Models\Planet;
 use OGame\Models\Planet\Coordinate;
 use OGame\Models\Resources;
+use OGame\Models\User;
 use OGame\Services\CharacterClassService;
 use OGame\Services\DebrisFieldService;
 use OGame\Services\DirectiveService;
 use OGame\Services\HonourService;
+use OGame\Services\MilitaryStatisticsService;
 use OGame\Services\ObjectService;
 use OGame\Services\PlanetService;
 use OGame\Services\PlayerService;
@@ -287,6 +289,9 @@ class AttackMission extends GameMission
 
         // Lifeforms, on a won attack: plundered food and lost population.
         [$foodLootByFleet] = $this->plunderFoodAndPopulation($battleResult, $defenderPlanet, $attackerCollectedDebris, $attackerCollectedByFleet);
+
+        // Military points destroyed and lost of every player in the battle, for the highscore.
+        $this->updateMilitaryStatistics($battleResult, $defenderPlayer);
 
         // Deduct loot from the target planet.
         $defenderPlanet->deductResources($battleResult->loot);
@@ -1084,5 +1089,61 @@ class AttackMission extends GameMission
         }
         // Added to the food the fleet carried (GameMission::process() unloads it at home).
         FleetMission::where('parent_id', $outbound->id)->where('processed', 0)->increment('food', $food);
+    }
+
+    /**
+     * Military points destroyed and lost for the highscore: every player of the battle loses the value of their own
+     * destroyed units; the other side's losses count as destroyed, shared among that side's fleets in proportion to
+     * what each brought into the battle (one fleet against one defender gets all of it).
+     */
+    private function updateMilitaryStatistics(BattleResult $battleResult, PlayerService $defenderPlayer): void
+    {
+        $statistics = resolve(MilitaryStatisticsService::class);
+
+        /** @var array<int, array{start: int, lost: int}> $attackers player id => totals */
+        $attackers = [];
+        foreach ($battleResult->attackerFleetResults as $fleetResult) {
+            $attackers[$fleetResult->playerId]['start'] = ($attackers[$fleetResult->playerId]['start'] ?? 0) + $statistics->calculateMilitaryPoints($fleetResult->unitsStart);
+            $attackers[$fleetResult->playerId]['lost'] = ($attackers[$fleetResult->playerId]['lost'] ?? 0) + $statistics->calculateMilitaryPoints($fleetResult->unitsLost);
+        }
+
+        /** @var array<int, array{start: int, lost: int}> $defenders player id => totals */
+        $defenders = [];
+        foreach ($battleResult->defenderFleetResults as $fleetResult) {
+            $defenders[$fleetResult->ownerId]['start'] = ($defenders[$fleetResult->ownerId]['start'] ?? 0) + $statistics->calculateMilitaryPoints($fleetResult->unitsStart);
+            $defenders[$fleetResult->ownerId]['lost'] = ($defenders[$fleetResult->ownerId]['lost'] ?? 0) + $statistics->calculateMilitaryPoints($fleetResult->unitsLost);
+        }
+        if ($defenders === []) {
+            $defenders[$defenderPlayer->getId()] = [
+                'start' => $statistics->calculateMilitaryPoints($battleResult->defenderUnitsStart),
+                'lost' => $statistics->calculateMilitaryPoints($battleResult->defenderUnitsLost),
+            ];
+        }
+
+        $this->bookMilitaryStatistics($statistics, $attackers, array_sum(array_column($defenders, 'lost')));
+        $this->bookMilitaryStatistics($statistics, $defenders, array_sum(array_column($attackers, 'lost')));
+    }
+
+    /**
+     * @param array<int, array{start: int, lost: int}> $side player id => military points brought in and lost
+     * @param int $destroyed Military points the other side lost.
+     */
+    private function bookMilitaryStatistics(MilitaryStatisticsService $statistics, array $side, int $destroyed): void
+    {
+        $sideStart = array_sum(array_column($side, 'start'));
+        foreach ($side as $playerId => $totals) {
+            $share = $sideStart > 0 ? $totals['start'] / $sideStart : 1 / count($side);
+            $user = User::find($playerId);
+            if ($user === null) {
+                continue;
+            }
+            if ($totals['lost'] > 0) {
+                $statistics->addLostPoints($user, $totals['lost']);
+            }
+            $destroyedShare = (int)floor($destroyed * $share);
+            if ($destroyedShare > 0) {
+                $statistics->addDestroyedPoints($user, $destroyedShare);
+            }
+        }
     }
 }

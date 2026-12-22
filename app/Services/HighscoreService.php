@@ -29,7 +29,7 @@ class HighscoreService
      * Highscore type to calculate.
      * @var HighscoreTypeEnum
      */
-    private HighscoreTypeEnum $highscoreType;
+    private HighscoreTypeEnum $highscoreType = HighscoreTypeEnum::general;
 
     /**
      * Highscore constructor.
@@ -39,6 +39,17 @@ class HighscoreService
      */
     public function __construct(private PlayerServiceFactory $playerServiceFactory, private SettingsService $settingsService)
     {
+    }
+
+    /**
+     * Get the database column name for the current highscore type.
+     * Maps 'military' type to the appropriate military subcategory column.
+     *
+     * @return string
+     */
+    private function getHighscoreColumnName(): string
+    {
+        return $this->highscoreType->name;
     }
 
     /**
@@ -364,14 +375,15 @@ class HighscoreService
     {
         // Get all player highscores
         $adminVisible = $this->isAdminVisibleInHighscore();
-        return Cache::remember(sprintf('highscores-%s-%d-%s', $this->highscoreType->name, $pageOn, $adminVisible ? '1' : '0'), now()->addMinutes(5), function () use ($perPage, $pageOn, $adminVisible) {
+        $columnName = $this->getHighscoreColumnName();
+        return Cache::remember(sprintf('highscores-%s-%d-%s', $columnName, $pageOn, $adminVisible ? '1' : '0'), now()->addMinutes(5), function () use ($perPage, $pageOn, $adminVisible, $columnName) {
             $parsedHighscores = [];
 
             $query = Highscore::query()
                 ->whereHas('player.tech')
                 ->with(['player', 'player.alliance', 'player.roles'])
                 ->validRanks()
-                ->orderBy($this->highscoreType->name.'_rank');
+                ->orderBy($columnName.'_rank');
 
             // Filter out admin users if setting is disabled
             if (!$adminVisible) {
@@ -398,7 +410,7 @@ class HighscoreService
                     continue;
                 }
 
-                $score = $playerScore->{$this->highscoreType->name} ?? 0;
+                $score = $playerScore->{$columnName} ?? 0;
                 $score_formatted = AppUtil::formatNumber($score);
 
                 // Get player's alliance information if they're in one
@@ -425,7 +437,7 @@ class HighscoreService
                     'points' => $score,
                     'points_formatted' => $score_formatted,
                     'planet_coords' => $mainPlanet->getPlanetCoordinates(),
-                    'rank' => $playerScore->{$this->highscoreType->name.'_rank'},
+                    'rank' => $playerScore->{$columnName.'_rank'},
                     'is_admin' => $playerService->isAdmin(),
                     'alliance_tag' => $allianceTag,
                     'alliance_id' => $allianceId,
@@ -484,7 +496,9 @@ class HighscoreService
     public function getHighscorePlayerRank(PlayerService $player): int
     {
         // Find the player in the highscore list to determine its rank.
-        return Highscore::where('player_id', $player->getId())->first()->general_rank ?? 0;
+        $columnName = $this->getHighscoreColumnName();
+        $highscore = Highscore::where('player_id', $player->getId())->first();
+        return $highscore->{$columnName . '_rank'} ?? 0;
     }
 
     /**
@@ -521,13 +535,14 @@ class HighscoreService
     public function getHighscoreAlliances(int $perPage = 100, int $pageOn = 1): array
     {
         // Get all alliance highscores
-        return Cache::remember(sprintf('alliance-highscores-%s-%d', $this->highscoreType->name, $pageOn), now()->addMinutes(5), function () use ($perPage, $pageOn) {
+        $column = $this->highscoreType->allianceColumn();
+        return Cache::remember(sprintf('alliance-highscores-%s-%d', $column, $pageOn), now()->addMinutes(5), function () use ($perPage, $pageOn, $column) {
             $parsedHighscores = [];
 
             $highscores = AllianceHighscore::query()
                 ->with('alliance.members')
                 ->validRanks()
-                ->orderBy($this->highscoreType->name.'_rank')
+                ->orderBy($column . '_rank')
                 ->paginate(perPage: $perPage, page: $pageOn);
 
             foreach ($highscores as $allianceScore) {
@@ -536,11 +551,12 @@ class HighscoreService
                     continue;
                 }
 
-                $score = $allianceScore->{$this->highscoreType->name} ?? 0;
+                $score = $allianceScore->{$column} ?? 0;
                 $score_formatted = AppUtil::formatNumber($score);
                 $memberCount = $allianceScore->alliance->members->count();
                 $averageScore = $memberCount > 0 ? $score / $memberCount : 0;
                 $averageScore_formatted = AppUtil::formatNumber($averageScore);
+                $rankColumn = $column . '_rank';
 
                 $parsedHighscores[] = [
                     'id' => $allianceScore->alliance_id,
@@ -551,7 +567,7 @@ class HighscoreService
                     'average_points' => $averageScore,
                     'average_points_formatted' => $averageScore_formatted,
                     'member_count' => $memberCount,
-                    'rank' => $allianceScore->{$this->highscoreType->name.'_rank'},
+                    'rank' => $allianceScore->{$rankColumn},
                 ];
             }
             return $parsedHighscores;
@@ -571,7 +587,9 @@ class HighscoreService
         if (!$allianceHighscore) {
             return 0;
         }
-        return $allianceHighscore->{$this->highscoreType->name.'_rank'} ?? 0;
+        $rankColumn = $this->highscoreType->allianceColumn() . '_rank';
+
+        return $allianceHighscore->{$rankColumn} ?? 0;
     }
 
     /**

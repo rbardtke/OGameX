@@ -48,7 +48,7 @@ use Illuminate\Support\Carbon;
  * @method static Builder|AllianceHighscore whereGeneralRank($value)
  * @method static Builder|AllianceHighscore whereEconomyRank($value)
  * @method static Builder|AllianceHighscore whereResearchRank($value)
- * @method static Builder|AllianceHighscore whereMilitaryRank($value)
+ * @method static Builder|AllianceHighscore whereMilitaryBuiltRank($value)
  * @method static Builder|AllianceHighscore whereCreatedAt($value)
  * @method static Builder|AllianceHighscore whereUpdatedAt($value)
  * @mixin \Eloquent
