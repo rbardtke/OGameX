@@ -23,13 +23,7 @@ const ingameScripts = [
     'resources/js/ingame/vendor/anythingslider-1.9.7.js',
     'resources/js/ingame/vendor/jquery.ba-bbq-1.4pre.js',
     'resources/js/ingame/vendor/jquery.colorpicker.js',
-    'resources/js/ingame/jquery.js',
-    'resources/js/ingame/inventory.js',
-    'resources/js/ingame/jquery-spinners.js',
-    'resources/js/ingame/messages.js',
-    'resources/js/ingame/tooltips.js',
-    'resources/js/ingame/trader.js',
-    'resources/js/ingame/timerhandler.js',
+    'resources/js/ingame/vendor/jsplumb.js',
     // Gameforge's client code, split by feature; the files are joined in name order (see resources/js/ingame/ogame/README.md).
     ...ogameClientFiles(),
     'resources/js/ingame/messages-pagination.js',
@@ -247,7 +241,7 @@ function concatLegacyBundles(bundles, outDir = 'public/build') {
 /**
  * Fails the build when a legacy script uses, while loading, something a later script defines
  * (scripts/check-js-load-order.mjs). The split OGame client files are also checked on their own (after jQuery):
- * in the full list, earlier copies of names such as ogame or TimerHandler would hide their order.
+ * in the full list, a name defined by an earlier script would hide their order.
  */
 function checkLegacyLoadOrder() {
     return {
