@@ -146,7 +146,7 @@ class BuddyService
 
         // Check if receiver is admin (cannot send buddy requests to admins)
         $receiverPlayer = app(PlayerService::class, ['player_id' => $receiver->id]);
-        if ($receiverPlayer->isAdmin()) {
+        if ($receiverPlayer->isAdminInGamePlay()) {
             throw new Exception(__('t_buddies.error.cannot_send_to_admin'));
         }
 

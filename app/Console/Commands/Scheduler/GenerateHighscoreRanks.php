@@ -22,7 +22,7 @@ class GenerateHighscoreRanks extends Command
      */
     public function handle(SettingsService $settingsService): void
     {
-        $adminVisible = $settingsService->highscoreAdminVisible();
+        $adminVisible = $settingsService->highscoreAdminVisible() || $settingsService->adminsPlayAsNormalPlayers();
 
         foreach (HighscoreTypeEnum::cases() as $type) {
             $this->updatePlayerRank($type, $adminVisible);

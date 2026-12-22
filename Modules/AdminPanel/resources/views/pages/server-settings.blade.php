@@ -140,6 +140,15 @@
                     </div>
 
                     <div class="card">
+                        <h2>{{ __('t_ingame.admin.section_admins') }}</h2>
+                        <div class="field">
+                            <label for="admins_play_as_normal_players">{{ __('t_ingame.admin.admins_play_as_normal_players') }}</label>
+                            <div><input type="checkbox" id="admins_play_as_normal_players" name="admins_play_as_normal_players" value="1" {{ $admins_play_as_normal_players ? 'checked' : '' }}></div>
+                            <div class="hint">{{ __('t_ingame.admin.admins_play_as_normal_players_desc') }}</div>
+                        </div>
+                    </div>
+
+                    <div class="card">
                         <h2>{{ __('t_ingame.admin.section_highscore') }}</h2>
                         <div class="field">
                             <label for="highscore_admin_visible">{{ __('t_ingame.admin.highscore_admin_visible') }}</label>

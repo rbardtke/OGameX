@@ -425,7 +425,7 @@ class GalaxyController extends OGameController
         if ($current_planet->isMoon()
             && !$planet->isMoon()
             && $planet->getPlayer()?->getId() !== $this->playerService->getId()
-            && !$planet->getPlayer()?->isAdmin()) {
+            && !$planet->getPlayer()?->isAdminInGamePlay()) {
             // All basic checks passed, now check phalanx level and range
             $phalanx_level = $current_planet->getObjectLevel('sensor_phalanx');
             if ($phalanx_level > 0) {
@@ -454,7 +454,7 @@ class GalaxyController extends OGameController
         // - Must be foreign planet (not own)
         // - Target player must not be admin (can't send requests to admins)
         $canBuddyRequest = $planet->getPlayer()?->getId() !== $this->playerService->getId()
-            && !$planet->getPlayer()?->isAdmin();
+            && !$planet->getPlayer()?->isAdminInGamePlay();
 
         // Check if missile attack is possible:
         // - Must be foreign planet (not own)
@@ -507,7 +507,7 @@ class GalaxyController extends OGameController
         $isForeignPlayer = $player->getId() !== $this->playerService->getId();
 
         // Check if target player is admin (cannot send buddy requests or ignore admins)
-        $isTargetAdmin = $player->isAdmin();
+        $isTargetAdmin = $player->isAdminInGamePlay();
 
         // Get player's highscore rank
         /** @var Highscore|null $highscore */
@@ -606,7 +606,7 @@ class GalaxyController extends OGameController
             ],
             'playerId' => $player->getId(),
             'playerName' => $player->getUsername(),
-            'isAdmin' => $player->isAdmin(),
+            'isAdmin' => $player->isAdminInGamePlay(),
             'isInactive' => $player->isInactive(),
             'isLongInactive' => $player->isLongInactive(),
             'isNewbie' => $player->isNewbie($this->playerService),

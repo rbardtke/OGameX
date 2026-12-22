@@ -124,7 +124,7 @@ class PhalanxController extends OGameController
         }
 
         // Cannot scan admin planets
-        if ($target_player->isAdmin()) {
+        if ($target_player->isAdminInGamePlay()) {
             $response['target']['planet_name'] = $target_planet->getPlanetName();
             $response['target']['player_name'] = $target_player->getUsername();
             $response['is_error'] = true;

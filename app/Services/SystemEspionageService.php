@@ -54,7 +54,7 @@ class SystemEspionageService
                 break;
             }
             $owner = $this->playerServiceFactory->make((int)$target->user_id, true);
-            if ($owner->isAdmin() || !$this->activityMatches($owner, $options['activity'])) {
+            if ($owner->isAdminInGamePlay() || !$this->activityMatches($owner, $options['activity'])) {
                 continue;
             }
             if ($since !== null && FleetMission::query()->where('user_id', $player->getId())->where('mission_type', 6)

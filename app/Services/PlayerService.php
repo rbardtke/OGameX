@@ -322,6 +322,25 @@ class PlayerService
     }
 
     /**
+     * Checks if the player is treated as an admin in game play: shown with admin marking and protected from or
+     * hidden for the actions that admins are exempt from (espionage icon, missiles, phalanx, buddy requests,
+     * highscore). Admin rights are checked with isAdmin() instead and do not depend on this.
+     *
+     * With the "admins play as normal players" server setting on, admins are treated like any other player here.
+     * Legor, the universe's own account, keeps its admin treatment either way.
+     *
+     * @return bool
+     */
+    public function isAdminInGamePlay(): bool
+    {
+        if (!$this->isAdmin()) {
+            return false;
+        }
+
+        return $this->user->username === 'Legor' || !app(SettingsService::class)->adminsPlayAsNormalPlayers();
+    }
+
+    /**
      * Checks if the player is currently banned.
      *
      * @return bool
@@ -486,7 +505,7 @@ class PlayerService
      */
     public function getUsername(bool $formatted = true): string
     {
-        if ($formatted && $this->isAdmin()) {
+        if ($formatted && $this->isAdminInGamePlay()) {
             return '<span class="status_abbr_admin">' . $this->user->username . '</span>';
         }
         return $this->user->username;

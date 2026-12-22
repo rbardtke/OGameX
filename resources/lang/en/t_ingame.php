@@ -1854,6 +1854,10 @@ return [
         // TODO: verify against original OGame text
         'general_fuel_consumption_reduction' => 'General fuel consumption reduction (0 to 0.9):',
         'hamill_probability'           => 'Hamill Manoeuvre Probability (1 in X chance):',
+        // AI-TRANSLATED: verify against original OGame text
+        'admins_play_as_normal_players' => 'Admins play as normal players:',
+        // AI-TRANSLATED: verify against original OGame text
+        'admins_play_as_normal_players_desc' => 'When enabled, other players see admin accounts as normal players (no admin marking in galaxy, highscore, messages and reports) and can spy on, attack, phalanx and send missiles to them like anyone else. Admins also appear in the highscore. Admin rights (admin bar, server settings, Admin Panel, banning) are not affected. Disabled by default.',
         'highscore_admin_visible'      => 'Show admins in highscore:',
         'highscore_admin_visible_desc' => 'When enabled, admin users appear in highscores with orange-highlighted names. When disabled (default), admins are excluded from rankings entirely.',
         'income_crystal'               => 'Basic crystal income per hour:',
@@ -1880,6 +1884,8 @@ return [
         'relocation_duration'          => 'Planet relocation duration (seconds):',
         'research_speed'               => 'Research speed:',
         'save'                         => 'Save settings',
+        // AI-TRANSLATED: verify against original OGame text
+        'section_admins'               => 'Administrator settings.',
         'section_alliance'             => 'Alliance settings.',
         'section_basic'                => 'Basic settings.',
         'section_battle'               => 'Battle settings.',

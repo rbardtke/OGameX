@@ -115,8 +115,8 @@ class PhalanxService
     public const int SYSTEM_SCAN_COST = 40000;
 
     /**
-     * Fleet movements at every planet of a system that a phalanx may scan (not the scanner's own, not admins'), each
-     * movement once.
+     * Fleet movements at every planet of a system that a phalanx may scan (not the scanner's own, not admins' unless
+     * admins play as normal players), each movement once.
      *
      * @return array<int, array<string, mixed>>
      */
@@ -126,8 +126,8 @@ class PhalanxService
         $planets = Planet::query()->where('galaxy', $galaxy)->where('system', $system)
             ->where('planet_type', PlanetType::Planet->value)->where('user_id', '!=', $scanner_player_id)->whereNotNull('user_id')->get();
         foreach ($planets as $planet) {
-            $owner = User::query()->find($planet->user_id);
-            if ($owner === null || $owner->hasRole('admin')) {
+            if (User::query()->whereKey($planet->user_id)->doesntExist()
+                || $this->playerServiceFactory->make((int)$planet->user_id)->isAdminInGamePlay()) {
                 continue;
             }
             foreach ($this->scanPlanetFleets((int)$planet->id, $scanner_player_id) as $movement) {

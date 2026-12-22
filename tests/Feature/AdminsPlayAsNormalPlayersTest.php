@@ -1,0 +1,225 @@
+<?php
+
+namespace Tests\Feature;
+
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Cache;
+use OGame\Enums\AllianceClass;
+use OGame\Factories\PlayerServiceFactory;
+use OGame\Models\FleetMission;
+use OGame\Models\Highscore;
+use OGame\Models\Resources;
+use OGame\Models\User;
+use OGame\Models\UserTech;
+use OGame\Services\AllianceClassService;
+use OGame\Services\AllianceService;
+use OGame\Services\BuddyService;
+use OGame\Services\ObjectService;
+use OGame\Services\PlanetService;
+use OGame\Services\SettingsService;
+use Tests\MoonTestCase;
+use Throwable;
+
+/**
+ * The "admins play as normal players" server setting: with it on, other players see admins as normal players and can
+ * do to them what they can do to anyone else; with it off (default), admins keep their special treatment. Admin
+ * rights do not depend on it.
+ */
+class AdminsPlayAsNormalPlayersTest extends MoonTestCase
+{
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->switchToFirstPlanet();
+    }
+
+    private function setAdminsPlayAsNormalPlayers(bool $enabled): void
+    {
+        resolve(SettingsService::class)->set('admins_play_as_normal_players', $enabled ? 1 : 0);
+        Cache::flush();
+    }
+
+    /**
+     * A foreign player with the admin role and one planet near the current player.
+     */
+    private function createForeignAdminPlanet(): PlanetService
+    {
+        $planet = $this->createForeignPlanet();
+        $adminId = $planet->getPlayer()?->getId();
+        $this->assertNotNull($adminId);
+        User::findOrFail($adminId)->assignRole('admin');
+        resolve(PlayerServiceFactory::class)->make($adminId, true);
+
+        return $planet;
+    }
+
+    /**
+     * The galaxy row of the given planet's owner.
+     *
+     * @return array<string, mixed>
+     */
+    private function galaxyRowOf(PlanetService $planet): array
+    {
+        $coordinates = $planet->getPlanetCoordinates();
+        $this->get('/');
+        $response = $this->post('ajax/galaxy', [
+            '_token' => csrf_token(),
+            'galaxy' => $coordinates->galaxy,
+            'system' => $coordinates->system,
+        ]);
+        $response->assertOk();
+
+        foreach ($response->json('system.galaxyContent') as $row) {
+            if (($row['position'] ?? null) === $coordinates->position) {
+                return $row;
+            }
+        }
+        $this->fail('No galaxy row found for the admin planet.');
+    }
+
+    public function testSettingIsOffByDefault(): void
+    {
+        $this->assertFalse(resolve(SettingsService::class)->adminsPlayAsNormalPlayers());
+    }
+
+    public function testGalaxyRowMarksAdminWhenSettingOff(): void
+    {
+        $this->setAdminsPlayAsNormalPlayers(false);
+        $row = $this->galaxyRowOf($this->createForeignAdminPlanet());
+
+        $this->assertTrue($row['player']['isAdmin']);
+        $this->assertFalse($row['player']['actions']['buddies']['available']);
+        $this->assertFalse($row['player']['actions']['ignore']['available']);
+        $this->assertFalse($row['player']['actions']['message']['available']);
+        $this->assertTrue($row['player']['actions']['support']['available']);
+        $this->assertFalse($row['actions']['canBuddyRequests']);
+    }
+
+    public function testGalaxyRowShowsAdminAsNormalPlayerWhenSettingOn(): void
+    {
+        $this->setAdminsPlayAsNormalPlayers(true);
+        $row = $this->galaxyRowOf($this->createForeignAdminPlanet());
+
+        $this->assertFalse($row['player']['isAdmin']);
+        $this->assertTrue($row['player']['actions']['buddies']['available']);
+        $this->assertTrue($row['player']['actions']['ignore']['available']);
+        $this->assertTrue($row['player']['actions']['message']['available']);
+        $this->assertFalse($row['player']['actions']['support']['available']);
+        $this->assertTrue($row['actions']['canBuddyRequests']);
+
+        $missionTypes = array_column($row['planets'][0]['availableMissions'], 'missionType');
+        $this->assertContains(6, $missionTypes);
+        $this->assertContains(1, $missionTypes);
+    }
+
+    public function testFormattedUsernameFollowsSetting(): void
+    {
+        $admin = $this->createForeignAdminPlanet()->getPlayer();
+        $this->assertNotNull($admin);
+
+        $this->setAdminsPlayAsNormalPlayers(false);
+        $this->assertStringContainsString('status_abbr_admin', $admin->getUsername());
+
+        $this->setAdminsPlayAsNormalPlayers(true);
+        $this->assertSame($admin->getUsername(false), $admin->getUsername());
+        // Admin rights do not depend on the setting.
+        $this->assertTrue($admin->isAdmin());
+    }
+
+    /**
+     * Admins are left out of the highscore with the setting off and listed (without admin marking) with it on.
+     */
+    public function testHighscoreRowFollowsSetting(): void
+    {
+        resolve(SettingsService::class)->set('highscore_admin_visible', 0);
+        $admin = $this->createForeignAdminPlanet()->getPlayer();
+        $this->assertNotNull($admin);
+        $tech = new UserTech();
+        $tech->user_id = $admin->getId();
+        $tech->save();
+        Highscore::updateOrCreate(['player_id' => $admin->getId()], ['general' => 9_000_000_000_000]);
+        $adminName = $admin->getUsername(false);
+
+        $this->setAdminsPlayAsNormalPlayers(false);
+        Artisan::call('ogamex:scheduler:generate-highscore-ranks');
+        Cache::flush();
+        $this->assertSame(0, (int)Highscore::where('player_id', $admin->getId())->value('general_rank'));
+        $response = $this->post('/ajax/highscore', ['category' => 1, 'type' => 0, 'page' => 1, '_token' => csrf_token()]);
+        $response->assertOk();
+        $response->assertDontSee($adminName);
+
+        $this->setAdminsPlayAsNormalPlayers(true);
+        Artisan::call('ogamex:scheduler:generate-highscore-ranks');
+        Cache::flush();
+        $this->assertSame(1, (int)Highscore::where('player_id', $admin->getId())->value('general_rank'));
+        $response = $this->post('/ajax/highscore', ['category' => 1, 'type' => 0, 'page' => 1, '_token' => csrf_token()]);
+        $response->assertOk();
+        $response->assertSee($adminName);
+        $response->assertDontSee('status_abbr_admin');
+    }
+
+    public function testBuddyRequestToAdminFollowsSetting(): void
+    {
+        $admin = $this->createForeignAdminPlanet()->getPlayer();
+        $this->assertNotNull($admin);
+        $buddyService = resolve(BuddyService::class);
+
+        $this->setAdminsPlayAsNormalPlayers(false);
+        try {
+            $buddyService->sendRequest($this->currentUserId, $admin->getId());
+            $this->fail('A buddy request to an admin must fail with the setting off.');
+        } catch (Throwable $e) {
+            $this->assertSame(__('t_buddies.error.cannot_send_to_admin'), $e->getMessage());
+        }
+
+        $this->setAdminsPlayAsNormalPlayers(true);
+        $buddyService->sendRequest($this->currentUserId, $admin->getId());
+        $this->assertTrue(true);
+    }
+
+    /**
+     * System espionage skips admin planets with the setting off and probes them with it on.
+     */
+    public function testSystemEspionageFollowsSetting(): void
+    {
+        $target = $this->createForeignAdminPlanet();
+        $coordinates = $target->getPlanetCoordinates();
+        $alliance = resolve(AllianceService::class)->createAlliance($this->currentUserId, 'T' . substr(uniqid(), -6), 'Admin test ' . uniqid());
+        resolve(AllianceClassService::class)->selectClass($alliance->id, $this->currentUserId, AllianceClass::WARRIOR);
+        $this->planetAddUnit('espionage_probe', 50);
+        $this->playerSetResearchLevel('computer_technology', 20);
+        $this->playerSetResearchLevel('espionage_technology', 5);
+        $this->playerSetResearchLevel('combustion_drive', 5);
+        $this->planetAddResources(new Resources(0, 0, 100_000, 0));
+        $spy = fn () => $this->post('/ajax/galaxy/spy-system', ['galaxy' => $coordinates->galaxy, 'system' => $coordinates->system, 'probes' => 1, 'bodies' => 'planets', 'hours' => 0, 'activity' => 'all'])->assertStatus(200);
+        $missionToAdmin = fn () => FleetMission::query()->where('user_id', $this->currentUserId)->where('mission_type', 6)
+            ->where('galaxy_to', $coordinates->galaxy)->where('system_to', $coordinates->system)->where('position_to', $coordinates->position)->exists();
+
+        $this->setAdminsPlayAsNormalPlayers(false);
+        $spy();
+        $this->assertFalse($missionToAdmin());
+
+        $this->setAdminsPlayAsNormalPlayers(true);
+        $spy();
+        $this->assertTrue($missionToAdmin());
+    }
+
+    /**
+     * The phalanx refuses to scan an admin planet with the setting off and scans it with it on.
+     */
+    public function testPhalanxScanOfAdminFollowsSetting(): void
+    {
+        $target = $this->createForeignAdminPlanet();
+        $coordinates = $target->getPlanetCoordinates();
+        $this->moonService->setObjectLevel(ObjectService::getObjectByMachineName('sensor_phalanx')->id, 5);
+        $this->moonService->addResources(new Resources(0, 0, 100_000, 0));
+        $this->switchToMoon();
+        $scan = fn () => $this->post('/ajax/phalanx/scan', ['galaxy' => $coordinates->galaxy, 'system' => $coordinates->system, 'position' => $coordinates->position]);
+
+        $this->setAdminsPlayAsNormalPlayers(false);
+        $scan()->assertJsonPath('is_error', true)->assertJsonPath('error_message', 'Administrator planets cannot be scanned.');
+
+        $this->setAdminsPlayAsNormalPlayers(true);
+        $scan()->assertJsonPath('success', true)->assertJsonMissingPath('is_error');
+    }
+}

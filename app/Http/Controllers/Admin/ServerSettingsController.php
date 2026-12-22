@@ -92,6 +92,7 @@ class ServerSettingsController extends OGameController
             'hamill_probability' => $settingsService->hamillManoeuvreChance(),
             'general_fuel_consumption_reduction' => $settingsService->generalFuelConsumptionReduction(),
             'highscore_admin_visible' => $settingsService->highscoreAdminVisible(),
+            'admins_play_as_normal_players' => $settingsService->adminsPlayAsNormalPlayers(),
             'miner_bonus_resource_production' => $settingsService->minerBonusResourceProduction(),
             'miner_bonus_energy' => $settingsService->minerBonusEnergy(),
             'miner_bonus_faster_trading_ships' => $settingsService->minerBonusFasterTradingShips(),
@@ -211,6 +212,7 @@ class ServerSettingsController extends OGameController
         $settingsService->set('general_fuel_consumption_reduction', (string)max(0.0, min(0.9, (float)request('general_fuel_consumption_reduction', 0.5))));
 
         $settingsService->set('highscore_admin_visible', request('highscore_admin_visible', 0));
+        $settingsService->set('admins_play_as_normal_players', request('admins_play_as_normal_players', 0));
 
         // Class bonus values (fractions, e.g. 0.25 = +25%).
         $classBonusDefaults = [

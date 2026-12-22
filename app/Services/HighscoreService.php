@@ -59,7 +59,7 @@ class HighscoreService
      */
     public function isAdminVisibleInHighscore(): bool
     {
-        return $this->settingsService->highscoreAdminVisible();
+        return $this->settingsService->highscoreAdminVisible() || $this->settingsService->adminsPlayAsNormalPlayers();
     }
 
     /**
@@ -438,7 +438,7 @@ class HighscoreService
                     'points_formatted' => $score_formatted,
                     'planet_coords' => $mainPlanet->getPlanetCoordinates(),
                     'rank' => $playerScore->{$columnName.'_rank'},
-                    'is_admin' => $playerService->isAdmin(),
+                    'is_admin' => $playerService->isAdminInGamePlay(),
                     'alliance_tag' => $allianceTag,
                     'alliance_id' => $allianceId,
                     'total_ships' => $totalShips,

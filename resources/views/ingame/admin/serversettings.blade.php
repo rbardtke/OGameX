@@ -468,6 +468,21 @@
                             </div>
                         </div>
 
+                        <p class="box_highlight textCenter no_buddies">{{ __('t_ingame.admin.section_admins') }}</p>
+
+                        <div class="group bborder" style="display: block;">
+                            <div class="fieldwrapper">
+                                <label class="styled textBeefy">{{ __('t_ingame.admin.admins_play_as_normal_players') }}</label>
+                                <div class="thefield">
+                                    <square-checkbox class="square-checkbox">
+                                        <input type="checkbox" id="square-checkAdminsPlayAsNormalPlayers" name="admins_play_as_normal_players" value="1" {{ $admins_play_as_normal_players ? 'checked' : '' }}>
+                                        <label for="square-checkAdminsPlayAsNormalPlayers"></label>
+                                    </square-checkbox>
+                                </div>
+                                <div class="smallFont">{{ __('t_ingame.admin.admins_play_as_normal_players_desc') }}</div>
+                            </div>
+                        </div>
+
                         <p class="box_highlight textCenter no_buddies">{{ __('t_ingame.admin.section_highscore') }}</p>
 
                         <div class="group bborder" style="display: block;">

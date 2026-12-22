@@ -971,6 +971,19 @@ class SettingsService
     }
 
     /**
+     * Returns whether admin accounts are treated like normal players in game play. When enabled, other players see
+     * admins without admin marking and can do to them everything they can do to any other player (espionage, attack,
+     * missiles, phalanx, buddy requests, highscore ranking). Admin rights (admin bar, settings, admin panel, banning)
+     * are not affected. Disabled by default.
+     *
+     * @return bool
+     */
+    public function adminsPlayAsNormalPlayers(): bool
+    {
+        return (bool)$this->get('admins_play_as_normal_players', 0);
+    }
+
+    /**
      * Returns whether lifeforms are enabled in this universe (species, lifeform buildings and research): whether the
      * Lifeform module is enabled. The module binds the Lifeforms contract while it is enabled; without it core uses
      * NullLifeforms. There is no separate setting.

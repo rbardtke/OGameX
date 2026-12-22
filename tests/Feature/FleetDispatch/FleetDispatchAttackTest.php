@@ -7,6 +7,7 @@ use Illuminate\Contracts\Container\BindingResolutionException;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use OGame\Factories\PlanetServiceFactory;
+use OGame\Factories\PlayerServiceFactory;
 use OGame\GameMissions\AttackMission;
 use OGame\GameObjects\Models\Enums\GameObjectType;
 use OGame\GameObjects\Models\Units\UnitCollection;
@@ -1891,5 +1892,51 @@ class FleetDispatchAttackTest extends FleetDispatchTestCase
 
         $this->assertSame($expectedDefender, (int)User::findOrFail($targetUser->id)->honour_points);
         $this->assertSame($attackerHonourBefore + $this->expectedHonour($defenderStart, $defenderEnd, resolve(SettingsService::class)->defenseRepairRate()), (int)User::findOrFail($this->currentUserId)->honour_points);
+    }
+
+    /**
+     * Attacks a foreign admin's planet with the "admins play as normal players" setting on or off: the attack is
+     * dispatched and fought like against any other player.
+     */
+    private function attackAdmin(bool $adminsPlayAsNormalPlayers): void
+    {
+        $this->basicSetup();
+        resolve(SettingsService::class)->set('admins_play_as_normal_players', $adminsPlayAsNormalPlayers ? 1 : 0);
+
+        $adminPlanet = $this->createForeignPlanet();
+        $adminId = $adminPlanet->getPlayer()?->getId();
+        $this->assertNotNull($adminId);
+        User::findOrFail($adminId)->assignRole('admin');
+        resolve(PlayerServiceFactory::class)->make($adminId, true);
+
+        $unitCollection = new UnitCollection();
+        $unitCollection->addUnit(ObjectService::getUnitObjectByMachineName('light_fighter'), 1);
+        $this->checkTargetFleet($adminPlanet->getPlanetCoordinates(), $unitCollection, PlanetType::Planet, true);
+        $this->dispatchFleet($adminPlanet->getPlanetCoordinates(), $unitCollection, new Resources(0, 0, 0, 0), PlanetType::Planet);
+
+        $this->travel(10)->hours();
+        $this->get('/overview')->assertStatus(200);
+
+        $this->assertTrue(
+            BattleReport::query()->where('planet_user_id', $adminId)->exists(),
+            'No battle report of the attack on the admin planet was created.'
+        );
+    }
+
+    /**
+     * With the setting on, an admin's planet can be attacked like any other.
+     */
+    public function testAttackOnAdminWithAdminsPlayingAsNormalPlayers(): void
+    {
+        $this->attackAdmin(true);
+    }
+
+    /**
+     * With the setting off (default), the server allows an attack on an admin (only Legor is protected); the setting
+     * must not change that.
+     */
+    public function testAttackOnAdminWithSettingOff(): void
+    {
+        $this->attackAdmin(false);
     }
 }
