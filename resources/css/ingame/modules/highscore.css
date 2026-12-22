@@ -579,14 +579,14 @@ div.claimsmall p {
 /* Live highscore (lifeform era): Player/Alliance as text tabs above the type buttons, honour on the name line. */
 #highscoreContent #row {
     height: auto;
-    padding-bottom: 6px;
+    padding-bottom: 0;
 }
 
 #highscoreContent .buttons.leftCol {
     display: flex;
     float: none;
     height: 30px;
-    margin: 6px 10px 6px;
+    margin: 6px 0 0;
     width: auto;
 }
 
@@ -615,10 +615,11 @@ div.claimsmall p {
 }
 
 #highscoreContent .buttons.rightCol {
+    display: flow-root;
     float: none;
     height: auto;
-    margin: 6px 0 0 7px;
-    overflow: hidden;
+    margin: 0;
+    padding: 13px 0 16px 7px;
     width: auto;
 }
 
