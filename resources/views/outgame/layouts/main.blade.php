@@ -358,6 +358,10 @@
     JSLoca = new Array({!! json_encode(__('t_external.js.login')) !!}, {!! json_encode(__('t_external.js.close')) !!});
 
     var global_language = "{{ app()->getLocale() }}";
+    // The original start page script points "Forgot your password?" at OGame's own servers on click; keep this server's page.
+    $(document).ready(function () {
+        $('#pwLost').off('click');
+    });
     var text_age_check_failed = {!! json_encode(__('t_external.js.age_check_failed')) !!};
 </script>
 <script type="text/javascript">
