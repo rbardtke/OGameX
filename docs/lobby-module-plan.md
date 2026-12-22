@@ -30,7 +30,7 @@ The layout of today's live OGame start page, with OGameX's own content and backg
   only where WebGL2 works, and it fades in over the CSS gradient. Resolution is capped by pixel ratio (1.25 on
   high-density screens and phones) and by a pixel budget (large monitors); during the first 20 seconds it steps down
   while frames average over 24 ms, and the scene stays a still picture if even the lowest step is too slow. Rendering pauses in hidden tabs;
-  `prefers-reduced-motion` gets a still frame. Hooks for screenshots: `window.OGX_SCENE = { time }`,
+  with `prefers-reduced-motion` (Windows turns it on with "Animation effects: off") the scene keeps its slow motion but the camera neither follows the pointer nor sways. Hooks for screenshots: `window.OGX_SCENE = { time }`,
   `window.OGX_SCENE_READY`, `window.OGX_SCENE_DRAW(time, x, y)`.
 - Not taken over from live: the games bar, Facebook / Google sign-up, and any of Gameforge's artwork.
 - Concept files: `concept3.html` (layout) and `concept5.html` (layout with this background).

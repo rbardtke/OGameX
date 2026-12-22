@@ -280,8 +280,9 @@ void main(){
 
     const draw = (now) => {
         const t = fixedTime !== null ? opts.time : 30 + (now - t0) / 1000;
-        cur.lerp(aim, fixedTime !== null ? 1 : .045);
-        const sway = new Vector2(Math.sin(t * .11) * .18, Math.sin(t * .083) * .1);
+        // with reduce motion on, the camera does not follow the pointer or sway; the scene itself still moves slowly
+        if (!still) cur.lerp(aim, fixedTime !== null ? 1 : .045);
+        const sway = still ? new Vector2() : new Vector2(Math.sin(t * .11) * .18, Math.sin(t * .083) * .1);
         camera.position.set(cur.x * .6 + sway.x, cur.y * .4 + sway.y, CAM_Z);
         camera.lookAt(0, 0, 0);
 
@@ -327,11 +328,11 @@ void main(){
             canvas.classList.add('ready');
             window.OGX_SCENE_READY = true;
             info.readyAtMs = Math.round(now);
-            info.state = still ? 'still picture (reduce motion is on)' : fixedTime !== null ? 'still picture (test clock)' : 'running';
+            info.state = fixedTime !== null ? 'still picture (test clock)' : still ? 'running, camera fixed (reduce motion is on)' : 'running';
             if (fixedTime !== null) {
                 window.OGX_SCENE_DRAW = (time, x, y) => { opts.time = time; aim.set(x || 0, y || 0); draw(performance.now()); };
             }
-            if (still || fixedTime !== null) { running = false; return; }
+            if (fixedTime !== null) { running = false; return; }
         }
         // weak GPU: once a second during the first 20 seconds (after a short warm-up), compare the average frame time. Above 24 ms the
         // resolution steps down; if it is still above 60 ms at the lowest step, the scene stays a still picture.

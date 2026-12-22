@@ -8,8 +8,7 @@ vec3 hash33(vec3 p){ p = vec3(dot(p,vec3(127.1,311.7,74.7)), dot(p,vec3(269.5,18
 float noise(vec3 x){ vec3 i=floor(x), f=fract(x); f=f*f*(3.-2.*f);
   return mix(mix(mix(hash3(i),hash3(i+vec3(1,0,0)),f.x),mix(hash3(i+vec3(0,1,0)),hash3(i+vec3(1,1,0)),f.x),f.y),
              mix(mix(hash3(i+vec3(0,0,1)),hash3(i+vec3(1,0,1)),f.x),mix(hash3(i+vec3(0,1,1)),hash3(i+vec3(1,1,1)),f.x),f.y),f.z); }
-float fbm(vec3 p, int oct){ float a=.5, s=0.; for(int i=0;i<8;i++){ if(i>=oct) break; s+=a*noise(p); p=p*2.03+vec3(1.7,9.2,3.1); a*=.5; } return s; }
-float ridged(vec3 p, int oct){ float a=.5, s=0.; for(int i=0;i<8;i++){ if(i>=oct) break; s+=a*(1.-abs(noise(p)*2.-1.)); p=p*2.07+vec3(3.1,1.3,7.7); a*=.5; } return s; }
+/*OCTAVES*/
 // cellular noise: distances to the nearest (f1) and second nearest (f2) feature point, and the id of the nearest cell
 void voronoi(vec3 x, out float f1, out float f2, out vec3 id){
   vec3 p = floor(x), f = fract(x); f1 = 8.; f2 = 8.; id = vec3(0.);
@@ -20,6 +19,36 @@ void voronoi(vec3 x, out float f1, out float f2, out vec3 id){
   f1 = sqrt(f1); f2 = sqrt(f2);
 }
 `;
+
+// fbm(p, N) and ridged(p, N) are rewritten to fixed-length versions (fbm4(p) ...). A loop with a variable
+// length is unrolled to its maximum at every call, which made the shaders huge and slow to compile on
+// Windows (Direct3D).
+function octaves(src) {
+    const used = new Set();
+    let out = '', i = 0;
+    const re = /\b(fbm|ridged)\(/g;
+    let m;
+    while ((m = re.exec(src))) {
+        let depth = 1, j = re.lastIndex;
+        for (; j < src.length && depth; j++) { if (src[j] === '(') depth++; else if (src[j] === ')') depth--; }
+        const inner = src.slice(re.lastIndex, j - 1);
+        const comma = inner.lastIndexOf(',');
+        const n = inner.slice(comma + 1).trim();
+        if (!/^\d$/.test(n)) continue;
+        used.add(m[1] + n);
+        out += src.slice(i, m.index) + m[1] + n + '(' + inner.slice(0, comma) + ')';
+        i = j;
+        re.lastIndex = j;
+    }
+    out += src.slice(i);
+    const defs = [...used].sort().map(f => {
+        const ridge = f.startsWith('ridged'), n = f.replace(/\D/g, '');
+        const term = ridge ? '(1.-abs(noise(p)*2.-1.))' : 'noise(p)';
+        const step = ridge ? 'p=p*2.07+vec3(3.1,1.3,7.7);' : 'p=p*2.03+vec3(1.7,9.2,3.1);';
+        return `float ${f}(vec3 p){ float a=.5, s=0.; for(int i=0;i<${n};i++){ s+=a*${term}; ${step} a*=.5; } return s; }`;
+    }).join('\n');
+    return out.replace('/*OCTAVES*/', defs);
+}
 
 // Full-screen quad used for baking: uv covers the target, mapped to the sphere like THREE.SphereGeometry's uvs.
 export const bakeVertex = /* glsl */ `
@@ -36,7 +65,7 @@ vec3 sphereDir(vec2 uv){
 
 // Lava world. mode 0: albedo (rgb) + height (a), stored as half floats; 1: lava emission (rgb) + lake mask (a).
 // The relief is lit from the height while drawing, so no separate normal map has to be computed.
-export const planetBake = /* glsl */ `
+export const planetBake = octaves(/* glsl */ `
 uniform int mode;
 varying vec2 vUv;
 ${noiseLib}
@@ -103,9 +132,9 @@ void main(){
   if (mode == 0) gl_FragColor = vec4(s.alb, s.h);
   else gl_FragColor = vec4(sqrt(min(s.emis, vec3(1.))), s.lake);   // sqrt keeps dark tones precise in 8 bits
 }
-`;
+`);
 
-export const moonBake = /* glsl */ `
+export const moonBake = octaves(/* glsl */ `
 uniform int mode;
 varying vec2 vUv;
 ${noiseLib}
@@ -128,10 +157,10 @@ void main(){
   alb *= 1. + c*.4;
   gl_FragColor = vec4(sqrt(alb), clamp(h*.6+.5, 0., 1.));
 }
-`;
+`);
 
 // Nebula and dust on the sky sphere: colour (rgb).
-export const skyBake = /* glsl */ `
+export const skyBake = octaves(/* glsl */ `
 varying vec2 vUv;
 ${noiseLib}
 ${sphereDir}
@@ -147,7 +176,7 @@ void main(){
   c *= .32;
   gl_FragColor = vec4(sqrt(c), 1.);
 }
-`;
+`);
 
 export const planetVertex = /* glsl */ `
 varying vec2 vUv; varying vec3 vPosW; varying vec3 vNormW; varying vec3 vObjN;
