@@ -145,6 +145,14 @@ class AdminPanelTest extends IsolatedAccountTestCase
             ->assertRedirect(route('admin.rules.index'));
     }
 
+    public function testServerSettingsPageShowsAdminsPlayAsNormalPlayers(): void
+    {
+        $this->makeAdmin();
+        $this->get(route('adminpanel.page', ['page' => 'server-settings']))->assertOk()
+            ->assertSee(__('t_ingame.admin.admins_play_as_normal_players'))
+            ->assertSee('name="admins_play_as_normal_players"', false);
+    }
+
     public function testRewardPagesUseSearchablePickersInsteadOfFullItemLists(): void
     {
         $this->makeAdmin();

@@ -2,10 +2,13 @@
 
 namespace Tests\Feature;
 
+use DOMDocument;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Date;
 use OGame\Enums\AllianceClass;
 use OGame\Factories\PlayerServiceFactory;
+use OGame\Models\Enums\PlanetType;
 use OGame\Models\FleetMission;
 use OGame\Models\Highscore;
 use OGame\Models\Resources;
@@ -221,5 +224,89 @@ class AdminsPlayAsNormalPlayersTest extends MoonTestCase
 
         $this->setAdminsPlayAsNormalPlayers(true);
         $scan()->assertJsonPath('success', true)->assertJsonMissingPath('is_error');
+    }
+
+    /**
+     * The system phalanx leaves out the fleets at admin planets with the setting off and shows them with it on.
+     */
+    public function testSystemPhalanxFollowsSetting(): void
+    {
+        $target = $this->createForeignAdminPlanet();
+        $coordinates = $target->getPlanetCoordinates();
+        $alliance = resolve(AllianceService::class)->createAlliance($this->currentUserId, 'T' . substr(uniqid(), -6), 'Admin test ' . uniqid());
+        resolve(AllianceClassService::class)->selectClass($alliance->id, $this->currentUserId, AllianceClass::RESEARCHER);
+        $this->moonService->setObjectLevel(ObjectService::getObjectByMachineName('sensor_phalanx')->id, 5, true);
+        $this->moonService->addResources(new Resources(0, 0, 200_000, 0));
+
+        // A fleet on its way to the admin planet.
+        $origin = $this->planetService->getPlanetCoordinates();
+        $mission = new FleetMission();
+        $mission->user_id = $this->currentUserId;
+        $mission->planet_id_from = $this->planetService->getPlanetId();
+        $mission->planet_id_to = $target->getPlanetId();
+        $mission->galaxy_from = $origin->galaxy;
+        $mission->system_from = $origin->system;
+        $mission->position_from = $origin->position;
+        $mission->type_from = PlanetType::Planet->value;
+        $mission->galaxy_to = $coordinates->galaxy;
+        $mission->system_to = $coordinates->system;
+        $mission->position_to = $coordinates->position;
+        $mission->type_to = PlanetType::Planet->value;
+        $mission->mission_type = 3;
+        $mission->time_departure = (int)Date::now()->timestamp;
+        $mission->time_arrival = (int)Date::now()->addHour()->timestamp;
+        $mission->processed = 0;
+        $mission->processed_hold = 0;
+        $mission->canceled = 0;
+        $mission->small_cargo = 1;
+        $mission->save();
+
+        $this->switchToMoon();
+        $scan = fn (): int => (int)$this->post('/ajax/phalanx/scan-system', ['galaxy' => $coordinates->galaxy, 'system' => $coordinates->system])
+            ->assertStatus(200)->assertJsonPath('is_error', false)->json('fleet_count');
+
+        $this->setAdminsPlayAsNormalPlayers(false);
+        $countWithAdminsProtected = $scan();
+
+        $this->setAdminsPlayAsNormalPlayers(true);
+        $this->assertSame($countWithAdminsProtected + 1, $scan());
+    }
+
+    /**
+     * The setting is on the classic server settings page and is saved from it; an unchecked box turns it off.
+     */
+    public function testClassicServerSettingsPageShowsAndSavesSetting(): void
+    {
+        User::findOrFail($this->currentUserId)->assignRole('admin');
+        $this->actingAs(User::findOrFail($this->currentUserId));
+        $settings = resolve(SettingsService::class);
+
+        $page = $this->get(route('admin.serversettings.index'))->assertOk()
+            ->assertSee(__('t_ingame.admin.admins_play_as_normal_players'))
+            ->assertSee('name="admins_play_as_normal_players"', false);
+
+        // Submit the page's own form, with and without the box ticked.
+        $document = new DOMDocument();
+        @$document->loadHTML((string)$page->getContent());
+        $form = [];
+        foreach ($document->getElementsByTagName('input') as $input) {
+            $name = $input->getAttribute('name');
+            $type = $input->getAttribute('type');
+            if ($name === '' || str_ends_with($name, '[]') || ($type === 'checkbox' && !$input->hasAttribute('checked'))) {
+                continue;
+            }
+            $form[$name] = $input->getAttribute('value');
+        }
+        foreach ($document->getElementsByTagName('select') as $select) {
+            $form[$select->getAttribute('name')] = $select->getAttribute('data-value');
+        }
+        $this->assertArrayNotHasKey('admins_play_as_normal_players', $form, 'The setting must be off by default.');
+
+        $this->post(route('admin.serversettings.update'), [...$form, 'admins_play_as_normal_players' => 1])->assertRedirect();
+        $this->assertTrue($settings->adminsPlayAsNormalPlayers());
+        $this->get(route('admin.serversettings.index'))->assertSee('id="square-checkAdminsPlayAsNormalPlayers" name="admins_play_as_normal_players" value="1" checked', false);
+
+        $this->post(route('admin.serversettings.update'), $form)->assertRedirect();
+        $this->assertFalse($settings->adminsPlayAsNormalPlayers());
     }
 }
