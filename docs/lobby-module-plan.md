@@ -15,14 +15,21 @@ The layout of today's live OGame start page, with OGameX's own content and backg
   "Forgot your password?" and a big green button (Log in / Register).
 - Side panels in the same metal frame: left a short OGameX pitch, right News and Links (board, Discord, rules,
   GitHub). On tablets and phones they stack under the card.
-- **3D background:** one WebGL fragment shader renders the scene: parallax layers of twinkling stars, a nebula with
-  dust lanes, a distant sun, and a slowly rotating **lava planet** modelled on the reference image: bulging dark
-  basalt plates (cellular noise with domain warping) separated by glowing lava cracks of varying width, finer veins
-  inside the plates, a molten flow on one side, and a deep turquoise crater lake with a hot orange-magenta rim. The
-  lava glows on the night side too. A small cratered moon orbits it, and about a dozen tumbling asteroids drift
-  through the scene in front of and behind the planet. Mouse movement (tilt on phones) shifts the layers by
-  different amounts, plus a slow sway, so the scene feels alive. No images or libraries; ~70 % resolution, paused
-  when the tab is hidden, a still frame with `prefers-reduced-motion`, a CSS gradient without WebGL.
+- **3D background (Three.js):** a slowly rotating **lava planet** with dark basalt plates, glowing cracks of varying
+  width (some cooled down), finer fractures inside the plates, a molten region and a turquoise crater lake with a hot
+  rim; a cratered moon on an orbit that passes behind the planet; about 190 tumbling asteroids at different depths
+  (a few large ones behind the planet, a few small ones in front); stars, a nebula with dust lanes, the sun with a
+  halo; bloom, a vignette and filmic tone mapping. The camera follows the pointer (tilt on phones) for real 3D
+  parallax, plus a slow sway. The planet, moon and nebula surfaces are computed on the GPU once at load (a strip per
+  frame), so there are no image downloads and every frame only samples them. No artwork from the reference image or
+  from Gameforge is used.
+- The scene's source is in `Modules/Lobby/resources/scene/`; `npm run build:lobby-scene` builds it with three.js into
+  `resources/assets/space.js` (committed, served by the module). lobby.js loads it only after the page has loaded,
+  only where WebGL2 works, and it fades in over the CSS gradient. Resolution is capped by pixel ratio (1.25 on
+  high-density screens and phones) and by a pixel budget (large monitors); during the first 20 seconds it steps down
+  while frames average over 24 ms, and the scene stays a still picture if even the lowest step is too slow. Rendering pauses in hidden tabs;
+  `prefers-reduced-motion` gets a still frame. Hooks for screenshots: `window.OGX_SCENE = { time }`,
+  `window.OGX_SCENE_READY`, `window.OGX_SCENE_DRAW(time, x, y)`.
 - Not taken over from live: the games bar, Facebook / Google sign-up, and any of Gameforge's artwork.
 - Concept files: `concept3.html` (layout) and `concept5.html` (layout with this background).
 
@@ -38,14 +45,15 @@ Built: stages 1 to 3 plus a universe panel.
 - Module: the card with Log in / Register tabs (links without JS, no reload with JS), errors, ban and status
   messages, "Stay logged in", the forgot / reset cards, a Universes panel (speeds, players, closed), Rules and source
   code links, legal texts in a dialog, language links, phone menu. MobileLayout's classic-page styles stay off it.
-- Assets: lobby.css 2.6 KB, lobby.js 1.3 KB, space.js 5 KB gzipped (8.7 KB together).
+- Assets: lobby.css 2.6 KB and lobby.js 1.7 KB gzipped, loaded with the page; space.js (three.js and the scene) 147 KB
+  gzipped, loaded afterwards.
 - Tests: classic pages and reset flow, Lobby pages and sign-in, failed registration reopening the Register tab,
   module off, and every MultiUniverse test again with the Lobby on plus a reset reaching the lobby account.
 
 Not built yet (later):
 
-- The 3D scene needs another pass (agreed). It has only been run under software rendering here; check speed on
-  real phones and GPUs.
+- 3D scene: measured at a steady 60 fps on an Intel Arrow Lake iGPU (1440x900, 1920x1080 at 2x, a 390x844 phone
+  viewport at 3x). Not yet checked on real phones.
 - News block, hero texts and their admin settings (settings are per universe under MultiUniverse; decide where
   Lobby settings live first). About section, password reveal.
 - Two-factor and confirm-password pages: OGameX has no in-game page to switch on two-factor, so they are not part
@@ -83,7 +91,7 @@ Not built yet (later):
 
 ## Assets and size
 
-- Plain CSS, the WebGL background (~5 KB gzipped) and a few lines of vanilla JS (tabs, login panel, password reveal). No
+- Plain CSS, the Three.js background (~147 KB gzipped, loaded after the page) and a few lines of vanilla JS (tabs, login panel, password reveal). No
   jQuery, no outgame bundle on these pages.
 - Served like MobileLayout's assets (one CSS and one JS file, version from mtimes, gzip by nginx), target well
   under 20 KB compressed in total, against ~131 KB (outgame JS + CSS) today.

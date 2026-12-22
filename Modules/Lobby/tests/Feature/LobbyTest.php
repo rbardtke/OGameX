@@ -54,7 +54,9 @@ class LobbyTest extends IsolatedAccountTestCase
         $response->assertStatus(200);
         $response->assertSee('class="card metal" data-tab="login"', false);
         $response->assertSee(LobbyAssets::url('lobby.css'), false);
-        $response->assertSee(LobbyAssets::url('space.js'), false);
+        // the 3D background is loaded by lobby.js after the page, not by a script tag
+        $response->assertSee('data-src="' . LobbyAssets::url('space.js') . '"', false);
+        $response->assertDontSee('<script src="' . LobbyAssets::url('space.js'), false);
         $response->assertSee('<option value="s1"', false);
         $response->assertDontSee('id="loginForm"', false);
         $response->assertDontSee('/mobile-layout/', false);

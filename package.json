@@ -4,6 +4,7 @@
     "scripts": {
         "dev": "vite",
         "build": "vite build",
+        "build:lobby-scene": "vite build --config Modules/Lobby/vite.scene.config.js",
         "check:js-order": "node scripts/check-js-load-order.mjs resources/js/ingame/jquery-1.12.4.min.js resources/js/ingame/ogame/*.js",
         "prod": "npm run build",
         "production": "npm run build"
@@ -13,6 +14,7 @@
         "laravel-echo": "^2.6.3",
         "laravel-vite-plugin": "^3.2",
         "pusher-js": "^8.6.0",
+        "three": "0.188.0",
         "vite": "^8.4"
     }
 }

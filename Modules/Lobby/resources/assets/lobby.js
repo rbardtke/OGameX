@@ -71,4 +71,25 @@
     });
     dialog.addEventListener('click', function (e) { if (e.target === dialog) dialog.close(); });
   }
+
+  // The 3D background (space.js, ~150 KB) loads only after the page is ready and only where WebGL2 works;
+  // until then, and without it, the page keeps its plain gradient.
+  var space = document.getElementById('space');
+  if (space && space.getAttribute('data-src')) {
+    var loadSpace = function () {
+      var probe = document.createElement('canvas'), ok = false;
+      try { ok = !!(window.WebGL2RenderingContext && probe.getContext('webgl2')); } catch (e) { ok = false; }
+      if (!ok) return;
+      var script = document.createElement('script');
+      script.src = space.getAttribute('data-src');
+      script.async = true;
+      document.body.appendChild(script);
+    };
+    var later = function () {
+      if (window.requestIdleCallback) window.requestIdleCallback(loadSpace, { timeout: 1500 });
+      else window.setTimeout(loadSpace, 200);
+    };
+    if (document.readyState === 'complete') later();
+    else window.addEventListener('load', later);
+  }
 })();

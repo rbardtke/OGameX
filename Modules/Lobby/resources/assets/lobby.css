@@ -1,10 +1,11 @@
 /* Lobby start page. Plain CSS, no build step. */
 :root { --card-top: #3a5a78; --card-bot: #0d1a27; --frame: #07090c; --frame-hi: #34485c; --text: #c9d6e2; --link: #8ec5ff; --green1: #6ee03c; --green2: #1f9a12; }
 * { box-sizing: border-box; }
-html { background: #000; }
+html { background: radial-gradient(ellipse at 70% 85%, #4a1a08, #120705 35%, #000 70%) fixed #000; }
 body { margin: 0; min-height: 100vh; color: var(--text); font: 14px/1.45 "Open Sans", "Segoe UI", Verdana, Arial, sans-serif; background: transparent; }
 a:focus-visible, button:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
-#space { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; display: block; background: radial-gradient(ellipse at 70% 85%, #4a1a08, #120705 35%, #000 70%); }
+#space { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; display: block; opacity: 0; transition: opacity 1.2s ease; }
+#space.ready { opacity: 1; }
 
 /* Top bar */
 .bar { position: relative; height: 40px; display: flex; align-items: center; justify-content: space-between; padding: 0 16px; background: linear-gradient(#0d141c, #06090d); border-bottom: 1px solid #1f2b37; }

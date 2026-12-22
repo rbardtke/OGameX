@@ -14,7 +14,7 @@
     <link rel="stylesheet" href="{{ \Modules\Lobby\Services\LobbyAssets::url('lobby.css') }}">
 </head>
 <body>
-<canvas id="space" aria-hidden="true"></canvas>
+<canvas id="space" aria-hidden="true" data-src="{{ \Modules\Lobby\Services\LobbyAssets::url('space.js') }}"></canvas>
 <header class="bar">
     <a class="wordmark" href="{{ route('login') }}">OGame<b>X</b></a>
     <button type="button" class="menu" aria-label="{{ __('lobby::t_lobby.menu') }}" aria-controls="lobbyNav" aria-expanded="false"></button>
@@ -76,6 +76,5 @@
 </dialog>
 
 <script src="{{ \Modules\Lobby\Services\LobbyAssets::url('lobby.js') }}" defer></script>
-<script src="{{ \Modules\Lobby\Services\LobbyAssets::url('space.js') }}" defer></script>
 </body>
 </html>
