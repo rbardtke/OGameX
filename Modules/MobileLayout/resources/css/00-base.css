@@ -5,7 +5,9 @@
  *   "Desktop view" on a phone sets the viewport to 1024 px, so the media query stops matching there too.
  * - Touch-only rules go inside  @media (max-width: 899px) and (pointer: coarse).
  * - Files are joined in name order: 00 base, 10 frame, 20 economy pages, 30 fleet/galaxy/messages pages,
- *   40 touch and dialogs, 50 module pages. Each file belongs to one part; don't edit another part's file.
+ *   40 touch and dialogs. Each file belongs to one part; don't edit another part's file.
+ * - Modules keep the phone styles of their own pages in Modules/<Name>/resources/mobile/*.css; they are added
+ *   after these files while the module is enabled (see MobileAssets).
  * - Layout contract on phones (set here, refined by 10-frame):
  *     #pageContent, #top, #middle, #contentWrapper, #inhalt: full width, no fixed 990/670 px widths
  *     #links (left menu) and #rechts (planet list): hidden in place, shown as drawers by 10-frame

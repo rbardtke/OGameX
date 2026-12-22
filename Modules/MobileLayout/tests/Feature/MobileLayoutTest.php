@@ -68,10 +68,25 @@ class MobileLayoutTest extends IsolatedAccountTestCase
         $this->get('/mobile-layout/ingame.css', ['If-None-Match' => $etag])->assertStatus(304);
     }
 
+    public function testEnabledModulesAddTheirOwnPhoneStyles(): void
+    {
+        $files = MobileAssets::files('ingame', 'css');
+
+        // Lifeform is on in the test module states, Orion is off.
+        $this->assertContains(module_path('Lifeform', 'resources/mobile/lifeform.css'), $files);
+        $this->assertNotContains(module_path('Orion', 'resources/mobile/orion.css'), $files);
+        $this->assertStringContainsString('/* Lifeform/lifeform.css */', MobileAssets::contents('ingame', 'css'));
+        $this->assertSame(module_path('MobileLayout', 'resources/css/00-base.css'), $files[0]);
+    }
+
     public function testEveryStyleRuleIsLimitedToPhoneWidths(): void
     {
-        foreach (['ingame', 'outgame'] as $area) {
-            foreach (MobileAssets::files($area, 'css') as $file) {
+        // Every module's phone styles, enabled or not, plus MobileLayout's own.
+        $moduleFiles = glob(base_path('Modules/*/resources/mobile/*.css')) ?: [];
+        $this->assertNotEmpty($moduleFiles);
+        foreach (['ingame', 'outgame', 'modules'] as $area) {
+            $areaFiles = $area === 'modules' ? $moduleFiles : MobileAssets::files($area, 'css');
+            foreach ($areaFiles as $file) {
                 $css = (string) preg_replace('~/\*.*?\*/~s', '', (string) file_get_contents($file));
                 $depth = 0;
                 $offset = 0;

@@ -1,10 +1,10 @@
-/* MobileLayout part: 51-orion. Every rule inside @media (max-width: 899px). */
+/* Orion module: phone layout of its pages, loaded by the MobileLayout module when both are enabled. Every rule inside @media (max-width: 899px). */
 /*
  * Interstellar Anomaly Scanner page (/orion, Orion module): tabs Missions, Lithium Production, Scanner,
  * Control Centre. The module's own <style> blocks come after this file and use "#orioncomponent ...",
  * so every rule here starts with "#middle #orioncomponent" to win the cascade.
  * From 700 px up the 670 px page fits as it is; below that it reflows. Pixel scenes (journey track,
- * Control Centre header picture) are scaled with OGXMobile.fit in 51-orion.js. The Control Centre tiles are not
+ * Control Centre header picture) are scaled with OGXMobile.fit in orion.js. The Control Centre tiles are not
  * scaled: 100 px tiles, 12 px apart, 3 per row on phones (< 600 px), as many as fit on tablets.
  */
 @media (max-width: 899px) {
@@ -61,7 +61,7 @@
         }
     }
 
-    /* The building details panel opens in the page flow (generic panel rules of 21-buildings-research-shipyard);
+    /* The building details panel opens in the page flow (generic panel rules of MobileLayout 21-buildings-research-shipyard);
        the header picture and its text step aside while it is open, as they are covered by it on desktop. */
     #middle #orioncomponent .ccDetailsHost:has(> #technologydetails_wrapper.slide-up) > .ccHeader,
     #middle #orioncomponent .ccDetailsHost:has(> #technologydetails_wrapper.slide-up) > .ccIntroText {
@@ -121,7 +121,7 @@
             box-sizing: border-box;
         }
 
-        /* Tables marked by 51-orion.js: header row hidden, each cell shows its column name above the value. */
+        /* Tables marked by orion.js: header row hidden, each cell shows its column name above the value. */
         #middle #orioncomponent table.ogx-orion-stack,
         #middle #orioncomponent table.ogx-orion-stack > tbody {
             display: block;
@@ -292,7 +292,7 @@
             height: 40px;
         }
 
-        /* Journey strip: countdowns above the track, the track 410 px wide (scaled by 51-orion.js). */
+        /* Journey strip: countdowns above the track, the track 410 px wide (scaled by orion.js). */
         #middle #orioncomponent .orionJourney {
             width: 410px;
             height: 140px;

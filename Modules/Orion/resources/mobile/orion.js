@@ -1,6 +1,6 @@
-/* MobileLayout part: 51-orion. Uses window.OGXMobile (00-core.js); act only while OGXMobile.isMobile(). */
+/* Orion module: phone layout of its pages, loaded by the MobileLayout module when both are enabled. Uses window.OGXMobile (MobileLayout 00-core.js); acts only while OGXMobile.isMobile(). */
 /*
- * Interstellar Anomaly Scanner page (/orion): scales the pixel scenes and marks the tables that 51-orion.css
+ * Interstellar Anomaly Scanner page (/orion): scales the pixel scenes and marks the tables that orion.css
  * turns into stacked cells (each cell labelled with its column name, taken from the table's header row).
  */
 (function (window, document) {
@@ -68,7 +68,7 @@
     // Journey strip: 410 px wide on phones (640 px from 700 px up, where it fits as it is).
     OGXMobile.fit('#orioncomponent .orionJourney', { width: 410 });
     // Control Centre header picture. Its building details panel is reflowed by the generic panel rules
-    // of 21-buildings-research-shipyard, so it is not scaled here.
+    // of MobileLayout 21-buildings-research-shipyard, so it is not scaled here.
     OGXMobile.fit('#orioncomponent .ccHeader', { width: 654 });
     // Mission details tables (rewards, fleets, waves) scroll sideways if a row is still too wide.
     OGXMobile.wrapScroll('#orioncomponent .orionMissionDetails > table.orionTable');

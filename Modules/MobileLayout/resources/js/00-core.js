@@ -1,7 +1,7 @@
 /*
  * MobileLayout core: window.OGXMobile, shared by every part of the module.
  * Files in resources/js are joined in name order (00 core, 10 frame, 20 economy, 30 fleet/galaxy/messages,
- * 40 touch and dialogs, 50 module pages). Each part keeps to its own file.
+ * 40 touch and dialogs), then enabled modules' own resources/mobile/*.js. Each part keeps to its own file.
  *
  *   OGXMobile.isMobile()            true while the phone layout is active (below 900 px, not "Desktop view")
  *   OGXMobile.onChange(fn)          fn(isMobile) now and whenever the layout switches (rotation, resize)

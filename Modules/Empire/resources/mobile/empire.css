@@ -1,4 +1,4 @@
-/* MobileLayout part: 52-empire-simulator. Every rule inside @media (max-width: 899px). */
+/* Empire module: phone layout of its pages, loaded by the MobileLayout module when both are enabled. Every rule inside @media (max-width: 899px). */
 
 /*
  * Empire view (/empire, Modules/Empire). A standalone page (no game layout): these rules only apply once that

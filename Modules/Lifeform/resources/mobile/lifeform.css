@@ -1,4 +1,4 @@
-/* MobileLayout part: 50-lifeform. Every rule inside @media (max-width: 899px). */
+/* Lifeform module: phone layout of its pages, loaded by the MobileLayout module when both are enabled. Every rule inside @media (max-width: 899px). */
 /*
  * Lifeform buildings (/lifeform), lifeform research (/lifeform/research), lifeforms selection (/lifeform/settings)
  * and the Artefact Shop (/artefact-shop). The fixed 654-670 px boxes become fluid (capped at their desktop width).
@@ -6,7 +6,7 @@
  * many as fit on tablets; the research tiers (6 tiles each) sit side by side 2 per row from 700 px and stack 3 per
  * row below. Queue boxes: one full-width bar per row on phones, 220 px boxes side by side on tablets.
  * Narrow phones also stack the species card columns and the artefact shop tier rows.
- * The technology details panel itself belongs to 21-buildings-research-shipyard.
+ * The technology details panel itself belongs to MobileLayout 21-buildings-research-shipyard.
  */
 @media (max-width: 899px) {
 

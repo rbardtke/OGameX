@@ -1,4 +1,4 @@
-/* MobileLayout part: 50-lifeform. Uses window.OGXMobile (00-core.js); act only while OGXMobile.isMobile(). */
+/* Lifeform module: phone layout of its pages, loaded by the MobileLayout module when both are enabled. Uses window.OGXMobile (MobileLayout 00-core.js); acts only while OGXMobile.isMobile(). */
 (function (window, document) {
     'use strict';
 
