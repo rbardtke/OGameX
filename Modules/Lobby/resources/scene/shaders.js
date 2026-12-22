@@ -34,15 +34,16 @@ vec3 sphereDir(vec2 uv){
 }
 `;
 
-// Lava world. mode 0: albedo (rgb) + roughness (a); 1: lava emission (rgb) + flicker phase (a); 2: object-space normal.
+// Lava world. mode 0: albedo (rgb) + height (a), stored as half floats; 1: lava emission (rgb) + lake mask (a).
+// The relief is lit from the height while drawing, so no separate normal map has to be computed.
 export const planetBake = /* glsl */ `
-uniform int mode; uniform float texel;
+uniform int mode;
 varying vec2 vUv;
 ${noiseLib}
 ${sphereDir}
 const vec3 LAKE = vec3(-0.36, 0.42, 0.83);
 
-struct Surf { float h; vec3 alb; float rough; vec3 emis; };
+struct Surf { float h; vec3 alb; float lake; vec3 emis; };
 
 vec3 lavaCol(float k){ return mix(mix(vec3(.45,.03,.01), vec3(1.,.32,.04), smoothstep(0.,.5,k)), vec3(1.,.82,.36), smoothstep(.5,1.,k)); }
 
@@ -82,7 +83,7 @@ Surf surf(vec3 p){
   vec3 lakeCol = mix(vec3(.0,.09,.11), vec3(.02,.32,.33), fbm(p*14.,4)) * (1. - .5*smoothstep(.14,.19,ld));
   s.alb = mix(basalt, vec3(.02,.01,.008), max(crack, flow*.7));
   s.alb = mix(s.alb, lakeCol, lake);
-  s.rough = mix(.92, .55, lake);
+  s.lake = lake;
 
   float hot = smoothstep(.28, .62, fbm(p*2.4+id*.05+9., 3));              // some cracks have cooled down
   float core = 1. - smoothstep(0., cw*.45, edge);                          // hottest in the middle of a crack
@@ -97,28 +98,13 @@ Surf surf(vec3 p){
   return s;
 }
 
-float height(vec3 p){ return surf(p).h; }
-
 void main(){
-  vec3 p = sphereDir(vUv);
-  if (mode == 2) {
-    vec3 t1 = normalize(cross(p, abs(p.y) < .99 ? vec3(0.,1.,0.) : vec3(1.,0.,0.)));
-    vec3 t2 = cross(p, t1);
-    float e = texel * 2.;
-    float h0 = height(p);
-    float d1 = (height(normalize(p + t1*e)) - h0) / e;
-    float d2 = (height(normalize(p + t2*e)) - h0) / e;
-    vec3 n = normalize(p - .011*(d1*t1 + d2*t2));
-    gl_FragColor = vec4(n*.5+.5, 1.);
-    return;
-  }
-  Surf s = surf(p);
-  if (mode == 0) gl_FragColor = vec4(sqrt(s.alb), s.rough);      // sqrt keeps dark tones precise in 8 bits
-  else gl_FragColor = vec4(sqrt(min(s.emis, vec3(1.))), fract(hash3(floor(p*9.))));
+  Surf s = surf(sphereDir(vUv));
+  if (mode == 0) gl_FragColor = vec4(s.alb, s.h);
+  else gl_FragColor = vec4(sqrt(min(s.emis, vec3(1.))), s.lake);   // sqrt keeps dark tones precise in 8 bits
 }
 `;
 
-// Moon. mode 0: albedo (rgb) + height (a).
 export const moonBake = /* glsl */ `
 uniform int mode;
 varying vec2 vUv;
@@ -164,9 +150,9 @@ void main(){
 `;
 
 export const planetVertex = /* glsl */ `
-varying vec2 vUv; varying vec3 vPosW; varying vec3 vNormW;
+varying vec2 vUv; varying vec3 vPosW; varying vec3 vNormW; varying vec3 vObjN;
 void main(){
-  vUv = uv;
+  vUv = uv; vObjN = normal;
   vec4 w = modelMatrix * vec4(position, 1.);
   vPosW = w.xyz; vNormW = normalize(mat3(modelMatrix) * normal);
   gl_Position = projectionMatrix * viewMatrix * w;
@@ -174,21 +160,29 @@ void main(){
 `;
 
 export const planetFragment = /* glsl */ `
-uniform sampler2D albedoMap, emisMap, normalMap; uniform vec3 sunDir, sunCol; uniform float time, glow; uniform mat3 objRot;
-varying vec2 vUv; varying vec3 vPosW; varying vec3 vNormW;
+uniform sampler2D albedoMap, emisMap; uniform vec2 texel; uniform vec3 sunDir, sunCol; uniform float time, glow; uniform mat3 objRot;
+varying vec2 vUv; varying vec3 vPosW; varying vec3 vNormW; varying vec3 vObjN;
+float h1(vec3 p){ p = fract(p*.3183099+.1); p *= 17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
 void main(){
   vec4 a = texture2D(albedoMap, vUv); vec4 e = texture2D(emisMap, vUv);
-  vec3 alb = a.rgb*a.rgb; vec3 emis = e.rgb*e.rgb;
-  vec3 nObj = texture2D(normalMap, vUv).xyz*2.-1.;
-  vec3 n = normalize(objRot * nObj);
+  vec3 alb = a.rgb; vec3 emis = e.rgb*e.rgb; float lake = e.a;
+  // relief from the height map: slope along the sphere's u (east) and v (north) directions
+  vec3 n0 = normalize(vObjN);
+  float sx = max(length(n0.xz), .03);
+  vec3 tu = vec3(n0.z, 0., -n0.x) / sx, tv = cross(n0, tu);
+  float du = (texture2D(albedoMap, vUv + vec2(texel.x, 0.)).a - a.a) / (6.28318*texel.x*sx);
+  float dv = (texture2D(albedoMap, vUv + vec2(0., texel.y)).a - a.a) / (3.14159*texel.y);
+  vec3 n = normalize(objRot * normalize(n0 - .011*(du*tu + dv*tv)));
   vec3 v = normalize(cameraPosition - vPosW);
   float ndl = dot(n, sunDir);
   float diff = smoothstep(-.2, 1., ndl);
+  float rough = mix(.92, .55, lake);
   vec3 h = normalize(sunDir + v);
-  float shine = pow(max(dot(n, h), 0.), mix(12., 90., 1.-a.a)) * (1.-a.a) * 1.6 * step(0., ndl);
+  float shine = pow(max(dot(n, h), 0.), mix(12., 90., 1.-rough)) * (1.-rough) * 1.6 * step(0., ndl);
   vec3 col = alb * (sunCol*diff*2.2 + vec3(.012,.014,.02));
   col += sunCol * shine * .6;
-  float flick = .86 + .14*sin(time*(.6+e.a*1.4) + e.a*40.);
+  float ph = h1(floor(n0*9.));
+  float flick = .86 + .14*sin(time*(.6+ph*1.4) + ph*40.);
   float night = 1. + .6*smoothstep(.1, -.4, dot(vNormW, sunDir));    // lava reads brighter on the night side
   col += emis * glow * flick * night;
   float rim = pow(1. - max(dot(vNormW, v), 0.), 5.);

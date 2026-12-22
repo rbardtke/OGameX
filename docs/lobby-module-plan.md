@@ -19,9 +19,11 @@ The layout of today's live OGame start page, with OGameX's own content and backg
   width (some cooled down), finer fractures inside the plates, a molten region and a turquoise crater lake with a hot
   rim; a cratered moon on an orbit that passes behind the planet; about 190 tumbling asteroids at different depths
   (a few large ones behind the planet, a few small ones in front); stars, a nebula with dust lanes, the sun with a
-  halo; bloom, a vignette and filmic tone mapping. The camera follows the pointer (tilt on phones) for real 3D
-  parallax, plus a slow sway. The planet, moon and nebula surfaces are computed on the GPU once at load (a strip per
-  frame), so there are no image downloads and every frame only samples them. No artwork from the reference image or
+  halo; bloom, a vignette, filmic tone mapping and FXAA (multisampling cost Firefox ~6 ms a frame). The camera
+  follows the pointer for real 3D parallax, plus a slow sway; device tilt steers only on touch devices, because
+  laptops with a tilt sensor would otherwise override the mouse (seen in Firefox). The planet, moon and nebula surfaces are computed on the GPU once at load (a strip per
+  frame), so there are no image downloads and every frame only samples them; the planet's relief is lit from a
+  height channel while drawing, so no normal map has to be computed. No artwork from the reference image or
   from Gameforge is used.
 - The scene's source is in `Modules/Lobby/resources/scene/`; `npm run build:lobby-scene` builds it with three.js into
   `resources/assets/space.js` (committed, served by the module). lobby.js loads it only after the page has loaded,
@@ -52,8 +54,9 @@ Built: stages 1 to 3 plus a universe panel.
 
 Not built yet (later):
 
-- 3D scene: measured at a steady 60 fps on an Intel Arrow Lake iGPU (1440x900, 1920x1080 at 2x, a 390x844 phone
-  viewport at 3x). Not yet checked on real phones.
+- 3D scene: measured at a steady 60 fps in Chrome on an Intel Arrow Lake iGPU (1440x900, 1920x1080 at 2x,
+  2560x1440, 4K, a 390x844 phone viewport at 3x); headless Firefox ~18 ms a frame at 1914x937, scene ready about
+  1 s after navigation. Not yet checked on real phones or Windows.
 - News block, hero texts and their admin settings (settings are per universe under MultiUniverse; decide where
   Lobby settings live first). About section, password reveal.
 - Two-factor and confirm-password pages: OGameX has no in-game page to switch on two-factor, so they are not part

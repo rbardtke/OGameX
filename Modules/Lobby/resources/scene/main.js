@@ -17,6 +17,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { FXAAPass } from 'three/addons/postprocessing/FXAAPass.js';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as S from './shaders.js';
 
@@ -58,9 +59,9 @@ function start() {
     const quad = new Mesh(new PlaneGeometry(2, 2));
     const bakeScene = new Scene(); bakeScene.add(quad);
     const bakeCam = new Camera();
-    const target = (w, h) => {
+    const target = (w, h, type) => {
         const rt = new WebGLRenderTarget(w, h, {
-            depthBuffer: false, generateMipmaps: true, minFilter: LinearMipmapLinearFilter, magFilter: LinearFilter,
+            type, depthBuffer: false, generateMipmaps: true, minFilter: LinearMipmapLinearFilter, magFilter: LinearFilter,
             wrapS: RepeatWrapping, wrapT: ClampToEdgeWrapping,
         });
         rt.texture.anisotropy = maxAniso;
@@ -68,14 +69,13 @@ function start() {
     };
     const bakeMat = (fragmentShader, uniforms = {}) => new ShaderMaterial({ vertexShader: S.bakeVertex, fragmentShader, uniforms, depthTest: false, depthWrite: false });
     const PW = phone ? 1024 : 2048, PH = PW / 2;
-    const planetMat = bakeMat(S.planetBake, { mode: { value: 0 }, texel: { value: Math.PI / PH } });
-    const planetAlbedo = target(PW, PH), planetEmis = target(PW, PH), planetNormal = target(PW, PH);
+    const planetMat = bakeMat(S.planetBake, { mode: { value: 0 } });
+    const planetAlbedo = target(PW, PH, HalfFloatType), planetEmis = target(PW, PH);
     const moonTex = target(512, 256);
     const skyTex = target(phone ? 1024 : 2048, phone ? 512 : 1024);
     const jobs = [
         { mat: planetMat, mode: 0, rt: planetAlbedo, strips: 8 },
         { mat: planetMat, mode: 1, rt: planetEmis, strips: 8 },
-        { mat: planetMat, mode: 2, rt: planetNormal, strips: 16 },
         { mat: bakeMat(S.moonBake, { mode: { value: 0 } }), mode: 0, rt: moonTex, strips: 2 },
         { mat: bakeMat(S.skyBake), mode: 0, rt: skyTex, strips: 4 },
     ];
@@ -144,7 +144,7 @@ function start() {
     // ---- lava planet
     const sunDir = new Vector3();
     const planetUniforms = {
-        albedoMap: { value: planetAlbedo.texture }, emisMap: { value: planetEmis.texture }, normalMap: { value: planetNormal.texture },
+        albedoMap: { value: planetAlbedo.texture }, emisMap: { value: planetEmis.texture }, texel: { value: new Vector2(1 / PW, 1 / PH) },
         sunDir: { value: sunDir }, sunCol: { value: new Color(1, .93, .84) }, time: { value: 0 }, glow: { value: 1.25 }, objRot: { value: new Matrix3() },
     };
     const planetTilt = new Object3D();
@@ -208,7 +208,7 @@ void main(){
     rocks.forEach(r => { r.mesh.count = r.items.length; });
 
     // ---- post: bloom, a vignette, tone mapping
-    const rtOpts = { type: HalfFloatType, samples: phone || dpr > 1.3 || innerWidth * innerHeight > 2.4e6 ? 0 : 4 };
+    const rtOpts = { type: HalfFloatType, samples: 0 };
     const composer = new EffectComposer(renderer, new WebGLRenderTarget(innerWidth * pixelRatio, innerHeight * pixelRatio, rtOpts));
     composer.setPixelRatio(pixelRatio);
     composer.addPass(new RenderPass(scene, camera));
@@ -217,6 +217,7 @@ void main(){
     const grade = new ShaderPass(S.gradeShader);
     composer.addPass(grade);
     composer.addPass(new OutputPass());
+    composer.addPass(new FXAAPass());
 
     // ---- layout: same composition as before; the planet sits low on the right (low in the middle on phones)
     const view = { R: 4, H: 4 };
@@ -257,9 +258,12 @@ void main(){
     // ---- input: mouse parallax, tilt on phones
     const aim = new Vector2(), cur = new Vector2();
     addEventListener('pointermove', e => aim.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight * 2 - 1)));
-    addEventListener('deviceorientation', e => {
-        if (e.gamma != null) aim.set(Math.max(-1, Math.min(1, e.gamma / 30)), Math.max(-1, Math.min(1, (e.beta - 45) / 30)));
-    });
+    // tilt only steers on touch devices: laptops with a tilt sensor would otherwise override the mouse
+    if (matchMedia('(pointer: coarse)').matches) {
+        addEventListener('deviceorientation', e => {
+            if (e.gamma != null) aim.set(Math.max(-1, Math.min(1, e.gamma / 30)), Math.max(-1, Math.min(1, (e.beta - 45) / 30)));
+        });
+    }
 
     const m = new Matrix4(), q = new Quaternion(), sc = new Vector3(), tmp = new Vector3();
     const t0 = performance.now();
@@ -317,10 +321,10 @@ void main(){
             }
             if (still || fixedTime !== null) { running = false; return; }
         }
-        // weak GPU: once a second during the first 20 seconds, compare the average frame time. Above 24 ms the
+        // weak GPU: once a second during the first 20 seconds (after a short warm-up), compare the average frame time. Above 24 ms the
         // resolution steps down; if it is still above 60 ms at the lowest step, the scene stays a still picture.
         if (!readyAt) readyAt = now;
-        if (now - readyAt < 20000) {
+        if (now - readyAt > 1500 && now - readyAt < 20000) {           // the first frames warm up
             if (!loop.mark) { loop.mark = now; loop.n = 0; }
             loop.n++;
             if (now - loop.mark >= 1000) {

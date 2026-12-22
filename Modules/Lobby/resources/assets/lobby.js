@@ -85,10 +85,7 @@
       script.async = true;
       document.body.appendChild(script);
     };
-    var later = function () {
-      if (window.requestIdleCallback) window.requestIdleCallback(loadSpace, { timeout: 1500 });
-      else window.setTimeout(loadSpace, 200);
-    };
+    var later = function () { window.setTimeout(loadSpace, 50); };
     if (document.readyState === 'complete') later();
     else window.addEventListener('load', later);
   }
