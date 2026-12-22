@@ -689,3 +689,16 @@ div.claimsmall p {
 #highscoreContent .subnavButton_lfdiscover.active {
     background-position: -433px 0
 }
+
+/* Category buttons: live's sprite with the Lifeform (and Trophies) icons; normal row, then active row. */
+#highscoreContent #typeButtons .navButton {
+    background-image: url("/img/icons/d9582d118fce379415f93df4de7971.png");
+}
+
+#highscoreContent #lifeform {
+    background-position: -324px 0
+}
+
+#highscoreContent #lifeform.active {
+    background-position: -324px -54px
+}
