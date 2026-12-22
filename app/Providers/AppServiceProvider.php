@@ -2,8 +2,10 @@
 
 namespace OGame\Providers;
 
+use Illuminate\Auth\Events\Login;
 use Illuminate\Contracts\Debug\ExceptionHandler;
 use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\ServiceProvider;
@@ -23,6 +25,7 @@ use OGame\Services\DirectiveRegistry;
 use OGame\Services\ItemActivationService;
 use OGame\Services\NullLifeforms;
 use OGame\Services\NullOrion;
+use OGame\Services\PlayerService;
 use OGame\Services\SettingsService;
 use OGame\Services\SingleLoginUniverse;
 
@@ -42,6 +45,14 @@ class AppServiceProvider extends ServiceProvider
         // Legacy JS bundles are plain concatenated scripts that rely on jQuery globals
         // and must not be treated as ES modules.
         Vite::useScriptTagAttributes(['type' => false]);
+
+        // Every login starts on the homeworld: drop a planet selected earlier in this session.
+        Event::listen(Login::class, static function (): void {
+            $request = request();
+            if ($request->hasSession()) {
+                $request->session()->forget(PlayerService::CURRENT_PLANET_SESSION_KEY);
+            }
+        });
 
         // Register composer file for the main ingame layout.
         view()->composer('ingame.layouts.main', 'OGame\Http\ViewComposers\IngameMainComposer');

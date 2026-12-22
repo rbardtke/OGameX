@@ -3,6 +3,8 @@
 namespace OGame\Services;
 
 use Exception;
+use Illuminate\Contracts\Session\Session;
+use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Date;
@@ -640,42 +642,72 @@ class PlayerService
     }
 
     /**
+     * Session key holding the planet or moon selected in this login session.
+     */
+    public const CURRENT_PLANET_SESSION_KEY = 'current_planet';
+
+    /**
      * Get planet ID that player has currently selected / is looking at.
+     *
+     * The selection belongs to the login session, as in OGame: every new login starts on the
+     * homeworld, and two sessions of one player each keep their own planet. Without a session
+     * (queue jobs, console) and when the selected planet is gone, this is the homeworld.
      *
      * @return int
      */
     public function getCurrentPlanetId(): int
     {
-        if (!$this->user->planet_current) {
-            // If no current planet is set, return the first planet of the player.
-            $firstPlanet = $this->planets->first();
-            if ($firstPlanet === null) {
-                throw new RuntimeException('Player has no planets.');
-            }
-
-            return $firstPlanet->getPlanetId();
+        $selected = $this->session()?->get(self::CURRENT_PLANET_SESSION_KEY);
+        if (is_array($selected)
+            && ($selected['user'] ?? null) === $this->getId()
+            && is_int($selected['planet'] ?? null)
+            && $this->planets->planetExistsAndOwnedByPlayer($selected['planet'])) {
+            return $selected['planet'];
         }
 
-        return $this->user->planet_current;
+        // The homeworld: the player's first planet.
+        $firstPlanet = $this->planets->first();
+        if ($firstPlanet === null) {
+            throw new RuntimeException('Player has no planets.');
+        }
+
+        return $firstPlanet->getPlanetId();
     }
 
     /**
-     * Set current planet ID (update).
+     * Set current planet ID for this login session.
      *
      * @param int $planet_id
      */
     public function setCurrentPlanetId(int $planet_id): void
     {
-        // Check if user owns this planet ID.
-        // Planet ID 0 is always valid as that will be updated to the first planet of the player.
-        if ($planet_id == 0) {
-            $this->user->planet_current = null;
-            $this->user->save();
+        $session = $this->session();
+        if ($session === null) {
             return;
-        } elseif ($this->planets->planetExistsAndOwnedByPlayer($planet_id)) {
-            $this->user->planet_current = $planet_id;
-            $this->user->save();
         }
+
+        // Planet ID 0 resets the selection to the homeworld.
+        if ($planet_id == 0) {
+            $session->forget(self::CURRENT_PLANET_SESSION_KEY);
+        } elseif ($this->planets->planetExistsAndOwnedByPlayer($planet_id)) {
+            $session->put(self::CURRENT_PLANET_SESSION_KEY, ['user' => $this->getId(), 'planet' => $planet_id]);
+        }
+    }
+
+    /**
+     * The session of the request being handled, if it has one.
+     *
+     * @return Session|null
+     */
+    private function session(): Session|null
+    {
+        if (!app()->bound('request')) {
+            return null;
+        }
+
+        $request = app('request');
+
+        return $request instanceof Request && $request->hasSession() ? $request->session() : null;
     }
 
     /**
