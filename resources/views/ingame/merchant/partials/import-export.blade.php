@@ -3,12 +3,14 @@
     #div_traderImportExport p.stimulus { text-align: center; }
     #div_traderImportExport .image_140px .item_picture { position: absolute; top: 0; left: 0; width: 140px; height: 140px; z-index: 1; background-repeat: no-repeat; background-position: center; background-size: 140px 140px; display: flex; align-items: center; justify-content: center; text-align: center; font-weight: bold; color: #fff; padding: 10px; box-sizing: border-box; }
     #div_traderImportExport .image_140px .detail_button .ecke { display: block; }
-    #div_traderImportExport .import_price { width: 100%; margin: 0 0 10px; }
+    #div_traderImportExport table.import_price { display: table !important; float: none !important; width: 190px !important; margin: 0 auto 10px; }
     #div_traderImportExport .import_price td { height: 17px; line-height: 17px; padding: 3px; }
     #div_traderImportExport .import_price .import_label { color: #fff; font-weight: bold; text-align: left; }
     #div_traderImportExport .import_price .import_value { color: #848484; text-align: right; }
     #div_traderImportExport .import_price .import_value.green_text { color: #4EA31B; }
     #div_traderImportExport .hidden { display: none; }
+    #div_traderImportExport .source.disabled { opacity: .4; cursor: default; }
+    #div_traderImportExport .selectWrapper .dropdown { width: 235px !important; text-align: left; vertical-align: top; margin-top: 2px; }
 </style>
 
 <div id="div_traderImportExport" class="div_trader">
@@ -92,7 +94,7 @@
             } else {
                 box.attr('data-tooltip-title', containerTitles[offer.rarity]);
                 $('.js_itemPicture').css('background-image', 'none').text(containerTitles[offer.rarity]);
-                $('.js_itemAmount').text('');
+                $('.js_itemAmount').text('?');
                 $('.js_itemText').text('');
             }
             if (typeof initTooltips === 'function') { initTooltips(box); }

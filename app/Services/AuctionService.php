@@ -233,12 +233,12 @@ class AuctionService
     public function itemView(string $ref, int $userId): array
     {
         if (!$this->itemService->exists($ref)) {
-            return ['ref' => $ref, 'title' => $ref, 'description' => '', 'rarity' => 'common', 'image' => '', 'amount' => 0, 'tooltip' => $ref];
+            return ['ref' => $ref, 'title' => $ref, 'description' => '', 'rarity' => 'common', 'image' => '', 'amount' => 0, 'tooltip' => $ref, 'pictures' => []];
         }
         $item = $this->itemService->get($ref);
         $amount = $this->itemService->count($userId, $ref);
 
-        return $item + ['amount' => $amount, 'tooltip' => $this->itemService->tooltip($ref, $amount)];
+        return $item + ['amount' => $amount, 'tooltip' => $this->itemService->tooltip($ref, $amount), 'pictures' => $this->itemService->pictures($ref)];
     }
 
     private function pickItem(): string|null

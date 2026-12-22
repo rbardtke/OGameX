@@ -1,14 +1,13 @@
 {{-- The Auctioneer below the merchant header: the full page (auctioneer.blade.php) and the in-place switch (?ajax=1) both render this. --}}
 <style>
-    #div_traderAuctioneer .item_box { width: 136px; height: 136px; margin: 2px; display: flex; align-items: center; justify-content: center; text-align: center; font-weight: bold; padding: 6px; box-sizing: border-box; background: #0d1014; }
-    #div_traderAuctioneer .item_box.r_common { border: 2px solid #8b7355; }
-    #div_traderAuctioneer .item_box.r_uncommon { border: 2px solid #c0c0c0; }
-    #div_traderAuctioneer .item_box.r_rare { border: 2px solid #d4af37; }
-    #div_traderAuctioneer .item_box.r_epic { border: 2px solid #a335ee; }
+    #div_traderAuctioneer .image_140px .item_picture { position: absolute; top: 0; left: 0; width: 140px; height: 140px; z-index: 1; background-repeat: no-repeat; background-position: center; background-size: 140px 140px; display: flex; align-items: center; justify-content: center; text-align: center; font-weight: bold; color: #fff; padding: 10px; box-sizing: border-box; }
+    #div_traderAuctioneer .image_140px .detail_button .ecke { display: block; }
     #div_traderAuctioneer .auction_history .history_content ul { margin: 0; padding: 0; list-style: none; }
     #div_traderAuctioneer .auction_history li { padding: 3px 5px; }
     #div_traderAuctioneer .auction_history .detail { display: inline-block; }
     #div_traderAuctioneer .auction_history .item_name { width: 220px; display: inline-block; }
+    #div_traderAuctioneer .source.disabled, #div_traderImportExport .source.disabled { opacity: .4; cursor: default; }
+    #div_traderAuctioneer .selectWrapper .dropdown { width: 235px !important; text-align: left; vertical-align: top; margin-top: 2px; }
 </style>
 
 <div id="div_traderAuctioneer" class="div_trader">
@@ -26,9 +25,11 @@
             <div class="left_content">
                 <div class="overlay"></div>
                 <div class="image_140px">
-                    <div class="item_box js_itemBox tooltipHTML js_hideTipOnMobile r_{{ $state['item']['rarity'] ?? 'common' }}" data-tooltip-title="{{ $state['item']['tooltip'] ?? '' }}">
-                        <span class="js_itemTitle">{{ $state['item']['title'] ?? '' }}</span>
-                    </div>
+                    @php $auctionPictures = $state['item']['pictures'] ?? []; @endphp
+                    <div class="item_picture js_itemPicture" style="{{ $auctionPictures === [] ? '' : 'background-image: ' . implode(', ', array_map(static fn (string $p): string => "url('" . $p . "')", $auctionPictures)) . ';' }}">@if ($auctionPictures === []){{ $state['item']['title'] ?? '' }}@endif</div>
+                    <a href="javascript:void(0);" class="detail_button tooltipHTML js_hideTipOnMobile js_itemBox r_{{ $state['item']['rarity'] ?? 'common' }}_140px" data-tooltip-title="{{ $state['item']['tooltip'] ?? '' }}">
+                        <span class="ecke"><span class="amount js_itemAmount">{{ isset($state['item']) ? number_format($state['item']['amount'] ?? 0, 0, ',', ',') : '' }}</span></span>
+                    </a>
                 </div>
                 <p class="auction_info js_auctionInfo">{!! $state['info'] !!}</p>
                 <label class="auction_detail odd info_label">{{ __('t_merchant.auction.current_bid') }} </label>
@@ -45,7 +46,7 @@
             <div class="noAuctionOverlay" style="{{ $state['running'] ? 'display: none;' : '' }}"></div>
             <div class="right_header"><h2>{{ __('t_merchant.auction.submit_bid') }}</h2></div>
             <div class="right_content">
-                @include('ingame.merchant.partials.trader-payment', ['bodies' => $bodies, 'values' => $values])
+                @include('ingame.merchant.partials.trader-payment', ['bodies' => $bodies, 'values' => $values, 'honourSelected' => true])
                 <table class="table_ressources_sum" cellspacing="0" cellpadding="0">
                     <tr class="even">
                         <td class="auctionInfo tooltip" data-tooltip-title="{{ __('t_merchant.auction.bid_increased_by_tooltip') }}">{{ __('t_merchant.auction.bid_increased_by') }}</td>
@@ -123,8 +124,11 @@
             $('.currentPlayer').text(s.player ? s.player.name : '');
             $('.noAuctionOverlay').toggle(!s.running);
             if (s.item) {
-                $('.js_itemBox').attr('class', 'item_box js_itemBox tooltipHTML js_hideTipOnMobile r_' + s.item.rarity).attr('data-tooltip-title', s.item.tooltip);
-                $('.js_itemTitle').text(s.item.title);
+                $('.js_itemBox').attr('class', 'detail_button tooltipHTML js_hideTipOnMobile js_itemBox r_' + s.item.rarity + '_140px').attr('data-tooltip-title', s.item.tooltip);
+                var pictures = s.item.pictures || [];
+                $('.js_itemPicture').text(pictures.length ? '' : s.item.title)
+                    .css('background-image', pictures.length ? $.map(pictures, function (p) { return "url('" + p + "')"; }).join(', ') : 'none');
+                $('.js_itemAmount').text(traderFormat(s.item.amount || 0));
             }
             $('.js_auctionInfo').html(s.info);
             countdownEnd = s.running ? 0 : Date.now() + s.nextAuction * 1000;

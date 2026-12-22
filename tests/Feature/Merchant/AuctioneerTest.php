@@ -200,8 +200,13 @@ class AuctioneerTest extends IsolatedAccountTestCase
     public function testPagesAndBidEndpoint(): void
     {
         $this->planetAddResources(new Resources(10_000, 0, 0, 0));
-        $this->get('/merchant/auctioneer')->assertStatus(200)->assertSee('div_traderAuctioneer', false);
-        $this->get('/merchant/auctioneer/state')->assertStatus(200)->assertJsonPath('state.running', true);
+        $this->get('/merchant/auctioneer')->assertStatus(200)->assertSee('div_traderAuctioneer', false)
+            // The item's picture in the 140px frame, and the planet / moon / honour source icons.
+            ->assertSee("background-image: url(&#039;/img/item-images/", false)
+            ->assertSee('class="source planet selected js_source', false)
+            ->assertSee('js_honourSource', false);
+        $state = $this->get('/merchant/auctioneer/state')->assertStatus(200)->assertJsonPath('state.running', true)->json('state');
+        $this->assertNotEmpty($state['item']['pictures']);
 
         $response = $this->post('/merchant/auctioneer/bid', ['bid' => [$this->planetService->getPlanetId() => ['metal' => 1000]]]);
         $response->assertStatus(200)->assertJsonPath('error', false)->assertJsonPath('state.sum', 1000);

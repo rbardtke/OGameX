@@ -1,21 +1,21 @@
 {{-- Resource selection for the Auctioneer and Import / Export: amounts per planet or moon, valued 1 / 1.5 / 3. --}}
 <div class="resourceSelection js_traderPayment">
-    <div class="selectWrapper" style="margin-bottom: 6px;">
-        <select class="js_traderBody" style="width: 100%;">
-            <optgroup label="{{ __('t_merchant.trader.select_planets') }}">
-                @foreach ($bodies as $body)
-                    @if (!$body['moon'])
-                        <option value="{{ $body['id'] }}">{{ $body['name'] }} [{{ $body['coordinates'] }}]</option>
-                    @endif
-                @endforeach
-            </optgroup>
-            <optgroup label="{{ __('t_merchant.trader.select_moons') }}">
-                @foreach ($bodies as $body)
-                    @if ($body['moon'])
-                        <option value="{{ $body['id'] }}">{{ $body['name'] }} [{{ $body['coordinates'] }}]</option>
-                    @endif
-                @endforeach
-            </optgroup>
+    @php
+        // Planets first; the moon icon switches the list to moons. Honour points are a third source: their row shows
+        // while the honour icon is selected ($honourSelected: on at first for the Auctioneer).
+        $tradeHasMoons = collect($bodies)->contains(static fn (array $b): bool => (bool)$b['moon']);
+        $honourSelected = $honourSelected ?? false;
+    @endphp
+    <div class="selectWrapper">
+        <a href="javascript:void(0);" class="source planet selected js_source tooltip js_hideTipOnMobile" data-source="planet" data-tooltip-title="{{ __('t_merchant.trader.select_planets') }}"></a>
+        <a href="javascript:void(0);" @class(['source', 'moon', 'js_source', 'tooltip', 'js_hideTipOnMobile', 'disabled' => !$tradeHasMoons]) data-source="moon" data-tooltip-title="{{ __('t_merchant.trader.select_moons') }}"></a>
+        <a href="javascript:void(0);" @class(['source', 'honor', 'js_honourSource', 'tooltip', 'js_hideTipOnMobile', 'selected' => $honourSelected]) data-tooltip-title="{{ __('t_merchant.trader.honour_points') }}"></a>
+        <select class="js_traderBody">
+            @foreach ($bodies as $body)
+                @if (!$body['moon'])
+                    <option value="{{ $body['id'] }}">{{ $body['name'] }} [{{ $body['coordinates'] }}]</option>
+                @endif
+            @endforeach
         </select>
     </div>
     <table class="table_ressources" cellspacing="0" cellpadding="0">
@@ -35,7 +35,7 @@
                 <td colspan="2">&nbsp;</td>
             </tr>
         @endforeach
-        <tr class="honorResource">
+        <tr class="honorResource" @if (!$honourSelected) style="display: none;" @endif>
             <td><span class="resource_label textBeefy" style="font-size: 10px;">{{ __('t_merchant.trader.honour_points') }}</span></td>
             <td class="multiplier undermark tooltip" data-tooltip-title="{{ __('t_merchant.trader.honour_value') }}">
                 <span class="dark_highlight_tablet">x {{ $values['honor'] }}</span>
@@ -44,7 +44,7 @@
             <td><a class="value-control more js_honourMore tooltip js_hideTipOnMobile" data-tooltip-title="{{ __('t_merchant.trader.honour_more') }}">+</a></td>
             <td><a class="value-control max js_honourMax tooltipRight js_hideTipOnMobile" data-tooltip-title="{{ __('t_merchant.trader.bid_max') }}">&gt;&gt;</a></td>
         </tr>
-        <tr class="honorResource">
+        <tr class="honorResource" @if (!$honourSelected) style="display: none;" @endif>
             <td colspan="2">&nbsp;</td>
             <td><div class="max_hint">{{ __('t_merchant.trader.max') }} <span class="max_planet_res js_max_honour">0</span>)</div></td>
             <td colspan="2">&nbsp;</td>
@@ -67,6 +67,7 @@
             self.amounts = {};
             self.honourMax = Math.max(0, honourMax || 0);
             self.honour = 0;
+            self.list = list;
             $.each(list, function (i, b) { self.bodies[b.id] = b; self.amounts[b.id] = {metal: 0, crystal: 0, deuterium: 0}; });
             self.show();
         };
@@ -106,6 +107,36 @@
             onChange();
         };
         $root.find('.js_traderBody').on('change', self.show);
+        // Planet / moon icons: which bodies the list offers. Amounts already entered on other bodies are kept.
+        this.source = 'planet';
+        this.fillList = function () {
+            var $select = $root.find('.js_traderBody');
+            var wasDropdown = $select.hasClass('dropdownInitialized') && typeof $.fn.ogameDropDown === 'function';
+            if (wasDropdown) { $select.ogameDropDown('destroy'); }
+            $select.empty();
+            $.each(self.list, function (i, b) {
+                if (!!b.moon === (self.source === 'moon')) {
+                    $('<option/>').val(b.id).text(b.name + ' [' + b.coordinates + ']').appendTo($select);
+                }
+            });
+            if (wasDropdown) { $select.ogameDropDown(); }
+            self.show();
+        };
+        $root.find('.js_source').on('click', function () {
+            var source = $(this).data('source');
+            if ($(this).hasClass('disabled') || source === self.source) { return; }
+            self.source = source;
+            $root.find('.js_source').removeClass('selected');
+            $(this).addClass('selected');
+            self.fillList();
+        });
+        // Honour icon: shows or hides the honour points row; hiding it takes back the honour points entered.
+        $root.find('.js_honourSource').on('click', function () {
+            var on = !$(this).hasClass('selected');
+            $(this).toggleClass('selected', on);
+            $root.find('.honorResource').toggle(on);
+            if (!on) { self.setHonour(0); }
+        });
         $root.find('.js_amount').on('change keyup', function () {
             self.set($(this).data('resource'), parseInt(String($(this).val()).replace(/[^0-9]/g, ''), 10));
         });
