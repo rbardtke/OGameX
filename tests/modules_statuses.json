@@ -6,5 +6,6 @@
     "Orion": false,
     "CombatSimulator": false,
     "MultiUniverse": false,
-    "MobileLayout": false
+    "MobileLayout": false,
+    "Lobby": false
 }

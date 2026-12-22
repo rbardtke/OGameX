@@ -16,6 +16,12 @@
                 <div class="inner-box clearfix">
                     <h2>{{ __('t_external.home.title') }}</h2>
 
+                    @if (session('status'))
+                        <span class="help-block" style="color: #6f9fc8;">
+                            <strong>{{ session('status') }}</strong>
+                        </span>
+                    @endif
+
                     @if (session('ban_message'))
                         <span class="help-block" style="color: #e74c3c;">
                             <strong>{{ session('ban_message') }}</strong>

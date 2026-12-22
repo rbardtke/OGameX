@@ -1,11 +1,8 @@
 @php
-    // Universes in the login and registration forms; the MultiUniverse module supplies every universe.
-    $outgameUniverses = $loginUniverses ?? [[
-        'slug' => 's1',
-        'name' => app(\OGame\Services\SettingsService::class)->universeName(),
-        'open' => true,
-    ]];
-    $outgameSelectedUniverse = $selectedUniverse ?? $outgameUniverses[0]['slug'];
+    // Universes in the login and registration forms (this universe, or every universe with MultiUniverse).
+    $outgameLoginUniverses = resolve(\OGame\Contracts\LoginUniverses::class);
+    $outgameUniverses = $outgameLoginUniverses->universes();
+    $outgameSelectedUniverse = $outgameLoginUniverses->selected();
 @endphp
 <!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN""http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
 <html lang="{{ app()->getLocale() }}">
@@ -218,7 +215,7 @@
                     </div>
                 </div>
                 <input type="submit" id="loginSubmit" value="{{ __('t_external.login.submit') }}"/>
-                <a href="#" id="pwLost" target="_blank" title="{{ __('t_external.login.forgot_password') }}">{{ __('t_external.login.forgot_password') }}</a>
+                <a href="{{ route('password.request') }}" id="pwLost" title="{{ __('t_external.login.forgot_password') }}">{{ __('t_external.login.forgot_password') }}</a>
                 <br/>
                 <a href="#" id="emailLost" target="_blank" title="{{ __('t_external.login.forgot_email') }}">{{ __('t_external.login.forgot_email') }}</a>
                 <p id="TermsAndConditionsAcceptWithLogin">

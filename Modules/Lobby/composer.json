@@ -1,0 +1,10 @@
+{
+    "name": "ogamex/lobby",
+    "description": "Optional new start page for OGameX.",
+    "type": "library",
+    "autoload": {
+        "psr-4": {
+            "Modules\\Lobby\\": "app/"
+        }
+    }
+}

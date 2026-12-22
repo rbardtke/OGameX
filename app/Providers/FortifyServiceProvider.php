@@ -14,6 +14,7 @@ use OGame\Actions\Fortify\CreateNewUser;
 use OGame\Actions\Fortify\ResetUserPassword;
 use OGame\Actions\Fortify\UpdateUserPassword;
 use OGame\Actions\Fortify\UpdateUserProfileInformation;
+use OGame\Contracts\OutgamePages;
 use OGame\Models\User;
 
 class FortifyServiceProvider extends ServiceProvider
@@ -46,9 +47,11 @@ class FortifyServiceProvider extends ServiceProvider
             return Limit::perMinute(20)->by($request->session()->get('login.id'));
         });
 
-        Fortify::loginView(function () {
-            return view('outgame.login');
-        });
+        // Resolved per request, so a module that binds its own pages wins whatever the provider order.
+        Fortify::loginView(static fn (Request $request) => resolve(OutgamePages::class)->login($request));
+        Fortify::registerView(static fn (Request $request) => resolve(OutgamePages::class)->register($request));
+        Fortify::requestPasswordResetLinkView(static fn (Request $request) => resolve(OutgamePages::class)->forgotPassword($request));
+        Fortify::resetPasswordView(static fn (Request $request) => resolve(OutgamePages::class)->resetPassword($request));
 
         Fortify::authenticateUsing(function (Request $request) {
             $user = User::where('email', $request->email)->first();
@@ -70,17 +73,5 @@ class FortifyServiceProvider extends ServiceProvider
 
             return $user;
         });
-
-        /*Fortify::registerView(function () {
-            return view('auth.register');
-        });
-
-        Fortify::requestPasswordResetLinkView(function () {
-            return view('auth.forgot-password');
-        });
-
-        Fortify::resetPasswordView(function () {
-            return view('auth.reset-password');
-        });*/
     }
 }

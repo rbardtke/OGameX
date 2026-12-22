@@ -9,7 +9,6 @@ use Illuminate\Queue\Events\JobProcessing;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Queue;
-use Illuminate\Support\Facades\View;
 use Illuminate\Validation\ValidationException;
 use Laravel\Fortify\Contracts\LoginResponse;
 use Laravel\Fortify\Contracts\RegisterResponse;
@@ -23,10 +22,11 @@ use Modules\MultiUniverse\Http\Middleware\ResolveUniverse;
 use Modules\MultiUniverse\Http\Middleware\UseLobbyConnections;
 use Modules\MultiUniverse\Http\Responses\LobbyLoginResponse;
 use Modules\MultiUniverse\Http\Responses\LobbyRegisterResponse;
-use Modules\MultiUniverse\Models\LobbyUniverse;
+use Modules\MultiUniverse\Services\LobbyLoginUniverses;
 use Modules\MultiUniverse\Services\LobbyService;
 use Modules\MultiUniverse\Services\UniverseContext;
 use Nwidart\Modules\Support\ModuleServiceProvider;
+use OGame\Contracts\LoginUniverses;
 use OGame\Models\User;
 use OGame\Services\ModuleSlotService;
 use RuntimeException;
@@ -66,6 +66,8 @@ class MultiUniverseServiceProvider extends ModuleServiceProvider
 
         $this->app->singleton(UniverseContext::class);
         $this->app->singleton(LobbyService::class);
+        // The login and registration forms offer every universe of the lobby.
+        $this->app->bind(LoginUniverses::class, LobbyLoginUniverses::class);
         $this->app->make(UniverseContext::class)->configureLobbyConnection();
     }
 
@@ -237,21 +239,6 @@ class MultiUniverseServiceProvider extends ModuleServiceProvider
 
     private function bootViews(UniverseContext $context): void
     {
-        View::composer('outgame.layouts.main', static function (\Illuminate\View\View $view) use ($context): void {
-            if (!$context->isReady()) {
-                return;
-            }
-            $view->with('loginUniverses', $context->universes()
-                ->map(static fn (LobbyUniverse $universe): array => [
-                    'slug' => $universe->slug,
-                    'name' => $context->displayName($universe),
-                    'open' => $universe->is_open,
-                ])
-                ->values()
-                ->all());
-            $view->with('selectedUniverse', $context->currentSlug());
-        });
-
         ModuleSlotService::register('admin.menu', static function (array $data): string {
             return view('multiuniverse::admin.menu-link')->render();
         });

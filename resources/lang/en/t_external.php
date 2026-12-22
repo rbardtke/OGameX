@@ -40,6 +40,18 @@ return [
         'submit'       => 'Register',
     ],
 
+    // Forgotten password and password reset pages
+    // AI-TRANSLATED: verify against original OGame text
+    'password' => [
+        'forgot_title'  => 'Forgot your password?',
+        'forgot_intro'  => 'Enter the email address of your account and we will send you a link to set a new password.',
+        'send_link'     => 'Send link',
+        'reset_title'   => 'Set a new password',
+        'new_password'  => 'New password:',
+        'reset_submit'  => 'Save password',
+        'back_to_login' => 'Back to login',
+    ],
+
     // Top navigation tabs
     'nav' => [
         'home'  => 'Home',

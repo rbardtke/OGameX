@@ -1,0 +1,15 @@
+{
+    "name": "Lobby",
+    "alias": "lobby",
+    "description": "Optional new start page: login, registration and password pages in a responsive design with an animated 3D space scene. Off: the classic start page.",
+    "keywords": [
+        "login",
+        "lobby",
+        "ogamex"
+    ],
+    "priority": 0,
+    "providers": [
+        "Modules\\Lobby\\Providers\\LobbyServiceProvider"
+    ],
+    "files": []
+}

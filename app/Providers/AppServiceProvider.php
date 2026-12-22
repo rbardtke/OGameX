@@ -10,17 +10,21 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\Translation\FileLoader;
 use Nwidart\Modules\Facades\Module;
 use OGame\Contracts\Lifeforms;
+use OGame\Contracts\LoginUniverses;
 use OGame\Contracts\Orion;
+use OGame\Contracts\OutgamePages;
 use OGame\Exceptions\Handler;
 use OGame\Factories\PlanetServiceFactory;
 use OGame\Factories\PlayerServiceFactory;
 use OGame\Models\User;
 use OGame\Observers\UserObserver;
+use OGame\Services\ClassicOutgamePages;
 use OGame\Services\DirectiveRegistry;
 use OGame\Services\ItemActivationService;
 use OGame\Services\NullLifeforms;
 use OGame\Services\NullOrion;
 use OGame\Services\SettingsService;
+use OGame\Services\SingleLoginUniverse;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -97,6 +101,11 @@ class AppServiceProvider extends ServiceProvider
         // Orion: core's neutral fallback (Orion off, no conversion, no anomalies, no-op hooks) when no Orion provider
         // binds the real implementation (the Orion module, while it is enabled).
         $this->app->bindIf(Orion::class, NullOrion::class);
+
+        // Pages before login and the universes they offer: the classic start page and this server's one universe,
+        // unless a module (Lobby, MultiUniverse) binds its own.
+        $this->app->bindIf(OutgamePages::class, ClassicOutgamePages::class);
+        $this->app->bindIf(LoginUniverses::class, SingleLoginUniverse::class);
 
         // Caches the player's activated items for one request or queued job.
         $this->app->scoped(ItemActivationService::class);
