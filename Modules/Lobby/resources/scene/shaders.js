@@ -189,7 +189,7 @@ void main(){
 `;
 
 export const planetFragment = /* glsl */ `
-uniform sampler2D albedoMap, emisMap; uniform vec2 texel; uniform vec3 sunDir, sunCol; uniform float time, glow; uniform mat3 objRot;
+uniform sampler2D albedoMap, emisMap; uniform vec2 texel; uniform vec3 sunDir, sunCol; uniform float time, glow, appear; uniform mat3 objRot;
 varying vec2 vUv; varying vec3 vPosW; varying vec3 vNormW; varying vec3 vObjN;
 float h1(vec3 p){ p = fract(p*.3183099+.1); p *= 17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
 void main(){
@@ -216,19 +216,19 @@ void main(){
   col += emis * glow * flick * night;
   float rim = pow(1. - max(dot(vNormW, v), 0.), 5.);
   col += vec3(1.,.32,.08) * rim * .18;
-  gl_FragColor = vec4(col, 1.);
+  gl_FragColor = vec4(col*appear, appear);                           // premultiplied: the canvas is transparent
 }
 `;
 
 export const atmoFragment = /* glsl */ `
-uniform vec3 sunDir; varying vec3 vPosW; varying vec3 vNormW;
+uniform vec3 sunDir; uniform float appear; varying vec3 vPosW; varying vec3 vNormW;
 void main(){
   // drawn on the inside of a slightly larger sphere: strongest at the planet's edge, fading out into space
   vec3 v = normalize(cameraPosition - vPosW);
   float k = clamp(-dot(vNormW, v) / .3, 0., 1.);
   float f = pow(k, 2.2) * (1. - smoothstep(.85, 1., k)*.6);
   float lit = .4 + .6*smoothstep(-.4, .5, dot(vNormW, sunDir));
-  vec3 c = mix(vec3(1.,.24,.05), vec3(1.,.58,.3), lit) * f * lit * .75;
+  vec3 c = mix(vec3(1.,.24,.05), vec3(1.,.58,.3), lit) * f * lit * .75 * appear;
   gl_FragColor = vec4(c, 1.);
 }
 `;
@@ -263,29 +263,3 @@ export const simpleVertex = /* glsl */ `
 varying vec2 vUv; varying vec3 vPosW; varying vec3 vNormW;
 void main(){ vUv = uv; vec4 w = modelMatrix*vec4(position,1.); vPosW = w.xyz; vNormW = normalize(mat3(modelMatrix)*normal); gl_Position = projectionMatrix*viewMatrix*w; }
 `;
-
-// soft halo around the sun, drawn on a camera-facing quad
-export const haloFragment = /* glsl */ `
-varying vec2 vUv;
-void main(){
-  float d = length(vUv - .5) * 2.;
-  float g = exp(-d*d*14.)*.55 + exp(-d*4.)*.08;
-  gl_FragColor = vec4(vec3(1.,.82,.6) * g, 1.);
-}
-`;
-
-// final touch before tone mapping: vignette and a little film grain
-export const gradeShader = {
-  uniforms: { tDiffuse: { value: null }, time: { value: 0 } },
-  vertexShader: /* glsl */ `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
-  fragmentShader: /* glsl */ `
-uniform sampler2D tDiffuse; uniform float time; varying vec2 vUv;
-float h(vec2 p){ p = fract(p*vec2(123.34,456.21)); p += dot(p, p+45.32); return fract(p.x*p.y); }
-void main(){
-  vec4 c = texture2D(tDiffuse, vUv);
-  vec2 q = vUv - .5;
-  c.rgb *= 1. - .55*pow(length(q*vec2(1.,1.25)), 2.2);
-  c.rgb += (h(gl_FragCoord.xy + fract(time)*100.) - .5) * .006;
-  gl_FragColor = c;
-}`,
-};

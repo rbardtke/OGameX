@@ -44,7 +44,7 @@ class LobbyOutgamePages implements OutgamePages
     {
         // Failed registrations come back to the page they were sent from: open the Register tab to show the errors.
         $errors = session('errors');
-        if ($errors instanceof ViewErrorBag && $errors->getBag('register')->any()) {
+        if ($errors instanceof ViewErrorBag && !$errors->getBag('register')->isEmpty()) {
             $tab = 'register';
         }
 

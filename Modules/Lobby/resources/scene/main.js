@@ -1,21 +1,24 @@
-// Lobby 3D background, built with Three.js (see build-scene in package.json).
-// A lava planet with an orbiting moon, drifting asteroids, stars, nebula and the sun, with bloom and mouse parallax.
-// lobby.js loads this file only after the page has loaded and only when the browser has WebGL2.
+// Lobby 3D background, built with Three.js (npm run build:lobby-scene).
+// The page shows the sky at once: a prepared picture of stars and nebula plus the sun's glow, in CSS (#sky).
+// This script draws the objects on a transparent canvas over it: asteroids from the first frame, then the moon
+// and the lava planet fade in once their surfaces are computed. The sky picture moves with the camera.
+// lobby.js loads this file as soon as the page is parsed, and only when the browser has WebGL2.
 //
-// Test hooks: window.OGX_SCENE = { time: <seconds> } freezes the clock (screenshots); once the first frame is
-// drawn the canvas gets the class "ready" and window.OGX_SCENE_READY is true. With a frozen clock,
-// window.OGX_SCENE_DRAW(time, x, y) draws one frame at that time and pointer position (-1..1), for recordings.
+// Test hooks: window.OGX_SCENE = { time: <seconds> } freezes the clock (screenshots); window.OGX_SCENE_READY is
+// true once everything is drawn. With a frozen clock, window.OGX_SCENE_DRAW(time, x, y) draws one frame at that
+// time and pointer position (-1..1), for recordings. window.OGX_SCENE = { sky: true, time: 40 } draws only the
+// stars and nebula, opaque, with 12% extra on every side: a screenshot of that at 4800x1600 is
+// resources/assets/sky.webp (cwebp -q 80 -m 6).
 import {
     AdditiveBlending, AmbientLight, BackSide, BufferAttribute, BufferGeometry, Camera, Color, DirectionalLight,
     Float32BufferAttribute, HalfFloatType, IcosahedronGeometry, InstancedMesh, LinearFilter, LinearMipmapLinearFilter,
     Matrix3, Matrix4, Mesh, MeshStandardMaterial, PerspectiveCamera, PlaneGeometry, PointLight, Points, Quaternion,
     RepeatWrapping, ClampToEdgeWrapping, ACESFilmicToneMapping, Scene, ShaderMaterial, SphereGeometry, Vector2, Vector3,
-    WebGLRenderer, WebGLRenderTarget, Object3D, MeshBasicMaterial,
+    WebGLRenderer, WebGLRenderTarget, Object3D, CustomBlending, OneFactor, ZeroFactor,
 } from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { FXAAPass } from 'three/addons/postprocessing/FXAAPass.js';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -23,6 +26,7 @@ import * as S from './shaders.js';
 
 const canvas = document.getElementById('space');
 const opts = window.OGX_SCENE || {};
+const skyMode = opts.sky === true;
 
 function start() {
     if (!canvas) return;
@@ -32,15 +36,16 @@ function start() {
 
     let renderer;
     try {
-        renderer = new WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'default' });
+        renderer = new WebGLRenderer({ canvas, antialias: false, alpha: !skyMode, powerPreference: 'default' });
     } catch (e) {
         return;
     }
     if (!renderer.capabilities.isWebGL2) return;
+    renderer.setClearColor(0x000000, skyMode ? 1 : 0);
     // what the scene is doing, for support: window.OGX_SCENE_INFO, shown on the page with ?scene-debug
     const info = window.OGX_SCENE_INFO = {
-        state: 'computing surfaces', reducedMotion: still, touch: matchMedia('(pointer: coarse)').matches, phone,
-        scriptAtMs: Math.round(performance.now()), readyAtMs: 0, frameMs: 0, quality: 1, pixelRatio: 0, pointerEvents: 0, tiltEvents: 0,
+        state: 'starting', reducedMotion: still, touch: matchMedia('(pointer: coarse)').matches, phone,
+        scriptAtMs: Math.round(performance.now()), firstFrameMs: 0, shadersReadyMs: 0, moonMs: 0, readyAtMs: 0, frameMs: 0, quality: 1, pixelRatio: 0, pointerEvents: 0, tiltEvents: 0,
         renderer: renderer.getContext().getParameter(renderer.getContext().RENDERER),
     };
     if (/[?&]scene-debug/.test(location.search)) showInfo(info, renderer.getContext());
@@ -50,7 +55,7 @@ function start() {
     const dprCap = Math.min(dpr, phone ? 1.25 : dpr > 1.3 ? 1.25 : 1);
     const BUDGET = phone ? 1.3e6 : 2.6e6;
     let quality = 1;
-    const ratioFor = () => Math.max(.35, Math.min(dprCap, Math.sqrt(BUDGET / (innerWidth * innerHeight))) * quality);
+    const ratioFor = () => skyMode ? 1 : Math.max(.35, Math.min(dprCap, Math.sqrt(BUDGET / (innerWidth * innerHeight))) * quality);
     let pixelRatio = ratioFor();
     renderer.setPixelRatio(pixelRatio);
     renderer.toneMapping = ACESFilmicToneMapping;
@@ -59,7 +64,9 @@ function start() {
 
     const scene = new Scene();
     const FOV = 22, CAM_Z = 20;
-    const camera = new PerspectiveCamera(FOV, innerWidth / innerHeight, .1, 1000);
+    // the sky picture covers 12% more than the window on each side (the page's #sky layer), so it can move
+    const SKY_FOV = 2 * Math.atan(1.24 * Math.tan(FOV * Math.PI / 360)) * 180 / Math.PI;
+    const camera = new PerspectiveCamera(skyMode ? SKY_FOV : FOV, innerWidth / innerHeight, .1, 1000);
     camera.position.set(0, 0, CAM_Z);
 
     // ---- textures baked on the GPU, a strip per frame so the page never stalls
@@ -79,12 +86,12 @@ function start() {
     const planetMat = bakeMat(S.planetBake, { mode: { value: 0 } });
     const planetAlbedo = target(PW, PH, HalfFloatType), planetEmis = target(PW, PH);
     const moonTex = target(512, 256);
-    const skyTex = target(phone ? 1024 : 2048, phone ? 512 : 1024);
-    const jobs = [
-        { mat: planetMat, mode: 0, rt: planetAlbedo, strips: 8 },
-        { mat: planetMat, mode: 1, rt: planetEmis, strips: 8 },
-        { mat: bakeMat(S.moonBake, { mode: { value: 0 } }), mode: 0, rt: moonTex, strips: 2 },
-        { mat: bakeMat(S.skyBake), mode: 0, rt: skyTex, strips: 4 },
+    const skyTex = skyMode ? target(2048, 1024) : null;
+    const shown = { moon: 0, planet: 0 };                                // when each object's surface was finished
+    const jobs = skyMode ? [{ mat: bakeMat(S.skyBake), mode: 0, rt: skyTex, strips: 4 }] : [
+        { mat: bakeMat(S.moonBake, { mode: { value: 0 } }), mode: 0, rt: moonTex, strips: 1, done: () => { shown.moon = performance.now(); info.moonMs = Math.round(shown.moon); } },
+        { mat: planetMat, mode: 0, rt: planetAlbedo, strips: 4 },
+        { mat: planetMat, mode: 1, rt: planetEmis, strips: 4, done: () => { shown.planet = performance.now(); } },
     ];
     const strips = [];
     jobs.forEach(j => { for (let i = 0; i < j.strips; i++) strips.push({ ...j, i }); });
@@ -97,48 +104,48 @@ function start() {
         renderer.setRenderTarget(s.rt);
         renderer.render(bakeScene, bakeCam);
         renderer.setRenderTarget(null);
+        if (s.i === s.strips - 1 && s.done) s.done();
     };
 
-    // ---- sky: nebula sphere and stars
-    const sky = new Mesh(new SphereGeometry(400, 64, 32), new ShaderMaterial({
-        vertexShader: S.simpleVertex, fragmentShader: S.skyFragment, uniforms: { map: { value: skyTex.texture } },
-        side: BackSide, depthWrite: false,
-    }));
-    sky.renderOrder = -2;
-    scene.add(sky);
+    // ---- sky: nebula sphere and stars (only to make the sky picture; the page shows that picture)
+    let starMat = null;
+    if (skyMode) {
+        const sky = new Mesh(new SphereGeometry(400, 64, 32), new ShaderMaterial({
+            vertexShader: S.simpleVertex, fragmentShader: S.skyFragment, uniforms: { map: { value: skyTex.texture } },
+            side: BackSide, depthWrite: false,
+        }));
+        sky.renderOrder = -2;
+        scene.add(sky);
 
-    const starCount = phone ? 2500 : 5000;
-    const sp = new Float32Array(starCount * 3), ss = new Float32Array(starCount), st = new Float32Array(starCount * 3), sph = new Float32Array(starCount);
-    const rnd = mulberry(7);
-    for (let i = 0; i < starCount; i++) {
-        const u = rnd() * 2 - 1, a = rnd() * Math.PI * 2, r = Math.sqrt(1 - u * u);
-        sp.set([Math.cos(a) * r * 300, u * 300, Math.sin(a) * r * 300], i * 3);
-        const big = rnd() > .985;
-        ss[i] = big ? 3.5 + rnd() * 2.5 : .9 + Math.pow(rnd(), 3) * 2.4;
-        const warm = rnd();
-        const b = big ? 3.2 : .6 + rnd() * 1.4;
-        st.set([(.7 + .3 * warm) * b, (.78 + .05 * warm) * b, (1 - .4 * warm) * b], i * 3);
-        sph[i] = rnd();
+        const starCount = 90000;                                              // for a 4800x1600 picture
+        const sp = new Float32Array(starCount * 3), ss = new Float32Array(starCount), st = new Float32Array(starCount * 3), sph = new Float32Array(starCount);
+        const rnd = mulberry(7);
+        for (let i = 0; i < starCount; i++) {
+            const u = rnd() * 2 - 1, a = rnd() * Math.PI * 2, r = Math.sqrt(1 - u * u);
+            sp.set([Math.cos(a) * r * 300, u * 300, Math.sin(a) * r * 300], i * 3);
+            const big = rnd() > .992;
+            ss[i] = big ? 5 + rnd() * 4 : 1.3 + Math.pow(rnd(), 3) * 3;
+            const warm = rnd();
+            const b = big ? 3.2 : .35 + Math.pow(rnd(), 2) * 1.6;
+            st.set([(.7 + .3 * warm) * b, (.78 + .05 * warm) * b, (1 - .4 * warm) * b], i * 3);
+            sph[i] = rnd();
+        }
+        const starGeo = new BufferGeometry();
+        starGeo.setAttribute('position', new BufferAttribute(sp, 3));
+        starGeo.setAttribute('size', new BufferAttribute(ss, 1));
+        starGeo.setAttribute('tint', new BufferAttribute(st, 3));
+        starGeo.setAttribute('phase', new BufferAttribute(sph, 1));
+        starMat = new ShaderMaterial({
+            vertexShader: S.starsVertex, fragmentShader: S.starsFragment,
+            uniforms: { time: { value: 0 }, pr: { value: pixelRatio } }, blending: AdditiveBlending, depthWrite: false, transparent: true,
+        });
+        const stars = new Points(starGeo, starMat);
+        stars.renderOrder = -1;
+        scene.add(stars);
     }
-    const starGeo = new BufferGeometry();
-    starGeo.setAttribute('position', new BufferAttribute(sp, 3));
-    starGeo.setAttribute('size', new BufferAttribute(ss, 1));
-    starGeo.setAttribute('tint', new BufferAttribute(st, 3));
-    starGeo.setAttribute('phase', new BufferAttribute(sph, 1));
-    const starMat = new ShaderMaterial({
-        vertexShader: S.starsVertex, fragmentShader: S.starsFragment,
-        uniforms: { time: { value: 0 }, pr: { value: pixelRatio } }, blending: AdditiveBlending, depthWrite: false, transparent: true,
-    });
-    const stars = new Points(starGeo, starMat);
-    stars.renderOrder = -1;
-    scene.add(stars);
 
-    // ---- sun: a hot core that the bloom turns into a glow, plus a soft halo
-    const sun = new Mesh(new SphereGeometry(1, 24, 16), new MeshBasicMaterial({ color: new Color(9, 7.5, 5.8) }));
-    const halo = new Mesh(new PlaneGeometry(1, 1), new ShaderMaterial({
-        vertexShader: S.simpleVertex, fragmentShader: S.haloFragment, blending: AdditiveBlending, depthWrite: false, transparent: true,
-    }));
-    scene.add(sun, halo);
+    // ---- sun: drawn by the page (CSS, part of the sky); here only its position, for the light
+    const sun = new Object3D();
     const sunLight = new DirectionalLight(0xfff1e0, 3.2);
     scene.add(sunLight, sunLight.target);
     scene.add(new AmbientLight(0x3a4a66, .7));
@@ -153,6 +160,7 @@ function start() {
     const planetUniforms = {
         albedoMap: { value: planetAlbedo.texture }, emisMap: { value: planetEmis.texture }, texel: { value: new Vector2(1 / PW, 1 / PH) },
         sunDir: { value: sunDir }, sunCol: { value: new Color(1, .93, .84) }, time: { value: 0 }, glow: { value: 1.25 }, objRot: { value: new Matrix3() },
+        appear: { value: 0 },
     };
     const planetTilt = new Object3D();
     planetTilt.rotation.set(.3, 0, -.18);
@@ -161,19 +169,22 @@ function start() {
         vertexShader: S.planetVertex, fragmentShader: S.planetFragment, uniforms: planetUniforms,
     }));
     const atmo = new Mesh(new SphereGeometry(1.05, 96, 64), new ShaderMaterial({
-        vertexShader: S.simpleVertex, fragmentShader: S.atmoFragment, uniforms: { sunDir: { value: sunDir } },
-        blending: AdditiveBlending, transparent: true, depthWrite: false, side: BackSide,
+        vertexShader: S.simpleVertex, fragmentShader: S.atmoFragment, uniforms: { sunDir: { value: sunDir }, appear: planetUniforms.appear },
+        // adds light without changing the canvas's transparency, so the haze shows over the sky picture
+        blending: CustomBlending, blendSrc: OneFactor, blendDst: OneFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor,
+        transparent: true, depthWrite: false, side: BackSide,
     }));
     planetTilt.add(planet);
     const planetGroup = new Object3D();
     planetGroup.add(planetTilt, atmo);
-    scene.add(planetGroup);
+    planetGroup.visible = false;                                          // until its surface is computed
+    if (!skyMode) scene.add(planetGroup);
 
     // ---- moon
     const moon = new Mesh(new SphereGeometry(1, 64, 48), new ShaderMaterial({
         vertexShader: S.simpleVertex,
         fragmentShader: /* glsl */ `
-uniform sampler2D map; uniform vec3 sunDir, toPlanet; uniform float texel; varying vec2 vUv; varying vec3 vNormW;
+uniform sampler2D map; uniform vec3 sunDir, toPlanet; uniform float texel, appear; varying vec2 vUv; varying vec3 vNormW;
 void main(){
   vec4 a = texture2D(map, vUv); vec3 alb = a.rgb*a.rgb;
   float hu = texture2D(map, vUv + vec2(texel, 0.)).a - a.a, hv = texture2D(map, vUv + vec2(0., texel)).a - a.a;
@@ -181,11 +192,12 @@ void main(){
   vec3 t = normalize(vec3(n.z, 0., -n.x) + 1e-5); vec3 b = normalize(cross(n, t));
   n = normalize(n - 3.5*(hu*t + hv*b));
   vec3 col = alb * (vec3(1.,.94,.86)*2.4*max(dot(n, sunDir), 0.) + vec3(1.,.3,.08)*.35*max(dot(n, toPlanet), 0.) + .01);
-  gl_FragColor = vec4(col, 1.);
+  gl_FragColor = vec4(col*appear, appear);
 }`,
-        uniforms: { map: { value: moonTex.texture }, sunDir: { value: new Vector3() }, toPlanet: { value: new Vector3() }, texel: { value: 1 / 512 } },
+        uniforms: { map: { value: moonTex.texture }, sunDir: { value: new Vector3() }, toPlanet: { value: new Vector3() }, texel: { value: 1 / 512 }, appear: { value: 0 } },
     }));
-    scene.add(moon);
+    moon.visible = false;
+    if (!skyMode) scene.add(moon);
 
     // ---- asteroids: a few rock shapes, drawn many times
     const shapes = phone ? 3 : 4;
@@ -196,7 +208,7 @@ void main(){
         const per = Math.ceil((counts.far + counts.hero + counts.near) / shapes);
         const mesh = new InstancedMesh(rockGeometry(k * 13.7 + 1, phone ? 3 : 4), rockMat, per);
         mesh.frustumCulled = false;
-        scene.add(mesh);
+        if (!skyMode) scene.add(mesh);
         rocks.push({ mesh, items: [] });
     }
     const rr = mulberry(21);
@@ -214,15 +226,14 @@ void main(){
     }
     rocks.forEach(r => { r.mesh.count = r.items.length; });
 
-    // ---- post: bloom, a vignette, tone mapping
+    // ---- post: bloom, tone mapping, FXAA. The canvas is transparent where there is no object, so the glow of the
+    // lava adds onto the sky picture; the vignette is a CSS layer over both.
     const rtOpts = { type: HalfFloatType, samples: 0 };
     const composer = new EffectComposer(renderer, new WebGLRenderTarget(innerWidth * pixelRatio, innerHeight * pixelRatio, rtOpts));
     composer.setPixelRatio(pixelRatio);
     composer.addPass(new RenderPass(scene, camera));
     const bloom = new UnrealBloomPass(new Vector2(innerWidth / 2, innerHeight / 2), .55, .45, .95);
     composer.addPass(bloom);
-    const grade = new ShaderPass(S.gradeShader);
-    composer.addPass(grade);
     composer.addPass(new OutputPass());
     composer.addPass(new FXAAPass());
 
@@ -233,7 +244,7 @@ void main(){
         pixelRatio = ratioFor();
         renderer.setPixelRatio(pixelRatio);
         composer.setPixelRatio(pixelRatio);
-        starMat.uniforms.pr.value = pixelRatio;
+        if (starMat) starMat.uniforms.pr.value = pixelRatio;
         renderer.setSize(w, h, false);
         composer.setSize(w, h);
         bloom.resolution.set(w / 2, h / 2);
@@ -250,11 +261,7 @@ void main(){
         planetGroup.scale.setScalar(view.R);
         lavaLight.position.copy(planetGroup.position);
         const dir = new Vector3(portrait ? -.7 : -.86, portrait ? .86 : .9, .5).unproject(camera).sub(camera.position).normalize();
-        sun.position.copy(camera.position).addScaledVector(dir, 220);
-        const narrow = Math.min(1, aspect * 1.2);                             // smaller sun on tall screens
-        sun.scale.setScalar(2.2 * narrow);
-        halo.position.copy(sun.position);
-        halo.scale.setScalar(34 * narrow);
+        sun.position.copy(camera.position).addScaledVector(dir, 220);       // where the page draws the sun
         sunLight.position.copy(sun.position);
         sunLight.target.position.copy(planetGroup.position);
         sunDir.copy(sun.position).sub(planetGroup.position).normalize();
@@ -275,6 +282,7 @@ void main(){
     }
 
     const m = new Matrix4(), q = new Quaternion(), sc = new Vector3(), tmp = new Vector3();
+    const skyEl = skyMode ? null : document.getElementById('sky');
     const t0 = performance.now();
     let ready = false, running = true, readyAt = 0;
 
@@ -290,9 +298,18 @@ void main(){
         planet.updateMatrixWorld(true);
         planetUniforms.objRot.value.setFromMatrix4(planet.matrixWorld);
         planetUniforms.time.value = t;
-        starMat.uniforms.time.value = t;
-        grade.uniforms.time.value = t;
-        halo.quaternion.copy(camera.quaternion);
+        if (starMat) starMat.uniforms.time.value = t;
+        // the sky picture is at infinity: it shifts by the camera's turn
+        if (skyEl) {
+            const f = innerHeight / 2 / Math.tan(FOV * Math.PI / 360);
+            skyEl.style.transform = 'translate3d(' + (f * camera.position.x / CAM_Z).toFixed(1) + 'px,' + (-f * camera.position.y / CAM_Z).toFixed(1) + 'px,0)';
+        }
+        // the moon and the planet fade in once their surfaces are computed
+        const fade = (at) => (!at ? 0 : fixedTime !== null ? 1 : Math.min(1, (now - at) / 700));
+        moon.visible = shown.moon > 0;
+        moon.material.uniforms.appear.value = fade(shown.moon);
+        planetGroup.visible = shown.planet > 0;
+        planetUniforms.appear.value = fade(shown.planet);
 
         const ma = t * .035 + 1.9;
         moon.position.copy(planetGroup.position).add(tmp.set(Math.cos(ma) * 2.3, .95 + Math.sin(ma) * .25, Math.sin(ma) * 2.3).multiplyScalar(view.R));
@@ -314,30 +331,48 @@ void main(){
         composer.render();
     };
 
+    // the surfaces are computed after the shaders are ready; compileAsync compiles them in the background where the
+    // browser allows it (KHR_parallel_shader_compile), so the asteroids keep moving meanwhile
+    let warmed = skyMode, firstFrame = false;
+    const warmUp = () => {
+        // without the extension compileAsync would only add a console warning: compile while computing instead
+        if (!renderer.extensions.has('KHR_parallel_shader_compile')) { warmed = true; info.shadersReadyMs = Math.round(performance.now()); return; }
+        const warm = new Scene();
+        new Set(jobs.map(j => j.mat)).forEach(mat => warm.add(new Mesh(quad.geometry, mat)));
+        const doneWarm = () => { if (!warmed) info.shadersReadyMs = Math.round(performance.now()); warmed = true; };
+        Promise.all([renderer.compileAsync(warm, bakeCam), renderer.compileAsync(scene, camera)]).then(doneWarm, doneWarm);
+        setTimeout(doneWarm, 4000);
+    };
+
     const loop = (now) => {
         if (!running) return;
         info.quality = quality; info.pixelRatio = Math.round(pixelRatio * 100) / 100;
-        if (strips.length) {
-            bakeStrip(strips.shift());
-            requestAnimationFrame(loop);
-            return;
-        }
         draw(now);
-        if (!ready) {
-            ready = true;
+        if (!firstFrame) {
+            firstFrame = true;
             canvas.classList.add('ready');
+            info.firstFrameMs = Math.round(now);
+            info.state = 'computing surfaces';
+            if (!warmed) warmUp();
+        } else if (warmed && strips.length) {
+            bakeStrip(strips.shift());
+        }
+        if (!ready && warmed && !strips.length) {
+            ready = true;
+            readyAt = now;
             window.OGX_SCENE_READY = true;
             info.readyAtMs = Math.round(now);
             info.state = fixedTime !== null ? 'still picture (test clock)' : still ? 'running, camera fixed (reduce motion is on)' : 'running';
             if (fixedTime !== null) {
+                draw(now);
                 window.OGX_SCENE_DRAW = (time, x, y) => { opts.time = time; aim.set(x || 0, y || 0); draw(performance.now()); };
+                running = false;
+                return;
             }
-            if (fixedTime !== null) { running = false; return; }
         }
         // weak GPU: once a second during the first 20 seconds (after a short warm-up), compare the average frame time. Above 24 ms the
         // resolution steps down; if it is still above 60 ms at the lowest step, the scene stays a still picture.
-        if (!readyAt) readyAt = now;
-        if (now - readyAt > 1500 && now - readyAt < 20000) {           // the first frames warm up
+        if (ready && now - readyAt > 1500 && now - readyAt < 20000) {           // the first frames warm up
             if (!loop.mark) { loop.mark = now; loop.n = 0; }
             loop.n++;
             if (now - loop.mark >= 1000) {

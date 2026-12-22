@@ -72,8 +72,8 @@
     dialog.addEventListener('click', function (e) { if (e.target === dialog) dialog.close(); });
   }
 
-  // The 3D background (space.js, ~150 KB) loads only after the page is ready and only where WebGL2 works;
-  // until then, and without it, the page keeps its plain gradient.
+  // The 3D objects (space.js, ~150 KB) load as soon as the page is parsed, only where WebGL2 works; the sky
+  // picture and the sun are plain CSS and show at once, also without WebGL2.
   var space = document.getElementById('space');
   if (space && space.getAttribute('data-src')) {
     var loadSpace = function () {
@@ -86,8 +86,6 @@
       script.async = true;
       document.body.appendChild(script);
     };
-    var later = function () { window.setTimeout(loadSpace, 50); };
-    if (document.readyState === 'complete') later();
-    else window.addEventListener('load', later);
+    loadSpace();                     // this script is deferred: the page is parsed, the sky is already showing
   }
 })();

@@ -8,7 +8,7 @@ namespace Modules\Lobby\Services;
  */
 class LobbyAssets
 {
-    public const FILES = ['lobby.css', 'lobby.js', 'space.js'];
+    public const FILES = ['lobby.css', 'lobby.js', 'space.js', 'sky.webp'];
 
     public static function path(string $file): string
     {

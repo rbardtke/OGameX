@@ -15,23 +15,34 @@ The layout of today's live OGame start page, with OGameX's own content and backg
   "Forgot your password?" and a big green button (Log in / Register).
 - Side panels in the same metal frame: left a short OGameX pitch, right News and Links (board, Discord, rules,
   GitHub). On tablets and phones they stack under the card.
-- **3D background (Three.js):** a slowly rotating **lava planet** with dark basalt plates, glowing cracks of varying
-  width (some cooled down), finer fractures inside the plates, a molten region and a turquoise crater lake with a hot
-  rim; a cratered moon on an orbit that passes behind the planet; about 190 tumbling asteroids at different depths
-  (a few large ones behind the planet, a few small ones in front); stars, a nebula with dust lanes, the sun with a
-  halo; bloom, a vignette, filmic tone mapping and FXAA (multisampling cost Firefox ~6 ms a frame). The camera
-  follows the pointer for real 3D parallax, plus a slow sway; device tilt steers only on touch devices, because
-  laptops with a tilt sensor would otherwise override the mouse (seen in Firefox). The planet, moon and nebula surfaces are computed on the GPU once at load (a strip per
-  frame), so there are no image downloads and every frame only samples them; the planet's relief is lit from a
-  height channel while drawing, so no normal map has to be computed. No artwork from the reference image or
-  from Gameforge is used.
+- **Background in layers.** (1) `#sky`, plain CSS, shown with the page: a prepared picture of stars and nebula
+  (`resources/assets/sky.webp`, 42 KB) and the sun's glow as a gradient; it is also the background without WebGL2.
+  (2) `#space`, a transparent Three.js canvas with the 3D objects: asteroids from the first frame, then the moon and the
+  lava planet fade in once their surfaces are computed. The lava's glow (bloom) adds onto the sky. (3) `#vignette`,
+  CSS, over both. The sky layer is 12% larger than the window on each side and moves with the camera, as a sky at
+  infinity would.
+- **3D objects:** a slowly rotating **lava planet** with dark basalt plates, glowing cracks of varying width (some
+  cooled down), finer fractures inside the plates, a molten region and a turquoise crater lake with a hot rim; a
+  cratered moon on an orbit that passes behind the planet; about 190 tumbling asteroids at different depths (a few
+  large ones behind the planet, a few small ones in front); bloom, filmic tone mapping and FXAA (multisampling cost
+  Firefox ~6 ms a frame). The camera follows the pointer for real 3D parallax, plus a slow sway; device tilt steers
+  only on touch devices, because laptops with a tilt sensor would otherwise override the mouse (seen in Firefox).
+- The planet and moon surfaces are computed on the GPU once at load, in a few strips, after their shaders are compiled
+  in the background (`compileAsync`); the planet's relief is lit from a height channel while drawing. Noise loops have
+  a fixed length per call, which keeps the shaders small (Direct3D on Windows compiles them faster). No artwork from
+  the reference image or from Gameforge is used.
 - The scene's source is in `Modules/Lobby/resources/scene/`; `npm run build:lobby-scene` builds it with three.js into
-  `resources/assets/space.js` (committed, served by the module). lobby.js loads it only after the page has loaded,
-  only where WebGL2 works, and it fades in over the CSS gradient. Resolution is capped by pixel ratio (1.25 on
-  high-density screens and phones) and by a pixel budget (large monitors); during the first 20 seconds it steps down
-  while frames average over 24 ms, and the scene stays a still picture if even the lowest step is too slow. Rendering pauses in hidden tabs;
-  with `prefers-reduced-motion` (Windows turns it on with "Animation effects: off") the scene keeps its slow motion but the camera neither follows the pointer nor sways. Hooks for screenshots: `window.OGX_SCENE = { time }`,
-  `window.OGX_SCENE_READY`, `window.OGX_SCENE_DRAW(time, x, y)`.
+  `resources/assets/space.js` (committed, served by the module). The sky picture is made by the same code:
+  `window.OGX_SCENE = { sky: true, time: 40 }`, a screenshot of the canvas at 4800x1600, `cwebp -q 80 -m 6`.
+- lobby.js loads space.js as soon as the page is parsed (the page also preloads it), only where WebGL2 works.
+  Resolution is capped by pixel ratio (1.25 on high-density screens and phones) and by a pixel budget (large
+  monitors); during the first 20 seconds it steps down while frames average over 24 ms, and the scene stays a still
+  picture if even the lowest step is too slow. Rendering pauses in hidden tabs. With `prefers-reduced-motion` (Windows
+  turns it on with "Animation effects: off") the scene keeps its slow motion but the camera neither follows the
+  pointer nor sways. Hooks for screenshots: `window.OGX_SCENE = { time }`, `window.OGX_SCENE_READY`,
+  `window.OGX_SCENE_DRAW(time, x, y)`; `?scene-debug` shows the scene's state and timings.
+- Timings here (headless, Intel iGPU, Linux): sky with the page; asteroids ~0.3-0.4 s after navigation; everything in
+  place after ~0.6 s (Chrome) and ~1.0-1.1 s (Firefox).
 - Not taken over from live: the games bar, Facebook / Google sign-up, and any of Gameforge's artwork.
 - Concept files: `concept3.html` (layout) and `concept5.html` (layout with this background).
 

@@ -57,6 +57,9 @@ class LobbyTest extends IsolatedAccountTestCase
         // the 3D background is loaded by lobby.js after the page, not by a script tag
         $response->assertSee('data-src="' . LobbyAssets::url('space.js') . '"', false);
         $response->assertDontSee('<script src="' . LobbyAssets::url('space.js'), false);
+        // the sky picture is part of the page, so it shows before the 3D objects load
+        $response->assertSee('id="sky"', false);
+        $response->assertSee(LobbyAssets::url('sky.webp'), false);
         $response->assertSee('<option value="s1"', false);
         $response->assertDontSee('id="loginForm"', false);
         $response->assertDontSee('/mobile-layout/', false);
@@ -136,5 +139,6 @@ class LobbyTest extends IsolatedAccountTestCase
             $this->get('/lobby-assets/' . $file, ['If-None-Match' => '"' . LobbyAssets::version($file) . '"'])->assertStatus(304);
         }
         $this->get('/lobby-assets/other.js')->assertStatus(404);
+        $this->assertSame('image/webp', $this->get('/lobby-assets/sky.webp')->headers->get('Content-Type'));
     }
 }

@@ -12,9 +12,14 @@
     <title>{{ __('lobby::t_lobby.title', ['universe' => app(\OGame\Services\SettingsService::class)->universeName()]) }}</title>
     <link rel="apple-touch-icon" href="/img/outgame/20da7e6c416e6cd5f8544a73f588e5.png">
     <link rel="stylesheet" href="{{ \Modules\Lobby\Services\LobbyAssets::url('lobby.css') }}">
+    <link rel="preload" as="image" href="{{ \Modules\Lobby\Services\LobbyAssets::url('sky.webp') }}">
+    <link rel="preload" as="script" href="{{ \Modules\Lobby\Services\LobbyAssets::url('space.js') }}">
 </head>
 <body>
+{{-- layers: the sky picture and sun (at once), the 3D objects (space.js), a vignette over both --}}
+<div id="sky" aria-hidden="true" style="--sky-image: url('{{ \Modules\Lobby\Services\LobbyAssets::url('sky.webp') }}')"></div>
 <canvas id="space" aria-hidden="true" data-src="{{ \Modules\Lobby\Services\LobbyAssets::url('space.js') }}"></canvas>
+<div id="vignette" aria-hidden="true"></div>
 <header class="bar">
     <a class="wordmark" href="{{ route('login') }}">OGame<b>X</b></a>
     <button type="button" class="menu" aria-label="{{ __('lobby::t_lobby.menu') }}" aria-controls="lobbyNav" aria-expanded="false"></button>

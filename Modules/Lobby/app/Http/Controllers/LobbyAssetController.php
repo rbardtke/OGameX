@@ -13,7 +13,11 @@ class LobbyAssetController extends Controller
     {
         $etag = '"' . LobbyAssets::version($file) . '"';
         $headers = [
-            'Content-Type' => str_ends_with($file, '.css') ? 'text/css; charset=utf-8' : 'application/javascript; charset=utf-8',
+            'Content-Type' => match (pathinfo($file, PATHINFO_EXTENSION)) {
+                'css' => 'text/css; charset=utf-8',
+                'webp' => 'image/webp',
+                default => 'application/javascript; charset=utf-8',
+            },
             'Cache-Control' => 'public, max-age=31536000, immutable',
             'ETag' => $etag,
         ];
