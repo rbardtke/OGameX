@@ -134,7 +134,8 @@ class ImportExportTest extends IsolatedAccountTestCase
      */
     public function testPageAndActions(): void
     {
-        $this->get('/merchant/import-export')->assertStatus(200)->assertSee('div_traderImportExport', false);
+        $this->get('/merchant/import-export')->assertStatus(200)->assertSee('div_traderImportExport', false)
+            ->assertSee('img\\/merchant\\/container-common.jpg', false);
         $this->planetAddResources(new Resources(2_000_000, 0, 0, 0));
         $this->post('/merchant/import-export', ['action' => 'trade', 'bid' => [$this->planetService->getPlanetId() => ['metal' => 2_000_000]]])
             ->assertStatus(200)->assertJsonPath('error', false)->assertJsonPath('offer.bought', true);

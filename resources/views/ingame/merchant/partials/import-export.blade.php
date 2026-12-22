@@ -68,6 +68,10 @@
             rare: @json(__('t_merchant.import.container_rare')),
             epic: @json(__('t_merchant.import.container_epic'))
         };
+        // Pictures of unopened containers; a container without one shows its name.
+        var containerPictures = {
+            common: @json(asset('img/merchant/container-common.jpg'))
+        };
         var texts = {
             itemText: @json(__('t_merchant.import.item_text', ['item' => '__ITEM__'])),
             bargain: @json(__('t_merchant.import.bargain_text', ['cost' => '__COST__', 'times' => \OGame\GameConstants\AuctionConstants::CONTAINER_EXCHANGES])),
@@ -93,7 +97,8 @@
                 $('.js_itemText').text(texts.itemText.replace('__ITEM__', offer.item.title));
             } else {
                 box.attr('data-tooltip-title', containerTitles[offer.rarity]);
-                $('.js_itemPicture').css('background-image', 'none').text(containerTitles[offer.rarity]);
+                var picture = containerPictures[offer.rarity];
+                $('.js_itemPicture').css('background-image', picture ? "url('" + picture + "')" : 'none').text(picture ? '' : containerTitles[offer.rarity]);
                 $('.js_itemAmount').text('?');
                 $('.js_itemText').text('');
             }
