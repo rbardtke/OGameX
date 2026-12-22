@@ -1,0 +1,695 @@
+
+
+/*  REWARD PAGE */
+
+#rewardscomponent .rewardlist a.reward-button {
+    background: transparent url(/img/icons/f5f81e8302aaad56c958c033677fb8.png) 0 -188px no-repeat;
+    bottom: 15px;
+    color: #fff;
+    font-weight: 600;
+    height: 15px;
+    padding: 5px 0;
+    position: absolute;
+    right: 15px;
+    text-decoration: none;
+    text-align: center;
+    text-shadow: -1px 1px 5px #246a05;
+    width: 141px;
+}
+#rewardscomponent .rewardlistimg {
+    display: block;
+    height: auto;
+    margin: 0 auto;
+    width: 621px;
+}
+
+#rewardscomponent .rewardclaimed {
+    background: url(/img/icons/e3e67150390416129bbbc8696f7b91.png) no-repeat;
+}
+
+#rewardscomponent .rewardcanclaim {
+    background: url(/img/icons/e3e67150390416129bbbc8696f7b91.png) no-repeat;
+}
+
+#rewardscomponent .rewardnotclaim {
+    background: url(/img/icons/e3e67150390416129bbbc8696f7b91.png) no-repeat;
+}
+
+#rewardscomponent .rewardlist-item-text > h3 {
+    font-weight: 600;
+    margin: 4px 115px 6px 15px;
+}
+
+#rewardscomponent .rewardlist-item-text {
+    font-size: 11px;
+    line-height: 150%;
+    margin: 0px 0 0 100px;
+    padding: 8px 0 0;
+    width: 521px;
+}
+
+#rewardscomponent .rewardlist-item-wrapper {
+    background: url(/img/icons/e3e67150390416129bbbc8696f7b91.png) repeat-y -640px 0;
+    min-height: 30px;
+    padding: 6px 14px;
+}
+
+#rewardscomponent .rewardlist-item-wrapper > p {
+    width: 330px;
+}
+
+#rewardscomponent .rewardlist-item-bottom {
+    background: url(/img/icons/e3e67150390416129bbbc8696f7b91.png) repeat-y -100px -85px;
+    height: 7px;
+    width: 519px;
+}
+
+
+
+/* *****************************************************************************
+   STATION: ROCKETSILO OVERLAY
+***************************************************************************** */
+
+#rocketsilo {
+    height: 235px;
+}
+
+#rocketsilo #inner div.content {
+    float:left;
+    margin: 0 0 0 10px;
+    width: 450px;
+}
+
+#rocketsilo #inner table {
+    width:100%;
+    margin:10px auto;
+}
+
+#rocketsilo #inner th { border-bottom: 1px dotted #848484; }
+
+#rocketsilo #inner th,
+#rocketsilo #inner td {	padding:3px 5px;}
+
+#rocketsilo #inner input.txt {
+    font-size:12pt;
+    text-align:center;
+    width: 70px;
+}
+
+#shipyard header {
+    position: relative;
+    width: 654px;
+    height: 250px;
+    margin: 0 auto 8px;
+    background: url("/img/icons/4a2248baf2d19850da97bf3e69f2f0.jpg");
+}
+
+#shipyard header::after {
+    position: absolute;
+    left: -8px;
+    bottom: -2px;
+    width: 670px;
+    height: 39px;
+    background: url("/img/icons/e7a3f8489bd4c9c45d14851020c656.gif") bottom left no-repeat, url("/img/icons/7c3b7bb7038a638e9c122542398514.gif") bottom right no-repeat ;
+    content: "";
+}
+
+#shipyard header h2 {
+    position: absolute;
+    left: 144px;
+    top: 7px;
+    font: bold 18px/22px Verdana,Arial,Helvetica,sans-serif;
+    color: #fff;
+}
+
+#shipyard #technologies,
+#shipyard #technologies .icons {
+    display: flex;
+    flex-flow: row wrap;
+    justify-content: flex-start;
+}
+
+#shipyard #technologies {
+    position: relative;
+    box-sizing: border-box;
+    width: 654px;
+    border: 2px solid #000;
+    margin: 0 auto 7px;
+    padding: 0 5px;
+    background: #0d1014;
+    flex-direction: row;
+    justify-content: space-between;
+}
+
+#shipyard #technologies::before,
+#shipyard #technologies::after {
+    pointer-events: none;
+}
+
+#shipyard #technologies::before {
+    position: absolute;
+    left: -9px;
+    top: -3px;
+    width: 668px;
+    height: 28px;
+    background: url("/img/icons/f333e15eb738b8ec692340f507e1ae.png") bottom left no-repeat, url("/img/icons/66551209db14e23b3001901b996cc6.png") bottom right no-repeat;
+    content: "";
+}
+
+#shipyard #technologies::after {
+    position: absolute;
+    left: -9px;
+    bottom: -4px;
+    width: 668px;
+    height: 50px;
+    background: url("/img/icons/0330abcdca0d125d35a0ebace4b584.png") bottom left no-repeat, url("/img/icons/8003a40825bc96919c5fec01b018b8.png") bottom right no-repeat;
+    content: "";
+}
+
+#shipyard #technologies_battle,
+#shipyard #technologies_civil {
+    margin-bottom: 7px;
+}
+
+#shipyard #technologies_battle {
+    position: relative;
+    width: 360px;
+}
+
+#shipyard #technologies #technologies_battle ul.icons {
+    padding:0 5px;
+}
+
+#shipyard #technologies_civil {
+    position: relative;
+    right: 0;
+    width: 280px;
+}
+
+#shipyard #technologies #technologies_civil ul.icons {
+    padding:0 5px;
+}
+
+#shipyard #technologies h3 {
+    position: relative;
+    margin: -2px 0 5px;
+    background: url("/img/icons/a4e7913209228ebaf2297429aeb87b.png");
+    color: #6f9fc8;
+    font: bold 12px/27px Verdana,Arial,Helvetica,sans-serif;
+    text-align: center;
+}
+
+#shipyard #technologies h3::before,
+#shipyard #technologies h3::after {
+    position: absolute;
+    top: 0;
+    width: 26px;
+    height: 27px;
+    content: "";
+}
+
+#shipyard #technologies h3::before {
+    left: -5px;
+    background: url("/img/icons/127bd495b9325216af08a588ecc540.png");
+}
+
+#shipyard #technologies h3::after {
+    right: -5px;
+    background: url("/img/icons/80db96934a5b82ce002f839cd85a44.png");
+}
+
+#shipyard #technologies_battle h3::after,
+#shipyard #technologies_civil h3::before {
+    background: none;
+}
+
+/* Resources */
+.sprite.resource {
+    position: relative;
+    box-sizing: border-box;
+}
+
+/* Resources small */
+.sprite.resource.small {
+    background-image: url('/img/icons/7f14c18b15064d2604c5476f5d10b3.png');
+    background-repeat: no-repeat;
+    width:80px;
+    height:80px;
+}
+
+.sprite.resource.small.metal { background-position-x: 0; }
+.sprite.resource.small.crystal { background-position-x: -80px; }
+.sprite.resource.small.deuterium { background-position-x: -160px;}
+.sprite.resource.small.energy { background-position-x: -240px;}
+.sprite.resource.small.darkmatter { background-position-x: -320px;}
+
+/* Ships */
+.sprite.ship {
+    position:relative;
+    box-sizing: border-box;
+}
+
+/* Ships small */
+.sprite.ship.small {
+    background-image: url('/img/icons/c87ca034cccf5a16875c5a05239118.png');
+    background-repeat: no-repeat;
+    width:80px;
+    height:80px;
+}
+
+.sprite.ship.small.disabled { background-position-y: -80px; }
+.sprite.ship.small.unavailabe {background-position-y: -160px; }
+
+.sprite.ship.small.ship202 { background-position-x: 0; }
+.sprite.ship.small.ship203 { background-position-x: -80px; }
+.sprite.ship.small.ship204 { background-position-x: -160px; }
+.sprite.ship.small.ship205 { background-position-x: -240px; }
+.sprite.ship.small.ship206 { background-position-x: -320px; }
+.sprite.ship.small.ship207 { background-position-x: -400px; }
+.sprite.ship.small.ship208 { background-position-x: -480px; }
+.sprite.ship.small.ship209 { background-position-x: -560px; }
+.sprite.ship.small.ship210 { background-position-x: -640px; }
+.sprite.ship.small.ship211 { background-position-x: -720px; }
+.sprite.ship.small.ship212 { background-position-x: -800px; }
+.sprite.ship.small.ship213 { background-position-x: -880px; }
+.sprite.ship.small.ship214 { background-position-x: -960px; }
+.sprite.ship.small.ship215 { background-position-x: -1040px; }
+.sprite.ship.small.ship216 { background-position-x: -1120px; }
+.sprite.ship.small.ship217 { background-position-x: -1280px; }
+.sprite.ship.small.ship218 { background-position-x: -1120px; }
+.sprite.ship.small.ship219 { background-position-x: -1200px; }
+.sprite.ship.small.ship220 { background-position-x: -1440px; }
+
+/* Ships large */
+.sprite.ship.large {
+    background-image: url('/img/icons/3e5727ff971813ce2f5720408e0f8b.jpg');
+    background-repeat: no-repeat;
+    width:200px;
+    height:200px;
+}
+.sprite.ship.large.ship202 { background-position-x: -1600px; }
+.sprite.ship.large.ship203 { background-position-x: -1800px; }
+.sprite.ship.large.ship204 { background-position-x: 0; }
+.sprite.ship.large.ship205 { background-position-x: -200px; }
+.sprite.ship.large.ship206 { background-position-x: -400px; }
+.sprite.ship.large.ship207 { background-position-x: -600px; }
+.sprite.ship.large.ship208 { background-position-x: -2000px; }
+.sprite.ship.large.ship209 { background-position-x: -2200px; }
+.sprite.ship.large.ship210 { background-position-x: -2400px; }
+.sprite.ship.large.ship211 { background-position-x: -1000px; }
+.sprite.ship.large.ship212 { background-position-x: -2600px; }
+.sprite.ship.large.ship213 { background-position-x: -1200px; }
+.sprite.ship.large.ship214 { background-position-x: -1400px; }
+.sprite.ship.large.ship215 { background-position-x: -800px; }
+.sprite.ship.large.ship216 { background-position-x: -2600px; }
+.sprite.ship.large.ship217 { background-position-x: -3200px; }
+.sprite.ship.large.ship218 { background-position-x: -2800px }
+.sprite.ship.large.ship219 { background-position-x: -3000px; }
+.sprite.ship.large.ship220 { background-position-x: -3400px; }
+
+/* Buildings large*/
+.sprite.building.large {
+    background-image: url('/img/icons/7a9861be0c38bf7de05a57c56d73cf.jpg');
+    background-repeat: no-repeat;
+    width:200px;
+    height:200px;
+}
+.sprite.building.large.building1 { background-position: 0 0; }
+.sprite.building.large.building2 { background-position: -200px 0; }
+.sprite.building.large.building3 { background-position: -400px 0; }
+.sprite.building.large.building4 { background-position: -600px 0; }
+.sprite.building.large.building5 { background-position: -800px 0; }
+.sprite.building.large.building22 { background-position: -1200px 0; }
+.sprite.building.large.building23 { background-position: -1400px 0; }
+.sprite.building.large.building24 { background-position: -1600px 0; }
+
+.sprite.building.large.building14 { background-position: 0 -1000px;}
+.sprite.building.large.building21 { background-position: -200px -1000px; }
+.sprite.building.large.building31 { background-position: -400px -1000px; }
+.sprite.building.large.building34 { background-position: -600px -1000px; }
+.sprite.building.large.building44 { background-position: -800px -1000px; }
+.sprite.building.large.building15 { background-position: -1000px -1000px; }
+.sprite.building.large.building33 { background-position: -1200px -1000px; }
+.sprite.building.large.building36 { background-position: -2000px -1000px; }
+
+/* Defenses */
+.sprite.defense {
+    position:relative;
+    box-sizing: border-box;
+}
+
+/* Defenses small */
+.sprite.defense.small {
+    background-image: url('/img/icons/8ca8bdbf47953336d3c915a50fd5d4.png');
+    background-repeat: no-repeat;
+    width:80px;
+    height:80px;
+}
+
+.sprite.defense.small.defense401 { background-position-x: 0; }
+.sprite.defense.small.defense402 { background-position-x: -80px; }
+.sprite.defense.small.defense403 { background-position-x: -160px; }
+.sprite.defense.small.defense404 { background-position-x: -240px; }
+.sprite.defense.small.defense405 { background-position-x: -320px; }
+.sprite.defense.small.defense406 { background-position-x: -400px; }
+.sprite.defense.small.defense407 { background-position-x: -480px; }
+.sprite.defense.small.defense408 { background-position-x: -560px; }
+.sprite.defense.small.defense501 { background-position-x: -640px; }
+.sprite.defense.small.defense502 { background-position-x: -720px; }
+.sprite.defense.small.defense503 { background-position-x: -800px; }
+
+.sprite.defense.small.disabled { background-position-y: -80px; }
+.sprite.defense.small.unavailabe {background-position-y: -160px; }
+
+/* Defense large*/
+.sprite.defense.large {
+    background-image: url('/img/icons/7a9861be0c38bf7de05a57c56d73cf.jpg');
+    background-repeat: no-repeat;
+    width:200px;
+    height:200px;
+}
+
+.sprite.defense.large.defense401 { background-position: 0 -2000px; }
+
+
+/* Research large*/
+.sprite.research.large {
+    background-image: url("/img/icons/9897aca327d1db8626f3d3ed4b3149.jpg");
+    background-repeat: no-repeat;
+    width:200px;
+    height:200px;
+}
+
+.sprite.research.large.research113 { background-position: 0px 0; }
+.sprite.research.large.research120 { background-position: -200px 0; }
+.sprite.research.large.research121 { background-position: -400px 0; }
+.sprite.research.large.research114 { background-position: -600px 0; }
+.sprite.research.large.research122 { background-position: -800px 0; }
+.sprite.research.large.research115 { background-position: -1000px 0; }
+.sprite.research.large.research117 { background-position: -1200px 0; }
+.sprite.research.large.research118 { background-position: -1400px 0; }
+.sprite.research.large.research106 { background-position: -1600px 0; }
+.sprite.research.large.research108 { background-position: -1800px 0; }
+.sprite.research.large.research124 { background-position: -2000px 0; }
+.sprite.research.large.research123 { background-position: -2200px 0; }
+.sprite.research.large.research199 { background-position: -2400px 0; }
+.sprite.research.large.research111 { background-position: -2600px 0; }
+.sprite.research.large.research109 { background-position: -2800px 0; }
+.sprite.research.large.research110 { background-position: -3000px 0; }
+
+/* Alliance class */
+.sprite.allianceclass.small {
+    background-repeat: no-repeat;
+    width:20px;
+    height:20px;
+}
+.sprite.allianceclass.medium {
+    background-repeat: no-repeat;
+    background-size: cover;
+    width:60px;
+    height:60px;
+}
+.sprite.allianceclass.large {
+    background-repeat: no-repeat;
+    background-size: cover;
+    width:100px;
+    height:100px;
+}
+.sprite.allianceclass.small.none { background-image: url('/img/icons/91f4cdf171328d7cef3443860cd063.png'); }
+.sprite.allianceclass.small.trader { background-image: url('/img/icons/02614bfe12340c2d8f89ce58ad83c7.png'); }
+.sprite.allianceclass.small.explorer { background-image: url('/img/icons/bb0ff2146d93887ff9bf2a14a25a45.png'); }
+.sprite.allianceclass.small.warrior { background-image: url('/img/icons/f2435fcc1304b0d181323254d3d3ec.png'); }
+.sprite.allianceclass.medium.none { background-image: url('/img/icons/be2d91117e545679cb3aaa73e22af2.png');; }
+.sprite.allianceclass.medium.trader { background-image: url('/img/icons/4c2481811140db89100f0bc2e7118a.png'); }
+.sprite.allianceclass.medium.explorer { background-image: url('/img/icons/fd0da2a874d163d64bcbe0189819ce.png'); }
+.sprite.allianceclass.medium.warrior { background-image: url('/img/icons/ee056f72d77c0bb3d511e51f1a693c.png'); }
+.sprite.allianceclass.large.none { background-image: url('/img/icons/7ebdaddbf870f0c6ed4df608c2b778.png');; }
+.sprite.allianceclass.large.trader { background-image: url('/img/icons/dc5d139f79fa745594db047e57b26e.png'); }
+.sprite.allianceclass.large.explorer { background-image: url('/img/icons/58ca35abbdfaf080563fe67fc08a6d.png'); }
+.sprite.allianceclass.large.warrior { background-image: url('/img/icons/c6136ea39904df0239a3d5eaa24bb8.png'); }
+
+/* Character class */
+.sprite.characterclass.small {
+    background-repeat: no-repeat;
+    width:20px;
+    height:20px;
+}
+.sprite.characterclass.medium {
+    background-repeat: no-repeat;
+    background-size: cover;
+    width:60px;
+    height:60px;
+}
+.sprite.characterclass.large {
+    background-repeat: no-repeat;
+    background-size: cover;
+    width:100px;
+    height:100px;
+}
+.sprite.characterclass.small.none { background-image: url('/img/icons/b093c16b9d703f67b4959d0e1110c5.png'); }
+.sprite.characterclass.small.miner { background-image: url('/img/icons/d8fef22d14bb70419405c4dceb5d3d.png'); }
+.sprite.characterclass.small.explorer { background-image: url('/img/icons/0361a8c680334eb802f0f35676a66c.png'); }
+.sprite.characterclass.small.warrior { background-image: url('/img/icons/a1f541e196f249a658175a40e9945a.png'); }
+.sprite.characterclass.medium.none { background-image: url('/img/icons/7924c98af4dc3dc0def79275ebcd7f.png');; }
+.sprite.characterclass.medium.miner { background-image: url('/img/icons/ebadb2179a145168f234a9287786c1.png'); }
+.sprite.characterclass.medium.explorer { background-image: url('/img/icons/a7226db4268e3c22d65a3fbd936975.png'); }
+.sprite.characterclass.medium.warrior { background-image: url('/img/icons/4820e3768f76849d1faa718d57b09e.png'); }
+.sprite.characterclass.large.none { background-image: url('/img/icons/7924c98af4dc3dc0def79275ebcd7f.png');; }
+.sprite.characterclass.large.miner { background-image: url('/img/icons/ebadb2179a145168f234a9287786c1.png'); }
+.sprite.characterclass.large.explorer { background-image: url('/img/icons/a7226db4268e3c22d65a3fbd936975.png'); }
+.sprite.characterclass.large.warrior { background-image: url('/img/icons/4820e3768f76849d1faa718d57b09e.png'); }
+
+/* Character class boni */
+.sprite.characterclassboni.small {
+    background-image: url('/img/icons/7a9861be0c38bf7de05a57c56d73cf.jpg');
+    background-repeat: no-repeat;
+    background-position-y: -2240px;
+    width:20px;
+    height:20px;
+}
+.sprite.characterclassboni.small.active { background-position-y: -2240px; }
+.sprite.characterclassboni.small.inactive { background-position-y: -2270px; }
+
+.sprite.characterclassboni.small.fleetslot { background-position-x: 0; }
+.sprite.characterclassboni.small.colonization { background-position-x: -30px; }
+.sprite.characterclassboni.small.expedition { background-position-x: -60px; }
+.sprite.characterclassboni.small.debrisfield { background-position-x: -90px; }
+.sprite.characterclassboni.small.research { background-position-x: -120px; }
+.sprite.characterclassboni.small.cargocapacity { background-position-x: -150px; }
+.sprite.characterclassboni.small.fuelconsumption { background-position-x: -180px; }
+.sprite.characterclassboni.small.shipspeed { background-position-x: -210px; }
+.sprite.characterclassboni.small.lightfighter { background-position-x: -240px; }
+
+.sprite.buttons.small {
+    background-image: url('/img/icons/7613e489427cd151f2f8b322eb4f58.png');
+    background-repeat: no-repeat;
+    width: 32px;
+    height: 32px;
+}
+
+.sprite.buttons.medium {
+    background-image: url('/img/icons/c29d310d02b3a1db5558a7d4ba04c7.png');
+    background-repeat: no-repeat;
+    width: 32px;
+    height: 32px;
+}
+
+.sprite.buttons.large {
+    background-image: url('/img/icons/ebb69941a2685a9e066628e6134ede.png');
+    background-repeat: no-repeat;
+    width: 32px;
+    height: 32px;
+}
+
+.sprite.buttons.small.enabled { background-position-y:0; }
+.sprite.buttons.small.enabled:hover { background-position-y:-32px; }
+.sprite.buttons.small.disabled { background-position-y:-64px; }
+.sprite.buttons.small.disabled:hover { background-position-y:-96px; }
+
+.sprite.buttons.medium.enabled { background-position-y:0; }
+.sprite.buttons.medium.enabled:hover { background-position-y:-64px; }
+.sprite.buttons.medium.disabled { background-position-y:-128px; }
+.sprite.buttons.medium.disabled:hover { background-position-y:-192px; }
+
+.sprite.buttons.large.enabled { background-position-y:0; }
+.sprite.buttons.large.enabled:hover { background-position-y:-128px; }
+.sprite.buttons.large.disabled { background-position-y:-256px; }
+.sprite.buttons.large.disabled:hover { background-position-y:-384px; }
+
+.sprite.buttons.small:hover { background-position-y: -32px;}
+.sprite.buttons.medium:hover { background-position-y: -64px;}
+.sprite.buttons.large:hover { background-position-y: -96px;}
+
+.sprite.buttons.small.offer { background-position-x: 0; }
+.sprite.buttons.small.order { background-position-x: -32px; }
+.sprite.buttons.small.auto-offer { background-position-x: -64px; }
+.sprite.buttons.small.auto-order { background-position-x: -96px; }
+.sprite.buttons.small.delete { background-position-x: -128px; }
+.sprite.buttons.small.collectPrice { background-position-x: 0; }
+.sprite.buttons.small.collectItem { background-position-x: 0; }
+
+.sprite.buttons.medium.offer { background-position-x: 0; }
+.sprite.buttons.medium.order { background-position-x: -64px; }
+.sprite.buttons.medium.auto-offer { background-position-x: -128px; }
+.sprite.buttons.medium.auto-order { background-position-x: -192px; }
+.sprite.buttons.medium.delete { background-position-x: -256px; }
+.sprite.buttons.medium.collectPrice { background-position-x: -320px; }
+.sprite.buttons.medium.collectItem { background-position-x: -384px; }
+
+.sprite.buttons.large.offer { background-position-x: 0; }
+.sprite.buttons.large.order { background-position-x: -128px; }
+.sprite.buttons.large.auto-offer { background-position-x: -256px; }
+.sprite.buttons.large.auto-order { background-position-x: -384px; }
+.sprite.buttons.large.delete { background-position-x: -512px; }
+.sprite.buttons.large.collectPrice { background-position-x: -640px; }
+.sprite.buttons.large.collectItem { background-position-x: -768px; }
+
+#supplies header {
+    position: relative;
+    width: 654px;
+    height: 300px;
+    margin: 0 auto 8px;
+}
+
+#supplies header::after {
+    position: absolute;
+    left: -8px;
+    bottom: -2px;
+    width: 670px;
+    height: 39px;
+    background: url("/img/icons/e7a3f8489bd4c9c45d14851020c656.gif") bottom left no-repeat, url("/img/icons/7c3b7bb7038a638e9c122542398514.gif") bottom right no-repeat ;
+    content: "";
+}
+
+#supplies header h2 {
+    position: absolute;
+    left: 144px;
+    top: 7px;
+    font: bold 18px/22px Verdana,Arial,Helvetica,sans-serif;
+    color: #fff;
+}
+
+#supplies .exhausted,
+#supplies .exhausted a {
+    color: #d43635;
+    display: inline;
+}
+
+#supplies #technologies {
+    position: relative;
+    box-sizing: border-box;
+    width: 654px;
+    border: 2px solid #000;
+    margin: 0 auto 7px;
+    padding: 0 5px;
+    background: #0d1014;
+}
+
+#supplies #technologies::before,
+#supplies #technologies::after {
+    pointer-events: none;
+}
+
+#supplies #technologies::before {
+    position: absolute;
+    left: -9px;
+    top: -3px;
+    width: 668px;
+    height: 28px;
+    background: url("/img/icons/f333e15eb738b8ec692340f507e1ae.png") bottom left no-repeat, url("/img/icons/66551209db14e23b3001901b996cc6.png") bottom right no-repeat;
+    content: "";
+}
+
+#supplies #technologies::after {
+    position: absolute;
+    left: -9px;
+    bottom: -4px;
+    width: 668px;
+    height: 50px;
+    background: url("/img/icons/0330abcdca0d125d35a0ebace4b584.png") bottom left no-repeat, url("/img/icons/8003a40825bc96919c5fec01b018b8.png") bottom right no-repeat;
+    content: "";
+}
+
+#supplies #technologies h3 {
+    position: relative;
+    width: 100%;
+    margin: -2px 0 5px;
+    background: url("/img/icons/a4e7913209228ebaf2297429aeb87b.png");
+    color: #6f9fc8;
+    font: bold 12px/27px Verdana,Arial,Helvetica,sans-serif;
+    text-align: center;
+}
+
+#supplies #technologies h3::before,
+#supplies #technologies h3::after {
+    position: absolute;
+    top: 0;
+    width: 26px;
+    height: 27px;
+    content: "";
+}
+
+#supplies #technologies h3::before {
+    left: -5px;
+    background: url("/img/icons/127bd495b9325216af08a588ecc540.png");
+}
+
+#supplies #technologies h3::after {
+    right: -5px;
+    background: url("/img/icons/80db96934a5b82ce002f839cd85a44.png");
+}
+
+#supplies #technologies .icons {
+    display: flex;
+    flex-flow: row wrap;
+    justify-content: flex-start;
+}
+#supplies #technologies .technology {
+    order: 1;
+    margin: 0px 3px;
+}
+#supplies #technologies .metalStorage,
+#supplies #technologies .crystalStorage,
+#supplies #technologies .deuteriumStorage
+{
+    order: 2;
+}
+#supplies #technologies .resbuggy
+{
+    order: 3;
+    margin-left: auto;
+    padding-right: 4px;
+}
+
+#supplies #technologies li.metalStorage::before,
+#supplies #technologies li.metalStorage::after,
+#supplies #technologies li.crystalStorage::before,
+#supplies #technologies li.crystalStorage::after,
+#supplies #technologies li.deuteriumStorage::before,
+#supplies #technologies li.deuteriumStorage::after {
+    display: inline-block;
+    width: 5px;
+    height: 100%;
+    content: "";
+    cursor: default;
+}
+
+#supplies #technologies li.metalStorage::before,
+#supplies #technologies li.crystalStorage::before,
+#supplies #technologies li.deuteriumStorage::before {
+    padding-right: 5px;
+    background: url("/img/icons/246b1eea134619d4d80941b0a7f421.png") 0 0 no-repeat;
+}
+
+#supplies #technologies li.metalStorage::after,
+#supplies #technologies li.crystalStorage::after,
+#supplies #technologies li.deuteriumStorage::after {
+    padding-left: 5px;
+    background: url("/img/icons/ce21cce442bafa8a8d4348a0522db2.png") 100% 0 no-repeat;
+}
+
+#supplies #technologies span.metalStorage,
+#supplies #technologies span.crystalStorage,
+#supplies #technologies span.deuteriumStorage {
+    margin-bottom: 20px;
+}

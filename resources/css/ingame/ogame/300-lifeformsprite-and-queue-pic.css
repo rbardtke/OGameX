@@ -1,0 +1,550 @@
+
+/* Medium */
+.lifeformsprite.sprite_medium.lifeformTech11101,
+.lifeformsprite.sprite_medium.lifeformTech11102,
+.lifeformsprite.sprite_medium.lifeformTech11103,
+.lifeformsprite.sprite_medium.lifeformTech11104,
+.lifeformsprite.sprite_medium.lifeformTech11105,
+.lifeformsprite.sprite_medium.lifeformTech11106,
+.lifeformsprite.sprite_medium.lifeformTech11107,
+.lifeformsprite.sprite_medium.lifeformTech11108,
+.lifeformsprite.sprite_medium.lifeformTech11109,
+.lifeformsprite.sprite_medium.lifeformTech11110,
+.lifeformsprite.sprite_medium.lifeformTech11111,
+.lifeformsprite.sprite_medium.lifeformTech11112
+{
+    background-position-y: -200px;
+}
+
+.lifeformsprite.sprite_medium.lifeformTech12101,
+.lifeformsprite.sprite_medium.lifeformTech12102,
+.lifeformsprite.sprite_medium.lifeformTech12103,
+.lifeformsprite.sprite_medium.lifeformTech12104,
+.lifeformsprite.sprite_medium.lifeformTech12105,
+.lifeformsprite.sprite_medium.lifeformTech12106,
+.lifeformsprite.sprite_medium.lifeformTech12107,
+.lifeformsprite.sprite_medium.lifeformTech12108,
+.lifeformsprite.sprite_medium.lifeformTech12109,
+.lifeformsprite.sprite_medium.lifeformTech12110,
+.lifeformsprite.sprite_medium.lifeformTech12111,
+.lifeformsprite.sprite_medium.lifeformTech12112
+{
+    background-position-y: -1680px;
+}
+
+.lifeformsprite.sprite_medium.lifeformTech13101,
+.lifeformsprite.sprite_medium.lifeformTech13102,
+.lifeformsprite.sprite_medium.lifeformTech13103,
+.lifeformsprite.sprite_medium.lifeformTech13104,
+.lifeformsprite.sprite_medium.lifeformTech13105,
+.lifeformsprite.sprite_medium.lifeformTech13106,
+.lifeformsprite.sprite_medium.lifeformTech13107,
+.lifeformsprite.sprite_medium.lifeformTech13108,
+.lifeformsprite.sprite_medium.lifeformTech13109,
+.lifeformsprite.sprite_medium.lifeformTech13110,
+.lifeformsprite.sprite_medium.lifeformTech13111,
+.lifeformsprite.sprite_medium.lifeformTech13112
+{
+    background-position-y: -3160px;
+}
+
+.lifeformsprite.sprite_medium.lifeformTech14101,
+.lifeformsprite.sprite_medium.lifeformTech14102,
+.lifeformsprite.sprite_medium.lifeformTech14103,
+.lifeformsprite.sprite_medium.lifeformTech14104,
+.lifeformsprite.sprite_medium.lifeformTech14105,
+.lifeformsprite.sprite_medium.lifeformTech14106,
+.lifeformsprite.sprite_medium.lifeformTech14107,
+.lifeformsprite.sprite_medium.lifeformTech14108,
+.lifeformsprite.sprite_medium.lifeformTech14109,
+.lifeformsprite.sprite_medium.lifeformTech14110,
+.lifeformsprite.sprite_medium.lifeformTech14111,
+.lifeformsprite.sprite_medium.lifeformTech14112
+{
+    background-position-y: -4640px;
+}
+
+.lifeformsprite.sprite_medium.lifeformTech11101,
+.lifeformsprite.sprite_medium.lifeformTech12101,
+.lifeformsprite.sprite_medium.lifeformTech13101,
+.lifeformsprite.sprite_medium.lifeformTech14101 {
+    background-position-x: 0;
+}
+.lifeformsprite.sprite_medium.lifeformTech11102,
+.lifeformsprite.sprite_medium.lifeformTech12102,
+.lifeformsprite.sprite_medium.lifeformTech13102,
+.lifeformsprite.sprite_medium.lifeformTech14102 {
+    background-position-x: -100px;
+}
+.lifeformsprite.sprite_medium.lifeformTech11103,
+.lifeformsprite.sprite_medium.lifeformTech12103,
+.lifeformsprite.sprite_medium.lifeformTech13103,
+.lifeformsprite.sprite_medium.lifeformTech14103 {
+    background-position-x: -200px;
+}
+.lifeformsprite.sprite_medium.lifeformTech11104,
+.lifeformsprite.sprite_medium.lifeformTech12104,
+.lifeformsprite.sprite_medium.lifeformTech13104,
+.lifeformsprite.sprite_medium.lifeformTech14104 {
+    background-position-x: -300px;
+}
+.lifeformsprite.sprite_medium.lifeformTech11105,
+.lifeformsprite.sprite_medium.lifeformTech12105,
+.lifeformsprite.sprite_medium.lifeformTech13105,
+.lifeformsprite.sprite_medium.lifeformTech14105 {
+    background-position-x: -400px;
+}
+.lifeformsprite.sprite_medium.lifeformTech11106,
+.lifeformsprite.sprite_medium.lifeformTech12106,
+.lifeformsprite.sprite_medium.lifeformTech13106,
+.lifeformsprite.sprite_medium.lifeformTech14106 {
+    background-position-x: -500px;
+}
+.lifeformsprite.sprite_medium.lifeformTech11107,
+.lifeformsprite.sprite_medium.lifeformTech12107,
+.lifeformsprite.sprite_medium.lifeformTech13107,
+.lifeformsprite.sprite_medium.lifeformTech14107 {
+    background-position-x: -600px;
+}
+.lifeformsprite.sprite_medium.lifeformTech11108,
+.lifeformsprite.sprite_medium.lifeformTech12108,
+.lifeformsprite.sprite_medium.lifeformTech13108,
+.lifeformsprite.sprite_medium.lifeformTech14108 {
+    background-position-x: -700px;
+}
+.lifeformsprite.sprite_medium.lifeformTech11109,
+.lifeformsprite.sprite_medium.lifeformTech12109,
+.lifeformsprite.sprite_medium.lifeformTech13109,
+.lifeformsprite.sprite_medium.lifeformTech14109 {
+    background-position-x: -800px;
+}
+.lifeformsprite.sprite_medium.lifeformTech11110,
+.lifeformsprite.sprite_medium.lifeformTech12110,
+.lifeformsprite.sprite_medium.lifeformTech13110,
+.lifeformsprite.sprite_medium.lifeformTech14110 {
+    background-position-x: -900px;
+}
+.lifeformsprite.sprite_medium.lifeformTech11111,
+.lifeformsprite.sprite_medium.lifeformTech12111,
+.lifeformsprite.sprite_medium.lifeformTech13111,
+.lifeformsprite.sprite_medium.lifeformTech14111 {
+    background-position-x: -1000px;
+}
+.lifeformsprite.sprite_medium.lifeformTech11112,
+.lifeformsprite.sprite_medium.lifeformTech12112,
+.lifeformsprite.sprite_medium.lifeformTech13112,
+.lifeformsprite.sprite_medium.lifeformTech14112 {
+    background-position-x: -1100px;
+}
+/* Small */
+/* Medium */
+.lifeformsprite.sprite_small.lifeformTech11101,
+.lifeformsprite.sprite_small.lifeformTech11102,
+.lifeformsprite.sprite_small.lifeformTech11103,
+.lifeformsprite.sprite_small.lifeformTech11104,
+.lifeformsprite.sprite_small.lifeformTech11105,
+.lifeformsprite.sprite_small.lifeformTech11106,
+.lifeformsprite.sprite_small.lifeformTech11107,
+.lifeformsprite.sprite_small.lifeformTech11108,
+.lifeformsprite.sprite_small.lifeformTech11109,
+.lifeformsprite.sprite_small.lifeformTech11110,
+.lifeformsprite.sprite_small.lifeformTech11111,
+.lifeformsprite.sprite_small.lifeformTech11112
+{
+    background-position-y: -500px;
+}
+.lifeformsprite.sprite_small.lifeformTech12101,
+.lifeformsprite.sprite_small.lifeformTech12102,
+.lifeformsprite.sprite_small.lifeformTech12103,
+.lifeformsprite.sprite_small.lifeformTech12104,
+.lifeformsprite.sprite_small.lifeformTech12105,
+.lifeformsprite.sprite_small.lifeformTech12106,
+.lifeformsprite.sprite_small.lifeformTech12107,
+.lifeformsprite.sprite_small.lifeformTech12108,
+.lifeformsprite.sprite_small.lifeformTech12109,
+.lifeformsprite.sprite_small.lifeformTech12110,
+.lifeformsprite.sprite_small.lifeformTech12111,
+.lifeformsprite.sprite_small.lifeformTech12112
+{
+    background-position-y: -1980px;
+}
+.lifeformsprite.sprite_small.lifeformTech13101,
+.lifeformsprite.sprite_small.lifeformTech13102,
+.lifeformsprite.sprite_small.lifeformTech13103,
+.lifeformsprite.sprite_small.lifeformTech13104,
+.lifeformsprite.sprite_small.lifeformTech13105,
+.lifeformsprite.sprite_small.lifeformTech13106,
+.lifeformsprite.sprite_small.lifeformTech13107,
+.lifeformsprite.sprite_small.lifeformTech13108,
+.lifeformsprite.sprite_small.lifeformTech13109,
+.lifeformsprite.sprite_small.lifeformTech13110,
+.lifeformsprite.sprite_small.lifeformTech13111,
+.lifeformsprite.sprite_small.lifeformTech13112
+{
+    background-position-y: -3460px;
+}
+.lifeformsprite.sprite_small.lifeformTech14101,
+.lifeformsprite.sprite_small.lifeformTech14102,
+.lifeformsprite.sprite_small.lifeformTech14103,
+.lifeformsprite.sprite_small.lifeformTech14104,
+.lifeformsprite.sprite_small.lifeformTech14105,
+.lifeformsprite.sprite_small.lifeformTech14106,
+.lifeformsprite.sprite_small.lifeformTech14107,
+.lifeformsprite.sprite_small.lifeformTech14108,
+.lifeformsprite.sprite_small.lifeformTech14109,
+.lifeformsprite.sprite_small.lifeformTech14110,
+.lifeformsprite.sprite_small.lifeformTech14111,
+.lifeformsprite.sprite_small.lifeformTech14112
+{
+    background-position-y: -4940px;
+}
+.lifeformsprite.sprite_small.lifeformTech11101,
+.lifeformsprite.sprite_small.lifeformTech12101,
+.lifeformsprite.sprite_small.lifeformTech13101,
+.lifeformsprite.sprite_small.lifeformTech14101 {
+    background-position-x: 0;
+}
+.lifeformsprite.sprite_small.lifeformTech11102,
+.lifeformsprite.sprite_small.lifeformTech12102,
+.lifeformsprite.sprite_small.lifeformTech13102,
+.lifeformsprite.sprite_small.lifeformTech14102 {
+    background-position-x: -80px;
+}
+.lifeformsprite.sprite_small.lifeformTech11103,
+.lifeformsprite.sprite_small.lifeformTech12103,
+.lifeformsprite.sprite_small.lifeformTech13103,
+.lifeformsprite.sprite_small.lifeformTech14103 {
+    background-position-x: -160px;
+}
+.lifeformsprite.sprite_small.lifeformTech11104,
+.lifeformsprite.sprite_small.lifeformTech12104,
+.lifeformsprite.sprite_small.lifeformTech13104,
+.lifeformsprite.sprite_small.lifeformTech14104 {
+    background-position-x: -240px;
+}
+.lifeformsprite.sprite_small.lifeformTech11105,
+.lifeformsprite.sprite_small.lifeformTech12105,
+.lifeformsprite.sprite_small.lifeformTech13105,
+.lifeformsprite.sprite_small.lifeformTech14105 {
+    background-position-x: -320px;
+}
+.lifeformsprite.sprite_small.lifeformTech11106,
+.lifeformsprite.sprite_small.lifeformTech12106,
+.lifeformsprite.sprite_small.lifeformTech13106,
+.lifeformsprite.sprite_small.lifeformTech14106 {
+    background-position-x: -400px;
+}
+.lifeformsprite.sprite_small.lifeformTech11107,
+.lifeformsprite.sprite_small.lifeformTech12107,
+.lifeformsprite.sprite_small.lifeformTech13107,
+.lifeformsprite.sprite_small.lifeformTech14107 {
+    background-position-x: -480px;
+}
+.lifeformsprite.sprite_small.lifeformTech11108,
+.lifeformsprite.sprite_small.lifeformTech12108,
+.lifeformsprite.sprite_small.lifeformTech13108,
+.lifeformsprite.sprite_small.lifeformTech14108 {
+    background-position-x: -560px;
+}
+.lifeformsprite.sprite_small.lifeformTech11109,
+.lifeformsprite.sprite_small.lifeformTech12109,
+.lifeformsprite.sprite_small.lifeformTech13109,
+.lifeformsprite.sprite_small.lifeformTech14109 {
+    background-position-x: -640px;
+}
+.lifeformsprite.sprite_small.lifeformTech11110,
+.lifeformsprite.sprite_small.lifeformTech12110,
+.lifeformsprite.sprite_small.lifeformTech13110,
+.lifeformsprite.sprite_small.lifeformTech14110 {
+    background-position-x: -720px;
+}
+.lifeformsprite.sprite_small.lifeformTech11111,
+.lifeformsprite.sprite_small.lifeformTech12111,
+.lifeformsprite.sprite_small.lifeformTech13111,
+.lifeformsprite.sprite_small.lifeformTech14111 {
+    background-position-x: -800px;
+}
+.lifeformsprite.sprite_small.lifeformTech11112,
+.lifeformsprite.sprite_small.lifeformTech12112,
+.lifeformsprite.sprite_small.lifeformTech13112,
+.lifeformsprite.sprite_small.lifeformTech14112 {
+    background-position-x: -880px;
+}
+
+.queuePic.lifeformqueue {
+    width: 40px;
+    height: 40px;
+    background-size: 720px 1184px;
+}
+.queuePic.lifeformqueuetiny {
+    width: 28px;
+    height: 28px;
+    background-size: 504px 829px;
+}
+
+.queuePic.lifeformqueue.lifeformTech11101,
+.queuePic.lifeformqueue.lifeformTech11102,
+.queuePic.lifeformqueue.lifeformTech11103,
+.queuePic.lifeformqueue.lifeformTech11104,
+.queuePic.lifeformqueue.lifeformTech11105,
+.queuePic.lifeformqueue.lifeformTech11106,
+.queuePic.lifeformqueue.lifeformTech11107,
+.queuePic.lifeformqueue.lifeformTech11108,
+.queuePic.lifeformqueue.lifeformTech11109,
+.queuePic.lifeformqueue.lifeformTech11110,
+.queuePic.lifeformqueue.lifeformTech11111,
+.queuePic.lifeformqueue.lifeformTech11112
+{
+    background-position-y: 0;
+}
+.queuePic.lifeformqueue.lifeformTech12101,
+.queuePic.lifeformqueue.lifeformTech12102,
+.queuePic.lifeformqueue.lifeformTech12103,
+.queuePic.lifeformqueue.lifeformTech12104,
+.queuePic.lifeformqueue.lifeformTech12105,
+.queuePic.lifeformqueue.lifeformTech12106,
+.queuePic.lifeformqueue.lifeformTech12107,
+.queuePic.lifeformqueue.lifeformTech12108,
+.queuePic.lifeformqueue.lifeformTech12109,
+.queuePic.lifeformqueue.lifeformTech12110,
+.queuePic.lifeformqueue.lifeformTech12111,
+.queuePic.lifeformqueue.lifeformTech12112
+{
+    background-position-y: -296px;
+}
+.queuePic.lifeformqueue.lifeformTech13101,
+.queuePic.lifeformqueue.lifeformTech13102,
+.queuePic.lifeformqueue.lifeformTech13103,
+.queuePic.lifeformqueue.lifeformTech13104,
+.queuePic.lifeformqueue.lifeformTech13105,
+.queuePic.lifeformqueue.lifeformTech13106,
+.queuePic.lifeformqueue.lifeformTech13107,
+.queuePic.lifeformqueue.lifeformTech13108,
+.queuePic.lifeformqueue.lifeformTech13109,
+.queuePic.lifeformqueue.lifeformTech13110,
+.queuePic.lifeformqueue.lifeformTech13111,
+.queuePic.lifeformqueue.lifeformTech13112
+{
+    background-position-y: -592px;
+}
+.queuePic.lifeformqueue.lifeformTech14101,
+.queuePic.lifeformqueue.lifeformTech14102,
+.queuePic.lifeformqueue.lifeformTech14103,
+.queuePic.lifeformqueue.lifeformTech14104,
+.queuePic.lifeformqueue.lifeformTech14105,
+.queuePic.lifeformqueue.lifeformTech14106,
+.queuePic.lifeformqueue.lifeformTech14107,
+.queuePic.lifeformqueue.lifeformTech14108,
+.queuePic.lifeformqueue.lifeformTech14109,
+.queuePic.lifeformqueue.lifeformTech14110,
+.queuePic.lifeformqueue.lifeformTech14111,
+.queuePic.lifeformqueue.lifeformTech14112
+{
+    background-position-y: -888px;
+}
+.queuePic.lifeformqueue.lifeformTech11101,
+.queuePic.lifeformqueue.lifeformTech12101,
+.queuePic.lifeformqueue.lifeformTech13101,
+.queuePic.lifeformqueue.lifeformTech14101 {
+    background-position-x: 0;
+}
+.queuePic.lifeformqueue.lifeformTech11102,
+.queuePic.lifeformqueue.lifeformTech12102,
+.queuePic.lifeformqueue.lifeformTech13102,
+.queuePic.lifeformqueue.lifeformTech14102 {
+    background-position-x: -40px;
+}
+.queuePic.lifeformqueue.lifeformTech11103,
+.queuePic.lifeformqueue.lifeformTech12103,
+.queuePic.lifeformqueue.lifeformTech13103,
+.queuePic.lifeformqueue.lifeformTech14103 {
+    background-position-x: -80px;
+}
+.queuePic.lifeformqueue.lifeformTech11104,
+.queuePic.lifeformqueue.lifeformTech12104,
+.queuePic.lifeformqueue.lifeformTech13104,
+.queuePic.lifeformqueue.lifeformTech14104 {
+    background-position-x: -120px;
+}
+.queuePic.lifeformqueue.lifeformTech11105,
+.queuePic.lifeformqueue.lifeformTech12105,
+.queuePic.lifeformqueue.lifeformTech13105,
+.queuePic.lifeformqueue.lifeformTech14105 {
+    background-position-x: -160px;
+}
+.queuePic.lifeformqueue.lifeformTech11106,
+.queuePic.lifeformqueue.lifeformTech12106,
+.queuePic.lifeformqueue.lifeformTech13106,
+.queuePic.lifeformqueue.lifeformTech14106 {
+    background-position-x: -200px;
+}
+.queuePic.lifeformqueue.lifeformTech11107,
+.queuePic.lifeformqueue.lifeformTech12107,
+.queuePic.lifeformqueue.lifeformTech13107,
+.queuePic.lifeformqueue.lifeformTech14107 {
+    background-position-x: -240px;
+}
+.queuePic.lifeformqueue.lifeformTech11108,
+.queuePic.lifeformqueue.lifeformTech12108,
+.queuePic.lifeformqueue.lifeformTech13108,
+.queuePic.lifeformqueue.lifeformTech14108 {
+    background-position-x: -280px;
+}
+.queuePic.lifeformqueue.lifeformTech11109,
+.queuePic.lifeformqueue.lifeformTech12109,
+.queuePic.lifeformqueue.lifeformTech13109,
+.queuePic.lifeformqueue.lifeformTech14109 {
+    background-position-x: -320px;
+}
+.queuePic.lifeformqueue.lifeformTech11110,
+.queuePic.lifeformqueue.lifeformTech12110,
+.queuePic.lifeformqueue.lifeformTech13110,
+.queuePic.lifeformqueue.lifeformTech14110 {
+    background-position-x: -360px;
+}
+.queuePic.lifeformqueue.lifeformTech11111,
+.queuePic.lifeformqueue.lifeformTech12111,
+.queuePic.lifeformqueue.lifeformTech13111,
+.queuePic.lifeformqueue.lifeformTech14111 {
+    background-position-x: -400px;
+}
+.queuePic.lifeformqueue.lifeformTech11112,
+.queuePic.lifeformqueue.lifeformTech12112,
+.queuePic.lifeformqueue.lifeformTech13112,
+.queuePic.lifeformqueue.lifeformTech14112 {
+    background-position-x: -440px;
+}
+
+.queuePic.lifeformqueuetiny.lifeformTech11101,
+.queuePic.lifeformqueuetiny.lifeformTech11102,
+.queuePic.lifeformqueuetiny.lifeformTech11103,
+.queuePic.lifeformqueuetiny.lifeformTech11104,
+.queuePic.lifeformqueuetiny.lifeformTech11105,
+.queuePic.lifeformqueuetiny.lifeformTech11106,
+.queuePic.lifeformqueuetiny.lifeformTech11107,
+.queuePic.lifeformqueuetiny.lifeformTech11108,
+.queuePic.lifeformqueuetiny.lifeformTech11109,
+.queuePic.lifeformqueuetiny.lifeformTech11110,
+.queuePic.lifeformqueuetiny.lifeformTech11111,
+.queuePic.lifeformqueuetiny.lifeformTech11112
+{
+    background-position-y: 0;
+}
+.queuePic.lifeformqueuetiny.lifeformTech12101,
+.queuePic.lifeformqueuetiny.lifeformTech12102,
+.queuePic.lifeformqueuetiny.lifeformTech12103,
+.queuePic.lifeformqueuetiny.lifeformTech12104,
+.queuePic.lifeformqueuetiny.lifeformTech12105,
+.queuePic.lifeformqueuetiny.lifeformTech12106,
+.queuePic.lifeformqueuetiny.lifeformTech12107,
+.queuePic.lifeformqueuetiny.lifeformTech12108,
+.queuePic.lifeformqueuetiny.lifeformTech12109,
+.queuePic.lifeformqueuetiny.lifeformTech12110,
+.queuePic.lifeformqueuetiny.lifeformTech12111,
+.queuePic.lifeformqueuetiny.lifeformTech12112
+{
+    background-position-y: -207px;
+}
+.queuePic.lifeformqueuetiny.lifeformTech13101,
+.queuePic.lifeformqueuetiny.lifeformTech13102,
+.queuePic.lifeformqueuetiny.lifeformTech13103,
+.queuePic.lifeformqueuetiny.lifeformTech13104,
+.queuePic.lifeformqueuetiny.lifeformTech13105,
+.queuePic.lifeformqueuetiny.lifeformTech13106,
+.queuePic.lifeformqueuetiny.lifeformTech13107,
+.queuePic.lifeformqueuetiny.lifeformTech13108,
+.queuePic.lifeformqueuetiny.lifeformTech13109,
+.queuePic.lifeformqueuetiny.lifeformTech13110,
+.queuePic.lifeformqueuetiny.lifeformTech13111,
+.queuePic.lifeformqueuetiny.lifeformTech13112
+{
+    background-position-y: -414px;
+}
+.queuePic.lifeformqueuetiny.lifeformTech14101,
+.queuePic.lifeformqueuetiny.lifeformTech14102,
+.queuePic.lifeformqueuetiny.lifeformTech14103,
+.queuePic.lifeformqueuetiny.lifeformTech14104,
+.queuePic.lifeformqueuetiny.lifeformTech14105,
+.queuePic.lifeformqueuetiny.lifeformTech14106,
+.queuePic.lifeformqueuetiny.lifeformTech14107,
+.queuePic.lifeformqueuetiny.lifeformTech14108,
+.queuePic.lifeformqueuetiny.lifeformTech14109,
+.queuePic.lifeformqueuetiny.lifeformTech14110,
+.queuePic.lifeformqueuetiny.lifeformTech14111,
+.queuePic.lifeformqueuetiny.lifeformTech14112
+{
+    background-position-y: -621px;
+}
+
+.queuePic.lifeformqueuetiny.lifeformTech11101,
+.queuePic.lifeformqueuetiny.lifeformTech12101,
+.queuePic.lifeformqueuetiny.lifeformTech13101,
+.queuePic.lifeformqueuetiny.lifeformTech14101 {
+    background-position-x: 0;
+}
+.queuePic.lifeformqueuetiny.lifeformTech11102,
+.queuePic.lifeformqueuetiny.lifeformTech12102,
+.queuePic.lifeformqueuetiny.lifeformTech13102,
+.queuePic.lifeformqueuetiny.lifeformTech14102 {
+    background-position-x: -28px;
+}
+.queuePic.lifeformqueuetiny.lifeformTech11103,
+.queuePic.lifeformqueuetiny.lifeformTech12103,
+.queuePic.lifeformqueuetiny.lifeformTech13103,
+.queuePic.lifeformqueuetiny.lifeformTech14103 {
+    background-position-x: -56px;
+}
+.queuePic.lifeformqueuetiny.lifeformTech11104,
+.queuePic.lifeformqueuetiny.lifeformTech12104,
+.queuePic.lifeformqueuetiny.lifeformTech13104,
+.queuePic.lifeformqueuetiny.lifeformTech14104 {
+    background-position-x: -84px;
+}
+.queuePic.lifeformqueuetiny.lifeformTech11105,
+.queuePic.lifeformqueuetiny.lifeformTech12105,
+.queuePic.lifeformqueuetiny.lifeformTech13105,
+.queuePic.lifeformqueuetiny.lifeformTech14105 {
+    background-position-x: -112px;
+}
+.queuePic.lifeformqueuetiny.lifeformTech11106,
+.queuePic.lifeformqueuetiny.lifeformTech12106,
+.queuePic.lifeformqueuetiny.lifeformTech13106,
+.queuePic.lifeformqueuetiny.lifeformTech14106 {
+    background-position-x: -140px;
+}
+.queuePic.lifeformqueuetiny.lifeformTech11107,
+.queuePic.lifeformqueuetiny.lifeformTech12107,
+.queuePic.lifeformqueuetiny.lifeformTech13107,
+.queuePic.lifeformqueuetiny.lifeformTech14107 {
+    background-position-x: -168px;
+}
+.queuePic.lifeformqueuetiny.lifeformTech11108,
+.queuePic.lifeformqueuetiny.lifeformTech12108,
+.queuePic.lifeformqueuetiny.lifeformTech13108,
+.queuePic.lifeformqueuetiny.lifeformTech14108 {
+    background-position-x: -196px;
+}
+.queuePic.lifeformqueuetiny.lifeformTech11109,
+.queuePic.lifeformqueuetiny.lifeformTech12109,
+.queuePic.lifeformqueuetiny.lifeformTech13109,
+.queuePic.lifeformqueuetiny.lifeformTech14109 {
+    background-position-x: -224px;
+}
+.queuePic.lifeformqueuetiny.lifeformTech11110,
+.queuePic.lifeformqueuetiny.lifeformTech12110,
+.queuePic.lifeformqueuetiny.lifeformTech13110,
+.queuePic.lifeformqueuetiny.lifeformTech14110 {
+    background-position-x: -252px;
+}
+.queuePic.lifeformqueuetiny.lifeformTech11111,
+.queuePic.lifeformqueuetiny.lifeformTech12111,
+.queuePic.lifeformqueuetiny.lifeformTech13111,
+.queuePic.lifeformqueuetiny.lifeformTech14111 {
+    background-position-x: -280px;
+}
+.queuePic.lifeformqueuetiny.lifeformTech11112,
+.queuePic.lifeformqueuetiny.lifeformTech12112,
+.queuePic.lifeformqueuetiny.lifeformTech13112,
+.queuePic.lifeformqueuetiny.lifeformTech14112 {
+    background-position-x: -308px;
+}

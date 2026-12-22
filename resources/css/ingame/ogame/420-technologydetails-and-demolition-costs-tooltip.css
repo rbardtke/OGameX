@@ -1,0 +1,914 @@
+
+
+#technologydetails_wrapper {
+    position: absolute;
+    top: 0;
+    left:8px;
+    width:654px;
+    height:300px;
+    display:none;
+    overflow: hidden;
+}
+
+#technologydetails_content {
+    position: absolute;
+    top:300px;
+    width:654px;
+    height:300px;
+    display: none;
+    background-image: url(/img/icons/dab435e02e060b479363268ca63b0e.gif);
+}
+#technologydetails_wrapper.slide-up {
+    display:block;
+}
+
+#technologydetails_wrapper.slide-down {
+    display:block;
+}
+
+#technologydetails_wrapper.slide-up #technologydetails_content{
+    display: block;
+    animation-name: anim-techdetails-slide-up;
+    animation-duration: 0.5s;
+    animation-fill-mode: forwards;
+}
+
+@keyframes anim-techdetails-slide-up {
+    from {
+        top:300px;
+    }
+    to {
+        top:0;
+    }
+}
+
+#technologydetails_wrapper.slide-down #technologydetails_content{
+    display: block;
+    animation-name: anim-techdetails-slide-down;
+    animation-duration: 0.5s;
+    animation-fill-mode: forwards;
+}
+
+@keyframes anim-techdetails-slide-down {
+    from {
+        top:0;
+    }
+    to {
+        top:300px;
+    }
+}
+
+#technologydetails {
+    position: absolute;
+    left:0;
+    top:0;
+    box-sizing: border-box;
+    width: 654px;
+    height: 100%; /* @TODO-merge this was 250px in 6.7.2 */
+    border: 1px solid #000;
+    color: #848484;
+    font-size: 11px;
+    line-height: 13px;
+}
+
+#technologydetails input,
+#technologydetails button {
+    font: 11px Verdana,Arial,Helvetica,sans-serif;
+}
+
+#technologydetails input:disabled {
+    cursor: not-allowed !important;
+}
+
+#technologydetails input[type="number"] {
+    -moz-appearance: textfield;
+}
+
+#technologydetails input[type="number"]::-webkit-inner-spin-button,
+#technologydetails input[type="number"]::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    appearance: none;
+    margin: 0;
+}
+
+#technologydetails button {
+    padding: 0;
+    margin: 0;
+    cursor: pointer;
+    background-color: transparent;
+}
+
+#technologydetails button.recomission:disabled span,
+#technologydetails button[disabled].recomission  span {
+    color: #444444;
+}
+
+#technologydetails button:disabled {
+    -webkit-filter: grayscale(100%) !important;
+    filter: grayscale(100%) !important;
+    cursor: not-allowed !important;
+}
+#technologydetails > .lifeformsprite,
+#technologydetails > .sprite {
+    position: absolute;
+    left: 0;
+    top: 0;
+    display: block;
+    width: 200px;
+    height: 200px;
+    border: 2px solid #000;
+    border-top-width: 1px;
+    border-left-width: 1px;
+    background-repeat: no-repeat;
+    content: "";
+}
+
+#technologydetails.metalMine::before {
+    background-image: url("/img/icons/740dcd4d63f5ebf243d4ebc063f9c8.jpg");
+}
+#technologydetails.crystalMine::before {
+    background-image: url("/img/icons/88fe97653b1f67865158d625f1547a.jpg");
+}
+#technologydetails.deuteriumSynthesizer::before {
+    background-image: url("/img/icons/371d3e9fd872e7e48cc3ac36083808.jpg");
+}
+#technologydetails.solarPlant::before {
+    background-image: url("/img/icons/1fb8ae6deba22d236ff0e097cccf24.jpg");
+}
+#technologydetails.fusionPlant::before {
+    background-image: url("/img/icons/4e0956ffc1ccc50e50f9705dbb135f.jpg");
+}
+#technologydetails.solarSatellite::before {
+    background-image: url("/img/icons/8b8ffde4647780addf9d5c9ed7242d.jpg");
+}
+#technologydetails.metalStorage::before {
+    background-image: url("/img/icons/14bda77ea32ae4ec81bd48bc1193aa.jpg");
+}
+#technologydetails.crystalStorage::before {
+    background-image: url("/img/icons/65f5a22c411f0f92cb9c61bc091272.jpg");
+}
+#technologydetails.deuteriumStorage::before {
+    background-image: url("/img/icons/87a9fdcc304c142a0979868bd9f2fe.jpg");
+}
+
+
+#technologydetails.roboticsFactory::before {
+    background-image: url("/img/icons/ab1ee5c67764e116c0a8ac6ac56ad0.jpg");
+}
+#technologydetails.shipyard::before {
+    background-image: url("/img/icons/f38d81197757d93a5cc1f93c6caf1e.jpg");
+}
+#technologydetails.researchLaboratory::before {
+    background-image: url("/img/icons/4711ec76906e2499c5f04faab8c91c.jpg");
+}
+#technologydetails.allianceDepot::before {
+    background-image: url("/img/icons/89f728d3c0a8a6c04632b9a7da41ff.jpg");
+}
+#technologydetails.missileSilo::before {
+    background-image: url("/img/icons/9a4f1294c1177982baf7f3491eb367.jpg");
+}
+#technologydetails.naniteFactory::before {
+    background-image: url("/img/icons/0b00af8c6af73442d898967ba3d75c.jpg");
+}
+#technologydetails.terraformer::before {
+    background-image: url("/img/icons/c70b53a6ef5e805bb4f76752508755.jpg");
+}
+#technologydetails.repairDock::before {
+    background-image: url("/img/icons/f9adbc97f5e23c06171b7c0d442dad.jpg");
+}
+
+
+#technologydetails.gaussCannon::before {
+    background-image: url("/img/icons/6c5ab712012b75988af441953b00cc.jpg");
+}
+#technologydetails.ionCannon::before {
+    background-image: url("/img/icons/a51f976ad3c56c646a7147fef901fb.jpg");
+}
+#technologydetails.laserCannonHeavy::before {
+    background-image: url("/img/icons/6a33ded8d6350d64ad6c99a649cbc2.jpg");
+}
+#technologydetails.laserCannonLight::before {
+    background-image: url("/img/icons/a0e8947f32c547bbd5b84ee6689431.jpg");
+}
+#technologydetails.plasmaCannon::before {
+    background-image: url("/img/icons/c51bdcc4e5e7d0a3f2957e1b8c7da9.jpg");
+}
+#technologydetails.rocketLauncher::before {
+    background-image: url("/img/icons/e5fd7e6938872929193515fbe886c9.jpg");
+}
+#technologydetails.shieldDomeLarge::before {
+    background-image: url("/img/icons/d07822241bdac0f3a7ea39ecb20f5e.jpg");
+}
+#technologydetails.shieldDomeSmall::before {
+    background-image: url("/img/icons/cd9c59194ad5a8efa9ba19bebb7687.jpg");
+}
+#technologydetails.missileInterceptor::before {
+    background-image: url("/img/icons/d25551203ee00b0ad92f511af220a3.jpg");
+}
+#technologydetails.missileInterplanetary::before {
+    background-image: url("/img/icons/19a87421615f8535f19c8c67041c27.jpg");
+}
+
+
+#technologydetails.battleship::before {
+    background-image: url("/img/icons/ce8156b25e7fd980aa6a6cd93f1bdd.jpg");
+}
+#technologydetails.bomber::before {
+    background-image: url("/img/icons/708c8feb89852e5cc4f2c8d2c26355.jpg");
+}
+#technologydetails.colonyShip::before {
+    background-image: url("/img/icons/b0c7dc5cc62762d6c1bd953e71b6a8.jpg");
+}
+#technologydetails.cruiser::before {
+    background-image: url("/img/icons/3bac05cfa42a9592f813cf1efda41e.jpg");
+}
+#technologydetails.deathstar::before {
+    background-image: url("/img/icons/38ef392ed92bdba8902e1916796f22.jpg");
+}
+#technologydetails.destroyer::before {
+    background-image: url("/img/icons/eecd440a67e0a7289067ae5988159d.jpg");
+}
+#technologydetails.espionageProbe::before {
+    background-image: url("/img/icons/a8071800b0edd310e8841abd3aa0e3.jpg");
+}
+#technologydetails.fighterHeavy::before {
+    background-image: url("/img/icons/70d5d5e12df1afaf691438e28edefc.jpg");
+}
+#technologydetails.fighterLight::before {
+    background-image: url("/img/icons/c083fda984f5a6b64793c4ff164d5e.jpg");
+}
+#technologydetails.interceptor::before {
+    background-image: url("/img/icons/72ec975641a9a2e7bc8388bf085b70.jpg");
+}
+#technologydetails.recycler::before {
+    background-image: url("/img/icons/bfc738a6c1cd3dab0b74f80114e810.jpg");
+}
+#technologydetails.transporterLarge::before {
+    background-image: url("/img/icons/b4dcc8521732e3f6da8b725ccb4f6f.jpg");
+}
+#technologydetails.transporterSmall::before {
+    background-image: url("/img/icons/dec0f3dcde9c58ee64451af93ae084.jpg");
+}
+
+
+#technologydetails.armorTechnology::before {
+    background-image: url("/img/icons/836b5a2aa4285748c76be9592a581d.jpg");
+}
+#technologydetails.astrophysicsTechnology::before {
+    background-image: url("/img/icons/98c2ca2074ddc7c25f0192ae556d6e.jpg");
+}
+#technologydetails.combustionDriveTechnology::before {
+    background-image: url("/img/icons/b95f638b8c2e0c64ea2a5b42967f20.jpg");
+}
+#technologydetails.computerTechnology::before {
+    background-image: url("/img/icons/cb903f6fdf754cf21cb29bcc0a5ee2.jpg");
+}
+#technologydetails.energyTechnology::before {
+    background-image: url("/img/icons/992bbdde9fa00d9415b02131fcec93.jpg");
+}
+#technologydetails.espionageTechnology::before {
+    background-image: url("/img/icons/d8bebba92042aa1599d72fdb126545.jpg");
+}
+#technologydetails.gravitonTechnology::before {
+    background-image: url("/img/icons/6d51b8ebfbd3eb30bdbd37947120fb.jpg");
+}
+#technologydetails.hyperspaceDriveTechnology::before {
+    background-image: url("/img/icons/2fb0a1fd7e1f6ae370213e7d880363.jpg");
+}
+#technologydetails.hyperspaceTechnology::before {
+    background-image: url("/img/icons/d914ac6359daf1a75375e9d91ed5bd.jpg");
+}
+#technologydetails.impulseDriveTechnology::before {
+    background-image: url("/img/icons/0cae6a535b333ca9e84413fc33a3d1.jpg");
+}
+#technologydetails.ionTechnology::before {
+    background-image: url("/img/icons/256ee84678fca3de44e596cd28c45f.jpg");
+}
+#technologydetails.laserTechnology::before {
+    background-image: url("/img/icons/a92f70fc0d06f0d712f8432929f365.jpg");
+}
+#technologydetails.plasmaTechnology::before {
+    background-image: url("/img/icons/b2158b5962495aaad279831d4cc4f1.jpg");
+}
+#technologydetails.researchNetworkTechnology::before {
+    background-image: url("/img/icons/7bb36201c75d01fe605e800ca05ef3.jpg");
+}
+#technologydetails.shieldingTechnology::before {
+    background-image: url("/img/icons/36203bf6cc07b1592b41178b8a7d5e.jpg");
+}
+#technologydetails.weaponsTechnology::before {
+    background-image: url("/img/icons/27e8861e7be3dc8bf6810219be0ce2.jpg");
+}
+
+#technologydetails .content {
+    position: absolute;
+    left:208px;
+    right: 0;
+    height:200px;
+
+    overflow: hidden;
+}
+
+
+#technologydetails .close {
+    position: absolute;
+    right: 5px;
+    top: 6px;
+    width: 16px;
+    height: 16px;
+    padding: 0;
+    border: 1px solid black;
+    background: #395281;
+    color: #fff;
+    font-size: 14px;
+    line-height: 14px;
+    z-index: 2;
+}
+
+#technologydetails .level,
+#technologydetails .amount {
+    position: absolute;
+    right: 26px;
+    top: 0;
+    color: #ff9600;
+    line-height: 27px;
+}
+
+#technologydetails h3 {
+    position: absolute;
+    right: 0;
+    top: 0;
+    width: 450px;
+    background: url("/img/icons/a4e7913209228ebaf2297429aeb87b.png");
+    color: #ff9600;
+    font: bold 12px/27px Verdana,Arial,Helvetica,sans-serif;
+    text-indent: 26px;
+}
+
+#technologydetails h3::before {
+    position: absolute;
+    left: 0;
+    top: 0;
+    display: block;
+    width: 26px;
+    height: 27px;
+    background: url("/img/icons/127bd495b9325216af08a588ecc540.png");
+    content: "";
+}
+
+#technologydetails .information {
+    box-sizing: border-box;
+    padding: 5px;
+    line-height: 14px;
+    margin-top: 26px;
+}
+
+#technologydetails .information > ul {
+    display: flex;
+    flex-flow: column;
+}
+
+#technologydetails .information > ul.narrow {
+    width: 235px;
+}
+
+#technologydetails .information > ul li {
+    margin-bottom: 5px;
+}
+
+#technologydetails .value {
+    color: #fff;
+    font-weight: bold;
+}
+
+#technologydetails .bonus {
+    color: #9c0;
+}
+
+#technologydetails .costs {
+    position: absolute;
+    top: 130px;
+}
+
+#technologydetails .costs p {
+    margin-bottom: 5px;
+}
+
+#technologydetails #demolition_costs_tooltip {
+    display: none;
+}
+
+#errorBoxDecisionContent h1 {
+    color: #6f9fc8;
+    font-weight: bold;
+}
+
+#errorBoxDecisionContent .demolition_costs {
+    width: 100%;
+}
+
+#demolition_costs_tooltip .demolition_costs th,
+#demolition_costs_tooltip .demolition_costs td,
+#errorBoxDecisionContent .demolition_costs th,
+#errorBoxDecisionContent .demolition_costs td {
+    text-align: right;
+}
+
+#demolition_costs_tooltip .demolition_costs th,
+#errorBoxDecisionContent .demolition_costs th {
+    padding-right: 3px;
+}
+
+#demolition_costs_tooltip .demolition_costs td.insufficient,
+#errorBoxDecisionContent .demolition_costs td.insufficient {
+    color: #d43635;
+}
+
+#demolition_costs_tooltip .demolition_costs .demolition_costs_bonus td,
+#errorBoxDecisionContent .demolition_costs .demolition_costs_bonus td {
+    color: #9c0;
+}
+
+#demolition_costs_tooltip .demolition_costs .demolition_costs_bonus {
+    display: none;
+}
+
+#technologydetails .resource.icon::before {
+    display: block;
+    width: 48px;
+    height: 32px;
+    margin: 0 auto 2px;
+    background: url("/img/icons/7f14c18b15064d2604c5476f5d10b3.png") no-repeat 0 -160px;
+    content: "";
+}
+
+#technologydetails .resource.icon.metal::before {
+    background-position-x: 0;
+}
+
+#technologydetails .resource.icon.crystal::before {
+    background-position-x: -48px;
+}
+
+#technologydetails .resource.icon.deuterium::before {
+    background-position-x: -96px;
+}
+
+#technologydetails .resource.icon.energy::before {
+    background-position-x: -144px;
+}
+
+#technologydetails .resource.icon.food::before {
+    background-position-x: -288px;
+}
+
+#technologydetails .resource.icon.population::before {
+    background-position-x: -336px;
+}
+
+#technologydetails .resource.icon {
+    display: inline-block;
+    width: 52px;
+    height: 48px;
+    margin: 0 3px;
+    background: none;
+    color: #fff;
+    text-align: center;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+#technologydetails .resource.icon:first-of-type {
+    margin-left: 0;
+}
+
+#technologydetails .resource.icon:last-of-type {
+    margin-right: 0;
+}
+
+#technologydetails .resource.insufficient {
+    color: #d43635;
+}
+
+#technologydetails .capacity {
+    position: relative;
+    float: left;
+    background-color: #1f2b36;
+    line-height: 18px;
+    text-align: center;
+    box-sizing: border-box;
+    width: 195px;
+    height: 52px;
+    padding: 2px 4px;
+    display: flex;
+    flex-flow: column;
+    justify-content: space-around;
+}
+
+#technologydetails .fill_capacity_info {
+    background-color: #293742;
+    float: left;
+    height: 52px;
+    width: 447px;
+}
+#technologydetails .fill_capacity_info .action {
+    position: relative;
+    border: 0px;
+    width: 392px;
+    bottom: 0px;
+    float: left;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+#technologydetails .fill_capacity_info .action .description{
+    display: block;
+    margin: 0 0 0 5px;
+    width: 228px;
+}
+#technologydetails .txt_box{
+    float: left;
+}
+
+#technologydetails .arrow_description {
+    background: url(/img/icons/bd821d798d0f2d4829d382a0c10c5d.png) no-repeat;
+    float: left;
+    height: 52px;
+    margin: 0 25px 0 0;
+    width: 25px;
+}
+
+#technologydetails .capacity > span,
+#technologydetails .capacity > meter {
+    display: block;
+}
+
+#technologydetails .capacity meter {
+    position: relative;
+    width: 176px;
+    height: 8px;
+    margin: 0 auto;
+    background: linear-gradient(#000 0%, #273541 30%, #273541 70%, #000 100%);
+    box-shadow: 0 0 1px #000;
+}
+
+#technologydetails .capacity meter::after {
+    display: inline-block;
+    position: absolute;
+    left: 0;
+    top: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    content: "";
+    background: repeating-linear-gradient(90deg, #000, #000 1px, transparent 2px, transparent 5px);;
+}
+
+#technologydetails .capacity meter::-webkit-meter-bar {
+    background: linear-gradient(#000 0%, #273541 30%, #273541 70%, #000 100%);
+}
+
+#technologydetails .capacity meter::-webkit-meter-optimum-value {
+    background: linear-gradient(#000 0%, #04c931 30%, #04c931 70%, #000 100%);
+}
+
+#technologydetails .capacity meter::-webkit-meter-suboptimum-value {
+    background: linear-gradient(#000 0%, #ff9401 30%, #ff9401 70%, #000 100%);
+}
+
+#technologydetails .capacity meter::-webkit-meter-even-less-good-value {
+    background: linear-gradient(#000 0%, #e83901 30%, #e83901 70%, #000 100%);
+}
+
+#technologydetails .capacity meter:-moz-meter-optimum::-moz-meter-bar {
+    background: linear-gradient(#000 0%, #04c931 30%, #04c931 70%, #000 100%);
+}
+
+#technologydetails .capacity meter:-moz-meter-sub-optimum::-moz-meter-bar {
+    background: linear-gradient(#000 0%, #ff9401 30%, #ff9401 70%, #000 100%);
+}
+
+#technologydetails .capacity meter:-moz-meter-sub-sub-optimum::-moz-meter-bar {
+    background: linear-gradient(#000 0%, #e83901 30%, #e83901 70%, #000 100%);
+}
+
+#technologydetails .capacity .good {
+    color: #9c0;
+}
+
+#technologydetails .capacity .critical {
+    color: #d29d00;
+}
+
+#technologydetails .capacity .full {
+    color: #d43635;
+}
+
+#technologydetails .action,
+#technologydetails .complex_action {
+    position: relative;
+    box-sizing: border-box;
+    width: 100%;
+    height: 50px;
+    border: 2px solid #151f29;
+    display: flex;
+    background: #293742;
+}
+
+#technologydetails .description .action,
+#technologydetails .description .complex_action {
+    position: relative;
+    background: transparent;
+}
+
+#technologydetails .description .txt_box {
+    position: relative;
+    padding: 3px 0 0 3px;
+    width: 95%;
+}
+#technologydetails[data-technology-id="36"] .description .txt_box {
+    position: relative;
+    padding: 3px 0 0 3px;
+    width: 288px;
+}
+
+#technologydetails .repair_order a.value {
+    font-style: italic;
+    font-weight: normal;
+    text-decoration: unset;
+}
+
+
+#technologydetails .description #wreckfield-btns {
+    float: right;
+}
+
+#technologydetails #description a.fright {
+    color: #fff;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+#technologydetails .capacity + .action,
+#technologydetails .capacity + .complex_action {
+    /*
+    This rule was extracted to /assets/css/technologydetails.css because yuicompressor was breaking it
+    */
+    width: calc(100% - 201px);
+    padding-left: 25px;
+}
+
+#technologydetails .capacity + .action::before,
+#technologydetails .capacity + .action::after,
+#technologydetails .capacity + .complex_action::before,
+#technologydetails .capacity + .complex_action::after {
+    position: absolute;
+    border: solid transparent;
+    display: block;
+    content: "";
+    pointer-events: none;
+}
+
+#technologydetails .capacity + .action::before,
+#technologydetails .capacity + .complex_action::before {
+    left: 0;
+    top: -2px;
+    border-left-color: #151f29;
+    border-width: 25px;
+}
+
+#technologydetails .capacity + .action::after,
+#technologydetails .capacity + .complex_action::after {
+    left: -2px;
+    top: 0;
+    border-left-color: #1e2b39;
+    border-width: 23px;
+}
+
+#technologydetails .action > span,
+#technologydetails .action > button,
+#technologydetails .complex_action > span,
+#technologydetails .complex_action > button {
+    display: block;
+    width: 50%;
+    margin: 5px;
+}
+
+#technologydetails .action > span,
+#technologydetails .complex_action > span {
+    align-self: center;
+}
+
+#technologydetails .action > button,
+#technologydetails .complex_action > button {
+    height: 36px;
+    border: none;
+    border-radius: 4px;
+    font-weight: bold;
+}
+
+#technologydetails .action > button span,
+#technologydetails .complex_action > button span {
+    display: block;
+    width: 100%;
+    height: 100%;
+    line-height: 36px;
+}
+
+#technologydetails > .description {
+    position: absolute;
+    top: 203px; /* @TODO-merge was bottom 0 height 45px display flex before*/
+    box-sizing: border-box;
+    width: 100%;
+    height: 95px;
+    display: block;
+    padding: 3px 5px;
+}
+
+#technologydetails.large {
+    height: 300px;
+}
+
+#technologydetails.large > .description {
+    height: 95px;
+}
+
+#technologydetails.large > .capacity + .description,
+#technologydetails.large > .action + .description,
+#technologydetails.large > .complex_action + .description {
+    height: 45px;
+}
+
+#technologydetails > .description .details,
+#technologydetails > .description .text {
+    align-self: center;
+}
+
+#technologydetails > .description .details {
+    display: block;
+    width: 18px;
+    height: 18px;
+    padding: 0;
+    border-radius: 3px;
+    background: linear-gradient(#445982, #253249);
+    color: #fff;
+    font-size: 15px;
+    font-weight: bold;
+    text-align: center;
+    float: left;
+}
+
+#technologydetails > .description .details:hover {
+    background: linear-gradient(#6b86b4, #384c6b);
+}
+
+#technologydetails > .description .text {
+    display: block;
+    padding: 0 0 0 5px;
+    overflow: hidden;
+}
+
+#technologydetails > .action button.offers {
+    background: linear-gradient(#53a423, #2f6c04);
+    box-shadow: inset 0 0 25px #2b6303;
+    color: #fff;
+    text-shadow: 0 0 1px #2b6303;
+}
+
+#technologydetails > .action button.offers:hover {
+    background: linear-gradient(#93e438, #54ad08);
+}
+
+#technologydetails > .action button.rockets {
+    background: linear-gradient(#1b222d, #0e1117);
+    box-shadow: inset 0 0 25px #151f29;
+    color: #fff;
+    text-shadow: 0 0 1px #151f29;
+}
+
+#technologydetails > .action button.rockets:hover {
+    background: linear-gradient(#303a46, #1b222d);
+}
+
+#technologydetails .build_amount {
+    display: flex;
+    position: absolute;
+    right: 5px;
+    top: 51px;
+    padding: 5px;
+    border-radius: 4px;
+    background: #151f29;
+}
+
+#technologydetails .build_amount label {
+    position: absolute;
+    left: 5px;
+    top: -19px;
+}
+
+#technologydetails #build_amount,
+#technologydetails .build_amount .maximum {
+    height: 36px;
+}
+
+#technologydetails #build_amount {
+    box-sizing: border-box;
+    width: 95px;
+    height: 35px;
+    background: #b3c3cb;
+    border: 1px solid #668599;
+    border-bottom-color: #d3d9de;
+    border-radius: 3px;
+    box-shadow: inset 0 1px 3px 0 #454f54;
+    color: #000;
+    text-align: center;
+    font-size: 18px;
+}
+
+#technologydetails #build_amount:focus {
+    background: #fff;
+}
+
+#technologydetails .build_amount .maximum {
+    min-width: 85px;
+    align-self: center;
+    margin: 0 0 0 23px;
+    padding: 5px;
+    background: #1e2b39;
+    color: #fff;
+}
+
+#technologydetails .build_amount .maximum:hover {
+    text-decoration: underline;
+}
+
+#technologydetails .build_amount .maximum:before {
+    position: absolute;
+    left: 87px;
+    top: 50%;
+    display: block;
+    width: 0;
+    height: 0;
+    border: 18px solid transparent;
+    border-right-color: #1e2b39;
+    margin-top: -18px;
+    content: "";
+    pointer-events: none;
+}
+
+#technologydetails a.upgrade{
+    height: 51px;
+    position: absolute;
+}
+
+#technologydetails a.upgrade:hover,
+#technologydetails button.upgrade:hover {
+    background-position-y: -54px;
+}
+
+#technologydetails button:disabled span {
+    cursor: not-allowed !important;
+}
+
+#technologydetails a.upgrade span,
+#technologydetails button.upgrade span {
+    display: block;
+    width: 100%;
+    height: 100%;
+    line-height: 45px;
+}
+#technologydetails a.upgrade span {
+    vertical-align: middle;
+    text-align: center;
+    font-size: 12px;
+}
+
+#technologydetails a.build-it_premium span,
+#technologydetails button.build-it_premium span {
+    width: 100%;
+    height: 100%;
+    color: #fff;
+    font-size: 14px;
+    font-weight: bold;
+    text-align: center;
+    display: table-cell;
+    vertical-align: middle;
+    padding-left: 6px;
+    padding-top: 2px;
+}
+
+#technologydetails button.build-it_premium:disabled span {
+    padding-left: 48px;
+}
+
+#technologydetails a.upgrade,
+#technologydetails button.upgrade {
+    width: 143px;
+    height: 54px;
+    padding-top: 3px;
+    background: transparent url(/img/icons/f5f81e8302aaad56c958c033677fb8.png) 0 0 no-repeat;
+    color: #fff;
+    text-shadow: 0 0 1px #2b6303;
+    font-size: 16px;
+    font-weight: bold;
+}

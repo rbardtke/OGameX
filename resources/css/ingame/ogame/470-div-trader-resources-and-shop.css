@@ -1,0 +1,757 @@
+
+*+html #traderOverview .bargain_overlay { margin:0; }
+
+#traderOverview .bargain_overlay p {
+    margin: 10px;
+    text-align: left;
+}
+#traderOverview .import_bargain {
+    float: left;
+    margin: 60px 20px 0;
+}
+#traderOverview #div_traderImportExport .bargain_cost { margin-left: 20px; }
+
+
+/* *****************************************************************************
+   RESOURCE TRADER COMMON
+***************************************************************************** */
+
+#div_traderResources .big_tab {
+    margin: 13px 0 0 0;
+    width: 312px;
+}
+
+#div_traderResources .content { padding: 0 19px; }
+
+#div_traderResources .teaser_txt {
+    border-bottom: 1px solid #0d1014;
+    line-height: 17px;
+    padding: 15px 10px;
+}
+
+#div_traderResources .content_inner {
+    border-top: 1px solid #293442;
+}
+
+#div_traderResources .content_inner.productionBasedPackages {
+    padding-bottom: 2px;
+}
+#div_traderResources .content_inner.productionBasedPackages .roundBox {
+    margin: 5px;
+    border-radius: 3px;
+    border: 0.5px solid black;
+    background: linear-gradient(to bottom, #283540, #1D2834);
+}
+#div_traderResources .content_inner.productionBasedPackages .fillup {
+    width: 196px;
+}
+#div_traderResources .content_inner.productionBasedPackages .fillup.premium {
+    background: radial-gradient(#183E61 50%, #194E6E 70%);
+}
+#div_traderResources .content_inner.productionBasedPackages .fillup.allLocalResources {
+    width: 613px;
+}
+#div_traderResources .content_inner.productionBasedPackages .hints {
+    width: 606px;
+    margin-left: 7px;
+    padding-left: 7px;
+}
+#div_traderResources .content_inner.productionBasedPackages .hints ul {
+    list-style: disc;
+    margin: 0 10px 10px 18px;
+}
+#div_traderResources .content_inner.productionBasedPackages .fillup .resource_box {
+    margin: 6px 0 6px 3px;
+}
+
+
+#div_traderResources .content_inner.productionBasedPackages .fillup .btn_wrap {
+    width: auto;
+    margin: 4px 0 0 24px;
+}
+
+#div_traderResources .content_inner.productionBasedPackages .fillup {
+    height: 165px;
+}
+
+#div_traderResources .content_inner.productionBasedPackages .fillup.allLocalResources .btn_wrap {
+    margin: 4px 0 0 231px;
+}
+#div_traderResources .content_inner.productionBasedPackages .btn_premium.small {
+    background-position: -1px -156px;
+}
+#div_traderResources .content_inner.productionBasedPackages .fillup_txt>span {
+    color: gold;
+    font-size: 13px;
+    font-weight: bold;
+    text-align: center;
+    display: inline-block;
+}
+#div_traderResources .content_inner.productionBasedPackages .fillup.allLocalResources .fillup_txt>span {
+    font-size: 30px;
+    text-shadow: 1px -1px 3px wheat;
+}
+#div_traderResources .content_inner.productionBasedPackages .fillup .fillup_cost {
+    padding-top: 3px;
+}
+
+.resource_name input[type="text"] {
+    -webkit-appearance: none;
+    margin: 0;
+    -moz-appearance:textfield;
+    width: 75px;
+    font-size: 11px;
+    line-height: 10px;
+    box-sizing: border-box;
+    height: 16px;
+}
+/* *****************************************************************************
+   RESOURCE TRADER - BUY RESOURCES
+***************************************************************************** */
+.buy_resources .h3 { padding: 15px 10px; }
+
+.buy_resources .fill_resource { padding: 0 0 27px 2px; }
+
+.buy_resources .resource_box,
+.buy_resources .resource_capacity,
+.buy_resources .fillup,
+.buy_resources .fillup.disabled,
+.buy_resources .fillup_10percent,
+.buy_resources .fillup_50percent,
+.buy_resources .fillup_100percent,
+.buy_resources .fillup_10K,
+.buy_resources .fillup_100K,
+.buy_resources .fillup_1M,
+.buy_resources .fillup_10M,
+.buy_resources .fillup_100M,
+.buy_resources .disabled .fillup_10percent,
+.buy_resources .disabled .fillup_50percent,
+.buy_resources .disabled .fillup_100percent,
+.buy_resources .disabled .fillup_10K,
+.buy_resources .disabled .fillup_100K,
+.buy_resources .disabled .fillup_1M,
+.buy_resources .disabled .fillup_10M,
+.buy_resources .disabled .fillup_100M,
+#div_traderResources .step_arrow {
+    background-image: url(/img/icons/19cbc2976af3dc792e40bf977c9dcb.png);
+    background-repeat: no-repeat;
+}
+
+.buy_resources.productionBasedPackages .resource_box {
+    float: left;
+    height: 99px;
+    width: 92px;
+    position: relative;
+}
+
+.buy_resources.productionBasedPackages .resource_img {
+    background-repeat: no-repeat;
+    margin: 3px 8px;
+    height: 73px;
+    width: 75px;
+    background-size: 75px 73px;
+}
+
+.buy_resources:not(.productionBasedPackages) .resource_box {
+    background-position: 0 0;
+    float: left;
+    height: 99px;
+    width: 92px;
+}
+.buy_resources:not(.productionBasedPackages) .resource_img {
+    background-image: url(/img/icons/7f14c18b15064d2604c5476f5d10b3.png);
+    background-repeat: no-repeat;
+    height: 74px;
+    margin: 3px 8px;
+    width: 76px;
+}
+.buy_resources:not(.productionBasedPackages) .resource_img.metal { background-position: -2px -2px; }
+.buy_resources:not(.productionBasedPackages) .resource_img.crystal { background-position: -82px -2px; }
+.buy_resources:not(.productionBasedPackages) .resource_img.deuterium { background-position: -162px -2px; }
+
+
+.buy_resources .resource_name {
+    margin: 0 8px;
+    text-align: center;
+}
+
+.buy_resources .fill_resource_ctn { margin: 0 0 0 92px; }
+
+.buy_resources .resource_capacity {
+    background-position: -92px 0;
+    height: 44px;
+    padding: 0 16px;
+    width: 492px;
+}
+.buy_resources .capacity_txt {
+    color: #6F9FC8;
+    font-weight: bold;
+    line-height: 24px;
+    width: 100%;
+}
+.buy_resources .current_stock {
+    float: right;
+    line-height: 14px;
+    width: 155px;
+}
+.buy_resources .bar_container {
+    float: left;
+    margin: 2px 0 0 0;
+    width: 330px;
+}
+
+.buy_resources .fillup {
+    background-position: -270px -48px;
+    cursor: pointer;
+    float: left;
+    margin: 3px 4px 0 2px;
+    height: 158px;
+    width: 170px;
+}
+.buy_resources .fillup.premium {
+    color: #bebebe;
+    cursor: default;
+    background-position: -95px -48px;
+}
+.buy_resources .fillup.disabled {
+    color: #bebebe;
+    cursor: default;
+}
+
+.buy_resources .fillup_txt {
+    padding: 7px 8px 0 10px;
+    text-align: center;
+}
+
+.buy_resources .fillup_10percent,
+.buy_resources .fillup_50percent,
+.buy_resources .fillup_100percent,
+.buy_resources .fillup_10K,
+.buy_resources .fillup_100K,
+.buy_resources .fillup_1M,
+.buy_resources .fillup_10M,
+.buy_resources .fillup_100M {
+    height: 57px;
+    margin: 0 11px;
+    width: 148px;
+}
+
+.buy_resources .fillup_10percent { background-position: -440px -50px; }
+.buy_resources .fillup_50percent { background-position: -440px -107px; }
+.buy_resources .fillup_100percent { background-position: -440px -164px; }
+.buy_resources .fillup_10K { background-position: -740px -50px; }
+.buy_resources .fillup_100K { background-position: -740px -107px; }
+.buy_resources .fillup_1M { background-position: -740px -164px; }
+.buy_resources .fillup_10M { background-position: -440px -221px; }
+.buy_resources .fillup_100M { background-position: -740px -221px; }
+
+.buy_resources .disabled .fillup_10percent { background-position: -590px -50px; }
+.buy_resources .disabled .fillup_50percent { background-position: -590px -107px; }
+.buy_resources .disabled .fillup_100percent { background-position: -590px -164px; }
+.buy_resources .disabled .fillup_10K { background-position: -890px -50px; }
+.buy_resources .disabled .fillup_100K { background-position: -890px -107px; }
+.buy_resources .disabled .fillup_1M { background-position: -890px -164px; }
+.buy_resources .disabled .fillup_10M { background-position: -590px -221px; }
+.buy_resources .disabled .fillup_100M { background-position: -890px -221px; }
+
+.buy_resources .fillup_cost {
+    line-height: 16px;
+    padding: 2px 8px 0 10px;
+    text-align: center;
+    height: 33px;
+}
+
+
+/* ********** OVERLAY: RESOURCE TRADER - BUY RESOURCES ********************** */
+.overlayDiv .buy_resources .h2 { margin: 10px 0 10px 10px; }
+
+
+/* *****************************************************************************
+   RESOURCE TRADER - EXCHANGE RESOURCES
+***************************************************************************** */
+
+#div_traderResources .call_trader_step1 {
+    float: left;
+    height: 140px;
+    margin: 0 0 15px 12px;
+    width: 295px;
+}
+#div_traderResources .call_trader_step2 {
+    float: left;
+    height: 140px;
+    margin: 0 0 15px;
+    width: 306px;
+}
+#div_traderResources .step_arrow {
+    background-position: 0 -100px;
+    float: left;
+    height: 114px;
+    width: 30px;
+}
+
+#div_traderResources .step_info {
+    line-height: 26px;
+}
+
+#div_traderResources .resource_list {
+    background-color: #293742;
+    -webkit-box-sizing: border-box;
+    -moz-box-sizing: border-box;
+    -ms-box-sizing: border-box;
+    box-sizing: border-box;
+    height: 114px;
+    padding: 0 0 0 6px;
+    width: 100%;
+}
+
+#div_traderResources .resource_elem {
+    display: inline-block;
+    height: 106px;
+    margin: 6px 0 0;
+    width: 90px;
+}
+
+
+
+#div_traderResources .resource_list .res_link {
+    display: inline-block;
+    height: 100%;
+    width: 100%;
+}
+
+#div_traderResources .resource_link {
+    background-image: url("/img/icons/7f14c18b15064d2604c5476f5d10b3.png");
+    background-repeat: no-repeat;
+    cursor: pointer;
+    display: block;
+    margin: 5px;
+    height: 80px;
+    width: 80px;
+}
+#div_traderResources .resource_link.metal_img { background-position: 0 0; }
+#div_traderResources .resource_link.crystal_img{ background-position: -80px 0; }
+#div_traderResources .resource_link.deuterium_img { background-position: -160px 0; }
+
+#div_traderResources .selected_premium {
+    background-image: url(/img/icons/332ef677bcc98906442a947614deb1.png);
+    height: 90px;
+    left: -5px;
+    position: relative;
+    top: -5px;
+    visibility: hidden;
+    width: 90px;
+}
+#div_traderResources .active .selected_premium {
+    background-position: 0 0;
+    visibility: visible;
+}
+
+#div_traderResources .resource_link.oldTraderActive:active .selected_premium,
+#div_traderResources .oldTraderActive .selected_premium {
+    background-position: -90px 0;
+    visibility: visible;
+}
+
+#div_traderResources .resource_list .res_txt {
+    text-align: center;
+    margin: -6px 0 0 0;
+}
+#div_traderResources .resource_link.active .res_txt { color: #cacaca;}
+
+#div_traderResources .call_trader_box {
+    background: #1e2b35;
+    -webkit-box-sizing: border-box;
+    -moz-box-sizing: border-box;
+    -ms-box-sizing: border-box;
+    box-sizing: border-box;
+    float: left;
+    height: 114px;
+    text-align: center;
+    width: 276px;
+}
+#div_traderResources .cost_txt {
+    height: 46px;
+    display: table-cell;
+    text-align: center;
+    vertical-align: middle;
+    width: 300px;
+}
+
+#div_traderResources .btn_calltrader_wrap {
+    margin: 0 36px;
+}
+
+
+/* *****************************************************************************
+   OVERLAY: RESOURCE TRADER - EXCHANGE RESOURCES
+***************************************************************************** */
+
+#merchant table#merchanttable td.resIcon
+{
+    width: 48px;
+    margin-right: 10px;
+}
+
+#merchant {
+    overflow:hidden;
+    padding:8px 15px 0 15px;
+}
+
+#merchant h3 {
+    width:625px;
+    padding-bottom:15px;
+    float: left;
+}
+#merchant .close {
+    float:right;
+    display: inline;
+    margin-right:0;
+}
+
+#merchant th {
+    padding:5px 0;
+    background-color: rgb(51, 51, 51);
+}
+
+#merchant td {
+    padding: 3px;
+    text-align: center;
+}
+
+#merchant td.freeStorage,
+#merchant td.tradingRate {
+    width: 130px;
+}
+
+#merchant td.noCenter {
+    text-align: left;
+}
+
+#merchant tr.toSell {
+    border: 1px solid #638500;
+}
+#merchant tr.toSell td {
+    font-weight: bold;
+}
+
+#merchant table tr.borderb td {
+    border-bottom: 1px dotted #848484;
+}
+
+#merchant table td.bordered {
+    border: 1px dotted #848484;
+}
+
+#merchant table {
+    margin: 10px;
+    width: 550px;
+    border-collapse: collapse;
+}
+
+#merchant h3 {
+    float: left;
+    padding-bottom: 15px;
+    width: 625px;
+}
+
+#merchant td {
+    background-color: #0D1014;
+}
+
+#merchant tr.traderActions {
+    height: 200px;
+}
+#merchant td#toSell {
+    text-align: right;
+    width: 100px;
+}
+#merchant td#toSell span {
+    margin-right: 9px;
+}
+#merchant td.rate {
+    font-size: 25px;
+    font-weight: 700;
+}
+
+#merchant td.rate2 {
+    font-size: 9px;
+}
+
+#merchant tr.alt td {
+    background-color: #13181D;
+}
+
+#merchant td.rate2 a:link,
+#merchant td.rate2 a:visited,
+.no-touch #merchant td.rate2 a:hover,
+#merchant td.rate2 a:active{
+    text-decoration: none;
+}
+
+#merchant .tradebutton {
+    display: block;
+    margin: 10px auto;
+    padding: 2px 3px;
+    background-color:#51B40E;
+    color:#e3e3e3;
+    cursor:pointer;
+}
+
+#merchant .textinput {
+    float: left;
+    text-align:right;
+}
+
+#merchant a.close_details {
+    position: absolute;
+    right: 70px;
+    top: 9px;
+}
+
+.buttonTraderNewRate, a.buttonTraderNewRate {
+    background:transparent url("/img/icons/0ed35b70444cfac32f4959575b565c.gif") no-repeat 0 0;
+    color:#fff;
+    margin:5px auto;
+    cursor: pointer;
+    display: block;
+    font-weight:700;
+    font-size: 10px;
+    height: 27px;
+    line-height: 27px;
+    text-align: center;
+    text-shadow: 0 1px 2px #0C1014;
+    width: 155px;
+    padding-left: 20px;
+    text-decoration: none;
+}
+
+.no-touch .buttonTraderNewRate:hover {
+    background:transparent url("/img/icons/0ed35b70444cfac32f4959575b565c.gif") no-repeat 0 -27px;
+    color:#fff;
+    text-decoration: none;
+}
+
+#merchant td.newRate { padding: 3px 3px 10px 3px; }
+#merchant .btn_blue { margin: 0 0 15px 0; font-size: 10px;}
+
+#traderOverview #div_traderAuctioneer .right_content {
+    height: 367px;
+}
+#traderOverview #div_traderImportExport .left_content {
+    height: 210px;
+}
+#traderOverview #div_traderImportExport .left_footer {
+    margin-top: -1px;
+}
+
+#traderOverview #loadingOverlay {
+    background: url("/img/icons/2a489343c072939cd1f81491d16036.png") no-repeat;
+    display: none;
+    padding: 2px;
+    position: absolute;
+    width: 68px;
+    z-index: 1000;
+    left: 294px;
+    top: 176px;
+}
+
+#traderOverview #loadingOverlay.auctioneer,
+#traderOverview #loadingOverlay.importexport{
+    left: 453px;
+}
+#traderOverview #loadingOverlay.resources,
+#traderOverview #loadingOverlay.scrap{
+    left: 118px;
+}
+#traderOverview #loadingOverlay.resources,
+#traderOverview #loadingOverlay.auctioneer{
+    top: 100px;
+}
+#traderOverview #loadingOverlay.scrap,
+#traderOverview #loadingOverlay.importexport{
+    top: 326px;
+}
+#traderOverview .history_content .item_img,
+#happyedit ul#items img{
+    border-width: 1px;
+    border-style: solid;
+    border-radius: 3px;
+}
+
+#traderOverview  .item_img.r_epic,
+#happyedit ul#items img.epic { border-color: #854195; }
+#traderOverview .history_content .item_img.r_buddy,
+#happyedit ul#items img.buddy { border-color: #37618e; }
+#traderOverview .history_content .item_img.r_common,
+#happyedit ul#items img.common { border-color: #834b2d; }
+#traderOverview .history_content .item_img.r_uncommon,
+#happyedit ul#items img.uncommon { border-color: #80868f; }
+#traderOverview .history_content .item_img.r_rare,
+#happyedit ul#items img.rare { border-color: #ba7f23; }
+
+
+
+
+/********************************************
+Equipment
+********************************************/
+/* CSS Document
+ * @descrition: This is the stylesheet for the following Equipment Screens:
+ *  - Shop, Shop Details and Inventory;
+ *  - Equipment and Inventory Boxes on Overview
+ *  - Equipment on Imerium
+ * @autor: Stefanie Knoth
+ * last changed: 12.04.2012
+*/
+
+/********************************************/
+/************* ALLGEMEINE STYLES ************/
+/******************************************/
+
+#shop .filter a.active > span,
+#shop a.dm_button,
+.no-touch #shop a.dm_button:hover,
+#shop .sale_badge,
+#traderOverviewcomponent .sale_badge,
+#activeBuffDetails .sale_badge,
+#activeBuffDetails .sale_badge.disabled,
+#buffBar .activate_item {
+    background: url("/img/icons/f49f4260ff20f815d0a6470ed55ad3.png") no-repeat;
+}
+
+
+/********************************************/
+/***************** SHOP *****************/
+/******************************************/
+
+#shop #planet {
+    background: url("/img/icons/dbba5547458345f9e3b3baa09c3ef2.jpg") no-repeat;
+    height: 250px;
+}
+#shop .c-left, #shop .c-right {
+    top: 214px;
+}
+#shop #buttonz {
+    background: none;
+    min-height: 555px;
+    margin: 3px auto 25px;
+    text-align: center;
+    width: 667px;
+}
+
+/* @TODO: use this for all #buttonz boxes */
+#shop #buttonz .header {
+    background: url("/img/icons/10e31cd5234445e4084558ea3506ea.gif") no-repeat;
+    height: 28px;
+}
+#shop #buttonz .content {
+    background: url("/img/icons/db530b4ddcbe680361a6f837ce0dd7.gif") repeat-y;
+    min-height: 220px;
+    position: relative;
+}
+#shop #buttonz .footer {
+    background: url("/img/icons/04a7b39dc27c29c4c2cadd3fd44ec0.gif") no-repeat;
+    bottom: -17px;
+    height: 29px;
+    left: 0;
+    position: absolute;
+    width: 667px;
+    z-index: 1;
+}
+
+#shop #itemBox {
+    display: inline-block;
+    position: relative;
+    width: 621px;
+    height: 400px;
+    padding: 5px;
+    -khtml-border-radius: 0 0 5px 5px;
+    -webkit-border-radius: 0 0 5px 5px; /* Saf3-4, iOS 1-3.2, Android ≤1.6 */
+    -moz-border-radius: 0 0 5px 5px; /* FF1-3.6 */
+    border-radius: 0 0 5px 5px; /* Opera 10.5, IE9, Saf5, Chrome, FF4, iOS 4, Android 2.1+ */
+    z-index: 2;
+}
+
+#shop #itemBox,
+#activeBuffDetails .active_item_details,
+#activeBuffDetails .anythingWindow {
+    background: #1c242d url("/img/icons/5fbbb1876fcff20a8a265c06862495.png") 0 -180px repeat-x; /* Old browsers */
+    background: -moz-linear-gradient(top,  #1c242d 0%, #10181e 100%); /* FF3.6+ */
+    background: -webkit-gradient(linear, left top, left bottom, color-stop(0%,#1c242d), color-stop(100%,#10181e)); /* Chrome,Safari4+ */
+    background: -webkit-linear-gradient(top,  #1c242d 0%,#10181e 100%); /* Chrome10+,Safari5.1+ */
+    background: -o-linear-gradient(top,  #1c242d 0%,#10181e 100%); /* Opera 11.10+ */
+    background: -ms-linear-gradient(top,  #1c242d 0%,#10181e 100%); /* IE10+ */
+    background: linear-gradient(top,  #1c242d 0%,#10181e 100%); /* W3C */
+}
+
+/* Tabs */
+#shop .to_shop,
+#shop .to_inventory { width: 314px; }
+
+#shop .to_shop { margin: 13px 0 0 3px; }
+
+#shop .to_shop_icon,
+#shop .to_inventory_icon {
+    background: url("/img/icons/aea029ec41eebf71b804ac46df7a8f.png") no-repeat 100% -85px;
+    display: inline-block;
+    padding: 0 60px 0 0;
+}
+#shop .to_inventory_icon {background-position: 100% -132px;}
+#shop .to_shop.active .to_shop_icon,
+#shop .to_shop.hover .to_shop_icon {background-position: 100% 5px;}
+#shop .to_inventory.active .to_inventory_icon,
+#shop .to_inventory.hover .to_inventory_icon {background-position: 100% -42px;}
+
+#shop .to_inventory.bought_item_notice { color: #fff;}
+
+/* Filter */
+#shop .aside {
+    float: left;
+    width: 200px;
+}
+
+#shop .aside .btn_confirm {
+    display: table-cell;
+    line-height: 16px;
+    vertical-align: middle;
+    width: 164px;
+}
+
+#shop .aside .btn_wrap {
+    margin: 10px 2px 0 2px;
+    position: relative;
+}
+
+#shop .listfilter {
+    color: #848484;
+    min-height: 207px;
+    text-align: left;
+    background: #090d12 url("/img/icons/5fbbb1876fcff20a8a265c06862495.png") 0 -590px repeat-x; /* Old browsers */
+    background: -moz-linear-gradient(top,  rgba(20,29,37,0.8) 0%, rgba(9,13,18,0.8) 100%); /* FF3.6+ */
+    background: -webkit-gradient(linear, left top, left bottom, color-stop(0%,rgba(20,29,37,0.8)), color-stop(100%,rgba(9,13,18,0.8))); /* Chrome,Safari4+ */
+    background: -webkit-linear-gradient(top,  rgba(20,29,37,0.8) 0%,rgba(9,13,18,0.8) 100%); /* Chrome10+,Safari5.1+ */
+    background: -o-linear-gradient(top,  rgba(20,29,37,0.8) 0%,rgba(9,13,18,0.8) 100%); /* Opera 11.10+ */
+    background: -ms-linear-gradient(top,  rgba(20,29,37,0.8) 0%,rgba(9,13,18,0.8) 100%); /* IE10+ */
+    background: linear-gradient(top,  rgba(20,29,37,0.8) 0%,rgba(9,13,18,0.8) 100%); /* W3C */
+    position: relative;
+    padding: 0 0 55px 0;
+}
+#shop .listfilter li {
+    cursor: pointer;
+    cursor: hand;
+    line-height: 31px;
+    list-style: none;
+    margin: 2px;
+    border: 1px solid transparent;
+}
+.no-touch#shop .listfilter li:hover,
+#shop .listfilter li.active {
+    background: #3d4b5b url("/img/icons/5fbbb1876fcff20a8a265c06862495.png") 0 -990px repeat-x; /* Old browsers */
+    background: -moz-linear-gradient(top,  #3d4b5b 0%, #2b343f 49%, #1f262d 50%, #1f2934 100%); /* FF3.6+ */
+    background: -webkit-gradient(linear, left top, left bottom, color-stop(0%,#3d4b5b), color-stop(49%,#2b343f), color-stop(50%,#1f262d), color-stop(100%,#1f2934)); /* Chrome,Safari4+ */
+    background: -webkit-linear-gradient(top,  #3d4b5b 0%,#2b343f 49%,#1f262d 50%,#1f2934 100%); /* Chrome10+,Safari5.1+ */
+    background: -o-linear-gradient(top,  #3d4b5b 0%,#2b343f 49%,#1f262d 50%,#1f2934 100%); /* Opera 11.10+ */
+    background: -ms-linear-gradient(top,  #3d4b5b 0%,#2b343f 49%,#1f262d 50%,#1f2934 100%); /* IE10+ */
+    background: linear-gradient(top,  #3d4b5b 0%,#2b343f 49%,#1f262d 50%,#1f2934 100%); /* W3C */
+    border: 1px solid #111a22;
+}

@@ -1,0 +1,739 @@
+
+*+html #traderOverview #div_traderAuctioneer .left_box .left_content .overlay { margin-left: -100px; }
+
+#traderOverview .div_trader .left_box .left_footer {
+    background: url("/img/icons/4ae88977dce87d1ec5db4d58439ff6.gif") no-repeat;
+    height: 20px;
+}
+#traderOverview .div_trader .right_box {
+    margin: 0 0 0 229px;
+    height: auto;
+    width: 431px;
+    position: relative;
+}
+
+#traderOverview .div_trader .noAuctionOverlay {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    background-color: #0D1218;
+    z-index: 50;
+    opacity: .8;
+    filter: alpha(opacity=80);
+}
+
+#traderOverview .div_trader .right_box .right_header {
+    background: url("/img/icons/5d82db8bdc8d0677b0c4ec6d71f538.gif") no-repeat transparent;
+    height: 33px;
+    text-align: center;
+}
+#traderOverview .div_trader .right_box .right_content {
+    background: url("/img/icons/26da74ca77f0bdb1b5eb182ef72fe8.gif") repeat-y;
+    min-height: 345px;
+    padding: 13px 0 0 0;
+    position: relative;
+}
+#traderOverview .div_trader #resourceTraderCall.right_box .right_content,
+#traderOverview #resourceTraderCall .content,
+#traderOverview #div_traderResources .left_box .left_content {
+    padding: 0;
+    min-height: 160px;
+}
+#traderOverview #div_traderImportExport .right_box .right_content { min-height: 300px; }
+*+html #traderOverview .div_trader .right_box .right_header,
+*+html #traderOverview .div_trader .right_box .right_content,
+*+html #traderOverview .div_trader .right_box .right_footer { width: 431px; margin: 0 0 0 -12px; }
+
+#traderOverview .div_trader .right_box .right_footer {
+    background: url("/img/icons/a71a82479a628f58a8f25509b8cac4.gif") no-repeat;
+    height: 20px;
+}
+
+#traderOverview .div_trader .even { background-color: #0d1218;}
+#traderOverview .div_trader .odd { background-color: #121a23;}
+
+/* Auktionator */
+/* Auktionator Left */
+#traderOverview .div_trader .left_box .image_140px {
+    height: 140px;
+    width: 140px;
+    margin: 15px auto;
+    position: relative;
+}
+#traderOverview .div_trader .left_box .detail_button {
+    background: url("/img/icons/2fdbfb9b4367313510bd42f4d1395d.png") no-repeat left bottom;
+    display: block;
+    height: 140px;
+    left: 0;
+    position: absolute;
+    text-decoration: none;
+    top: 0;
+    width: 140px;
+    z-index: 2;
+}
+
+#traderOverview .div_trader .left_box .detail_button.r_rare_140px { background-position: 0 0; }
+#traderOverview .div_trader .left_box .detail_button.r_uncommon_140px { background-position: -141px 0; }
+#traderOverview .div_trader .left_box .detail_button.r_common_140px { background-position: -282px 0; }
+#traderOverview .div_trader .left_box .detail_button.r_buddy_140px { background-position: -423px 0; }
+#traderOverview .div_trader .left_box .detail_button.r_epic_140px { background-position: -564px 0; }
+
+#traderOverview .div_trader .left_box .ecke {
+    color: #FF9600;
+    float: left;
+    font-size: 13px;
+    left: 10px;
+    position: relative;
+    text-align: right;
+    top: 120px;
+    width: 120px;
+}
+#traderOverview .div_trader .left_box .auction_info {
+    font-size: 15px;
+    height: 45px;
+    padding: 0 5px 15px;
+}
+#traderOverview .div_trader .left_box .auction_detail {
+    display: block;
+    height: 17px;
+    line-height: 17px;
+    padding: 3px;
+    text-align: left;
+    width: 189px;
+}
+#traderOverview .div_trader .left_box .detail_value {
+    color: #fff;
+    display: block;
+    height: 17px;
+    padding: 3px;
+    text-align: left;
+    text-decoration: none;
+    width: 189px;
+}
+*+html #traderOverview .div_trader .left_box .detail_value { }
+/***** Dropdown for planet Selection (auctioneer and import/export) ******/
+
+#traderOverview .source {
+    background: url("/img/icons/959a4123aecfd2de881188648e6f71.gif") no-repeat 0 0;
+    display: inline-block;
+    height: 30px;
+    width: 37px;
+    margin: 0 0 0 3px;
+}
+#traderOverview .source.planet {
+}
+#traderOverview .source.moon {
+    background-position: -37px 0;
+}
+#traderOverview .source.honor {
+    background-position: -76px 0;
+    margin-right: 10px;
+}
+#traderOverview .source.hover,
+#traderOverview .source.selected { background-position: 0 -30px; }
+#traderOverview .moon.hover,
+#traderOverview .moon.selected { background-position: -37px -30px; }
+#traderOverview .honor.hover,
+#traderOverview .honor.selected { background-position: -76px -30px; }
+#traderOverview .selectWrapper {
+    display: block;
+    height: 40px;
+    margin-right: 15px;
+    text-align: right;
+    position: absolute;
+    top: 0;
+    right: 0;
+}
+#traderOverview .currentPlanet,
+#traderOverview .toggleLink {
+    background: url("/img/icons/853a6164b751f2ffa84849ab70aebb.gif") no-repeat;
+    color: #848484;
+
+    display: inline-block;
+
+    height: 31px;
+    padding: 0 0 0 20px;
+    text-align: left;
+    text-decoration: none;
+    width: 235px;
+    vertical-align: top;
+}
+
+#traderOverview .toggleLink.honor {
+    background: none;
+}
+
+#traderOverview .toggleLink img { margin: 8px 0 0 0;}
+#traderOverview .option_source {
+    position: relative;
+    top: -3px;
+    width: 165px;
+    height: 15px;
+    display: inline-block;
+    text-overflow: ellipsis;
+    overflow: hidden;
+    white-space: nowrap;
+    line-height: 15px;
+}
+
+#traderOverview .currentPlanet { margin: 0 0 0 240px; }
+
+#traderOverview .togglePanel {
+    background: #181f26;
+    border: 2px solid #000;
+    color: #848484;
+    margin: 0 38px 0 0;
+    padding: 4px;
+    text-align: left;
+    text-decoration: none;
+    width: 193px;
+
+    position: absolute;
+    z-index: 10;
+    border-top: none;
+
+    right: 15px;
+    top: 30px;
+}
+
+#traderOverview .togglePanel li {
+    cursor: pointer;
+    list-style: none;
+    padding: 0 0 0 3px;
+}
+
+/***** End Dropdown for planet Selection ******/
+
+#traderOverview .auction_history {
+    font-size: 11px;
+    height: auto;
+    margin: 5px 10px 0;
+    width: 650px;
+}
+#traderOverview .auction_history .history_header {
+    background: url("/img/icons/e9a4aae5433b88a8a0eea95aa2feab.gif") no-repeat;
+    text-align: center;
+}
+#traderOverview .auction_history .history_content {
+    background: url("/img/icons/ce8524fb61f99882b496c105b37956.gif") repeat-y;
+    padding: 6px 15px;
+    height: auto;
+}
+#traderOverview .auction_history .history_footer {
+    background: url("/img/icons/edda30d6228d559e8fd41fd9d57296.gif") no-repeat;
+    height: 20px;
+}
+#traderOverview .div_trader .auction_history li {
+    height: 33px;
+    list-style: none;
+}
+#traderOverview .div_trader .auction_history .item_img {
+    display: inline-block;
+    float: left;
+    height: 30px;
+    margin: 0;
+    width: 30px;
+}
+#traderOverview .auction_history .detail {
+    display: inline-block;
+    float: left;
+    line-height: 30px;
+    padding: 0 5px;
+    text-align: right;
+}
+#traderOverview .auction_history .sum { width: 150px; }
+#traderOverview .auction_history .player {
+    text-align: left;
+    padding-left: 40px;
+    width: 230px;
+}
+#traderOverview .auction_history .date_time { width: 130px; }
+#traderOverview .more {
+    float: right;
+    margin: 0 15px 0 0;
+}
+#traderOverview .auction_history .more_auctions_li { display: none; }
+
+
+/* Auktionator Right */
+
+#traderOverview .div_trader .slider_resources {
+    height: 70px;
+    margin: 2px 10px;
+}
+#traderOverview .div_trader .slider_resources.first {
+    margin: 0 10px 0;
+    padding: 40px 0 0 0;
+}
+
+#traderOverview .div_trader .resource_label {
+    float: left;
+    margin: 1px 2px;
+    position: relative;
+}
+
+#traderOverview .div_trader .right_box .value-control {
+    cursor: pointer;
+    float: left;
+    height: 22px;
+    margin: 0 3px 0 3px;
+    position: relative;
+    text-indent: -9999px;
+    width: 19px;
+}
+#traderOverview .div_trader .right_box .less { background: url("/img/icons/086053976a12c564e42cf8b50e6e41.png")  no-repeat 0 0; }
+#traderOverview .div_trader .right_box .more { background: url("/img/icons/086053976a12c564e42cf8b50e6e41.png") no-repeat -35px 0; }
+#traderOverview .div_trader .right_box .max {
+    background: url("/img/icons/086053976a12c564e42cf8b50e6e41.png") repeat scroll -54px 0 transparent;
+    margin: 1px 0 0 3px;
+    width: 23px;
+}
+
+#merchant a.setMaxValue {
+    background: url("/img/icons/220ba93a2077a9f4338e313354ee19.png") no-repeat;
+    height: 32px;
+    width: 32px;
+    display: block;
+}
+
+
+#traderOverview .div_trader .right_box .less.hover { background: url("/img/icons/086053976a12c564e42cf8b50e6e41.png") no-repeat 0 -22px; }
+#traderOverview .div_trader .right_box .more.hover { background: url("/img/icons/086053976a12c564e42cf8b50e6e41.png") no-repeat -35px -22px; }
+#traderOverview .div_trader .right_box .max.hover { background: url("/img/icons/086053976a12c564e42cf8b50e6e41.png") no-repeat -54px -22px; }
+
+#traderOverview .resourceAmount {
+    font-size: 16px;
+    text-align: right;
+    width: 190px;
+    margin: 0 5px 0 2px;
+}
+
+#traderOverview .table_ressources {
+    color: #848484;
+    font-size: 12px;
+    margin: 35px 0 0 11px;
+    position: relative;
+    width: 395px;
+    z-index: 0;
+}
+#traderOverview .max_hint {
+    margin: 0 0 10px 0;
+    text-align: center;
+}
+#traderOverview .table_ressources_sum {
+    margin-right: 20px;
+    width: 400px;
+    font-size: 12px;
+    color: #848484;
+    bottom: 40px;
+    position: absolute;
+    right: 0;
+}
+
+#traderOverview td.auctionInfo {
+    height: 25px;
+    text-align: right;
+    padding-right: 3px;
+}
+
+#traderOverview #div_traderAuctioneer .max_planet_res,
+#traderOverview #div_traderImportExport .max_planet_res{
+    font-size: 10px;
+    padding: 0 0 8px;
+    text-align: center;
+    width: 120px;
+}
+
+#traderOverview #div_traderAuctioneer .multiplier,
+#traderOverview #div_traderImportExport .multiplier {
+    text-align: center;
+    font-size: 15px;
+    font-weight: 700;
+    width: 80px;
+}
+
+#traderOverview .div_trader .right_box .label {
+    display: inline-block;
+    float: left;
+    height: 15px;
+    margin: 0;
+    text-align: right;
+    width: 275px;
+}
+
+#traderOverview .div_trader .simple_input {
+    background: #0d1014;
+    color: #848484;
+    height: 20px;
+    margin: 0;
+    text-align: right;
+    width: 115px;
+    display: inline-block;
+}
+
+#traderOverview .div_trader .right_box .label_bottom_margin {
+    margin-bottom: 15px;
+}
+
+#traderOverview .div_trader .right_box .overbid {
+    color: #d43635;
+    font-weight: bold;
+}
+#traderOverview .div_trader .right_box .overbid_text {
+    background: url("/img/icons/7474daa3a810352a6d2e2fde750826.gif") no-repeat;
+    color: #d43635;
+    font-weight: bold;
+    height: auto;
+    line-height: 18px;
+    padding: 0 0 0 25px;
+    text-align: left;
+    bottom: 0;
+    left: 15px;
+    position: absolute;
+}
+
+/* Scrap Trader */
+
+/* Trader Button Styles */
+#traderOverview .bargain,
+#traderOverview #div_traderScrap .scrap_it,
+#traderOverview .div_trader .right_box .pay {
+    background: url("/img/icons/86fae2d27eccc9e7c260fc99de410c.png") no-repeat;
+    color: #fff;
+    cursor: pointer;
+    cursor: hand;
+    float: right;
+    font-weight: bold;
+    height: 38px;
+    line-height: 38px;
+    margin: 20px 15px 0 0;
+    position: relative;
+    text-align: center;
+    text-decoration: none;
+    text-shadow: 1px 1px 2px #171E25, 0 0 8px #226000;
+    width: 163px
+}
+#traderOverview #div_traderScrap .bargain { margin: 12px 15px 0 0; }
+#traderOverview #div_traderScrap .scrap_it { margin: 15px 36px 0 0; }
+#traderOverview .bargain.hover,
+.no-touch #traderOverview .bargain:hover,
+#traderOverview #div_traderScrap .scrap_it.hover,
+.no-touch #traderOverview #div_traderScrap .scrap_it:hover,
+.no-touch #traderOverview .div_trader .right_box .pay:hover { background: url("/img/icons/86fae2d27eccc9e7c260fc99de410c.png") no-repeat 0 -38px; }
+#traderOverview .bargain.disabled,
+#traderOverview  #div_traderScrap .scrap_it.disabled,
+#traderOverview .bargain.disabled:hover,
+#traderOverview  #div_traderScrap .scrap_it.disabled:hover { background: url("/img/icons/86fae2d27eccc9e7c260fc99de410c.png") no-repeat 0 -76px; }
+#traderOverview  #div_traderScrap .scrap_it.hidden { visibility: hidden; }
+
+
+#traderOverview .got_item_text {
+    font-weight: 700;
+}
+
+#div_traderScrap .allornonewrap {
+    margin: 15px 0 0 36px;
+    width: 78px;
+}
+
+#traderOverview .div_trader .right_box .pay {
+    margin: 10px 20px 0 0;
+    bottom: 0;
+    right: 0;
+    position: absolute;
+}
+#traderOverview .div_trader .right_box .pay.hover { background-position:0  -38px; }
+#traderOverview .div_trader .right_box .pay.disabled { background-position:0  -76px; }
+/* Trader Button Styles End*/
+
+/* Scrap Trader  Left */
+
+#traderOverview .scrap_trader_img {
+    display: block;
+    float: left;
+    margin: 0 3px;
+    height: 140px;
+    width: 140px;
+}
+#traderOverview .scrap_trader_quote {
+    font-size: 11px;
+    font-style: italic;
+    height: 52px;
+    text-align: left;
+}
+
+#traderOverview .offer_label {
+    color: #6F9FC8;
+    float: left;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 14px;
+    margin: 10px 7px 5px;
+    text-align: left;
+    width: 175px;
+}
+#traderOverview .offer {
+    background: #131a22;
+    border: 1px solid #000;
+    color: #fff;
+    float: left;
+    font-size: 13px;
+    height: 140px;
+    margin: auto 4px;
+    position: relative;
+    text-align: center;
+    width: 38px;
+}
+#traderOverview #div_traderScrap .scrap_offer_amount {
+    background: rgb(71,150,23); /* Old browsers */
+    background: -moz-linear-gradient(left, rgba(71,150,23,1) 0%, rgba(44,121,3,1) 50%, rgba(71,150,23,1) 100%); /* FF3.6+ */
+    background: -webkit-gradient(linear, left top, right top, color-stop(0%,rgba(71,150,23,1)), color-stop(50%,rgba(44,121,3,1)), color-stop(100%,rgba(71,150,23,1))); /* Chrome,Safari4+ */
+    background: -webkit-linear-gradient(left, rgba(71,150,23,1) 0%,rgba(44,121,3,1) 50%,rgba(71,150,23,1) 100%); /* Chrome10+,Safari5.1+ */
+    background: -o-linear-gradient(left, rgba(71,150,23,1) 0%,rgba(44,121,3,1) 50%,rgba(71,150,23,1) 100%); /* Opera11.10+ */
+    background: -ms-linear-gradient(left, rgba(71,150,23,1) 0%,rgba(44,121,3,1) 50%,rgba(71,150,23,1) 100%); /* IE10+ */
+    filter: progid:DXImageTransform.Microsoft.gradient( startColorstr='#479617', endColorstr='#479617',GradientType=1 ); /* IE6-9 */
+    background: linear-gradient(left, rgba(71,150,23,1) 0%,rgba(44,121,3,1) 50%,rgba(71,150,23,1) 100%); /* W3C */
+    bottom: 1px;
+    height: 70px;
+    left: 1px;
+    position: absolute;
+    width: 36px;
+}
+#traderOverview .bargain_cost {
+    font-size: 11px;
+    padding: 3px 0 0 0;
+    text-align: center;
+}
+/* Scrap Trader Right */
+
+#traderOverview #div_traderScrap .item {
+    float: left;
+    height: 95px;
+    margin: 4px;
+    width: 80px;
+}
+*+html #traderOverview #div_traderScrap .item {
+    height: 80px;
+    padding-bottom: 15px;
+}
+
+#traderOverview .buildingimg { margin: 0 0 3px 0; }
+
+#traderOverview .ship_amount {
+    font-size: 10px;
+    height: 11px;
+    left: 8px;
+    line-height: 11px;
+    padding-bottom: 2px;
+    text-align: center;
+    width: 45px;
+}
+#traderOverview #merchant .max,
+#traderOverview #div_traderScrap .max {
+    background:url("/img/icons/d324f444e6a74acbe6346b3545061e.gif") no-repeat;
+    cursor: pointer;
+    display: inline-block;
+    height: 11px;
+    overflow: hidden;
+    position: relative;
+    top: 3px;
+    margin: 0;
+    width: 14px;
+}
+*+html #traderOverview #div_traderScrap .max { top: 0;}
+#traderOverview #merchant .max { top: 5px; }
+
+#traderOverview #div_traderScrap .off .max {
+    background: url("/img/icons/e9e099800911bdeb24fb6b1b970c40.gif") no-repeat scroll 0 0 transparent;
+}
+#traderOverview #div_traderScrap .off a {
+    cursor: default;
+}
+#traderOverview #div_traderScrap .on .max.active,
+.no-touch #traderOverview #div_traderScrap .on .max:hover,
+#traderOverview #div_traderScrap .on .max:link,
+#traderOverview #div_traderScrap .on .max:visited {
+    background: url("/img/icons/fa0c8ee62604e3af52e6ef297faf3c.gif") no-repeat scroll 0 0 transparent;
+}
+
+#traderOverview .scrap_ships,
+#traderOverview .scrap_defense {
+    background: url("/img/icons/548bc30b8ed3413d7d0f0ac1bc6f80.gif") no-repeat;
+    cursor: pointer;
+    cursor: hand;
+    display: inline-block;
+    float: left;
+    height: 22px;
+    padding: 4px 0 0 0;
+    text-align: center;
+    width: 177px;
+}
+#traderOverview .scrap_ships.selected,
+#traderOverview .scrap_defense.selected {
+    background: url("/img/icons/548bc30b8ed3413d7d0f0ac1bc6f80.gif") no-repeat 0 -26px;
+    color: #fff;
+}
+#traderOverview .scrap_ships { margin: 0 0 0 34px; }
+
+#traderOverview .info_scrap_success {
+    background: url("/img/icons/bc6f81a39e1b6d3b359a1b237cad1d.png") no-repeat scroll 3px 3px #1E272E;
+    font-size: 11px;
+    height: auto;
+    left: 170px;
+    padding: 3px 3px 3px 40px;
+    position: relative;
+    text-align: left;
+    top: -180px;
+    width: 200px;
+}
+
+/* Anything Slider Modifications for Scrap Trader */
+
+#traderOverview .sliderWrapper {
+    width: 400px;
+    height: 225px;
+    margin-left: 15px;
+}
+
+#traderOverview div.anythingSlider {
+    float: left;
+
+
+    padding: 0 25px 5px 22px;
+}
+
+*+html #traderOverview div.anythingSlider { margin: 0 0 0 -9px; }
+
+#traderOverview div.anythingSlider .anythingWindow {
+    border-left: 1px solid #22313b;
+    border-right: 1px solid #22313b;
+    border-bottom: 1px solid #22313b;
+}
+/* Navigation Arrows */
+#traderOverview div.anythingSlider .arrow a {
+    background: url("/img/icons/8262d3e0a091b16540301a19ed6240.png") no-repeat;
+    display: block;
+    height: 168px;
+    margin: -90px 0 0 0; /* half height of image */
+    text-align: center;
+    outline: 0;
+    width: 16px;
+}
+
+#traderOverview div.anythingSlider .forward a {
+    background-position: -67px 0;
+    margin-right: 2px;
+}
+#traderOverview div.anythingSlider .back a {
+    background-position: -18px 0;
+    margin-left: 4px;
+}
+.no-touch #traderOverview div.anythingSlider .forward a:hover,
+#traderOverview div.anythingSlider .forward a.hover {
+    background-position: -83px 0;
+}
+
+#traderOverview div.anythingSlider .forward.disabled a,
+.no-touch #traderOverview div.anythingSlider .forward.disabled a:hover,
+#traderOverview div.anythingSlider .forward.disabled a.hover { background-position: -51px 0; }
+#traderOverview div.anythingSlider .back.disabled a,
+.no-touch #traderOverview div.anythingSlider .back.disabled a:hover,
+#traderOverview div.anythingSlider .back.disabled a.hover { background-position: -34px 0; }
+
+
+
+/* ***** Import / Export ******** */
+#traderOverview .import_export_quote {
+    font-size: 11px;
+    font-style: italic;
+    height: auto;
+    margin: 10px 3px 10px 0;
+    text-align: left;
+}
+
+#traderOverview .import_price {
+    display: block;
+    color: #fff;
+    float: left;
+    font-size: 14px;
+    font-weight: bold;
+    height: 20px;
+    margin: 3px 0 8px;
+    text-align: left;
+    width: 48px;
+}
+#traderOverview .resource_amount {
+    color: #848484;
+    float: left;
+    font-size: 16px;
+    height: 22px;
+    padding: 6px 4px;
+    position: relative;
+    text-align: right;
+    width: 135px;
+
+}
+
+#traderOverview .price {
+    color: #848484;
+    float: right;
+    font-size: 14px;
+    height: 20px;
+    position: relative;
+    text-align: right;
+    width: 135px;
+    margin: 3px 0 8px;
+
+}
+#traderOverview #div_traderScrap .resource_amount {
+    height: 23px;
+    padding: 5px 4px;
+    width: 125px;
+}
+
+#traderOverview #div_traderImportExport .res_info {
+    float: left;
+    margin-top: 7px;
+}
+
+#traderOverview #div_traderImportExport .bar {
+    background: url("/img/icons/86cb9df5e6598f13f1ab4da23cbfa5.png") no-repeat -180px 0;
+    height: 8px;
+    margin-top: 17px;
+    position: relative;
+    width: 180px;
+}
+
+#traderOverview .bargain_overlay {
+    background: -moz-linear-gradient(top, rgba(13,16,20,1) 0%, rgba(16,24,31,1) 19%, rgba(16,24,31,1) 49%, rgba(16,24,31,1) 81%, rgba(13,16,20,1) 100%); /* FF3.6+ */
+    background: -webkit-gradient(linear, left top, left bottom, color-stop(0%,rgba(13,16,20,1)), color-stop(19%,rgba(16,24,31,1)), color-stop(49%,rgba(16,24,31,1)), color-stop(81%,rgba(16,24,31,1)), color-stop(100%,rgba(13,16,20,1))); /* Chrome,Safari4+ */
+    background: -webkit-linear-gradient(top, rgba(13,16,20,1) 0%,rgba(16,24,31,1) 19%,rgba(16,24,31,1) 49%,rgba(16,24,31,1) 81%,rgba(13,16,20,1) 100%); /* Chrome10+,Safari5.1+ */
+    background: -o-linear-gradient(top, rgba(13,16,20,1) 0%,rgba(16,24,31,1) 19%,rgba(16,24,31,1) 49%,rgba(16,24,31,1) 81%,rgba(13,16,20,1) 100%); /* Opera11.10+ */
+    background: -ms-linear-gradient(top, rgba(13,16,20,1) 0%,rgba(16,24,31,1) 19%,rgba(16,24,31,1) 49%,rgba(16,24,31,1) 81%,rgba(13,16,20,1) 100%); /* IE10+ */
+    filter: progid:DXImageTransform.Microsoft.gradient( startColorstr='#f20d1014', endColorstr='#f20d1014',GradientType=0 ); /* IE6-9 */
+    background: linear-gradient(top, rgba(13,16,20,1) 0%,rgba(16,24,31,1) 19%,rgba(16,24,31,1) 49%,rgba(16,24,31,1) 81%,rgba(13,16,20,1) 100%); /* W3C */
+
+    height: 290px;
+    margin: 0 0 0 8px;
+    position: absolute;
+    padding: 20px 0 0 0;
+    text-align: left;
+    width: 415px;
+    z-index: 4;
+}
+#traderOverview .bargain_left_overlay {
+    background: -moz-linear-gradient(top, rgba(24,31,39,1) 0%, rgba(33,43,56,1) 19%, rgba(33,43,56,1) 49%, rgba(33,43,56,1) 81%, rgba(24,31,39,1) 100%); /* FF3.6+ */
+    background: -webkit-gradient(linear, left top, left bottom, color-stop(0%,rgba(24,31,39,1)), color-stop(19%,rgba(33,43,56,1)), color-stop(49%,rgba(33,43,56,1)), color-stop(81%,rgba(33,43,56,1)), color-stop(100%,rgba(24,31,39,1))); /* Chrome,Safari4+ */
+    background: -webkit-linear-gradient(top, rgba(24,31,39,1) 0%,rgba(33,43,56,1) 19%,rgba(33,43,56,1) 49%,rgba(33,43,56,1) 81%,rgba(24,31,39,1) 100%); /* Chrome10+,Safari5.1+ */
+    background: -o-linear-gradient(top, rgba(24,31,39,1) 0%,rgba(33,43,56,1) 19%,rgba(33,43,56,1) 49%,rgba(33,43,56,1) 81%,rgba(24,31,39,1) 100%); /* Opera11.10+ */
+    background: -ms-linear-gradient(top, rgba(24,31,39,1) 0%,rgba(33,43,56,1) 19%,rgba(33,43,56,1) 49%,rgba(33,43,56,1) 81%,rgba(24,31,39,1) 100%); /* IE10+ */
+    filter: progid:DXImageTransform.Microsoft.gradient( startColorstr='#cc181f27', endColorstr='#cc181f27',GradientType=0 ); /* IE6-9 */
+    background: linear-gradient(top, rgba(24,31,39,1) 0%,rgba(33,43,56,1) 19%,rgba(33,43,56,1) 49%,rgba(33,43,56,1) 81%,rgba(24,31,39,1) 100%); /* W3C */
+
+    height: 310px;
+    left: 25px;
+    margin: 0 0 0 -4px;
+    position: absolute;
+    width: 204px;
+    z-index: 4;
+}

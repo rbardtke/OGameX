@@ -1,0 +1,390 @@
+
+
+/* Faster transition in Safari for less noticable fractional font-size issue */
+@media not all and (min-resolution:.001dpcm) {
+    @supports (-webkit-appearance:none) {
+        .labeled-textfield > input,
+        .labeled-textfield > input + span,
+        .labeled-textfield > textarea,
+        .labeled-textfield > textarea + span,
+        .labeled-textfield > input + span::before,
+        .labeled-textfield > input + span::after,
+        .labeled-textfield > textarea + span::before,
+        .labeled-textfield > textarea + span::after {
+            transition-duration: 0.1s;
+        }
+    }
+}
+/* end labeled textfield */
+
+/* start unlabeled textfield */
+.unlabeled-textfield {
+    --pure-material-safari-helper1: rgb(var(--pure-material-primary-rgb, 33, 150, 243));
+    position: relative;
+    display: inline-block;
+    padding-top: 6px;
+    font-family: var(--pure-material-font, "Roboto", "Segoe UI", BlinkMacSystemFont, system-ui, -apple-system);
+    font-size: 12px;
+    line-height: 1.5;
+    width: 125px;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+/* Input, Textarea */
+.unlabeled-textfield > input[type=number]::-webkit-inner-spin-button,
+.unlabeled-textfield > input[type=number]::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    appearance: none;
+    margin: 0;
+}
+.unlabeled-textfield > input[type=number] {
+    -moz-appearance: textfield;
+}
+
+.unlabeled-textfield > input,
+.unlabeled-textfield > textarea {
+    box-sizing: border-box;
+    margin: 0;
+    border: solid 1px; /* Safari */
+    border-color: rgba(var(--pure-material-onsurface-rgb, 200, 200, 200), 0.6);
+    border-radius: 4px;
+    padding: 5px 8px 5px;
+    width: 100%;
+    height: inherit;
+    color: rgba(var(--pure-material-onsurface-rgb, 200, 200, 200), 0.87);
+    background-color: #223341 !important;
+    box-shadow: none; /* Firefox */
+    font-family: inherit;
+    font-size: inherit;
+    line-height: inherit;
+    caret-color: rgb(var(--pure-material-primary-rgb, 33, 150, 243));
+    transition: border 0.2s, box-shadow 0.2s;
+}
+
+/* Hover */
+.unlabeled-textfield:hover > input,
+.unlabeled-textfield:hover > textarea {
+    border-color: rgba(var(--pure-material-onsurface-rgb, 255, 255, 255), 0.87);
+}
+
+.unlabeled-textfield:hover > input:not(:focus):placeholder-shown,
+.unlabeled-textfield:hover > textarea:not(:focus):placeholder-shown {
+    border-color: rgba(var(--pure-material-onsurface-rgb, 255, 255, 255), 0.87);
+}
+
+/* Placeholder-shown */
+.unlabeled-textfield > input:not(:focus):placeholder-shown,
+.unlabeled-textfield > textarea:not(:focus):placeholder-shown {
+    border-top-color: rgba(var(--pure-material-onsurface-rgb, 200, 200, 200), 0.6);
+}
+
+/* Focus */
+.unlabeled-textfield > input:focus,
+.unlabeled-textfield > textarea:focus {
+    border-color: rgb(var(--pure-material-primary-rgb, 33, 150, 243));
+    outline: none;
+}
+
+/* Disabled */
+.unlabeled-textfield> input:disabled,
+.unlabeled-textfield > input:disabled + span,
+.unlabeled-textfield > textarea:disabled,
+.unlabeled-textfield > textarea:disabled + span {
+    border-color: rgba(var(--pure-material-onsurface-rgb, 255, 255, 255), 0.38) !important;
+    border-top-color: transparent !important;
+    color: rgba(var(--pure-material-onsurface-rgb, 0, 0, 0), 0.38);
+    pointer-events: none;
+}
+
+.unlabeled-textfield > input:disabled:placeholder-shown,
+.unlabeled-textfield > textarea:disabled:placeholder-shown {
+    border-top-color: rgba(var(--pure-material-onsurface-rgb, 255, 255, 255), 0.38) !important;
+}
+
+/* end unlabeled textfield */
+
+#validate {
+	background: transparent;
+	color:#848484;
+	font-family: Verdana, Arial, SunSans-Regular, sans-serif;
+	font-size:12px;
+	width:405px;
+    padding: 10px 15px;
+	text-shadow: 0 0 0 darkgrey;
+}
+
+#validate .wrapper {
+	position:relative;
+}
+
+#validate .header,
+#validate .content,
+#validate .footer {
+	padding:0 15px;
+	width:405px;
+}
+
+#validate .header {
+	background: transparent url("/img/icons/153c9aead8b1a04b9d3790aa73e7ce.gif") no-repeat;
+	height: 29px;
+}
+
+#validate .content {
+	background: transparent url("/img/icons/1e4b8a8d5165b9b29182c8ef16382f.gif") repeat-y;
+	font-size:11px;
+	height:250px;
+	overflow:auto;
+	padding-top:20px;
+	padding-bottom:20px;
+}
+
+#validate .content p{ padding: 0 10px;}
+
+#validate .footer {
+	background: transparent url("/img/icons/43f05d4e45fd191f8ced7d0f7e165c.gif") no-repeat;
+	height:29px;
+}
+
+
+
+#validate h1 span { display:block; padding-top:7px;}
+
+
+#validate a.close_details img { cursor:pointer;}
+
+
+.clearfloat {
+/* this class should be placed on a div or break element
+and should be the final element before the close of
+a container that should fully contain a float */
+	clear:both;
+    height:0;
+    font-size: 1px;
+    line-height: 0;
+}
+
+#validateButton {
+	background: url("/img/icons/f5f81e8302aaad56c958c033677fb8.png") 0  -241px;
+	cursor:pointer;
+	display:block;
+	margin:20px auto;
+	width:104px;
+	height: 37px;
+}
+
+.no-touch #validateButton:hover {
+    background-position: -104px -241px;
+}
+
+#validateButton span{
+	color:#1E3310;
+	cursor:pointer;
+	display:block;
+	font-size:14px;
+	font-weight:700;
+	line-height: 34px;
+	text-align:center;
+	text-transform:uppercase;
+}
+
+#validate a.goto {
+	color:#848484;
+	display:block;
+	margin:10px;
+	text-align:center;
+	text-decoration:underline;
+}
+
+.no-touch #validate a.goto:hover { 	color:#c1c1c1;}
+
+#validate .attention {
+	color:#f1f1f1;
+	display:block;
+	padding-top:5px;
+	text-align:center;
+}
+#validate .good {	border:2px dashed #1cff1c;}
+#validate .bad {	border:2px dashed #ff1c1c; }
+#validate .errormsg {
+	color:#f1f1f1;
+	display:block;
+	margin:10px 0;
+	padding:20px 0;
+	text-align:center;
+}
+
+/* Wreck Field Section Styles */
+.wreck-field-section {
+    margin-top: 15px;
+}
+
+.wreck-field-section .content-box-s {
+    background: #1a1a1a;
+    border: 1px solid #3a3a3a;
+    border-radius: 5px;
+}
+
+.wreck-field-section .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 15px;
+    background: #252525;
+    border-bottom: 1px solid #3a3a3a;
+    border-radius: 4px 4px 0 0;
+}
+
+.wreck-field-section .header h3 {
+    color: #8a8a8a;
+    font-size: 12px;
+    font-weight: normal;
+    text-transform: uppercase;
+    margin: 0;
+}
+
+.wreck-field-section .timer-info {
+    color: #6a6a6a;
+    font-size: 10px;
+}
+
+.wreck-field-section .timer {
+    color: #1be01b;
+    font-weight: bold;
+}
+
+.wreck-field-section .content {
+    padding: 15px;
+}
+
+.wreck-field-ships .ships-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 15px;
+}
+
+.wreck-field-ships .ships-table tr {
+    border-bottom: 1px solid #2a2a2a;
+}
+
+.wreck-field-ships .ships-table tr:last-child {
+    border-bottom: none;
+}
+
+.wreck-field-ships .ships-table td {
+    padding: 5px 8px;
+    vertical-align: middle;
+}
+
+.wreck-field-ships .ship-icon {
+    width: 30px;
+    text-align: center;
+}
+
+.wreck-field-ships .ship-name {
+    color: #c0c0c0;
+    font-size: 11px;
+    width: 120px;
+}
+
+.wreck-field-ships .ship-count {
+    color: #ffffff;
+    font-weight: bold;
+    font-size: 11px;
+    text-align: right;
+    width: 60px;
+}
+
+.wreck-field-ships .repair-progress {
+    width: 150px;
+    text-align: center;
+}
+
+.wreck-field-actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 15px;
+    flex-wrap: wrap;
+}
+
+.start-repairs-btn,
+.complete-repairs-btn,
+.burn-wreck-field-btn {
+    background: linear-gradient(to bottom, #2a7a2a, #1a5a1a);
+    border: 1px solid #3a8a3a;
+    color: #ffffff;
+    padding: 8px 15px;
+    border-radius: 3px;
+    cursor: pointer;
+    font-size: 11px;
+    font-weight: bold;
+    text-transform: uppercase;
+    transition: all 0.2s ease;
+}
+
+.start-repairs-btn:hover,
+.complete-repairs-btn:hover {
+    background: linear-gradient(to bottom, #3a8a3a, #2a7a2a);
+    border-color: #4a9a4a;
+}
+
+.burn-wreck-field-btn {
+    background: linear-gradient(to bottom, #7a2a2a, #5a1a1a);
+    border-color: #8a3a3a;
+}
+
+.burn-wreck-field-btn:hover {
+    background: linear-gradient(to bottom, #8a3a3a, #7a2a2a);
+    border-color: #9a4a4a;
+}
+
+.repair-status {
+    margin-top: 15px;
+    padding: 10px;
+    background: #1f1f1f;
+    border: 1px solid #2f2f2f;
+    border-radius: 3px;
+}
+
+.repair-timer {
+    margin-bottom: 8px;
+    font-size: 11px;
+    color: #c0c0c0;
+}
+
+.repair-timer .timer {
+    color: #1be01b;
+    font-weight: bold;
+    margin-left: 5px;
+}
+
+.repair-progress-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.progress-bar {
+    flex: 1;
+    height: 12px;
+    background: #2a2a2a;
+    border: 1px solid #3a3a3a;
+    border-radius: 6px;
+    overflow: hidden;
+}
+
+.progress-fill {
+    height: 100%;
+    background: linear-gradient(to right, #1be01b, #15c015);
+    transition: width 1s linear;
+}
+
+.progress-text {
+    color: #ffffff;
+    font-size: 10px;
+    font-weight: bold;
+    min-width: 35px;
+    text-align: right;
+}

@@ -1,0 +1,837 @@
+
+.addParticipantBtn {
+    width: 20px;
+    height: 20px;
+    border-radius: 10px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: linear-gradient(160deg, rgba(232,225,225,1) 0%, rgba(6,148,11,1) 65%, rgba(2,24,2,1) 100%);
+    font-weight: bolder;
+    font-size: 14px;
+    border: 1px solid #ada7a7;
+    cursor: pointer;
+}
+.addParticipantBtn:hover {
+    filter: brightness(130%);
+}
+.removeParticipantBtn {
+    width: 20px;
+    height: 20px;
+    border-radius: 10px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: linear-gradient(160deg, rgba(232,225,225,1) 0%, rgba(148,6,6,1) 65%, rgba(2,24,2,1) 100%);
+    font-weight: bolder;
+    font-size: 14px;
+    border: 1px solid #ada7a7;
+    cursor: pointer;
+}
+.removeParticipantBtn.disabled {
+    border: 1px solid #999999 !important;
+    opacity: 0.3;
+    cursor: not-allowed;
+}
+.removeParticipantBtn:hover {
+    filter: brightness(130%);
+}
+.refreshSimInfoBtn {
+    width: 20px;
+    height: 20px;
+    border-radius: 4px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background-image: url(/img/icons/5f666fdcd134db000a804b66fac589.png) !important;
+    background-size: contain;
+    background-repeat: no-repeat;
+    font-weight: bolder;
+    font-size: 14px;
+    border: 1px solid #ada7a7;
+    cursor: pointer;
+}
+.refreshSimInfoBtn:hover {
+    filter: brightness(130%);
+}
+
+/*combatsim-list single-simulation {*/
+/*    display: flex;*/
+/*    justify-content: flex-start;*/
+/*    align-items: center;*/
+/*    gap: 3px;*/
+/*    min-height: 24px;*/
+/*    font-family: Verdana, Arial, SunSans-Regular, sans-serif;*/
+/*    font-size: 12px;*/
+/*    color: #b2b2b3;*/
+/*}*/
+/*combatsim-list single-simulation div {*/
+/*    display: flex;*/
+/*    align-items: center;*/
+/*    gap: 3px;*/
+/*    flex: 1 1 0;*/
+/*    width: 0;*/
+/*}*/
+
+
+
+fleet-content[siminfo] group-title {
+    margin: 8px 0 5px -7px !important;
+}
+fleet-content[siminfo] share-section {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+}
+fleet-content[siminfo] shared-to {
+    width: 50%;
+    display: flex;
+    flex-direction: column;
+    row-gap: 4px;
+}
+fleet-content[siminfo] share-adction {
+    width: 45%;
+    display: flex;
+    flex-direction: column;
+}
+fleet-content[siminfo] search-row {
+    display: flex;
+    justify-content: flex-start;
+    align-items: center;
+    gap: 3px;
+    min-height: 24px;
+    font-family: Verdana, Arial, SunSans-Regular, sans-serif;
+    font-size: 12px;
+    color: #b2b2b3;
+    flex-direction: row;
+}
+
+fleet-content[siminfo] search-row:hover {
+    background-color: #2b3341 !important;
+}
+fleet-content[siminfo] search-row div {
+    width: 0;
+    flex-grow: 1;
+}
+fleet-content[siminfo] search-row:not(:hover) > search-actions-empty {
+    width: 25px;
+}
+fleet-content[siminfo] search-row:hover > search-actions {
+    display: flex;
+    gap: 3px;
+    justify-content: flex-end;
+    width: 25px;
+}
+fleet-content[siminfo] search-row search-actions {
+    display: none;
+    width: 25px;
+}
+fleet-content[siminfo] shared-participant {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+fleet-content[siminfo] sim-log {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    row-gap: 4px;
+}
+fleet-content[siminfo] .simLogEntry {
+    font-size: 11px;
+    font-style: italic;
+}
+fleet-content[siminfo] .simLogTime {
+    font-family: monospace;
+    font-style: normal;
+}
+fleet-content[siminfo] .simLogName {
+    color: #6F9FC8;
+    font-weight: 600;
+}
+fleet-content[siminfo] combatsim-shortinfo {
+    margin-top: 7px;
+}
+fleet-content[siminfo] .noentries {
+    width: 100%;
+    height: 50px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+fleet-content[siminfo] shared-to .emoji {
+    min-width: 20px !important;
+}
+fleet-content[siminfo] shared-to .emoji.deactivated {
+    cursor: pointer;
+}
+characterclass-bonus {
+    width: 100%;
+    padding: 0 5px 5px;
+}
+characterclass-bonus characterclass-icon {
+    margin-top: 6px;
+}
+characterclass-bonus .technology-fullrow {
+    justify-content: space-between;
+}
+
+.combatSimResultOverlay {
+    overflow-y: auto;
+}
+
+#combatSimResultContainer {
+    display: flex;
+    width: 100%;
+    height: 100%;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    flex-direction: column;
+    overflow: auto;
+}
+
+#combatSimResultContainer > .resultHeader {
+    width: 100%;
+    height: 100px;
+    background-size: contain;
+    background-position: center;
+    background-repeat: no-repeat;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+#combatSimReport {
+    display: flex;
+    width: 100%;
+    flex-direction: row;
+    flex-wrap: wrap;
+}
+
+.resultHeader > .ribbon {
+    font-size: 20px;
+    font-weight: bold;
+    color: #fff;
+
+    --s: 1.3em; /* the ribbon size */
+    --d: .3em;  /* the depth */
+    --c: .8em;  /* the cutout part */
+
+    padding: 0 calc(var(--s) + .5em) var(--d);
+    line-height: 1.8;
+    background:
+            conic-gradient(at left  var(--s) bottom var(--d),
+            #0000 25%,#0008 0 37.5%,#0004 0) 0   /50% 100% no-repeat,
+            conic-gradient(at right var(--s) bottom var(--d),
+            #0004 62.5%,#0008 0 75%,#0000 0) 100%/50% 100% no-repeat;
+    clip-path: polygon(0 var(--d), var(--s) var(--d),var(--s) 0,calc(100% - var(--s)) 0,calc(100% - var(--s)) var(--d),100% var(--d),calc(100% - var(--c)) calc(50% + var(--d)/2),100% 100%,calc(100% - var(--s) - var(--d)) 100%,calc(100% - var(--s) - var(--d)) calc(100% - var(--d)),calc(var(--s) + var(--d)) calc(100% - var(--d)),calc(var(--s) + var(--d)) 100%,0 100%,var(--c) calc(50% + var(--d)/2));
+
+    width: fit-content;
+}
+
+.resultHeader > .ribbon.winAttacker {
+    background-color: #127210;
+}
+
+.resultHeader > .ribbon.winDefender {
+    background-color: #CC333F;
+}
+
+.resultHeader > .ribbon.draw {
+    background-color: #085885;
+}
+
+/* COMBAT SIM ROUNDS START*/
+
+#combatSimRoundsContainer {
+    display: flex;
+    width: 675px;
+    flex-direction: column;
+}
+
+#combatSimRoundsContainer .combat_round_list {
+    display: flex;
+    justify-content: center;
+    gap: 5px;
+    font-size: 10px;
+}
+
+#combatSimRoundsContainer .combat_round_list .selectRoundBtn > span {
+    font-size: 10px;
+    padding: 2px;
+}
+
+#combatSimRoundsContainer .repairedDefensesContainer > li {
+    display: flex;
+    align-items: center;
+    padding-top: 4px;
+    padding-bottom: 4px;
+}
+
+#combatSimRoundsContainer .repairedDefensesContainer > li > span.detail_list_txt {
+    flex-grow: 1;
+}
+
+#combatSimRoundsContainer .roundStatistic {
+    width: 95%;
+    margin-left: 5px;
+    margin-top: 5px;
+    padding: 5px;
+    background-color: rgba(66,66,66,0.3);
+}
+
+#combatSimRounds {
+    display: flex;
+    flex-direction: row;
+}
+
+#combatSimRounds .attackerCharacterClass,
+#combatSimRounds .defenderCharacterClass,
+#combatSimRounds .attackerAllianceClass,
+#combatSimRounds .defenderAllianceClass {
+    display: flex;
+    gap: 5px;
+    align-items: center;
+}
+
+#combatSimRounds .military_ships > li.odd,
+#combatSimRounds .civil_ships > li.odd,
+#combatSimRounds .defence_techs > li.odd {
+    background-color: #0D1014;
+}
+
+#combatSimRounds .military_ships > li.even,
+#combatSimRounds .civil_ships > li.even,
+#combatSimRounds .defence_techs > li.even {
+    background-color: #182028;
+}
+
+/* COMBAT SIM ROUNDS END*/
+
+/* COMBAT SIM LOOT RESULTS START*/
+#combatSimLootResults {
+    display: flex;
+    flex-direction: column;
+    width: 425px;
+    min-width: 500px;
+}
+
+#combatSimLootResults .tooltip {
+    color: #848484;
+}
+
+#combatSimLootResults #resourceOutcome {
+    border: 2px solid #3a75a7;
+    height: 100%;
+}
+#resourceOutcome .lootDistribution,
+#resourceOutcome .debrissum,
+#resourceOutcome .debrissumAfterCombat,
+#resourceOutcome .lossprofit {
+    margin-left: 6px;
+}
+#resourceOutcome .lootPercentage {
+    margin-left: 7px;
+    font-weight: bold;
+}
+
+#resourceOutcome .debrisInfo {
+    display: flex;
+}
+#resourceOutcome .debrisInfo .moonChanceInfo {
+    width: 90%;
+    display: flex;
+    justify-content: flex-start;
+    flex-direction: column;
+    align-items: center;
+    background-color: rgba(66,66,66,0.3);
+}
+#resourceOutcome .debrisInfo .moonChanceBg {
+    justify-content: center;
+    display: flex;
+    align-items: flex-start;
+    flex-grow: 1;
+}
+#resourceOutcome .debrisInfo .moonChance {
+    background: url(/img/icons/c9643df71b262232a4d66e591f7543.gif) no-repeat center;
+    height: 30px;
+    width: 37px;
+    opacity: 0.4;
+}
+#resourceOutcome .debrisInfo .moonChancePercentage {
+    font-weight: bold;
+    color: white;
+    text-shadow: -1px 0 black, 0 1px black, 1px 0 black, 0 -1px black;
+    font-size: 12px;
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    justify-content: center;
+    display: flex;
+    align-items: center;
+    text-align: center;
+}
+#resourceOutcome .debrisInfo .moonContainer {
+    position: relative;
+    height: 30px;
+    width: 37px;
+    display: flex;
+    justify-content: center;
+}
+
+#resourceOutcome .debrissumAfterCombat,
+#resourceOutcome .debrissum {
+    width: 400px;
+    border: 2px solid #000000;
+}
+#resourceOutcome .lootDistribution {
+    width: 97%;
+    border: 2px solid #000000;
+}
+#resourceOutcome .lootDistribution div,
+#resourceOutcome .debrissumAfterCombat div,
+#resourceOutcome .debrissum div {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 3px;
+    min-height: 24px;
+}
+#resourceOutcome .lootDistribution > div:nth-child(even),
+#resourceOutcome .debrissumAfterCombat > div:nth-child(even),
+#resourceOutcome .debrissum > div:nth-child(even) {
+    background-color: #0D1014;
+}
+#resourceOutcome .lootDistribution > div:nth-child(odd),
+#resourceOutcome .debrissumAfterCombat > div:nth-child(odd),
+#resourceOutcome .debrissum > div:nth-child(odd) {
+    background-color: #182028;
+}
+
+#resourceOutcome .debrissumAfterCombat div.debDesc,
+#resourceOutcome .debrissum div.debDesc {
+    justify-content: flex-start;
+    min-width: 150px;
+}
+#resourceOutcome .debrissumAfterCombat div.debHeader div,
+#resourceOutcome .debrissum div.debHeader div {
+    justify-content: center;
+}
+#resourceOutcome .debrissumAfterCombat div div,
+#resourceOutcome .debrissum div div {
+    flex: 1 1 0;
+    width: 0;
+    padding-right: 3px;
+}
+#resourceOutcome .lootDistribution div.lootDesc {
+    justify-content: flex-start;
+    min-width: 150px;
+}
+#resourceOutcome .lootDistribution div.lootHeader div {
+    justify-content: center;
+}
+#resourceOutcome .lootDistribution div div {
+    flex: 1 1 0;
+    width: 0;
+    padding-right: 3px;
+}
+
+#resourceOutcome .profitAttackers .desc,
+#resourceOutcome .profitDefenders .desc {
+    display: flex;
+    justify-content: center;
+    background-color: #182028;
+    line-height: 20px;
+    font-weight: bold;
+}
+#resourceOutcome .profitAttackers .lossprofit,
+#resourceOutcome .profitDefenders .lossprofit {
+    display: flex;
+    width: 400px;
+    gap: 3px;
+    border: 2px solid #000000;
+    background: #000;
+}
+#resourceOutcome .profitAttackers .lossprofit .losses,
+#resourceOutcome .profitAttackers .lossprofit .profit,
+#resourceOutcome .profitDefenders .lossprofit .losses,
+#resourceOutcome .profitDefenders .lossprofit .profit {
+    width: 50%;
+}
+#resourceOutcome .profitAttackers .lossprofit .details div,
+#resourceOutcome .profitDefenders .lossprofit .details div {
+    display: flex;
+    align-items: center;
+    line-height: 20px;
+}
+#resourceOutcome .profitAttackers .lossprofit .details > div:nth-child(odd),
+#resourceOutcome .profitDefenders .lossprofit .details > div:nth-child(odd) {
+    background-color: #0D1014;
+}
+#resourceOutcome .profitAttackers .lossprofit .details > div:nth-child(even),
+#resourceOutcome .profitDefenders .lossprofit .details > div:nth-child(even) {
+    background-color: #182028;
+}
+#resourceOutcome .profitAttackers .lossprofit .details div div,
+#resourceOutcome .profitDefenders .lossprofit .details div div {
+    justify-content: end;
+}
+#resourceOutcome .profitAttackers .lossprofit .details div div.totalDesc,
+#resourceOutcome .profitDefenders .lossprofit .details div div.totalDesc {
+    justify-content: start !important;
+}
+#resourceOutcome .profitAttackers .lossprofit .details div > resource-icon,
+#resourceOutcome .profitAttackers .lossprofit .details div > div,
+#resourceOutcome .profitDefenders .lossprofit .details div > resource-icon,
+#resourceOutcome .profitDefenders .lossprofit .details div > div {
+    flex: 1 1 0;
+    width: 0;
+    padding-right: 3px;
+}
+
+/* COMBAT SIM LOOT RESULTS END*/
+
+#commandercomponent {
+    position: absolute;
+    top: 32px;
+    right:0;
+    float: right;
+}
+
+#officers {
+    position: relative;
+    left: auto !important;
+    top: auto !important;
+    display: inline-block;
+}
+
+/* ****************** Small Officer and Resource Images ************************** */
+.smallOfficer,
+.officer20,
+.officer32 {
+    display: inline-block;
+    float: left;
+}
+
+.smallOfficer {
+    background: transparent url("/img/icons/e34a98c3f2c9e66a2d3cdfee94c513.jpg") 0px 0px no-repeat;
+    height: 26px;
+    width: 26px;
+
+}
+.smallOfficer.admiral { background-position: -25px 0; }
+.smallOfficer.engineer { background-position: -50px 0; }
+.smallOfficer.geologe { background-position: -75px 0; }
+
+.officer20 {
+    background: transparent url("/img/icons/8568533160349e1bcd9b8ba6f00be2.jpg") 0px 0px no-repeat;
+    height: 20px;
+    width: 20px;
+}
+.officer20.admiral { background-position: -20px 0; }
+
+.officer32 {
+    background: transparent url("/img/icons/f593aa158c734df9e6223f00721981.jpg") 0px 0px no-repeat;
+    height: 32px;
+    width: 32px;
+}
+.officer32.admiral { background-position: -32px 0; }
+.officer32.engineer { background-position: -64px 0; }
+.officer32.geologe { background-position: -96px 0; }
+
+#officers a.commander { background-position: -45px 0; }
+#officers a.admiral { background-position: 0 0; }
+#officers a.engineer { background-position: -90px 0; }
+#officers a.geologist { background-position: -135px 0; }
+#officers a.technocrat { background-position: -180px 0; }
+#officers a.commander.on { background-position: -45px -45px; }
+#officers a.admiral.on { background-position: 0 -45px; }
+#officers a.engineer.on { background-position: -90px -45px; }
+#officers a.geologist.on { background-position: -135px -45px; }
+#officers a.technocrat.on { background-position: -180px -45px; }
+
+#officers img {
+    box-shadow: 0px 0px 5px black;
+    border-width:1px;
+    border-style: solid;
+    border-radius: 2px;
+    border-color: #000000;
+}
+#officers a { background-image: url("/img/icons/5cc4cca6a362b93d874107caabf3b4.png"); }
+body.halloween .officer32, #officers a.halloween {background: url("/img/icons/1dd6f8cce2b0fadc6870494a75f83d.jpg") no-repeat}
+
+#officers, #officers.all, #officers.one {
+    height: 32px;
+    padding: 3px;
+    display: block;
+    position: relative;
+}
+
+.lang-gr #links .leftmenu li .officers {
+    font-size: 10px;
+}
+
+/* Offiziere */
+
+#officers {
+    text-align: left;
+}
+
+#officers a:link,
+#officers a:visited,
+.no-touch #officers a:hover,
+#officers a:active {
+    text-decoration:none;
+    display: inline-block;
+    height: 32px;
+    width: 32px;
+}
+
+#officers.one, #officers.all {
+    -webkit-border-radius: 5px;
+    -moz-border-radius: 5px;
+    border-radius: 5px;
+    border: 1px solid black;
+}
+
+#officers.one {
+    border-color: #80868F;
+}
+
+#officers.all {
+    border-color: #E7AE46;
+}
+
+#officers.shortTime {
+    border-color: #D43635;
+}
+
+/* ***************** Character Class Selection *********************************** */
+#commandercomponent #characterclass {
+    position: relative;
+    width:36px;
+    display: block;
+    transition: all 0.2s ease-in;
+    border-radius: 5px;
+    border: 1px solid #767b84;
+    height: 36px;
+    padding: 1px;
+}
+
+#commandercomponent #characterclass:hover {
+    transform: scale(1.2);
+    z-index: 2;
+}
+
+#commandercomponent #characterclass .sprite.medium {
+    width:32px;
+    height:32px;
+}
+
+#commandercomponent #characterclass a:link,
+#commandercomponent #characterclass a:visited,
+.no-touch #commandercomponent #characterclass a:hover,
+#commandercomponent #characterclass a:active {
+    text-decoration:none;
+    display: inline-block;
+    height: 36px;
+    width: 36px;
+
+    border:1px solid #111111;
+    border-radius: 2px;
+    background-color: #111f;
+    padding-left:1px;
+    padding-top: 1px;
+
+    box-sizing: border-box;
+}
+
+/* ***************** Lifeform link *********************************** */
+#commandercomponent #lifeform {
+    position: relative;
+    width:36px;
+    display: block;
+    transition: all 0.2s ease-in;
+    border-radius: 5px;
+    border: 1px solid #767b84;
+    height: 36px;
+    padding: 1px;
+}
+
+#commandercomponent #lifeform:hover {
+    transform: scale(1.2);
+    z-index: 2;
+}
+
+#commandercomponent #lifeform a>div {
+    width:32px;
+    height:32px;
+}
+#commandercomponent #lifeform .resourceIcon.population {
+    background-position-x: -344px;
+}
+#commandercomponent #lifeform .lifeform-item-icon {
+    background-position-y: -280px;
+}
+#commandercomponent #lifeform .lifeform-item-icon.lifeform1 {
+    background-position-x: -4px;
+}
+#commandercomponent #lifeform .lifeform-item-icon.lifeform2 {
+    background-position-x: -40px;
+}
+#commandercomponent #lifeform .lifeform-item-icon.lifeform3 {
+    background-position-x: -75px;
+}
+#commandercomponent #lifeform .lifeform-item-icon.lifeform4 {
+    background-position-x: -110px;
+}
+
+#commandercomponent #lifeform a:link,
+#commandercomponent #lifeform a:visited,
+.no-touch #commandercomponent #lifeform a:hover,
+#commandercomponent #lifeform a:active {
+    text-decoration:none;
+    display: inline-block;
+    height: 36px;
+    width: 36px;
+
+    border:1px solid #111111;
+    border-radius: 2px;
+    background-color: #111f;
+    padding-left:1px;
+    padding-top: 1px;
+
+    box-sizing: border-box;
+}
+
+/***
+    Category UI elements
+ */
+
+/* start toggle-switch */
+toggle-switch {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: #333;
+    margin: -1px 3px 3px 3px;
+    position: relative;
+    border-radius: 50px;
+    box-shadow: inset 0px 1px 1px rgba(0,0,0,0.5), 0px 1px 0px rgba(255,255,255,0.2);
+
+    /* if different size is needed adjust this */
+    width: 60px;
+    height: 19px;
+}
+
+toggle-switch::after {
+    content: "OFF";
+    color: #000;
+    position: absolute;
+    z-index: 0 !important;
+    font-weight: bold;
+    text-shadow: 1px 1px 0px rgba(255,255,255,.15);
+    text-transform: uppercase;
+
+    /* if different size is needed adjust this */
+    font: 11px/22px Arial, sans-serif;
+    right: 5px;
+}
+
+toggle-switch::before {
+    content: "ON";
+    color: #27ae60;
+    position: absolute;
+    z-index: 0 !important;
+    font-weight: bold;
+    text-transform: uppercase;
+
+    /* if different size is needed adjust this */
+    left: 5px;
+    font: 11px/22px Arial, sans-serif;
+ }
+
+toggle-switch > label {
+    display: block;
+    cursor: pointer;
+    position: absolute;
+    z-index: 1 !important;
+    background: rgb(252,255,244);
+    background: linear-gradient(180deg, rgba(252,255,244,1) 0%, rgba(223,229,215,1) 40%, rgba(179,190,173,1) 100%);
+    border-radius: 50px;
+    transition: all 0.4s ease;
+    box-shadow: 0px 2px 5px 0px rgba(0,0,0,0.3);
+
+    /* if different size is needed adjust this */
+    width: 27px;
+    height: 13px;
+    top: 4px;
+    left: 3px;
+}
+
+toggle-switch > input[type=checkbox] {
+    visibility: hidden;
+}
+
+toggle-switch > input[type=checkbox]:checked + label {
+    /* if different size is needed adjust this */
+    left: 30px;
+}
+/* end toggle-switch */
+
+/* start square-checkbox*/
+square-checkbox {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    position: relative;
+    background: rgba(252,255,244,1);
+    background: linear-gradient(180deg, rgba(252,255,244,1) 0%, rgba(223,229,215,1) 40%, rgba(179,190,173,1) 100%);
+    box-shadow: inset 0px 1px 1px white, 0px 1px 3px rgba(0,0,0,0.5);
+
+    /* if different size is needed adjust this */
+    width: 20px;
+    height: 20px;
+}
+
+square-checkbox > label {
+    position: absolute;
+    cursor: pointer;
+    background: rgb(34,34,34);
+    background: linear-gradient(180deg, rgba(34,34,34,1) 0%, rgba(69,72,77,1) 100%);
+    box-shadow: inset 0px 1px 1px rgba(0,0,0,0.5), 0px 1px 0px rgba(255,255,255,1);
+
+    /* if different size is needed adjust this */
+    width: 16px;
+    height: 16px;
+    top: 2px;
+    left: 2px;
+}
+
+square-checkbox > label::after {
+    content: '';
+    position: absolute;
+    background: rgb(46,173,65);
+    background: linear-gradient(180deg, rgba(46,173,65,1) 0%, rgba(20,91,50,1) 100%);
+    box-shadow: inset 0px 1px 1px white, 0px 1px 3px rgba(0,0,0,0.5);
+    opacity: 0;
+
+    /* if different size is needed adjust this */
+    top: 2px;
+    left: 2px;
+    width: 12px;
+    height: 12px;
+}
+
+square-checkbox > label:hover::after {
+    opacity: 0.3;
+}
+
+square-checkbox > input[type=checkbox] {
+    visibility: hidden;
+}
+
+square-checkbox > input[type=checkbox]:checked + label:after {
+    opacity: 1;
+}

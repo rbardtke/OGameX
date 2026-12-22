@@ -1,0 +1,886 @@
+
+
+.ui-dialog .ui-dialog-content.overlayDiv, #popupContent.overlayDiv, .bbcodepreview.showAtallianceBroadcast {
+    background: #000000 url("/img/icons/d07c90d96bbc823d6d53953a94aacb.jpg") -100px -100px no-repeat;
+}
+
+div#planetDetails table {
+    z-index: 2;
+    position: absolute;
+}
+div#planetOptions {
+    z-index: 2;
+    position: relative;
+    height: 20px;
+    margin: 2px;
+}
+
+div#planetDetails {
+    height: 100px;
+}
+
+.planetMoveGalaxyCooldown {
+    line-height:17px;
+}
+
+.planetMoveOk,
+.planetMoveDefault,
+.planetMoveBreakup,
+.planetMoveInactive {
+    margin-right:0;
+    font-weight:bold;
+}
+#moveCountdown{
+    width:80px;
+    height:17px;
+    line-height:17px;
+    margin-left: 2px;
+    float:left;
+}
+
+.planetMoveOverviewGivUpLink,
+.planetMoveOverviewMoveLink {
+    padding:0 5px;
+    line-height:17px;
+    height:17px;
+}
+
+.planetMoveDefault {
+    background-position: -51px;
+}
+
+.planetMoveBreakup {
+    background-position: -17px;
+}
+
+.planetMoveOk {
+    background-position: -34px;
+}
+
+.planetMoveInactive{
+    background-position: -68px;
+}
+
+.planetMoveOverviewGivUpLink,
+.planetMoveGiveUp,
+#planetdata {
+    float:right;
+}
+.cancelMove img {
+    float: left;
+}
+
+.planetMoveBreakup,
+.planetMoveDefault,
+.planetMoveOverviewMoveLink,
+.colonize-active,
+.colonize-inactive {
+    /*float:left;*/
+}
+
+
+
+#planetOptions .planetMoveBreakup,
+#planetOptions .planetMoveInactive,
+#planetOptions .planetMoveOk {
+    float:left;
+}
+
+.colonize-active,
+.colonize-inactive,
+.planetMoveOk,
+.planetMoveDefault,
+.planetMoveBreakup,
+.planetMoveInactive,
+.settings {
+    /*margin: 1px 0 3px 2px;*/
+}
+.settings{
+    margin-right:2px;
+}
+
+.colonize-active{
+    background-position: -102px !important;
+}
+
+.colonize-inactive{
+    background-position: -119px !important;
+}
+
+#planetdata td{ padding:2px 5px;}
+
+#planetdata .date { font-weight:700 ;}
+
+#planetdata .date, td.desc { color: #6F9FC8;}
+#planetdata td.desc { font-weight: 700;}
+
+#planetdata .data { text-align:right;}
+
+#planetdata a:link,
+#planetdata a:visited,
+.no-touch #planetdata a:hover,
+#planetdata a:active {
+    color:#fff;
+    cursor:pointer;
+    text-decoration:none;
+}
+
+.no-touch #planetdata a:hover {text-decoration:underline;}
+
+/* =Mond */
+
+#overview #planet #moon {
+    left:30px;
+    position:absolute;
+    top:15px;
+}
+#overview #planet #planet_as_moon {
+    left:0;
+    position:absolute;
+    top:0;
+}
+
+#overview #planet #moon img {
+    width: 109px;
+    height: 109px;
+}
+
+#overview #planet #planet_as_moon img {
+    width: 135px;
+    height: 154px;
+}
+
+/* =Ecken */
+
+.c-left, .c-right {
+    height:39px;
+    width:28px;
+    position:absolute;
+    top:264px;
+    z-index: 0;
+}
+.c-left {
+    background:url("/img/icons/e7a3f8489bd4c9c45d14851020c656.gif") no-repeat;
+    left: 0;
+
+}
+
+.c-right {
+    background:url("/img/icons/7c3b7bb7038a638e9c122542398514.gif") no-repeat;
+    left: 642px;
+}
+
+/* Planeten rechts */
+
+#selectedplanet {
+    display:none;
+    left: 866px;
+    position: absolute;
+    top: 19px;
+}
+
+#selectedPlanetName {
+    display:none;
+    color:cyan;
+    height:16px;
+    left:866px;
+    position:absolute;
+    top:121px;
+    font-size:11px;
+    width:130px;
+}
+
+/* Boxen mitte */
+
+/* In Bau */
+
+/*#inhalt .content-box-s {    margin:5px 1px 1px 0px;}*/
+#pageContent .content-box-s .content {
+    min-height:46px;
+    height:auto !important;  /* für moderne Browser */
+    height: 46px;
+    padding-top: 2px;
+    position:relative;
+}
+
+#pageContent .content-box-s .content td.idle {
+    padding:10px 0;
+    text-align:center;
+    width:177px;
+}
+
+#pageContent .content-box-s .content td.idle a:link,
+#pageContent .content-box-s .content td.idle a:visited,
+#pageContent .content-box-s .content td.idle a:active {
+    display:block;
+    color:#fff;
+    text-decoration:none;
+}
+
+.no-touch #pageContent .content-box-s .content td.idle a:hover { text-decoration:underline;}
+
+#pageContent .content-box-s .content table.construction {
+    margin: 0;
+    padding: 3px;
+    font-size:11px;
+}
+#pageContent .content-box-s .content table.construction.active {
+    background: #171d23; /* Old browsers */
+    background: -moz-linear-gradient(top,  #171d23 0%, #101419 100%); /* FF3.6+ */
+    background: -webkit-gradient(linear, left top, left bottom, color-stop(0%,#171d23), color-stop(100%,#101419)); /* Chrome,Safari4+ */
+    background: -webkit-linear-gradient(top,  #171d23 0%,#101419 100%); /* Chrome10+,Safari5.1+ */
+    background: -o-linear-gradient(top,  #171d23 0%,#101419 100%); /* Opera 11.10+ */
+    background: -ms-linear-gradient(top,  #171d23 0%,#101419 100%); /* IE10+ */
+    background: linear-gradient(top,  #171d23 0%,#101419 100%); /* W3C */
+    filter: progid:DXImageTransform.Microsoft.gradient( startColorstr='#171d23', endColorstr='#101419',GradientType=0 ); /* IE6-9 */
+
+    border: 1px solid #171d23;
+    -webkit-border-radius: 3px; /* Saf3-4, iOS 1-3.2, Android ≤1.6 */
+    -moz-border-radius: 3px; /* FF1-3.6 */
+    border-radius: 3px; /* Opera 10.5, IE9, Saf5, Chrome, FF4, iOS 4, Android 2.1+ */
+;
+    width: 100%;
+}
+
+#pageContent .content-box-s .content table.queue {
+    margin-top: 5px;
+}
+
+#pageContent .content-box-s .content table.queue td {
+    font-size: 10px;
+    text-align: center;
+}
+
+
+/* Premium: cut cosntruction time in half */
+#pageContent .content-box-s .transport_ecke {
+    background: url("/img/icons/ae6b67d617f5b4a9ad508219ca02b8.png");
+    margin: 0 0  -18px 0;
+    padding: 1px 5px 2px 0;
+    position: relative;
+    text-align: right;
+    top: -16px;
+    width: 35px;
+}
+#pageContent .content-box-s .build-faster {
+    color: #fff;
+    float: left;
+    margin: 12px 0 5px 4px;
+    width: 176px;
+}
+
+#pageContent .content-box-s .build-faster-img,
+#pageContent .content-box-s .build-finish-img {
+    background: url("/img/icons/f67f646a967bc6e4f54dcfcc2c3f2b.png") -25px 0 no-repeat;
+    float: left;
+    height: 25px;
+    margin: 1px 7px 0 7px;
+    width: 25px;
+}
+
+#pageContent .content-box-s .order_dm {
+    margin-left: 7px;
+}
+
+#pageContent .content-box-s .build-faster.disabled .build-faster-img { background-position: -25px -50px;}
+#pageContent .content-box-s .build-finish-img { background-position: 0 0;}
+#pageContent .content-box-s .build-faster.disabled .build-finish-img { background-position: 0 -50px;}
+
+#pageContent .content-box-s .dm_cost,
+#pageContent .content-box-s .buy_dm{
+    color:#848484;
+    display: inline-block;
+}
+#pageContent .content-box-s .dm_cost .oldPrice{
+    text-decoration: line-through;
+    font-style: italic;
+}
+
+img.queuePic {
+    border:1px solid #141E26;
+    border-radius:3px;
+}
+a:hover img.queuePic { border-color: #E7AE46;}
+
+#pageContent .content-box-s .content table.queue td img.queuePic {
+    margin: 4px 4px 0 4px;
+}
+
+
+
+#pageContent .content-box-s .construction .first {  padding-left:0; padding-top:8px;  position: relative; width: 43px;}
+#pageContent .content-box-s .construction .first div {
+    position: relative;
+    text-align: center;
+}
+#pageContent .content-box-s .construction .data .desc {
+    padding-left:12px;
+    width: 130px;
+    vertical-align: middle;
+}
+#pageContent .content-box-s .construction .data .timer { color:#fff;}
+#pageContent .content-box-s .construction .data .ausbau { padding-top:8px;}
+#pageContent .content-box-s .level {    color:#a26d00;}
+
+#pageContent .content-box-s .construction .data .timeProdShip {    padding-top:5px; }
+#pageContent .content-box-s .construction .data .timeProdAll {     padding:5px 0 0 12px; }
+
+#pageContent .content-box-s .construction .data .timeProdAll .shipAllCountdown,
+#pageContent .content-box-s .construction .data .timeProdShip .shipCountdown {
+    color:#fff;
+    font-weight: 700;
+}
+
+#pageContent .content-box-s .content  table.construction tr.queue td {
+    color:#848484;
+    padding:4px 0;
+    text-align:center;
+    width:40px;
+}
+
+#pageContent .content-box-s .queue_link {
+    color: #fff;
+    display: block;
+    font-size: 11px;
+    margin: 0 2px;
+    text-align: center;
+    text-decoration: none;
+    width: 32px;
+}
+
+/* RECHTS  */
+
+#rechts .smallplanet a:link,
+#rechts .smallplanet a:visited,
+.no-touch #rechts .smallplanet a:hover,
+#rechts .smallplanet a:active { text-decoration:none;}
+
+#rechts #cutty .smallplanet { height:45px; }
+#rechts #norm .smallplanet { height: 81px; }
+
+#rechts .smallplanet {
+    margin: 0 0 14px 5px;
+    text-align:center;
+    width:130px;
+    overflow:visible;
+    position:relative;
+}
+
+#rechts #myPlanets .smallplanet {
+    height: 52px;
+    margin:0 0 1px;
+    width:auto;
+}
+
+#myPlanets .planetPic {
+    position:absolute;
+    left: 7px;
+    top: 6px;
+}
+
+#rechts .smallplanet a.constructionIcon,
+#rechts #myPlanets .smallplanet a.constructionIcon {
+    cursor:pointer;
+    display:block;
+    height:12px;
+    position:absolute;
+    top:9px;
+    right:19px;
+    width:12px;
+}
+
+#rechts #norm a.constructionIcon {
+    top:5px;
+    right:22px;
+}
+
+#rechts #myPlanets .smallplanet a.constructionIcon {
+    top: 22px;
+    left: 111px;
+}
+
+
+#rechts .smallplanet a.wreckFieldIcon,
+#rechts #myPlanets .smallplanet a.wreckFieldIcon {
+    cursor:pointer;
+    display:block;
+    height:16px;
+    position:absolute;
+    top: 34px;
+    left: 78px;
+    width:16px;
+}
+
+#rechts #norm a.wreckFieldIcon {
+    top: 34px;
+    left: 78px;
+}
+
+#rechts #myPlanets .smallplanet a.wreckFieldIcon {
+    top: 34px;
+    left: 78px;
+}
+
+#rechts #norm a.constructionIcon.moon {
+    top: 35px;
+    left: 0;
+}
+#rechts #cutty a.constructionIcon.moon {
+    top: 35px;
+    left: 20px;
+}
+
+#rechts .smallplanet a.planetlink:link,
+#rechts .smallplanet a.planetlink:visited {
+    display:block;
+    /*  height:60px; */
+    color:#6F9FC8;
+    padding-top: 4px;
+}
+
+#rechts #cutty .smallplanet a.planetlink:link,
+#rechts #cutty .smallplanet a.planetlink:visited {  height:45px;}
+
+#rechts #cutty #myPlanets a.planetlink:link,
+#rechts #cutty #myPlanets a.planetlink:visited{ height: 52px;}
+
+.no-touch #rechts .smallplanet a.planetlink:hover {
+    color:#9c0;
+}
+
+#rechts .smallplanet a.planetlink:active{   text-decoration:none;}
+
+#rechts .smallplanet a.active,
+#rechts .smallplanet a.active:link{
+    color: #9c0;
+    display:block;
+}
+
+#norm .active span.planet-name,
+#norm .active span.planet-koords { color: #9c0; font-weight: 700;}
+
+#rechts #myPlanets .active span.planet-name,
+#rechts #myPlanets .active span.planet-koords {
+    color: #9c0;
+    font-size: 11px;
+    font-weight:700;
+}
+
+#rechts  #myPlanets .active span.planet-koords {font-weight: 100;}
+
+.no-touch #rechts #cutty .smallplanet a.planetlink:hover, #rechts #cutty .smallplanet a.planetlink.active, #rechts #cutty .smallplanet a.planetlink.active:link {
+    display:block;
+    height:45px;
+    color:#9c0;
+}
+
+#rechts #cutty .smallplanet a.moonlink {
+    background-position: 6px 6px;
+}
+
+#rechts #myPlanets .smallplanet a.planetlink.active, #rechts #myPlanets .smallplanet a.planetlink.active:link {
+    color:#fff;
+}
+
+#myPlanets { width: 147px; }
+
+#rechts .smallplanet a.planetlink_inactive:link,
+#rechts .smallplanet a.planetlink_inactive:visited {
+    display:block;
+    height:70px;
+    text-decoration:none;
+    color:cyan;
+    cursor:default;
+}
+
+#rechts .smallplanet a.alert {
+    position:absolute;
+    left:21px;
+    top:5px;
+}
+
+#rechts #myPlanets .smallplanet a.alert,
+#rechts #myPlanets .smallplanet a.alert:link {
+    position:absolute;
+    left:123px;
+    top:22px;
+}
+
+#rechts .smallplanet a.moonlink {
+    position:absolute;
+    display:block;
+    left: 4px;
+    top: 16px;
+    padding: 10px;
+}
+
+#rechts #cutty  .smallplanet a.moonlink {
+    left:14px;
+    top:34px;
+}
+
+#rechts #cutty .smallplanet a.moonlink {top:14px;} /* 19px */
+
+#rechts #myPlanets .smallplanet a.moonlink {
+    left: -5px;
+    top: 21px;
+} /* 19px */
+
+#rechts a.alert span.activity {
+    background: url("/img/icons/91ad13c8f9a7e9390085d12adde508.png") no-repeat 0 -640px;
+    display:block;
+    height:12px;
+    width:12px;
+}
+
+/**************************************
+************* TINYPLANET ***************
+****************************************/
+
+#rechts .tinyplanet {
+    margin:4px 0 0 22px;
+    text-align:center;
+    width:130px;
+    overflow:visible;
+    position:relative;
+}
+
+#rechts .tinyplanet a.planetlink:link,
+#rechts .tinyplanet a.planetlink:visited {
+    display:block;
+    height:49px; /* 42px */
+    text-decoration:none;
+    color:#5b6b80;
+}
+
+.no-touch #rechts .tinyplanet a.planetlink:hover {
+    color:#fff;
+    text-decoration:none;
+}
+#rechts .tinyplanet a.planetlink:active{text-decoration:none;}
+
+/*.no-touch #rechts .tinyplanet a.planetlink:hover{
+    display:block;
+    background-image:url("/img/icons/51f0fedca968560e2263c89b51b8b3.gif");
+    background-repeat:no-repeat;
+    background-position:left top;
+}*/
+
+#rechts .planet-name {
+    display:block;
+    font-size:12px;
+    margin-top:0;
+    line-height: 12px;
+}
+#rechts #cutty .planet-name {display:block;}
+
+#rechts #myPlanets .planet-name,
+#rechts .planet-koords {
+    white-space: nowrap;
+    position: absolute;
+    top:7px;
+    left:50px;
+}
+
+#rechts .planet-koords {font-size: 10px;}
+#rechts #norm .planet-name {
+    white-space:nowrap;
+}
+
+#rechts .planet-koords {top: 22px;}
+
+#rechts #norm .planet-koords {
+    font-size: 11px;
+    left:auto;
+    position: static;
+    top:auto;
+}
+
+#rechts a.planetlink .planetPic {
+    border-radius: 24px;
+}
+#rechts #cutty a.planetlink .planetPic {
+    border-radius: 15px;
+}
+#rechts a.moonlink .icon-moon {
+    border-radius: 8px;
+}
+#rechts a.planetlink.active .planetPic {
+    box-shadow: 0 0 6px 1px #FF9600, inset 0 0 3px 4px #FF9600;
+}
+#rechts a.planetlink:hover .planetPic,
+#rechts a.planetlink:active .planetPic{
+    box-shadow: 0 0 6px 1px #9C0, inset 0 0 3px 4px #9C0;
+}
+
+#rechts a.moonlink.active .icon-moon {
+    box-shadow: 0 0 6px 2px #FF9600, inset 0 0 3px 2px #FF9600;
+}
+#rechts a.moonlink:hover .icon-moon,
+#rechts a.moonlink:active .icon-moon {
+    box-shadow: 0 0 6px 2px #9C0, inset 0 0 3px 2px #9C0;
+}
+
+
+/* @TODO-merge REMOVE CSS BELOW */
+/* Offiziere */
+
+#officers {
+    height:32px;
+    left: 769px;
+    position:absolute;
+    text-align:left;
+    top:40px;
+}
+
+#officers a:link,
+#officers a:visited,
+.no-touch #officers a:hover,
+#officers a:active {
+    margin-right: 0;
+    text-decoration:none;
+    display: inline-block;
+    height: 32px;
+    width: 32px;
+}
+
+#officers.one, #officers.all {
+    -webkit-border-radius: 5px;
+    -moz-border-radius: 5px;
+    border-radius: 5px;
+    border: 1px solid black;
+    padding: 3px;
+    top: 32px;
+    left: 765px;
+}
+
+#officers.one {
+    border-color: #80868F;
+}
+#officers.all {
+    border-color: #E7AE46;
+}
+
+/********************************************************
+************* =VERSORGUNG ********************************
+********************************************************/
+
+/********************************************************
+************* =COMMON #buttonz BOX STYLES *******************
+********************************************************/
+#buttonz,
+#fleet3 #sendfleet {
+    background: none;
+    min-height: 150px;
+    margin: 0 auto 1px auto;
+    width: 670px;
+}
+
+#fleet3 #sendfleet { margin: 13px auto 10px auto; }
+
+#eventHeader,
+#buttonz .header,
+#sendfleet .header,
+.header .c-left,
+.header .c-right {
+    background-image: url("/img/icons/10e31cd5234445e4084558ea3506ea.gif");
+    background-repeat: no-repeat;
+}
+#eventHeader,
+#buttonz .header,
+#sendfleet .header {
+    height: 28px;
+    position: relative;
+}
+
+#buttonz .content,
+#fleet3 #sendfleet .content {
+    background: url("/img/icons/db530b4ddcbe680361a6f837ce0dd7.gif") repeat-y;
+    margin: 0 0 20px 0;
+    min-height: 115px;
+    padding: 10px 0 0;
+    position: relative;
+}
+
+#buttonz .footer,
+#fleet3 #sendfleet .footer {
+    background: url("/img/icons/997fd607a76c0b713e24cb7f2d41f5.png") no-repeat;
+    bottom: -20px;
+    height: 50px;
+    left: 0;
+    margin: 0 0 1px 0;
+    position: absolute;
+    width: 667px;
+    z-index: 1;
+}
+
+.detailsClosed .toggleDetails { background: url("/img/icons/de1e5f629d9e47d283488eee0c0ede.gif") no-repeat; }
+.detailsOpened .toggleDetails { background: url("/img/icons/577565fadab7780b0997a76d0dca9b.gif") no-repeat; }
+
+#eventContent .toggleDetails {
+    width: 18px;
+}
+
+#buttonz h2,
+#fleet3 #sendfleet h2,
+#movement h3 a,
+#statistics h3,
+#highscoreContent h2 { text-align:center; }
+
+#buttonz ul#building {
+    width:640px;
+    height:100px;
+    margin:11px auto 0 17px;
+    position:relative;
+    z-index: 2;
+}
+#premium #buttonz ul#building { height: 130px; }
+
+#buttonz ul#building li {
+    width:100px;
+    height:100px;
+    background-repeat:no-repeat;
+    top:0;
+    position:relative;
+    float: left;
+    margin-right: 6px;
+    list-style-type:none;
+}
+
+#buttonz ul#building li a.detail_button:link,
+#buttonz ul#building li a.detail_button:visited {
+    display:block;
+    height:100px;
+    width:100px;
+    background:url("/img/icons/7b21b8753bdabe14aae95ae7a093a7.gif") no-repeat;
+    color:#ff9600;
+    text-decoration:none;
+}
+
+.no-touch #buttonz ul#building li a.detail_button:hover,
+#buttonz ul#building li a.active {
+    background:url("/img/icons/ce2e012805bae16d3bc0967600eb58.gif") no-repeat;
+    color:#ff9600;
+    text-decoration:none;
+}
+
+#rechts .planet-koords {top: 22px;}
+
+#rechts #norm .planet-koords {
+    font-size: 11px;
+    left:auto;
+    position: static;
+    top:auto;
+}
+
+#premium #buttonz ul#building li a.detail_button:link,
+#premium #buttonz ul#building li a.detail_button:visited {
+    display:block;
+    height:100px;
+    width:100px;
+    background:url("/img/icons/7b21b8753bdabe14aae95ae7a093a7.gif") no-repeat;
+    text-decoration:none;
+}
+
+.no-touch #premium #box #buttonz ul#building li a.detail_button:hover,
+#premium #box #buttonz ul#building li a.active {
+    background:url("/img/icons/ce2e012805bae16d3bc0967600eb58.gif") no-repeat;
+    color:#ff9600;
+    text-decoration:none;
+}
+
+#premium ul#building span.ecke {
+    position:relative;
+    float:left;
+    top:85px;
+    left:10px;
+    width:80px;
+    text-align:right;
+}
+
+/**************Construction*************************/
+/**************Gebäude*************************/
+#buttonz ul#building li div.construction a:link,
+#buttonz ul#building li div.construction a:visited,
+#buttonz ul#building li div.construction a:active {
+    display:block;
+    height:100px;
+    width:100px;
+    background:url("/img/icons/0349d693b02c1927643248e4167cf8.gif") no-repeat;
+    color:#ff9600;
+    text-decoration:none;
+    position: absolute;
+    z-index: 3;
+}
+.no-touch #buttonz ul#building li div.construction a:hover,
+#buttonz ul#building li div.construction a.active {
+    background:url("/img/icons/9c93d3dba7052ea7fd1758007e7959.gif") no-repeat;
+    color:#ff9600;
+    text-decoration:none;
+}
+
+/**************Lager*************************/
+
+#buttonz ul#storage li div.construction a:link,
+#buttonz ul#storage li div.construction a:visited,
+#buttonz ul#storage li div.construction a:active,
+#buttonz ul#den li div.construction a:link,
+#buttonz ul#den li div.construction a:visited,
+#buttonz ul#den li div.construction a:active {
+    display:block;
+    height:80px;
+    width:80px;
+    background:url("/img/icons/3c8fe32d22e51f7062901085f2fc12.gif") no-repeat;
+    color:#ff9600;
+    text-decoration:none;
+    position: absolute;
+    z-index: 2;
+}
+.no-touch #buttonz ul#storage li div.construction a:hover,
+    /*#buttonz ul#storage li div.construction a:focus,*/
+#buttonz ul#storage li div.construction a.active,
+.no-touch #buttonz ul#den li div.construction a:hover,
+    /*#buttonz ul#storage li div.construction a:focus,*/
+#buttonz ul#den li div.construction a.active{
+    background:url("/img/icons/33b48c5ab13019eec2b94d04e3e5b0.gif") no-repeat;
+    color:#ff9600;
+    text-decoration:none;
+}
+
+
+
+/* ******************** Station Images ************************************** */
+#buttonz ul#building div.buildingimg {
+    background-image: url("/img/icons/487c865a747af81fdeb8e06cbfe987.png");
+    background-repeat:no-repeat;
+}
+
+/* Metallmine */
+#buttonz ul#building li.on div.supply1 div.buildingimg { background-position: -100px 0; }
+#buttonz ul#building li.disabled div.supply1 div.buildingimg { background-position: -100px -100px; }
+#buttonz ul#building li.off div.supply1 div.buildingimg { background-position: -100px -200px; }
+
+/* Metallmine */
+#buttonz ul#building li.on div.supply2 div.buildingimg { background-position: -400px 0; }
+#buttonz ul#building li.disabled div.supply2 div.buildingimg { background-position: -400px -100px; }
+#buttonz ul#building li.off div.supply2 div.buildingimg { background-position: -400px -200px; }
+
+/* Deuteriumsynthetisierer */
+#buttonz ul#building li.on div.supply3 div.buildingimg { background-position: -300px 0; }
+#buttonz ul#building li.disabled div.supply3 div.buildingimg { background-position: -300px -100px; }
+#buttonz ul#building li.off div.supply3 div.buildingimg { background-position: -300px -200px; }
+
+/* Solarkraftwerk */
+#buttonz ul#building li.on div.supply4 div.buildingimg { background-position: -200px 0; }
+#buttonz ul#building li.disabled div.supply4 div.buildingimg { background-position: -200px -100px; }
+#buttonz ul#building li.off div.supply4 div.buildingimg { background-position: -200px -200px; }
+
+/* Fusionskraftwerk */
+#buttonz ul#building li.on div.supply12 div.buildingimg { background-position: 0 0; }
+#buttonz ul#building li.disabled div.supply12 div.buildingimg { background-position: 0 -100px; }
+#buttonz ul#building li.off div.supply12 div.buildingimg { background-position: 0 -200px; }
+
+/* Solarsatellit */
+#buttonz ul#building li.on div.supply212 div.buildingimg { background-position: -500px 0; }
+#buttonz ul#building li.disabled div.supply212 div.buildingimg { background-position: -500px -100px; }
+#buttonz ul#building li.off div.supply212 div.buildingimg { background-position: -500px -200px; }

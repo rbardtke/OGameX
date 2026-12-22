@@ -1,0 +1,1007 @@
+
+/* end square-checkbox */
+
+/* start round-radiobox */
+round-radiobox {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    position: relative;
+    background: #fcfff4;
+    background: linear-gradient(top, #fcfff4 0%, #dfe5d7 40%, #b3bead 100%);
+    box-shadow: inset 0px 1px 1px white, 0px 1px 3px rgba(0,0,0,0.5);
+    border-radius: 50px;
+
+    /* if different size is needed adjust this */
+    width: 20px;
+    height: 20px;
+}
+round-radiobox > label {
+    position: absolute;
+    cursor: pointer;
+    background: rgb(34,34,34);
+    background: linear-gradient(top, #222 0%, #45484d 100%);
+    border-radius: 50px;
+    box-shadow: inset 0px 1px 1px rgba(0,0,0,0.5), 0px 1px 0px rgba(255,255,255,1);
+
+    /* if different size is needed adjust this */
+    width: 16px;
+    height: 16px;
+    top: 2px;
+    left: 2px;
+}
+round-radiobox > label::after {
+    content: '';
+    position: absolute;
+    background: rgb(46,173,65);
+    background: linear-gradient(180deg, rgba(46,173,65,1) 0%, rgba(20,91,50,1) 100%);
+    box-shadow: inset 0px 1px 1px white, 0px 1px 3px rgba(0,0,0,0.5);
+    opacity: 0;
+    border-radius: 50px;
+
+    /* if different size is needed adjust this */
+    top: 2px;
+    left: 2px;
+    width: 12px;
+    height: 12px;
+}
+round-radiobox > label:hover::after {
+    opacity: 0.3;
+}
+
+round-radiobox > input[type=radio] {
+    visibility: hidden;
+}
+
+round-radiobox > input[type=radio]:checked + label:after {
+    opacity: 1;
+}
+/* end round-radiobox */
+
+/***
+    Category icons
+ */
+
+.menu-toggler:checked ~ ul > .menu-item {
+        opacity: 1;
+}
+
+/* start characterclass-icon */
+characterclass-icon {
+    display: block;
+    background-repeat: no-repeat;
+    background-size: cover;
+    border-radius: 50%;
+    cursor: pointer;
+}
+
+characterclass-icon[explorer][sq20]   {
+    background-image: url(/img/icons/0361a8c680334eb802f0f35676a66c.png);
+}
+characterclass-icon[explorer][sq28]   {
+    background-image: url(/img/icons/1433cc4b84f60df3034379f69f238a.png);
+    background-size: cover;
+}
+characterclass-icon[explorer][sq40]   {
+    background-image: url(/img/icons/1433cc4b84f60df3034379f69f238a.png);
+}
+characterclass-icon[explorer][sq100]   {
+    background-image: url(/img/icons/6b04d094b1eaec68f470760db4c6ca.png);
+}
+characterclass-icon[explorer][sq200]   {
+    background-image: url(/img/icons/a7226db4268e3c22d65a3fbd936975.png);
+}
+characterclass-icon[miner][sq20] {
+    background-image: url(/img/icons/d8fef22d14bb70419405c4dceb5d3d.png);
+}
+characterclass-icon[miner][sq28] {
+    background-image: url(/img/icons/f5b7a5620b23b5290ee5954f07d160.png);
+    background-size: cover;
+}
+characterclass-icon[miner][sq40] {
+    background-image: url(/img/icons/f5b7a5620b23b5290ee5954f07d160.png);
+}
+characterclass-icon[miner][sq100] {
+    background-image: url(/img/icons/d31422123848b21d1fe5f877cbf23a.png);
+}
+characterclass-icon[miner][sq200] {
+    background-image: url(/img/icons/ebadb2179a145168f234a9287786c1.png);
+}
+characterclass-icon[neutral][sq20] {
+    background-image: url(/img/icons/b093c16b9d703f67b4959d0e1110c5.png);
+}
+characterclass-icon[neutral][sq40] {
+    background-image: url(/img/icons/ca50f93455a3c6894f0c5ae03e665f.png);
+}
+characterclass-icon[neutral][sq100] {
+    background-image: url(/img/icons/058a0dd0c45a1d05e8c52657c6c54f.png);
+}
+characterclass-icon[neutral][sq200] {
+    background-image: url(/img/icons/7924c98af4dc3dc0def79275ebcd7f.png);
+}
+characterclass-icon[warrior][sq20] {
+    background-image: url(/img/icons/a1f541e196f249a658175a40e9945a.png);
+}
+characterclass-icon[warrior][sq28] {
+    background-image: url(/img/icons/c9a66d4b358353d42d503ca99388b6.png);
+    background-size: cover;
+}
+characterclass-icon[warrior][sq40] {
+    background-image: url(/img/icons/c9a66d4b358353d42d503ca99388b6.png);
+}
+characterclass-icon[warrior][sq100] {
+    background-image: url(/img/icons/5484c3b846afe9be9c0a75abbf45d7.png);
+}
+characterclass-icon[warrior][sq200] {
+    background-image: url(/img/icons/4820e3768f76849d1faa718d57b09e.png);
+}
+/* end characterclass-icon */
+
+/* start allianceclass-icon */
+allianceclass-icon {
+    display: block;
+    background-repeat: no-repeat;
+    background-size: cover;
+    border-radius: 50%;
+    cursor: pointer;
+}
+
+allianceclass-icon[explorer][sq20]   {
+    background-image: url(/img/icons/bb0ff2146d93887ff9bf2a14a25a45.png);
+}
+allianceclass-icon[explorer][sq40]   {
+    background-image: url(/img/icons/eaa936531415467b959dfcd67bfcf9.png);
+}
+allianceclass-icon[explorer][sq100]   {
+    background-image: url(/img/icons/fd0da2a874d163d64bcbe0189819ce.png);
+}
+allianceclass-icon[explorer][sq200]   {
+    background-image: url(/img/icons/58ca35abbdfaf080563fe67fc08a6d.png);
+}
+allianceclass-icon[trader][sq20] {
+    background-image: url(/img/icons/02614bfe12340c2d8f89ce58ad83c7.png);
+}
+allianceclass-icon[trader][sq40] {
+    background-image: url(/img/icons/32c89f02522a44b46ca3dc359fe1e2.png);
+}
+allianceclass-icon[trader][sq100] {
+    background-image: url(/img/icons/4c2481811140db89100f0bc2e7118a.png);
+}
+allianceclass-icon[trader][sq200] {
+    background-image: url(/img/icons/dc5d139f79fa745594db047e57b26e.png);
+}
+allianceclass-icon[neutral][sq20] {
+    background-image: url(/img/icons/91f4cdf171328d7cef3443860cd063.png);
+}
+allianceclass-icon[neutral][sq40] {
+    background-image: url(/img/icons/17c83524ca049ab09fc5dee53e2004.png);
+}
+allianceclass-icon[neutral][sq100] {
+    background-image: url(/img/icons/be2d91117e545679cb3aaa73e22af2.png);
+}
+allianceclass-icon[neutral][sq200] {
+    background-image: url(/img/icons/7924c98af4dc3dc0def79275ebcd7f.png);
+}
+allianceclass-icon[warrior][sq20] {
+    background-image: url(/img/icons/f2435fcc1304b0d181323254d3d3ec.png);
+}
+allianceclass-icon[warrior][sq40] {
+    background-image: url(/img/icons/10ca470f74ddd86449c6b4c85f331c.png);
+}
+allianceclass-icon[warrior][sq100] {
+    background-image: url(/img/icons/ee056f72d77c0bb3d511e51f1a693c.png);
+}
+allianceclass-icon[warrior][sq200] {
+    background-image: url(/img/icons/c6136ea39904df0239a3d5eaa24bb8.png);
+}
+/* end allianceclass-icon */
+
+/* start thick-headline for fleet-content */
+thick-headline {
+    display: flex;
+    flex-direction: row;
+    width: 100%;
+    position: relative;
+}
+thick-headline-header {
+    background: url(/img/icons/0a5ba5507cb9bfae1b615cd72fc051.png) repeat-x 0 0;
+    height: 35px;
+    min-width: 50px;
+    display: flex;
+    justify-content: flex-start;
+    align-items: center;
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 2 !important;
+}
+thick-headline-header::before {
+    background: url(/img/icons/ecbdb336ee6ce8112e2875e389bbf9.png) no-repeat 0 0;
+    content: "";
+    height: 35px;
+    width: 3px;
+}
+thick-headline-header::after {
+    background: url(/img/icons/56f8d5a932238db6b779e17bf9a9f8.png) no-repeat 0 0;
+    content: "";
+    height: 35px;
+    position: absolute;
+    width: 26px;
+    right: -26px;
+}
+
+thick-headline-header p {
+    font-size: 18px;
+    font-weight: 700;
+    padding-left: 10px;
+}
+thick-headline-background {
+    background: url(/img/icons/0721fd07d84834abab94b85b6e7303.gif) repeat-x;
+    height: 35px;
+    /* flex-grow: 1; */
+    display: flex;
+    justify-content: flex-end;
+    width: calc(100% - 25px);
+    position: relative;
+    --current-width: 350;
+    align-items: center;
+    gap: 4px;
+}
+
+thick-headline-background::after {
+    background: url(/img/icons/a43a0c46b4446617d53d9fd8249402.png) no-repeat 0 0;
+    content: "";
+    height: 35px;
+    width: 25px;
+    display: block;
+    position: absolute;
+    right: -25px;
+}
+/* end thick-headline for fleet-content */
+
+/* start fleet-content for displaying fleetinformation in combatsim */
+fleet-content {
+    display: flex;
+    justify-content: flex-start;
+    align-items: baseline;
+    position: relative;
+    box-sizing: border-box;
+    flex-wrap: wrap;
+    width: 100%;
+    border: 2px solid #000;
+    margin: 0 auto 7px;
+    padding: 0 5px 5px;
+    background: linear-gradient(to bottom, #1f2630 0%,#111921 100%);
+    min-height:50px;
+}
+
+fleet-content::before {
+    position: absolute;
+    left: -9px;
+    top: -2px;
+    width: calc(100% + 18px);
+    height: 28px;
+    background: url(/img/icons/f333e15eb738b8ec692340f507e1ae.png) bottom left no-repeat, url(/img/icons/66551209db14e23b3001901b996cc6.png) bottom right no-repeat;
+    content: "";
+}
+
+fleet-content::after {
+    position: absolute;
+    left: -9px;
+    bottom: -5px;
+    width: calc(100% + 18px);
+    height: 50px;
+    background: url(/img/icons/0330abcdca0d125d35a0ebace4b584.png) bottom left no-repeat, url(/img/icons/8003a40825bc96919c5fec01b018b8.png) bottom right no-repeat;
+    content: "";
+}
+/* end fleet-content for displaying fleetinformation in combatsim */
+
+/* start combatsim-section fir displaying a section in combatsim */
+combatsim-section {
+    display:flex;
+    flex-direction: column;
+    width:360px;
+}
+combatsim-section[show-lifeform="1"] {
+    width:720px;
+}
+simulation-overview {
+    width: 100%;
+    min-height: 100px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+simulation-overview combatsim-section {
+    width:990px !important;
+}
+
+/* end combatsim-section fir displaying a section in combatsim */
+
+/* start gradient-button */
+gradient-button {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+gradient-button .custom_btn {
+    width: 100%;
+    height: 100%;
+    border: 1px outset #696666 !important;
+    border-radius: 4px;
+    cursor: pointer;
+    color: #bbb;
+    font-size: 17px;
+    background: linear-gradient(160deg, rgba(54,77,99,1) 0%, rgba(40,57,72,1) 33%, rgba(20,30,38,1) 66%, rgba(18,26,33,1) 100%);
+    box-shadow: 0px 2px 3px 1px #0000008c;
+    outline: none;
+    transition: 300ms;
+    margin: 0px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding-block: 0;
+    padding-inline: 0;
+    box-sizing: border-box;
+}
+
+gradient-button .custom_btn.send {
+    font-size: 11px;
+    font-weight: 700;
+}
+
+gradient-button button:not(:disabled):hover {
+    background: linear-gradient(160deg, rgba(67,107,145,1) 0%, rgba(52,76,97,1) 33%, rgba(40,58,71,1) 66%, rgba(20,26,32,1) 100%);
+    box-shadow: 0px 0px 0px 0px transparent;
+}
+
+gradient-button button:disabled,
+gradient-button button[disabled] {
+    border: 1px solid #999999 !important;
+    opacity: 0.3;
+    cursor: not-allowed;
+}
+/* end gradient-button */
+
+/* start group title */
+group-title {
+    display: flex;
+    justify-content: center;
+    background: url(/img/icons/f5f81e8302aaad56c958c033677fb8.png) -143px -162px no-repeat;
+    height: 25px;
+    width: 231px;
+    font-size: 11px;
+    line-height: 25px;
+    margin: 8px 0 5px -7px;
+    -moz-transform: scaleX(-1);
+    -o-transform: scaleX(-1);
+    -webkit-transform: scaleX(-1);
+    transform: scaleX(-1);
+    filter: FlipH;
+    -ms-filter: "FlipH";
+}
+group-title > group-title-label {
+    display: block;
+    color: #9c0;
+    text-decoration: none;
+    -moz-transform: scaleX(-1);
+    -o-transform: scaleX(-1);
+    -webkit-transform: scaleX(-1);
+    transform: scaleX(-1);
+}
+
+group-title-right {
+    display: flex;
+    justify-content: center;
+    background: url(/img/icons/f5f81e8302aaad56c958c033677fb8.png) -143px -162px no-repeat;
+    height: 25px;
+    width: 231px;
+    font-size: 11px;
+    line-height: 25px;
+    margin: 8px 0 5px -7px;
+}
+
+group-title-right > group-title-label {
+    display: block;
+    color: #9c0;
+    text-decoration: none;
+}
+
+.fullrow-title {
+    display: flex;
+    justify-content: end;
+    flex-grow: 1;
+    height: 40px;
+}
+
+.fullrow-title group-title-right {
+    margin: 8px -14px 5px 0;
+}
+/* end group title */
+
+/******************************************
+ ******** TECHNOLOGY SPRITE IMAGES ********
+ ******************************************/
+/* There is no need at all to change anything in this complete section */
+technology-icon {
+    background-repeat: no-repeat;
+    display: inline-block;
+    width: 30px;
+    height: 30px;
+    --var-width: 30;
+    --var-height: 30;
+    border-radius: 5px;
+}
+
+technology-icon[regular] {
+    background-image: url(/img/icons/7a9861be0c38bf7de05a57c56d73cf.jpg) !important;
+    background-size: calc(4000px * var(--var-width) * 0.005) calc(6000px * var(--var-height) * 0.005);
+}
+
+technology-icon[lifeform] {
+    background-image: url(/img/icons/2d828476bacc6b1e6bbfaf2a9fb041.jpg) !important;
+    background-size: calc(3600px * var(--var-width) * 0.005) calc(5920px * var(--var-height) * 0.005);
+}
+server-settings-icon[bordered],
+resource-icon[bordered],
+technology-icon[bordered] {
+    border: 1px outset #ccc!important;
+}
+
+/* ~~~~~ BUILDINGS ~~~~~ */
+technology-icon[metalmine] {
+    background-position: 0 0;
+}
+technology-icon[crystalmine] {
+    background-position: 5.25% 0;
+}
+technology-icon[deuteriumsynthesizer] {
+    background-position: 10.52% 0;
+}
+technology-icon[solarplant] {
+    background-position: 15.78% 0;
+}
+technology-icon[fusionplant] {
+    background-position: 21.05% 0;
+}
+technology-icon[roboticsfactory] {
+    background-position: 0 17.24%;
+}
+technology-icon[nanitefactory] {
+    background-position: 26.31% 17.24%;
+}
+technology-icon[shipyard] {
+    background-position: 5.25% 17.24%;
+}
+technology-icon[metalstorage] {
+    background-position: 31.57% 0;
+}
+technology-icon[crystalstorage] {
+    background-position: 36.84% 0;
+}
+technology-icon[deuteriumstorage] {
+    background-position: 42.1% 0;
+}
+technology-icon[researchlaboratory] {
+    background-position: 10.52% 17.24%;
+}
+technology-icon[terraformer] {
+    background-position: 31.57% 17.24%;
+}
+technology-icon[alliancedepot] {
+    background-position: 15.78% 17.24%;
+}
+technology-icon[moonbase] {
+    background-position: 36.85% 17.24%;
+}
+technology-icon[sensorphalanx] {
+    background-position: 42.1% 17.24%;
+}
+technology-icon[jumpgate] {
+    background-position: 47.36% 17.24%;
+}
+technology-icon[missilesilo] {
+    background-position: 21.05% 17.24%;
+}
+technology-icon[repairdock] {
+    background-position: 52.62% 17.24%;
+}
+/* ~~~~~ RESEARCHES ~~~~~ */
+/* ~~ BASICS ~~ */
+technology-icon[energytechnology] {
+    background-position: 0 68.96%;
+}
+technology-icon[lasertechnology] {
+    background-position: 5.25% 68.96%;
+}
+technology-icon[iontechnology] {
+    background-position: 10.52% 68.96%;
+}
+technology-icon[hyperspacetechnology] {
+    background-position: 15.78% 68.96%;
+}
+technology-icon[plasmatechnology] {
+    background-position: 21.05% 68.96%;
+}
+/* ~~ DRIVES ~~ */
+technology-icon[combustiondrivetechnology] {
+    background-position: 26.31% 68.96%;
+}
+technology-icon[impulsedrivetechnology] {
+    background-position: 31.57% 68.96%;
+}
+technology-icon[hyperspacedrivetechnology] {
+    background-position: 36.84% 68.96%;
+}
+/* ~~ ADVANCED~~ */
+technology-icon[espionagetechnology] {
+    background-position: 42.1% 68.96%;
+}
+technology-icon[computertechnology] {
+    background-position: 47.36% 68.96%;
+}
+technology-icon[astrophysicstechnology] {
+    background-position: 52.62% 68.96%;
+}
+technology-icon[researchnetworktechnology] {
+    background-position: 57.88% 68.96%;
+}
+technology-icon[gravitontechnology] {
+    background-position: 63.15% 68.96%;
+}
+/* ~~ COMBAT ~~ */
+technology-icon[weaponstechnology] {
+    background-position: 73.68% 68.96%;
+}
+technology-icon[shieldingtechnology] {
+    background-position: 78.94% 68.96%;
+}
+technology-icon[armortechnology] {
+    background-position: 68.42% 68.96%;
+}
+/* ~~~~~ SHIPS ~~~~~ */
+/* ~~ CIVIL ~~ */
+technology-icon[transportersmall] {
+    background-position: 42.1% 51.72%;
+}
+technology-icon[transporterlarge] {
+    background-position: 47.36% 51.72%;
+}
+technology-icon[colonyship] {
+    background-position: 52.62% 51.72%;
+}
+technology-icon[recycler] {
+    background-position: 57.89% 51.72%;
+}
+technology-icon[espionageprobe] {
+    background-position: 63.15% 51.72%;
+}
+technology-icon[solarsatellite] {
+    background-position: 26.31% 0;
+}
+/* ~~ MILITARY ~~ */
+technology-icon[fighterlight] {
+    background-position: 0 51.72%;
+}
+technology-icon[fighterheavy] {
+    background-position: 5.25% 51.72%;
+}
+technology-icon[cruiser] {
+    background-position: 10.53% 51.72%;
+}
+technology-icon[battleship] {
+    background-position: 15.78% 51.72%;
+}
+technology-icon[interceptor] {
+    background-position: 21.05% 51.72%;
+}
+technology-icon[bomber] {
+    background-position: 26.31% 51.72%;
+}
+technology-icon[destroyer] {
+    background-position: 31.57% 51.72%;
+}
+technology-icon[deathstar] {
+    background-position: 36.84% 51.72%;
+}
+technology-icon[resbuggy] {
+    background-position: 84.20% 51.72%;
+}
+technology-icon[explorer] {
+    background-position: 78.94% 51.72%;
+}
+technology-icon[reaper] {
+    background-position: 73.68% 51.72%;
+}
+/* ~~~~~ DEFENSES ~~~~~ */
+technology-icon[rocketlauncher] {
+    background-position: 0 34.48%;
+}
+technology-icon[lasercannonlight] {
+    background-position: 5.25% 34.48%;
+}
+technology-icon[lasercannonheavy] {
+    background-position: 10.52% 34.48%;
+}
+technology-icon[gausscannon] {
+    background-position: 15.78% 34.48%;
+}
+technology-icon[ioncannon] {
+    background-position: 21.05% 34.48%;
+}
+technology-icon[plasmacannon] {
+    background-position: 26.31% 34.48%;
+}
+technology-icon[shielddomesmall] {
+    background-position: 31.57% 34.48%;
+}
+technology-icon[shielddomelarge] {
+    background-position: 36.84% 34.48%;
+}
+/* ~~~~~ MISSILES ~~~~~ */
+technology-icon[missileinterceptor] {
+    background-position: 42.1% 34.48%;
+}
+technology-icon[missileinterplanetary] {
+    background-position: 47.36% 34.48%;
+}
+/**** LIFEFORM TECHNOLOGY IMAGES ****/
+/* ~~~~~ BUILDINGS ~~~~~ */
+technology-icon[lifeformtech11101],
+technology-icon[lifeformtech11102],
+technology-icon[lifeformtech11103],
+technology-icon[lifeformtech11104],
+technology-icon[lifeformtech11105],
+technology-icon[lifeformtech11106],
+technology-icon[lifeformtech11107],
+technology-icon[lifeformtech11108],
+technology-icon[lifeformtech11109],
+technology-icon[lifeformtech11110],
+technology-icon[lifeformtech11111],
+technology-icon[lifeformtech11112]
+{
+    background-position-y: 0;
+}
+technology-icon[lifeformtech12101],
+technology-icon[lifeformtech12102],
+technology-icon[lifeformtech12103],
+technology-icon[lifeformtech12104],
+technology-icon[lifeformtech12105],
+technology-icon[lifeformtech12106],
+technology-icon[lifeformtech12107],
+technology-icon[lifeformtech12108],
+technology-icon[lifeformtech12109],
+technology-icon[lifeformtech12110],
+technology-icon[lifeformtech12111],
+technology-icon[lifeformtech12112]
+{
+    background-position-y: 25.87%;
+}
+technology-icon[lifeformtech13101],
+technology-icon[lifeformtech13102],
+technology-icon[lifeformtech13103],
+technology-icon[lifeformtech13104],
+technology-icon[lifeformtech13105],
+technology-icon[lifeformtech13106],
+technology-icon[lifeformtech13107],
+technology-icon[lifeformtech13108],
+technology-icon[lifeformtech13109],
+technology-icon[lifeformtech13110],
+technology-icon[lifeformtech13111],
+technology-icon[lifeformtech13112]
+{
+    background-position-y: 51.74%;
+}
+technology-icon[lifeformtech14101],
+technology-icon[lifeformtech14102],
+technology-icon[lifeformtech14103],
+technology-icon[lifeformtech14104],
+technology-icon[lifeformtech14105],
+technology-icon[lifeformtech14106],
+technology-icon[lifeformtech14107],
+technology-icon[lifeformtech14108],
+technology-icon[lifeformtech14109],
+technology-icon[lifeformtech14110],
+technology-icon[lifeformtech14111],
+technology-icon[lifeformtech14112]
+{
+    background-position-y: 77.62%;
+}
+
+technology-icon[lifeformtech11101],
+technology-icon[lifeformtech12101],
+technology-icon[lifeformtech13101],
+technology-icon[lifeformtech14101]
+{
+    background-position-x: 0;
+}
+technology-icon[lifeformtech11102],
+technology-icon[lifeformtech12102],
+technology-icon[lifeformtech13102],
+technology-icon[lifeformtech14102]
+{
+    background-position-x: 5.88%;
+}
+technology-icon[lifeformtech11103],
+technology-icon[lifeformtech12103],
+technology-icon[lifeformtech13103],
+technology-icon[lifeformtech14103]
+{
+    background-position-x: 11.76%;
+}
+technology-icon[lifeformtech11104],
+technology-icon[lifeformtech12104],
+technology-icon[lifeformtech13104],
+technology-icon[lifeformtech14104]
+{
+    background-position-x: 17.65%;
+}
+technology-icon[lifeformtech11105],
+technology-icon[lifeformtech12105],
+technology-icon[lifeformtech13105],
+technology-icon[lifeformtech14105]
+{
+    background-position-x: 23.53%;
+}
+technology-icon[lifeformtech11106],
+technology-icon[lifeformtech12106],
+technology-icon[lifeformtech13106],
+technology-icon[lifeformtech14106]
+{
+    background-position-x: 29.42%;
+}
+technology-icon[lifeformtech11107],
+technology-icon[lifeformtech12107],
+technology-icon[lifeformtech13107],
+technology-icon[lifeformtech14107]
+{
+    background-position-x: 35.29%;
+}
+technology-icon[lifeformtech11108],
+technology-icon[lifeformtech12108],
+technology-icon[lifeformtech13108],
+technology-icon[lifeformtech14108]
+{
+    background-position-x: 41.17%;
+}
+technology-icon[lifeformtech11109],
+technology-icon[lifeformtech12109],
+technology-icon[lifeformtech13109],
+technology-icon[lifeformtech14109]
+{
+    background-position-x: 47.06%;
+}
+technology-icon[lifeformtech11110],
+technology-icon[lifeformtech12110],
+technology-icon[lifeformtech13110],
+technology-icon[lifeformtech14110]
+{
+    background-position-x: 52.94%;
+}
+technology-icon[lifeformtech11111],
+technology-icon[lifeformtech12111],
+technology-icon[lifeformtech13111],
+technology-icon[lifeformtech14111]
+{
+    background-position-x: 58.82%;
+}
+technology-icon[lifeformtech11112],
+technology-icon[lifeformtech12112],
+technology-icon[lifeformtech13112],
+technology-icon[lifeformtech14112]
+{
+    background-position-x: 64.70%;
+}
+/* ~~~~~ Researches ~~~~~ */
+technology-icon[lifeformtech11201],
+technology-icon[lifeformtech11202],
+technology-icon[lifeformtech11203],
+technology-icon[lifeformtech11204],
+technology-icon[lifeformtech11205],
+technology-icon[lifeformtech11206],
+technology-icon[lifeformtech11207],
+technology-icon[lifeformtech11208],
+technology-icon[lifeformtech11209],
+technology-icon[lifeformtech11210],
+technology-icon[lifeformtech11211],
+technology-icon[lifeformtech11212],
+technology-icon[lifeformtech11213],
+technology-icon[lifeformtech11214],
+technology-icon[lifeformtech11215],
+technology-icon[lifeformtech11216],
+technology-icon[lifeformtech11217],
+technology-icon[lifeformtech11218]
+{
+    background-position-y: 12.93%;
+}
+technology-icon[lifeformtech12201],
+technology-icon[lifeformtech12202],
+technology-icon[lifeformtech12203],
+technology-icon[lifeformtech12204],
+technology-icon[lifeformtech12205],
+technology-icon[lifeformtech12206],
+technology-icon[lifeformtech12207],
+technology-icon[lifeformtech12208],
+technology-icon[lifeformtech12209],
+technology-icon[lifeformtech12210],
+technology-icon[lifeformtech12211],
+technology-icon[lifeformtech12212],
+technology-icon[lifeformtech12213],
+technology-icon[lifeformtech12214],
+technology-icon[lifeformtech12215],
+technology-icon[lifeformtech12216],
+technology-icon[lifeformtech12217],
+technology-icon[lifeformtech12218]
+{
+    background-position-y: 38.81%;
+}
+technology-icon[lifeformtech13201],
+technology-icon[lifeformtech13202],
+technology-icon[lifeformtech13203],
+technology-icon[lifeformtech13204],
+technology-icon[lifeformtech13205],
+technology-icon[lifeformtech13206],
+technology-icon[lifeformtech13207],
+technology-icon[lifeformtech13208],
+technology-icon[lifeformtech13209],
+technology-icon[lifeformtech13210],
+technology-icon[lifeformtech13211],
+technology-icon[lifeformtech13212],
+technology-icon[lifeformtech13213],
+technology-icon[lifeformtech13214],
+technology-icon[lifeformtech13215],
+technology-icon[lifeformtech13216],
+technology-icon[lifeformtech13217],
+technology-icon[lifeformtech13218]
+{
+    background-position-y: 64.69%;
+}
+technology-icon[lifeformtech14201],
+technology-icon[lifeformtech14202],
+technology-icon[lifeformtech14203],
+technology-icon[lifeformtech14204],
+technology-icon[lifeformtech14205],
+technology-icon[lifeformtech14206],
+technology-icon[lifeformtech14207],
+technology-icon[lifeformtech14208],
+technology-icon[lifeformtech14209],
+technology-icon[lifeformtech14210],
+technology-icon[lifeformtech14211],
+technology-icon[lifeformtech14212],
+technology-icon[lifeformtech14213],
+technology-icon[lifeformtech14214],
+technology-icon[lifeformtech14215],
+technology-icon[lifeformtech14216],
+technology-icon[lifeformtech14217],
+technology-icon[lifeformtech14218]
+{
+    background-position-y: 90.56%;
+}
+technology-icon[lifeformtech11201],
+technology-icon[lifeformtech12201],
+technology-icon[lifeformtech13201],
+technology-icon[lifeformtech14201]
+{
+    background-position-x: 0;
+}
+technology-icon[lifeformtech11202],
+technology-icon[lifeformtech12202],
+technology-icon[lifeformtech13202],
+technology-icon[lifeformtech14202]
+{
+    background-position-x: 5.88%;
+}
+technology-icon[lifeformtech11203],
+technology-icon[lifeformtech12203],
+technology-icon[lifeformtech13203],
+technology-icon[lifeformtech14203]
+{
+    background-position-x: 11.76%;
+}
+technology-icon[lifeformtech11204],
+technology-icon[lifeformtech12204],
+technology-icon[lifeformtech13204],
+technology-icon[lifeformtech14204]
+{
+    background-position-x: 17.65%;
+}
+technology-icon[lifeformtech11205],
+technology-icon[lifeformtech12205],
+technology-icon[lifeformtech13205],
+technology-icon[lifeformtech14205]
+{
+    background-position-x: 23.53%;
+}
+technology-icon[lifeformtech11206],
+technology-icon[lifeformtech12206],
+technology-icon[lifeformtech13206],
+technology-icon[lifeformtech14206]
+{
+    background-position-x: 29.41%;
+}
+technology-icon[lifeformtech11207],
+technology-icon[lifeformtech12207],
+technology-icon[lifeformtech13207],
+technology-icon[lifeformtech14207]
+{
+    background-position-x: 35.29%;
+}
+technology-icon[lifeformtech11208],
+technology-icon[lifeformtech12208],
+technology-icon[lifeformtech13208],
+technology-icon[lifeformtech14208]
+{
+    background-position-x: 41.17%;
+}
+technology-icon[lifeformtech11209],
+technology-icon[lifeformtech12209],
+technology-icon[lifeformtech13209],
+technology-icon[lifeformtech14209]
+{
+    background-position-x: 47.06%;
+}
+technology-icon[lifeformtech11210],
+technology-icon[lifeformtech12210],
+technology-icon[lifeformtech13210],
+technology-icon[lifeformtech14210]
+{
+    background-position-x: 52.94%;
+}
+technology-icon[lifeformtech11211],
+technology-icon[lifeformtech12211],
+technology-icon[lifeformtech13211],
+technology-icon[lifeformtech14211]
+{
+    background-position-x: 58.82%;
+}
+technology-icon[lifeformtech11212],
+technology-icon[lifeformtech12212],
+technology-icon[lifeformtech13212],
+technology-icon[lifeformtech14212]
+
+{
+    background-position-x: 64.70%;
+}
+technology-icon[lifeformtech11213],
+technology-icon[lifeformtech12213],
+technology-icon[lifeformtech13213],
+technology-icon[lifeformtech14213]
+{
+    background-position-x: 70.58%;
+}
+technology-icon[lifeformtech11214],
+technology-icon[lifeformtech12214],
+technology-icon[lifeformtech13214],
+technology-icon[lifeformtech14214]
+{
+    background-position-x: 76.46%;
+}
+technology-icon[lifeformtech11215],
+technology-icon[lifeformtech12215],
+technology-icon[lifeformtech13215],
+technology-icon[lifeformtech14215]
+{
+    background-position-x: 82.35%;
+}
+technology-icon[lifeformtech11216],
+technology-icon[lifeformtech12216],
+technology-icon[lifeformtech13216],
+technology-icon[lifeformtech14216]
+{
+    background-position-x: 88.23%;
+}
+technology-icon[lifeformtech11217],
+technology-icon[lifeformtech12217],
+technology-icon[lifeformtech13217],
+technology-icon[lifeformtech14217]
+{
+    background-position-x: 94.11%;
+}
+technology-icon[lifeformtech11218],
+technology-icon[lifeformtech12218],
+technology-icon[lifeformtech13218],
+technology-icon[lifeformtech14218]
+{
+    background-position-x: 100%;
+}

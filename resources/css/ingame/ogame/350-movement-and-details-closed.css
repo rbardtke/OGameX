@@ -1,0 +1,928 @@
+
+
+.no-touch #rocketattack li a:hover,
+#rocketattack li a.active { background:url("/img/icons/85ac39e8f55c11b1634688f52030a6.gif") no-repeat; }
+
+/*****************************************
+Movement
+*****************************************/
+#movementcomponent #planet {
+    background-repeat: no-repeat;
+    background-image:url("/img/icons/80bdc7676520797a4b3dfb3cbcd537.jpg");
+    height: 250px;
+    margin: 0 auto;
+    position: relative;
+    width: 654px;
+    margin-bottom:3px;
+}
+
+#movementcomponent header h2 {
+    position: absolute;
+    left: 144px;
+    top: 7px;
+    font: bold 18px/22px Verdana,Arial,Helvetica,sans-serif;
+    color: #fff;
+}
+
+#movementcomponent #planet.shortHeader { background-image: url("/img/icons/9b0237402cdb812513f8a513a7d8e3.jpg"); }
+
+#movementcomponent #inhalt .shortCorner {top: 4px;}
+
+#movementcomponent .c-left,
+#movementcomponent .c-right {
+    height:39px;
+    width:28px;
+    position:absolute;
+    top:214px;
+}
+
+#movementcomponent .fromto {
+    margin:0;
+}
+#movementcomponent .fromto {width:669px;}
+
+#movementcomponent .fromto .closed {
+    height:28px;
+    background:url("/img/icons/ec32c726e7d9d847623fc62e2d64d3.gif") no-repeat;
+}
+
+#movementcomponent .fromto .opened {
+    height:28px;
+    background:url("/img/icons/6d23cc862d4b46869a392de304d283.gif") no-repeat;
+}
+
+#movementcomponent .fromto .info {
+    background:url("/img/icons/63e5262d04a201857bbd878e08bd91.jpg") repeat-y 5px 0;
+    padding-bottom:0;
+}
+
+#movementcomponent .fromto .infoalldiv .info table {
+    width:638px;
+    margin:0 auto 0 auto;
+}
+#movementcomponent .fromto .infoalldiv .info .origin,
+#movementcomponent .fromto .infoalldiv .info .dest {
+    color:#a26d00;
+    font-weight:700;
+    font-size:11px;
+}
+
+#movementcomponent .fromto .infoalldiv .info .origin,
+#movementcomponent .fromto .infoalldiv .info .start-coord {
+    text-align:left;
+}
+
+
+#movementcomponent .fromto .infoalldiv .info .dest,
+#movementcomponent .fromto .infoalldiv .info .end-coord {
+    text-align:right;
+}
+#movementcomponent .fromto .infoalldiv .info .arrival {
+    text-align:center;
+    border:1px solid #212930;
+    font-size:14px;
+}
+
+#movementcomponent .fromto .infoalldiv .info .arrival p span.small{ font-size:11px;}
+
+#movementcomponent .fromto .infoalldiv .info .arrival .time {
+    font-weight:bold;
+}
+
+#movementcomponent .fromto .infoalldiv .info div.distance img.startplanet,
+#movementcomponent .fromto .infoalldiv .info div.distance img.endplanet{
+    float:left;
+    margin-top:22px;
+}
+
+#movementcomponent .fromto .infoalldiv .info div.distance img.startplanet {
+    margin-left:23px;
+}
+
+#movementcomponent .fromto .infoalldiv .info div.distance img.endplanet {
+    margin-left:0;
+}
+#movementcomponent .fromto .infoalldiv .info div.distance div.route {
+    display:inline;
+    float:left;
+    margin-left:4px;
+    margin-right:4px;
+    margin-top:37px;
+    width:500px;
+}
+
+#movementcomponent .fromto .infoalldiv .info .start-coord,
+#movementcomponent .fromto .infoalldiv .info .end-coord {
+    color:#686868;
+    font-size:11px;
+}
+
+#movementcomponent .fromto .info-end {
+    background:url("/img/icons/457c26b89857e18092bed3b41f5d38.gif") no-repeat 2px 0;
+    height:15px;
+    overflow:visible;
+}
+
+#movementcomponent .fromto .distance {
+    overflow:hidden;
+    background:url("/img/icons/50c465a799c17d209ba50785863f72.jpg") no-repeat 0 12px;
+    height:80px;
+}
+
+#movementcomponent h3 a {
+    text-decoration:none;
+}
+
+#movementcomponent .fromto .opened a:link,
+#movementcomponent .fromto .opened a:visited,
+.no-touch #movementcomponent .fromto .opened a:hover,
+#movementcomponent .fromto .opened a:active,
+#movementcomponent .fromto .opened a:focus,
+#movementcomponent .fromto .closed a:link,
+#movementcomponent .fromto .closed a:visited,
+.no-touch #movementcomponent .fromto .closed a:hover,
+#movementcomponent .fromto .closed a:active,
+#movementcomponent .fromto .closed a:focus {
+    font-size:11px;
+    color:#848484;
+    overflow:hidden;
+    white-space:nowrap
+}
+
+.no-touch #movementcomponent .fromto .opened a:hover,
+.no-touch #movementcomponent .fromto .closed a:hover {
+    color:#d7dcdf;
+}
+
+#movementcomponent .fromto .opened a,
+#movementcomponent .fromto .closed a {
+    display:block;
+    text-align:center;
+    padding-top:0;
+}
+
+#movementcomponent .fromto .opened a span,
+#movementcomponent .fromto .closed a span {
+    display:block;
+    padding:9px 0 0 45px;
+    text-align:left;
+}
+
+a#recall:link,
+a#recall:visited,
+.no-touch a#recall:hover,
+a#recall:active{
+    width:16px; height:16px;
+    background:url("/img/icons/89624964d4b06356842188dba05b1b.gif") no-repeat;
+}
+
+a#federation:link,
+a#federation:visited,
+.no-touch a#federation:hover,
+a#federation:active {
+    width:16px; height:16px;
+    background:url("/img/icons/2ff25995f98351834db4b5aa048c68.gif") no-repeat;
+}
+
+a#recall span,
+a#federation span {
+    display:block;
+    padding-top:10px;
+}
+
+#movementcomponent #inhalt .fromto a span.attention { display:inline; color:#4f4f4f; padding:0;}
+
+#info {
+    color:#ffffff;
+    text-decoration:none;
+}
+
+#movementcomponent #cargo, #movementcomponent #ships {
+    float:left;
+    display:inline; /*IE 6 Double Margin fix*/
+    margin: 0 0 0 0;
+}
+
+#movementcomponent #ships {
+    margin-left:6px; /*IE 6 Double Margin fix*/
+    display:inline;
+}
+
+#movementcomponent #cargo,
+#movementcomponent #ships {	width:316px; font-size:11px; float:left; display:inline;}
+
+#movementcomponent #cargo div.head,
+#movementcomponent #ships div.head {
+    padding-right:5px;
+    background: url("/img/icons/bb5b2a88aebedabfe8cd9876bb6cdc.gif") no-repeat;
+    height:15px;
+    text-align:center;
+}
+
+#movementcomponent #cargo div.footer,
+#movementcomponent #ships div.footer {
+    height:6px;
+    background: url("/img/icons/c388dd480fc1245a07ae2ba4b13df9.gif") no-repeat;
+}
+
+#movementcomponent #cargo .head span,
+#movementcomponent #ships .head span {
+    padding:0 20px;
+    font-size:11px;
+    color:#848484;
+    background-color:#0D1014;
+}
+
+#movementcomponent #ships .shiptypes {
+    background:url("/img/icons/48c3c5f030ded2a7cacdfc4b4fea55.gif") repeat-y;
+    min-height:80px;
+}
+
+#movementcomponent #cargo #costs {
+    width:100%;
+    color:#686868;
+    background:url("/img/icons/48c3c5f030ded2a7cacdfc4b4fea55.gif") repeat-y;
+    margin:0;
+    padding:10px 0;
+}
+
+#movementcomponent #cargo #costs #resources li {
+    width:80px;
+}
+
+#movementcomponent #cargo #costs div{
+}
+
+#movementcomponent #cargo #costs ul#resources {
+    padding:10px 0 0 40px;
+}
+
+#movementcomponent #ships ul li {
+    float:left;
+    list-style-type:none;
+    list-style-image:none;
+    list-style-position:outside;
+    width:73px;
+    height:28px;
+    padding:2px 3px 2px 1px;
+    overflow:hidden;
+    text-align:right;
+}
+
+#movementcomponent #ships ul {
+    margin-left:5px;
+    padding:5px 0;
+}
+
+.no-touch #movementcomponent #ships ul li:hover {
+    background-color:#1B1D1F;
+}
+
+#movementcomponent #sftcontainer table#fleetTemplates {
+    width:500px;
+}
+
+#movementcomponent #sftcontainer {
+    padding:8px 0 10px 0;
+}
+
+#movementcomponent #sftcontainer h3,
+#fleet1 #sftcontainer h3{
+    font-size:12px;
+    color:#6F9FC8;
+    font-weight:700;
+    line-height:15px;
+    text-align:center;
+    width:622px;
+    padding:0;
+    margin:0 0 10px 0;
+}
+
+#movementcomponent #sftcontainer input.button {
+    background-color:#848484;
+    color:#0E1012;
+}
+
+#movementcomponent #sftcontainer select {	width:175px;}
+
+#movementcomponent div.fleet span {	float:left;}
+
+#movementcomponent .info{ 	margin:5px 0 0 7px;}
+
+#movementcomponent .info img { border:0 none; }
+
+#movementcomponent .info .countdown,
+#movementcomponent .info .mission { font-weight:700;}
+#movementcomponent .info .mission { cursor:help;}
+#movementcomponent .info .isolator,
+#movementcomponent .info .seperator,
+#movementcomponent .info .seperator2,
+#movementcomponent .info .direction { padding:0 3px;}
+#movementcomponent .info .action { float:right; margin-right:15px;}
+#movementcomponent .info .action a { display:inline;}
+
+#movementcomponent div.fleet {
+    font-size:11px;
+    margin:0;
+    overflow:hidden;
+    padding:0;
+    height:28px;
+    cursor:pointer;
+}
+
+
+#movementcomponent .friendly {color:#9c0;}
+#movementcomponent .neutral {color:#D29D00;}
+#movementcomponent .hostile {color:#D43635;}
+
+#movementcomponent table.fleetinfo td.value { padding-left:5px; text-align:right;}
+
+#movementcomponent div.fleetinfo {
+    background:#10181F;
+    border-left:1px solid #000;
+    border-right:1px solid #000;
+    border-bottom:1px solid #000;
+    font-size:11px;
+    margin: 0 0 2px 6px;
+    width:653px;
+}
+
+#movementcomponent div.fleetinfo .wrapper {
+    background:#0B1014 url("/img/icons/a2784f727fb1f819f92ee1acdfa0b7.jpg") 0 no-repeat;
+    height:42px;
+    margin:0 auto;
+    position:relative;
+}
+
+
+#movementcomponent div.fleetinfo .wrapper .origin,
+#movementcomponent div.fleetinfo .wrapper .destination {
+    height:30px;
+    top:5px;
+    width:30px;
+}
+
+#movementcomponent .fixed { position:absolute; }
+
+#movementcomponent div.fleetinfo .wrapper .origin {
+    left:30px;
+
+}
+
+#movementcomponent div.fleetinfo .wrapper .destination {	left:594px;}
+
+#movementcomponent .route {
+    height:16px;
+    left:62px;
+    top:14px;
+    width: 530px;
+}
+
+div#changefleetname { width:640px; }
+
+div#changefleetname .wrap {
+    background: rgb(19, 24, 29);
+    margin:0 0 10px 0;
+    padding: 5px;
+}
+
+.wrap .col {
+    float:left;
+}
+
+#sftcontainer #h3 {
+    float:left;
+    padding-bottom:15px;
+}
+
+input.fix {
+    height:18px;
+    line-height:18px;
+    width:150px;
+}
+
+input.fix:focus {
+    background-color:#1a2632;
+    color:#848484;
+}
+
+.eventboxHover {	cursor:pointer;}
+
+span.reload { margin-left:7px;}
+
+.fleetDetails {
+    background: #0d1014;
+    border:1px solid #000;
+    color: #7c8e9a;
+    font: normal 10px Verdana, Arial, Helvetica, sans-serif;
+    line-height:24px;
+    margin: 5px auto 0;
+    overflow: hidden;
+    position: relative;
+    width:656px;
+}
+
+.fleetDetails.detailsClosed {
+    height: 22px;
+}
+
+.detailsClosed .timer,
+.detailsClosed .fedAttack,
+.detailsClosed .originData,
+.detailsClosed .fleetVisualisation,
+.detailsClosed .quantity,
+.detailsClosed .reversal,
+.detailsClosed .destinationData,
+.detailsClosed .sendMail,
+.detailsClosed .mission,
+.detailsClosed .openDetails,
+.detailsClosed .fleetDetailButton,
+.detailsOpened .timer,
+.detailsOpened .fedAttack,
+.detailsOpened .originData,
+.detailsOpened .fleetVisualisation,
+.detailsOpened .quantity,
+.detailsOpened .reversal,
+.detailsOpened .destinationData,
+.detailsOpened .sendMail,
+.detailsOpened .mission,
+.detailsOpened .openDetails,
+.detailsOpened .absTime,
+.detailsOpened .allianceName,
+.detailsOpened .starStreak,
+.detailsOpened .nextTimer,
+.detailsOpened .nextabsTime,
+.detailsOpened .nextMission,
+.detailsOpened .originPlanet,
+.detailsOpened .quantity,
+.detailsOpened .destinationPlanet,
+.detailsClosed .destinationPlanet,
+.detailsClosed .destinationCoords,
+.detailsClosed .marker01,
+.detailsClosed .marker02,
+.detailsOpened .marker01,
+.detailsOpened .marker02,
+.detailsOpened .fleetDetailButton {
+    line-height: 15px;
+    overflow:hidden;
+    position:absolute;
+    white-space:nowrap;
+    padding-top: 2px;
+}
+
+.detailsClosed .showDir {
+    left: 365px;
+    top:4px;
+}
+
+.detailsOpened .fleetVisualisation,
+.detailsOpened .fleetDetailButton {
+    visibility: hidden;
+    display: none;
+}
+
+.fleetDetails .marker01,
+.fleetDetails .marker02 { width:1px; background:#20272f; top:3px; height:16px; left:386px;}
+
+.detailsClosed .marker02 { left: 436px;}
+
+.detailsOpened .marker01 { top:4px; left:288px;}
+.detailsOpened .marker02 { top:4px; left:340px;}
+
+.detailsOpened .absTime {
+    left:7px;
+    top: 17px;
+}
+
+.detailsClosed .absTime {
+    visibility:hidden;
+}
+
+.detailsOpened .mission {
+    left:7px;
+    overflow:hidden;
+    top: 32px;
+    width: 130px;
+    white-space: normal;
+}
+
+.detailsOpened .allianceName {
+    color:#f74a4a;
+    left:7px;
+    top:45px;
+}
+
+.detailsOpened .originData {
+    left:122px;
+    width:165px;
+}
+
+.detailsOpened .quantity {
+    color: #9c0;
+    left: 290px;
+    text-align:center;
+    top:0;
+    width:30px;
+}
+
+.detailsOpened .reversal {
+    left:322px;
+}
+
+.detailsClosed .fleetDetailButton {
+    left:395px;
+    line-height:normal;
+    top: 4px;
+}
+
+.detailsOpened .originPlanet { width:100px; top:0; left:65px; white-space: nowrap; text-overflow: ellipsis;}
+.detailsOpened .destinationPlanet,
+.detailsClosed .destinationPlanet  { width: 123px; right:65px; top:0; white-space: nowrap; text-overflow: ellipsis;}
+.detailsClosed .destinationPlanet { top:0; right:65px; text-align:right; width: 116px;}
+.detailsClosed .destinationCoords { top:0; right:0;}
+
+.detailsOpened .destinationData {
+    left: 345px;
+    width: 187px;
+    text-align:right;
+}
+
+.detailsOpened .starStreak {
+    background: url("/img/icons/6006050db8c19f1d3734c7f1ee4c89.gif") no-repeat;
+    border: 1px solid #000;
+    height:42px;
+    left: 122px;
+    top:22px;
+    width:410px;
+}
+
+.detailsClosed .timer,
+.detailsOpened .timer {
+    height:24px;
+    left:7px;
+    top:0;
+    width:100px;
+}
+
+.detailsOpened .openDetails {
+    height: 18px;
+    left:640px;
+    top: 2px;
+    width: 16px;
+}
+
+.detailsOpened .nextTimer,
+.detailsOpened .nextabsTime,
+.detailsOpened .nextMission{
+    left: 540px;
+    width: 97px;
+}
+.detailsOpened .nextabsTime{
+    top: 17px;
+}
+.detailsOpened .nextMission{
+    top: 36px;
+}
+
+.detailsOpened .sendMail {
+    left: 511px;
+    top:35px;
+}
+
+.detailsOpened .fedAttack {
+    left:129px;
+    top: 35px;
+}
+
+
+.detailsClosed .fedAttack,
+.detailsClosed .sendMail {
+    height:16px;
+    left:185px;
+    line-height:normal;
+    top: 3px;
+    width: 16px;
+}
+
+.detailsClosed .originData,
+.detailsClosed .destinationData {
+    left: 190px;
+    height:24px;
+    overflow:hidden;
+    top:0;
+    white-space:nowrap;
+    width: 170px;
+    text-overflow: ellipsis;
+}
+.detailsClosed .originCoords,
+.detailsClosed .destinationCoords,
+.detailsOpened .originCoords,
+.detailsOpened .destinationCoords  { color:#fff;}
+
+
+.originCoords a,
+.originCoords a:link,
+.destinationCoords a,
+.destinationCoords a:link{
+    color: #fff;
+    text-decoration:none;
+}
+
+.no-touch .originCoords a:hover,
+.no-touch .destinationCoords a:hover{
+    text-decoration: underline;
+}
+
+#movementcomponent .starStreak .origin,
+#movementcomponent .starStreak .destination {
+    height:30px;
+    left:30px;
+    top: 5px;
+    width:30px;
+}
+
+#movementcomponent .starStreak .route {
+    height: 16px;
+    left:60px;
+    top: 12px;
+    width:289px;
+
+}
+
+#movementcomponent .starStreak .destination {
+    left: 350px;
+}
+
+.detailsClosed .fleetVisualisation {
+    height: 16px;
+    left: 380px;
+    line-height:normal;
+    width: 16px;
+    top: 4px;
+}
+
+.detailsClosed .quantity_fleet_icon_reverse,
+.detailsClosed .quantity_fleet_icon_forward {
+    color: #9c0;
+    height: 24px;
+    left: 394px;
+    overflow:hidden;
+    position:absolute;
+    top:4px;
+    text-align:center;
+    width:30px;
+}
+
+.detailsClosed .quantity_fleet_icon_reverse {background:url("/img/icons/f9cb590cdf265f499b0e2e5d91fc75.gif") no-repeat;}
+
+.detailsClosed .quantity_fleet_icon_forward {background:url("/img/icons/014a5d88b102d4b47ab5146d4807c6.gif") no-repeat;}
+
+
+.detailsClosed .reversal {
+    height: 16px;
+    left: 418px;
+    line-height:normal;
+    top: 3px;
+    width:16px;
+}
+
+.detailsClosed .destinationData {
+    left: 440px;
+    top:0;
+    width: 180px;
+}
+
+.detailsClosed .sendMail { left:622px;}
+
+.detailsClosed .mission {
+    height: 24px;
+    left: 77px;
+    overflow: hidden;
+    top:0;
+    width:111px;
+}
+
+.detailsClosed .openDetails {
+    height: 18px;
+    left: 640px;
+    top: 2px;
+    width: 16px;
+}
+
+.fleetDetails .friendly {	color:#4af74d;	}
+.fleetDetails .neutral {	color:#fcce00;	}
+.fleetDetails .hostile {	color:#d43635;	}
+
+.fleetDetails.detailsOpened { height:66px;}
+
+.fleetDetails.detailsClosed .originData { left:205px; width: 179px;}
+
+#searchFed {
+    float:left;
+    width: 630px;
+    height: 76px;
+}
+
+#changefleetname #searchFed .wrap {
+    margin-bottom:0;
+    padding:2px;
+}
+
+
+.fleet_icon_forward_end,
+.fleet_icon_forward {
+    background:url("/img/icons/f9cb590cdf265f499b0e2e5d91fc75.gif") no-repeat;
+    display:block;
+    height:16px;
+    width:16px;
+}
+
+.fleet_icon_forward_end {
+    margin-left: 274px;
+}
+
+.fleet_icon_reverse {
+    background:url("/img/icons/014a5d88b102d4b47ab5146d4807c6.gif") no-repeat;
+    display:block;
+    height:16px;
+    width:16px;
+}
+
+#movement .placeholder {
+    height: 50px;
+    display: block;
+}
+
+/**********************************************************
+***************    =network      *****************
+***********************************************************/
+.subject{width:300px;}
+/*
+.icons{width:75px;}
+*/
+
+.combatreport {  color: #D43635;}
+
+.combatreport_ididattack_iwon {  color: #9c0;}
+.no-touch a:hover span.combatreport_ididattack_iwon {color: #9c0;text-decoration:underline;}
+.combatreport_ididattack_ilost {  color: #D43635;}
+.no-touch a:hover span.combatreport_ididattack_ilost {color: #D43635;text-decoration:underline;}
+.combatreport_ididattack_draw {  color: #fff;}
+.no-touch a:hover span.combatreport_ididattack_draw {color: #fff;text-decoration:underline;}
+
+.combatreport_igotattacked_iwon {  color: #9c0;}
+.combatreport_igotattacked_ilost {  color: #D43635;}
+.combatreport_igotattacked_draw {  color: #D29D00;}
+
+.espionagereport {color: orange;}
+.no-touch a:hover .espionagereport {
+	color:orange;
+	text-decoration:underline;
+}
+
+
+#netz #planet {
+	background: url("/img/icons/6dafcd306b27d77508ef115722b6b0.jpg") no-repeat;
+	height: 250px;
+/*	position: relative;
+	width: 654px;
+	margin:0 auto 3px auto;*/
+}
+
+#netz #inhalt .shortCorner,
+#netz #inhalt .shortCorner {top: 4px;}
+
+#netz .c-left,
+#netz .c-right {
+	height:39px;
+	width:28px;
+	position:absolute;
+	top:214px;
+}
+
+#netz .toggleHeader {z-index: 55;}
+
+#netz #message #tabs ul#tabsabove {background:url("/img/icons/39832f89cef469986df0928b304842.gif") no-repeat 0 0;}
+#netz #alliance #tabs ul#tabsabove {background:url("/img/icons/39832f89cef469986df0928b304842.gif") no-repeat 0 -35px;}
+#netz #buddy #tabs ul#tabsabove {background:url("/img/icons/39832f89cef469986df0928b304842.gif") no-repeat 0 -70px;}
+
+#netz #tabs ul#tabsabove li {
+	width:221px;
+	display:block;
+	height:24px;
+}
+
+/* Ein-/Ausblenden der unteren Zeile, je nach Seite... */
+
+#netz #message ul#tab-ally {display:block;}
+#netz #message ul#tab-ally,
+#netz #message ul#tab-buddy {display:none;}
+#netz #alliance ul#tab-ally {display:block;}
+#netz #alliance ul#tab-msg,
+#netz #alliance ul#tab-buddy {display:none;}
+#netz #buddy ul#tab-buddy {display:block;}
+#netz #buddy ul#tab-msg,
+#netz #buddy ul#tab-ally {display:none;}
+
+/* tabsbelow layout */
+
+#netz #eins, #netz #zwei, #netz #drei, #netz #vier {
+	background:url("/img/icons/db530b4ddcbe680361a6f837ce0dd7.gif") repeat-y;
+	margin:0;
+	padding: 10px 0 1px 0;
+	text-align:center;
+}
+
+#netz #tabs {
+    background: url("/img/icons/bfb16d45a8ab1ca15ca3029feb8b44.gif") no-repeat 0 0;
+    padding:6px 10px 0 30px;
+}
+
+#netz .contentz .tabsbelow a:link,
+#netz .contentz .tabsbelow a:visited,
+.no-touch #netz .contentz .tabsbelow a:hover,
+#netz .contentz .tabsbelow a:active {
+	color:#848484;
+	text-decoration:none;
+}
+
+#netz #inhalt .section {
+	background:url("/img/icons/db530b4ddcbe680361a6f837ce0dd7.gif") repeat-y;
+	width:630px;
+	height:22px;
+	margin:0 0 10px 20px;
+}
+
+#netz #inhalt div.section a:link,
+#netz #inhalt div.section a:visited,
+.no-touch #netz #inhalt div.section a:hover,
+#netz #inhalt div.section a:active,
+#netz #inhalt div.section a:focus{
+	display:block;
+	text-align:center;
+	color:#6f9fc8;
+	font-weight:700;
+	height:22px;
+	text-decoration:none;
+}
+
+.no-touch #netz #inhalt div.section a:hover {	color:#fff;}
+
+#netz #inhalt div.section a span{
+	display:block;
+	padding-top:4px;
+}
+
+#netz #inhalt div.section a.closed {
+	background:#13181D url("/img/icons/d55059f8c9bab5ebf9e8a3563f26d1.gif") no-repeat 0 0;
+	border:1px solid #000;
+}
+
+.no-touch #netz #inhalt div.section a.closed:hover {
+	background:#23282D url("/img/icons/d55059f8c9bab5ebf9e8a3563f26d1.gif") no-repeat 0 0;
+	border:1px solid #000;
+}
+
+#netz #inhalt div.section a.opened {
+	background:#13181D url("/img/icons/d55059f8c9bab5ebf9e8a3563f26d1.gif") no-repeat 0 -22px;
+	border:1px solid #000;
+}
+.no-touch #netz #inhalt div.section a.opened:hover {
+	background:#23282D url("/img/icons/d55059f8c9bab5ebf9e8a3563f26d1.gif") no-repeat 0 -22px;
+	border:1px solid #000;
+}
+
+#netz .contentz table {
+	font-weight:100;
+	margin: 0 auto 0 auto;
+	width:94%;
+}
+#alliance #ranks {
+    width: 610px;
+}
+#alliance #ranks th {
+    padding: 5px 2px;
+    text-align: center;
+}
+#alliance #ranks .check { text-align: center; }
+#alliance #ranks .rank_cat th {
+    color: #6F9FC8;
+    font-weight: bold;
+}
+#alliance #ranks th,
+#alliance #ranks th a:link {
+    color: #fff;
+}
+#alliance #ranks span.rank_check { color: #848484; width: 50px; }
+#alliance #ranks span.rank_name { width: 100px; }
+
+#alliance #ranks .border_left { border-left: 1px solid #222A34; }
+#alliance #ranks .border_bottom { border-bottom: 1px solid #222A34; }
+
+
+#alliance #ranks span.rank_name,
+#alliance #ranks span.rank_check {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}

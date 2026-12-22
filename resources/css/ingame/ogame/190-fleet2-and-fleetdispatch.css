@@ -1,0 +1,506 @@
+
+
+#fleetdispatchcomponent #buttonz a#combatunits,
+#fleetdispatchcomponent #buttonz a#combatunits:link,
+#fleetdispatchcomponent #buttonz a#expeditionFleetTemplateBtn,
+#fleetdispatchcomponent #buttonz a#expeditionFleetTemplateBtn:link {
+    color:#6F9FC8;
+    display:inline-block;
+}
+
+#fleetdispatchcomponent #slots {margin-left:10px;}
+#fleet1 #slots div {margin-left:10px;}
+
+#fleetdispatchcomponent #slots div { line-height: 24px;margin-left:10px; display: inline-block; vertical-align: middle;}
+#fleetdispatchcomponent #slots div img { padding-top:4px;vertical-align:top;}
+
+#fleet2 #shortcuts { padding: 23px 0 0 23px; }
+
+#fleetdispatchcomponent #buttonz a:not(.dropdown a):link,
+#fleetdispatchcomponent #buttonz a:not(.dropdown a):visited,
+.no-touch #fleetdispatchcomponent #buttonz a:not(.dropdown a):hover,
+#fleetdispatchcomponent #buttonz a:not(.dropdown a):active {
+    color:#848484;
+    text-decoration:none;
+}
+
+.no-touch #fleetdispatchcomponent #buttonz a:not(.dropdown a):hover {text-decoration:underline;}
+
+#fleet2 .coords .coordsSection {
+    display: inline-block;
+    margin: 3px 1px 1px 1px;
+    padding: 0 1px 2px 1px;
+}
+#fleet2 .coords .galaxy,
+#fleet2 .coords .system,
+#fleet2 .coords .planet {
+    padding:0;
+    text-align:center;
+    font-weight:700;
+    width: 40px;
+}
+
+#fleet2 #buttonz ul#missions {
+    width:648px;
+    height:75px;
+    margin:10px auto 0 15px;
+    position:relative;
+    list-style-type:none;
+}
+
+#fleet2 #buttonz ul#missions div.buildingimg { height:54px; }
+
+#fleet2 #buttonz ul#missions li.on a,
+.no-touch #fleet2 #buttonz ul#missions li.on a:hover,
+#fleet2 #buttonz ul#missions li.on a.active,
+#fleet2 #buttonz ul#missions li.off a {background: url("/img/icons/f45a18b5e55d2d38e7bdc3151b1fee.jpg") no-repeat;}
+
+
+#fleet2 #buttonz ul#missions li {
+    width:54px;
+    height:54px;
+    background-repeat:no-repeat;
+    float:left;
+    margin:0 5px;
+}
+
+#fleet2 #buttonz ul#missions li a {
+    display:block;
+    width:54px;
+    height:54px;
+    font-size:9px;
+    text-align: center;
+    color: #848484;
+}
+#fleet2 ul#missions span.textlabel,
+#fleet2 #mission span.textlabel {
+    height:1px;
+    left:-9999px;
+    overflow:hidden;
+    position:absolute;
+    width:1px;
+}
+
+#fleet2 ul#missions span.textlabel {
+    display:inline-block;
+    left:-3px;
+    height:26px;
+    position:relative;
+    text-overflow: ellipsis;
+    top:54px;
+    width:60px;
+}
+
+#fleet2 #speedLinks>a.speed,
+#fleet2 #speedLinks>a.speed:link,
+#fleet2 #speedLinks>a.speed:visited,
+#fleet2 #speedLinks>a.speed:active {
+    text-decoration: none;
+    color: #6F9FC8;
+    padding: 2px 4px;
+    display: inline-block;
+    border: 1px solid transparent;
+    -khtml-border-radius: 3px;
+    -webkit-border-radius: 3px;
+    -moz-border-radius: 3px;
+    border-radius: 3px;
+}
+
+#fleet2 #speedPercentage { margin-top: 20px; }
+#fleet2 #speedPercentage { height:20px; line-height: 20px; }
+
+#speedLinks {
+    margin-top: 20px;
+}
+#fleet2.no-touch #speedLinks>a.speed:hover,
+#fleet2 #speedLinks>a.speed:focus{
+    border-color: black;
+    background-color: #181F26;
+}
+#fleet2 #speedLinks>a.speed.selected:link {
+    border-color: #FF9600;
+}
+#fleet2 #speedLinks>a.speed.selected,
+#fleet2 #speedLinks>a.speed.selected:link,
+#fleet2.no-touch #speedLinks>a.speed:hover,
+#fleet2 #speedLinks>a.speed:focus{
+    color: #99CC00;
+}
+#fleet2 #speedLinks>a.speed.middle.selected,
+#fleet2 #speedLinks>a.speed.middle.selected:link,
+#fleet2.no-touch #speedLinks>a.speed.middle:hover,
+#fleet2 #speedLinks>a.speed.middle:focus{
+    color: #D29D00;
+}
+#fleet2 #speedLinks>a.speed.low.selected,
+#fleet2 #speedLinks>a.speed.low.selected:link,
+#fleet2.no-touch #speedLinks>a.speed.low:hover,
+#fleet2 #speedLinks>a.speed.low:focus{
+    color: #D43635;
+}
+
+/* Expedition */
+#fleet2 #buttonz ul#missions li#button15.on a:link,
+#fleet2 #buttonz ul#missions li#button15.on a:visited,
+#fleet2 #buttonz ul#missions li#button15.on a:active {background-position: 0 0;}
+#fleet2 #buttonz ul#missions li#button15.off a:link,
+#fleet2 #buttonz ul#missions li#button15.off a:visited,
+#fleet2 #buttonz ul#missions li#button15.off a:active {background-position: 0 -108px;}
+.no-touch #fleet2 #buttonz ul#missions li#button15.on a:hover,
+#fleet2 #buttonz ul#missions li#button15.on a.selected {background-position: 0 -54px;}
+.no-touch #fleet2 #buttonz ul#missions li#button15.off a:hover,
+#fleet2 #buttonz ul#missions li#button15.off a.selected {background-position: 0 -161px;}
+
+/* Kolonisieren */
+#fleet2 #buttonz ul#missions li#button7.on a:link,
+#fleet2 #buttonz ul#missions li#button7.on a:visited,
+#fleet2 #buttonz ul#missions li#button7.on a:active,
+#fleet2 #buttonz ul#missions li#button7.on a:focus{background-position: -108px 0;}
+#fleet2 #buttonz ul#missions li#button7.off a:link,
+#fleet2 #buttonz ul#missions li#button7.off a:visited,
+#fleet2 #buttonz ul#missions li#button7.off a:active,
+#fleet2 #buttonz ul#missions li#button7.off a:focus {background-position: -108px -108px;}
+.no-touch #fleet2 #buttonz ul#missions li#button7.on a:hover,
+#fleet2 #buttonz ul#missions li#button7.on a.selected{background-position: -108px -54px;}
+.no-touch #fleet2 #buttonz ul#missions li#button7.off a:hover ,
+#fleet2 #buttonz ul#missions li#button7.off a.selected{background-position: -108px -161px;}
+
+/* Trümmerfeld abbauen */
+#fleet2 #buttonz ul#missions li#button8.on a:link,
+#fleet2 #buttonz ul#missions li#button8.on a:visited,
+#fleet2 #buttonz ul#missions li#button8.on a:active,
+#fleet2 #buttonz ul#missions li#button8.on a:focus{background-position: -216px 0;}
+#fleet2 #buttonz ul#missions li#button8.off a:link,
+#fleet2 #buttonz ul#missions li#button8.off a:visited,
+#fleet2 #buttonz ul#missions li#button8.off a:active,
+#fleet2 #buttonz ul#missions li#button8.off a:focus {background-position: -216px -108px;}
+.no-touch #fleet2 #buttonz ul#missions li#button8.on a:hover,
+#fleet2 #buttonz ul#missions li#button8.on a.selected{background-position: -216px -54px;}
+.no-touch #fleet2 #buttonz ul#missions li#button8.off a:hover ,
+#fleet2 #buttonz ul#missions li#button8.off a.selected{background-position: -216px -161px;}
+
+/* Transport */
+#fleet2 #buttonz ul#missions li#button3.on a:link,
+#fleet2 #buttonz ul#missions li#button3.on a:visited,
+#fleet2 #buttonz ul#missions li#button3.on a:active,
+#fleet2 #buttonz ul#missions li#button3.on a:focus{background-position: -270px 0;}
+#fleet2 #buttonz ul#missions li#button3.off a:link,
+#fleet2 #buttonz ul#missions li#button3.off a:visited,
+#fleet2 #buttonz ul#missions li#button3.off a:active,
+#fleet2 #buttonz ul#missions li#button3.off a:focus {background-position: -270px -108px;}
+.no-touch #fleet2 #buttonz ul#missions li#button3.on a:hover,
+#fleet2 #buttonz ul#missions li#button3.on a.selected {background-position: -270px -54px;}
+.no-touch #fleet2 #buttonz ul#missions li#button3.off a:hover ,
+#fleet2 #buttonz ul#missions li#button3.off a.selected {background-position: -270px -161px;}
+
+/* Stationieren */
+#fleet2 #buttonz ul#missions li#button4.on a:link,
+#fleet2 #buttonz ul#missions li#button4.on a:visited,
+#fleet2 #buttonz ul#missions li#button4.on a:active,
+#fleet2 #buttonz ul#missions li#button4.on a:focus {background-position: -162px 0;}
+#fleet2 #buttonz ul#missions li#button4.off a:link,
+#fleet2 #buttonz ul#missions li#button4.off a:visited,
+#fleet2 #buttonz ul#missions li#button4.off a:active,
+#fleet2 #buttonz ul#missions li#button4.off a:focus {background-position: -162px -108px;}
+.no-touch #fleet2 #buttonz ul#missions li#button4.on a:hover,
+#fleet2 #buttonz ul#missions li#button4.on a.selected{background-position: -162px -54px;}
+.no-touch #fleet2 #buttonz ul#missions li#button4.off a:hover,
+#fleet2 #buttonz ul#missions li#button4.off a.selected{background-position: -162px -161px;}
+
+/* Spionieren */
+#fleet2 #buttonz ul#missions li#button6.on a:link,
+#fleet2 #buttonz ul#missions li#button6.on a:visited,
+#fleet2 #buttonz ul#missions li#button6.on a:active,
+#fleet2 #buttonz ul#missions li#button6.on a:focus {background-position: -324px 0;}
+#fleet2 #buttonz ul#missions li#button6.off a:link,
+#fleet2 #buttonz ul#missions li#button6.off a:visited,
+#fleet2 #buttonz ul#missions li#button6.off a:active,
+#fleet2 #buttonz ul#missions li#button6.off a:focus {background-position: -324px -108px;}
+.no-touch #fleet2 #buttonz ul#missions li#button6.on a:hover,
+#fleet2 #buttonz ul#missions li#button6.on a.selected {background-position: -324px -54px;}
+.no-touch #fleet2 #buttonz ul#missions li#button6.off a:hover ,
+#fleet2 #buttonz ul#missions li#button6.off a.selected {background-position: -324px -161px;}
+
+/* Halten */
+#fleet2 #buttonz ul#missions li#button5.on a:link,
+#fleet2 #buttonz ul#missions li#button5.on a:visited,
+#fleet2 #buttonz ul#missions li#button5.on a:active,
+#fleet2 #buttonz ul#missions li#button5.on a:focus {background-position: -378px 0;}
+#fleet2 #buttonz ul#missions li#button5.off a:link,
+#fleet2 #buttonz ul#missions li#button5.off a:visited,
+#fleet2 #buttonz ul#missions li#button5.off a:active,
+#fleet2 #buttonz ul#missions li#button5.off a:focus {background-position: -378px -108px;}
+.no-touch #fleet2 #buttonz ul#missions li#button5.on a:hover,
+#fleet2 #buttonz ul#missions li#button5.on a.selected {background-position: -378px -54px;}
+.no-touch #fleet2 #buttonz ul#missions li#button5.off a:hover ,
+#fleet2 #buttonz ul#missions li#button5.off a.selected {background-position: -378px -161px;}
+/* Anomaly target (Orion): only the missions possible there are listed (live); elsewhere no Anomaly Encounter */
+#fleet2 #buttonz ul#missions:not(.anomalyTarget) li#button14,
+#fleet2 #buttonz ul#missions.anomalyTarget li.off {display: none;}
+
+/* Anomaly Encounter (Orion): the ACS Defend button */
+#fleet2 #buttonz ul#missions li#button14.on a:link,
+#fleet2 #buttonz ul#missions li#button14.on a:visited,
+#fleet2 #buttonz ul#missions li#button14.on a:active,
+#fleet2 #buttonz ul#missions li#button14.on a:focus {background-position: -378px 0;}
+#fleet2 #buttonz ul#missions li#button14.off a:link,
+#fleet2 #buttonz ul#missions li#button14.off a:visited,
+#fleet2 #buttonz ul#missions li#button14.off a:active,
+#fleet2 #buttonz ul#missions li#button14.off a:focus {background-position: -378px -108px;}
+.no-touch #fleet2 #buttonz ul#missions li#button14.on a:hover,
+#fleet2 #buttonz ul#missions li#button14.on a.selected {background-position: -378px -54px;}
+.no-touch #fleet2 #buttonz ul#missions li#button14.off a:hover ,
+#fleet2 #buttonz ul#missions li#button14.off a.selected {background-position: -378px -161px;}
+
+/* Angreifen */
+#fleet2 #buttonz ul#missions li#button1.on a:link,
+#fleet2 #buttonz ul#missions li#button1.on a:visited,
+#fleet2 #buttonz ul#missions li#button1.on a:active,
+#fleet2 #buttonz ul#missions li#button1.on a:focus {background-position: -432px 0;}
+#fleet2 #buttonz ul#missions li#button1.off a:link,
+#fleet2 #buttonz ul#missions li#button1.off a:visited,
+#fleet2 #buttonz ul#missions li#button1.off a:active,
+#fleet2 #buttonz ul#missions li#button1.off a:focus {background-position: -432px -108px;}
+.no-touch #fleet2 #buttonz ul#missions li#button1.on a:hover,
+#fleet2 #buttonz ul#missions li#button1.on a.selected {background-position: -432px -54px;}
+.no-touch #fleet2 #buttonz ul#missions li#button1.off a:hover ,
+#fleet2 #buttonz ul#missions li#button1.off a.selected {background-position: -432px -161px;}
+
+/* Verbandsangriff */
+#fleet2 #buttonz ul#missions li#button2.on a:link,
+#fleet2 #buttonz ul#missions li#button2.on a:visited,
+#fleet2 #buttonz ul#missions li#button2.on a:active,
+#fleet2 #buttonz ul#missions li#button2.on a:focus {background-position: -540px 0;}
+#fleet2 #buttonz ul#missions li#button2.off a:link,
+#fleet2 #buttonz ul#missions li#button2.off a:visited,
+#fleet2 #buttonz ul#missions li#button2.off a:active,
+#fleet2 #buttonz ul#missions li#button2.off a:focus {background-position: -540px -108px;}
+.no-touch #fleet2 #buttonz ul#missions li#button2.on a:hover,
+#fleet2 #buttonz ul#missions li#button2.on a.selected {background-position: -540px -54px;}
+.no-touch #fleet2 #buttonz ul#missions li#button2.off a:hover ,
+#fleet2 #buttonz ul#missions li#button2.off a.selected {background-position: -540px -161px;}
+
+/* Zerstören */
+#fleet2 #buttonz ul#missions li#button9.on a:link,
+#fleet2 #buttonz ul#missions li#button9.on a:visited,
+#fleet2 #buttonz ul#missions li#button9.on a:active,
+#fleet2 #buttonz ul#missions li#button9.on a:focus {background-position: -486px 0;}
+#fleet2 #buttonz ul#missions li#button9.off a:link,
+#fleet2 #buttonz ul#missions li#button9.off a:visited,
+#fleet2 #buttonz ul#missions li#button9.off a:active,
+#fleet2 #buttonz ul#missions li#button9.off a:focus {background-position: -486px -108px;}
+.no-touch #fleet2 #buttonz ul#missions li#button9.on a:hover,
+#fleet2 #buttonz ul#missions li#button9.on a.selected {background-position: -486px -54px;}
+.no-touch #fleet2 #buttonz ul#missions li#button9.off a:hover ,
+#fleet2 #buttonz ul#missions li#button9.off a.selected {background-position: -486px -161px;}
+
+/***********************************************************
+***************** Fleet 2                 *******************
+*************************************************************/
+#fleet2 .briefing {
+    background: -moz-linear-gradient(top,  #192026 0%, #0d1014 13%, #0d1014 100%); /* FF3.6+ */
+    background: -webkit-gradient(linear, left top, left bottom, color-stop(0%,#192026), color-stop(13%,#0d1014), color-stop(100%,#0d1014)); /* Chrome,Safari4+ */
+    background: -webkit-linear-gradient(top,  #192026 0%,#0d1014 13%,#0d1014 100%); /* Chrome10+,Safari5.1+ */
+    background: -o-linear-gradient(top,  #192026 0%,#0d1014 13%,#0d1014 100%); /* Opera 11.10+ */
+    background: -ms-linear-gradient(top,  #192026 0%,#0d1014 13%,#0d1014 100%); /* IE10+ */
+    background: linear-gradient(top,  #192026 0%,#0d1014 13%,#0d1014 100%); /* W3C */
+    filter: progid:DXImageTransform.Microsoft.gradient( startColorstr='#192026', endColorstr='#0d1014',GradientType=0 ); /* IE6-9 */
+    left: 15px;
+    margin: 13px 0 0;
+    min-height: 145px;
+    position: relative;
+    width: 637px;
+    z-index: 2;
+}
+
+body#fleetdispatchcomponent {overflow:visible;}
+
+#fleetdispatchcomponent #buttonz #technologies {
+    position: relative;
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+}
+
+#fleetdispatchcomponent #buttonz #battleships { width:400px; }
+#fleetdispatchcomponent #buttonz #civilships { width:270px; }
+
+#fleetdispatchcomponent #buttonz #battleships .header { background-position-x: left; }
+#fleetdispatchcomponent #buttonz #civilships .header { background-position-x: right; }
+
+#fleetdispatchcomponent #fleet1 #buttonz ul {
+    position: relative;
+    list-style-type:none;
+    box-sizing: border-box;
+    display: flex;
+    flex-wrap: wrap;
+    padding:0 20px 0 20px;
+}
+
+#fleetdispatchcomponent #buttonz #battleships ul { padding: 0 10px 0 20px; }
+#fleetdispatchcomponent #buttonz #civilships ul { padding: 0 20px 0 10px; }
+
+.shipImage {
+    float: left;
+    width: 28px;
+    height: 28px;
+}
+.shipImage img{
+    background: transparent url("/img/icons/3b19b4263662f5a383524052047f4f.png") 0 0 no-repeat;
+}
+.shipImage img.tech202 { background-position: 0 0; }
+.shipImage img.tech203 { background-position: -28px 0; }
+.shipImage img.tech204 { background-position: -56px 0; }
+.shipImage img.tech205 { background-position: -84px 0; }
+.shipImage img.tech206 { background-position: -112px 0; }
+.shipImage img.tech207 { background-position: -140px 0; }
+.shipImage img.tech208 { background-position: -168px 0; }
+.shipImage img.tech209 { background-position: -196px 0; }
+.shipImage img.tech210 { background-position: -224px 0; }
+.shipImage img.tech211 { background-position: -252px 0; }
+.shipImage img.tech212 {
+    background: transparent url("/img/icons/0adc600b59f15369f1c82ac6a35db7.png") no-repeat -56px -140px;
+}
+.shipImage img.tech213 { background-position: -308px 0; }
+.shipImage img.tech214 { background-position: -336px 0; }
+.shipImage img.tech215 { background-position: -364px 0; }
+.shipImage img.tech217 { background-position: -448px 0; }
+.shipImage img.tech218 { background-position: -392px 0; }
+.shipImage img.tech219 { background-position: -420px 0; }
+.shipImage img.tech202.off { background-position: 0 -56px; }
+.shipImage img.tech203.off { background-position: -28px -56px; }
+.shipImage img.tech204.off { background-position: -56px -56px; }
+.shipImage img.tech205.off { background-position: -84px -56px; }
+.shipImage img.tech206.off { background-position: -112px -56px; }
+.shipImage img.tech207.off { background-position: -140px -56px; }
+.shipImage img.tech208.off { background-position: -168px -56px; }
+.shipImage img.tech209.off { background-position: -196px -56px; }
+.shipImage img.tech210.off { background-position: -224px -56px; }
+.shipImage img.tech211.off { background-position: -252px -56px; }
+.shipImage img.tech213.off { background-position: -308px -56px; }
+.shipImage img.tech214.off { background-position: -336px -56px; }
+.shipImage img.tech215.off { background-position: -364px -56px; }
+.shipImage img.tech217.off { background-position: -448px -56px; }
+.shipImage img.tech218.off { background-position: -392px -56px; }
+.shipImage img.tech219.off { background-position: -420px -56px; }
+
+
+
+/*#fleetdispatchcomponent #buttonz ul li.on div.buildingimg,
+#div_traderScrap div.anythingWindow li.on div.buildingimg
+{background: url("/cdn/img/navigation/ships-on.png") no-repeat;}
+#fleetdispatchcomponent #buttonz ul li.off div.buildingimg,
+#div_traderScrap div.anythingWindow li.off div.buildingimg
+{background: url("/cdn/img/navigation/ships-off.png") no-repeat;}
+#fleetdispatchcomponent #buttonz ul li.disabled div.buildingimg,
+#div_traderScrap div.anythingWindow li.disabled div.buildingimg
+{background: url("/cdn/img/navigation/ships-disabled.png") no-repeat;}*/
+
+#fleetdispatchcomponent #buttonz ul li a:not(.dropdown a),
+#div_traderScrap .image a:not(.dropdown a),
+#div_traderScrap div.anythingWindow li div.buildingimg{
+    display:block;
+    width:80px;
+    height:80px;
+}
+
+#fleetdispatchcomponent #buttonz ul li a:not(.dropdown a):link,
+#fleetdispatchcomponent #buttonz ul li a:not(.dropdown a):visited,
+#div_traderScrap div.anythingWindow li a:not(.dropdown a):link,
+#div_traderScrap div.anythingWindow li a:not(.dropdown a):visited {
+    background:url("/img/icons/e3d481656bab1b216428a98a2e022e.gif") no-repeat;
+    color:#ff9600;
+    text-decoration:none;
+}
+.no-touch #fleetdispatchcomponent #buttonz ul li a:not(.dropdown a):hover,
+#fleetdispatchcomponent #buttonz ul li a:not(.dropdown a):focus,
+#fleetdispatchcomponent #buttonz ul li a:not(.dropdown a).active,
+.no-touch #div_traderScrap div.anythingWindow li a:not(.dropdown a):hover{
+    background:url("/img/icons/85ac39e8f55c11b1634688f52030a6.gif") no-repeat;
+}
+#fleetdispatchcomponent #buttonz ul li a:not(.dropdown a):active {
+    background:url("/img/icons/e3d481656bab1b216428a98a2e022e.gif") no-repeat;
+}
+
+#fleetdispatchcomponent #buttonz ul span.ecke,
+#rocketattack #number span.ecke {
+    position:relative;
+    float:left;
+    top:65px;
+    left:10px;
+    width:60px;
+    text-align:right;
+}
+
+#fleetdispatchcomponent #buttonz ul span.level,
+#rocketattack #number span.level {
+    color:#ff9600;
+    font-size:11px;
+}
+
+/*
+#fleetdispatchcomponent #buttonz ul span.textlabel {
+    height:1px;
+    left:-9999px;
+    overflow:hidden;
+    position:absolute;
+    width:1px;
+}
+*/
+
+
+#fleetdispatchcomponent #allornone,
+#div_traderScrap #allornone {
+    text-align:left;
+    color:#A1A1A1;
+    font-size:11px;
+    padding-left:15px;
+    z-index: 2;
+}
+#fleetdispatchcomponent #allornone .info {
+    color: #848484;
+    text-align: right;
+}
+#fleetdispatchcomponent .allornonewrap{
+    background:#13181D;
+    border:1px solid #030303;
+    padding:15px 7px;
+    width:623px;
+}
+
+#fleetdispatchcomponent .allornonewrap .secondcol {
+    background:#13181D;
+    display:inline; /* IE6 */
+    margin-right:13px;
+    padding:5px 10px;
+    border:1px solid #030303;
+    width: 78px;
+}
+/*#fleetdispatchcomponent #allornone .firstcol {	float:left;	}*/
+
+#fleet1 .allornonewrap .firstcol {
+    width:320px;
+    margin-right: 5px;
+    line-height: 24px;
+    margin-bottom: 2px;
+}
+
+#fleetdispatchcomponent #allornone img {vertical-align: middle; }
+
+/*#fleetdispatchcomponent #sendfleet h3 {	font-size:12px;	}*/
+
+#fleetdispatchcomponent #sendfleet #options,
+
+#fleet2 #resources {
+    float:left;
+    height:150px;
+    width:305px;
+    margin: 0;
+    padding: 0;
+    display:inline;
+    position: relative;
+}
+
+#fleet2 #resources.lifeforms-enabled {
+    height: 215px;
+}

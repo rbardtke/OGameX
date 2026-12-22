@@ -1,0 +1,902 @@
+
+
+
+/* *****************************************************************************
+   DETAILSCREEN (techDetails_ajax.tpl.php)
+***************************************************************************** */
+
+div.detail_screen {
+    background-repeat:no-repeat;
+    height:300px;
+    width:654px;
+    background-image:url("/img/icons/dab435e02e060b479363268ca63b0e.gif");
+    z-index:10;
+    display:none;
+    margin:0;
+    position:absolute;
+    top: 0;
+}
+
+div.detail_screen.small {background-image:url("/img/icons/5368907a3fd41c0a3a5bbf077fb24b.gif");   }
+
+.detail_screen #pic ul { list-style-type: none;}
+.detail_screen #pic .textLabel {
+    position: absolute;
+    text-indent: -9999px;
+}
+
+.detail_screen #content {
+    width:450px;
+    height:200px;
+    overflow:hidden;
+    float:left;
+}
+
+#planet .detail_screen #content h2 {
+    font: bold 12px/22px Verdana, Arial, Helvetica, sans-serif;
+    color: #d29d00;
+    display: inline-block;
+    float: left;
+    height: 22px;
+    margin: 0 0 0 25px;
+    overflow: hidden;
+    padding-top: 0;
+    width: auto;
+}
+.detail_screen #content .level {
+    color: #D29D00;
+    float: right;
+    font-size: 11px;
+    line-height: 22px;
+    height: 22px;
+    text-align: center;
+}
+
+.detail_screen #wrapper {
+    color:#848484;
+    font: normal 11px/14px Verdana, Arial, Helvetica, sans-serif;
+    margin-top:30px;
+    padding-left:17px;
+}
+
+
+.detail_screen #action li.techtree,
+.detail_screen #action li.demolish {top:20px;}
+
+.production_info {
+    color: #848484;
+    font-size: 11px;
+    height: 76px;
+    width: 430px;
+    position: relative;
+    list-style: none;
+    padding: 12px 0 0 11px;
+    line-height: 20px;
+}
+
+.production_info.narrow {
+    width: 220px;
+}
+
+#research .detail_screen #action .demolish { left: 316px; }
+#shipyard .detail_screen #action li.demolish {  top: 0; left: 316px; }
+#defense .detail_screen #action li.demolish {
+    top: 0;
+    left: 315px;
+}
+
+li span.time,
+#possibleInTime a:link,
+#possibleInTime a:visited,
+#buildDuration a:link,
+#buildDuration a:visited,
+.no-touch  #possibleInTime a:hover {
+    color: #fff;
+    font-weight: bold;
+}
+
+.demolish_img,
+.demolish_img_disabled,
+.abort_link,
+.techtree_img,
+.techtree_img_disabled {
+    background:transparent url("/img/icons/f5f81e8302aaad56c958c033677fb8.png") -143px 0 no-repeat;
+}
+
+.techtree_img { background-position: -143px -0px }
+.techtree_img_disabled { background-position: -143px -64px }
+
+.abort_link { background-position: -175px 0; }
+
+.demolish_img { background-position: -310px -220px; }
+.demolish_img_disabled { background-position: -310px -284px; }
+
+.demolish_img,
+.demolish_img_disabled {
+    height: 32px;
+    margin: 0 auto;
+    width: 64px;
+}
+
+.demolish_link {
+    height: 50px;
+    min-width: 64px;
+    position: absolute;
+    right: 11px;
+    text-align: center;
+    text-decoration: none;
+    top: 40px;
+}
+
+.t_Tooltip .demolishinfo .costReduction { display: none; }
+
+.abort_link {
+    width:32px;
+    height:32px;
+    position:absolute;
+    bottom: 0;
+    right: 0;
+}
+
+.techtree_link {
+    background: url(/img/icons/ee9f92c2d5f2eff53bb638188c0a2b.png) repeat;
+    bottom: 0;
+    font-size: 11px;
+    height: 50px;
+    left: 0;
+    min-width: 50px;
+    padding: 2px;
+    position: absolute;
+    text-decoration: none;
+}
+
+.techtree_link:active {
+    background: url(/img/icons/80c1411bc20f8f5e4793cfef0d44c2.png) repeat;
+    color: #fff;
+}
+.techtree_img,
+.techtree_img_disabled {
+    height: 32px;
+    margin: 3px auto 1px auto;
+    width: 32px;
+}
+
+.enter {
+    height: 85px;
+    position: absolute;
+    right: 0;
+    top: 25px;
+    width: 217px;
+}
+
+.enter .amount {
+    color: #848484;
+    font-size: 11px;
+    margin: 12px 0 7px 3px;
+}
+
+.enter .amount_input {
+    -webkit-box-sizing: border-box;
+    -moz-box-sizing: border-box;
+    -ms-box-sizing: border-box;
+    box-sizing: border-box;
+    float: left;
+    height: 35px;
+    text-align: center;
+    width: 95px;
+}
+
+.maxlink_wrap {
+    background-color: #111a24;
+    border-radius: 3px;
+    -webkit-box-sizing: border-box;
+    -moz-box-sizing: border-box;
+    -ms-box-sizing: border-box;
+    box-sizing: border-box;
+    padding: 3px;
+    width: 204px;
+}
+
+a#maxlink {
+    background-color: #222f3d;
+    border-radius: 0 3px 3px 0;
+    color: #fff;
+    display: table-cell;
+    font-size: 11px;
+    margin: 0 0 0 98px;
+    text-align: center;
+    text-decoration: none;
+    width: 100px;
+    left: 0;
+    position: relative;
+    vertical-align: middle;
+    height: 35px;
+}
+
+a#maxlink:hover {
+    color: #fff;
+    text-decoration: underline;
+}
+
+.maxlink_arrow {
+        border-top: 17.5px solid transparent;
+        border-bottom: 17.5px solid transparent;
+        border-right: 17.5px solid #222f3d;
+        float: left;
+        height: 0;
+        width: 0;
+}
+
+a.abortNow {
+    background:transparent url("/img/icons/f5f81e8302aaad56c958c033677fb8.png") -208px -71px no-repeat;
+    height: 15px;
+    position:absolute;
+    width: 15px;
+    right: 1px;
+    bottom: 3px;
+}
+
+/* *********************** Costs ******************************************** */
+.costs_wrap {
+    color: #848484;
+    float: left;
+    font-size: 11px;
+    line-height: 14px;
+    padding: 0 0 0 11px;
+    width: 226px;
+}
+.costs_wrap .costs_info {
+    display: table-cell;
+    height: 28px;
+    vertical-align: bottom;
+}
+
+#costs {
+    float: left;
+    height: 60px;
+    width: 300px;
+    margin: 5px 0 0 -11px;
+}
+
+#costs li {
+    float: left;
+    text-align: center;
+    width: 70px;
+}
+#costs .resourceIcon { margin: 0 11px 3px 11px; }
+
+.build-it_wrap {
+    float: right;
+    margin: 0 8px 0 0;
+}
+a.build-it,
+a.build-it_disabled {
+    background: transparent url("/img/icons/f5f81e8302aaad56c958c033677fb8.png") 0 0 no-repeat;
+    color: #fff;
+    display: table;
+    font-size: 16px;
+    font-weight: bold;
+    height: 54px;
+    text-decoration: none;
+    text-align: center;
+
+    float: right;
+}
+
+a.build-it > span,
+a.build-it_disabled > span{
+    display: inline-block;/* ie fix */
+    display: table-cell;
+    vertical-align: middle;
+    width: 143px;
+    height: 54px;
+}
+
+a.build-it_disabled {
+    color:#848484;
+}
+
+.no-touch a.build-it:hover,
+a.build-it:active {
+    background-position: 0 -54px;
+    color: #fff;
+}
+
+a.build-it_disabled {
+    background-position: 0 -108px;
+    cursor: default;
+}
+
+.no-touch a.build-it_disabled:hover,
+a.build-it_disabled:active { background-position: 0 -108px; }
+
+.premium_info {
+    color: #848484;
+    font-size: 11px;
+    height: 14px;
+    margin: 14px 0 2px 0;
+    width: 204px;
+}
+.premium_info_placeholder { height: 28px; }
+
+a.build-it_premium {
+    background: transparent url("/img/icons/35658d707df040ae66b71215d187c1.png") 0 0 no-repeat;
+    -webkit-box-sizing: border-box;
+    -moz-box-sizing: border-box;
+    -ms-box-sizing: border-box;
+    box-sizing: border-box;
+    color: #fff;
+    display: table-cell;
+    font-size: 13px;
+    font-weight: bold;
+    height: 52px;
+    padding: 0 0 0 40px;
+    text-decoration: none;
+    text-align: center;
+    vertical-align: middle;
+    width: 204px;
+}
+a.build-it_premium:hover,
+a.build-it_premium:active {
+    background-position: 0 -52px;
+    color: #fff;
+}
+
+/* *********************** promotionCountdown Box *************************** */
+div#promotionCountdownBox a{
+    color: white;
+    text-decoration: none;
+    font: 11px Verdana,Arial,Helvetica,sans-serif;
+    width: 150px;
+    text-align: center;
+    background: #13181D;
+    background: #171d23; /* Old browsers */
+    background: -moz-linear-gradient(top,  #171d23 0%, #101419 100%); /* FF3.6+ */
+    background: -webkit-gradient(linear, left top, left bottom, color-stop(0%,#171d23), color-stop(100%,#101419)); /* Chrome,Safari4+ */
+    background: -webkit-linear-gradient(top,  #171d23 0%,#101419 100%); /* Chrome10+,Safari5.1+ */
+    background: -o-linear-gradient(top,  #171d23 0%,#101419 100%); /* Opera 11.10+ */
+    background: -ms-linear-gradient(top,  #171d23 0%,#101419 100%); /* IE10+ */
+    background: linear-gradient(top,  #171d23 0%,#101419 100%); /* W3C */
+    filter: progid:DXImageTransform.Microsoft.gradient( startColorstr='#171d23', endColorstr='#101419',GradientType=0 ); /* IE6-9 */
+
+    border: 1px solid #3F3D13;
+    -webkit-border-radius: 5px; /* Saf3-4, iOS 1-3.2, Android ≤1.6 */
+    -moz-border-radius: 5px; /* FF1-3.6 */
+    border-radius: 5px; /* Opera 10.5, IE9, Saf5, Chrome, FF4, iOS 4, Android 2.1+ */
+    padding: 5px;
+    display: block;
+}
+.no-touch div#promotionCountdownBox a:hover {
+    background: #1C2934;
+    background: -moz-linear-gradient(top, #1C2934 0%, #273847 100%);
+    background: -webkit-gradient(linear, left top, left bottom, color-stop(0%,#1C2934), color-stop(100%,#273847));
+    background: -webkit-linear-gradient(top, #1C2934 0%,#273847 100%);
+    background: -o-linear-gradient(top, #1C2934 0%,#273847 100%);
+    background: -ms-linear-gradient(top, #1C2934 0%,#273847 100%);
+    background: linear-gradient(top, #1C2934 0%,#273847 100%);
+    filter: progid:DXImageTransform.Microsoft.gradient( startColorstr='#1c2934', endColorstr='#273847',GradientType=0 );
+}
+div#promotionCountdownBox a span {
+    display: block;
+}
+
+div#promotionCountdownBox a.build-it {
+    position: static;
+    font-weight: bold;
+    margin: auto;
+}
+
+div#promotionCountdownBox a.build-it span {
+    padding-top: 12px;
+}
+
+#promotionCountdown {
+    text-align: center;
+    font-size: 20px;
+    color: gold;
+}
+
+/* *********************** Storage Capacity Box ***************************** */
+#description .capacity_display {
+    background-color: #1f2b36;
+    float: left;
+    height: 52px;
+    line-height: 18px;
+    margin: 0 0 3px 0;
+    text-align: center;
+    width: 200px;
+}
+#description .bar_container {
+    margin: 2px auto;
+    width: 160px;
+}
+
+#description .fill_capacity_info {
+    background-color: #293742;
+    float: left;
+    height: 52px;
+    width: 447px;
+}
+/* *********************** Description Box ********************************** */
+#description {
+    color: #848484;
+    font-size: 11px;
+    height: 90px;
+    line-height: 130%;
+    margin: 3px 0 0 4px;
+    width: 647px;
+}
+
+#description .txt_box { padding: 0 0 0 3px; }
+#description .txt_box.tech_den { margin: 0 0 0 200px; }
+
+#description .description_txt {
+    overflow: hidden;
+    margin: 0 0 0 20px;
+    padding: 0 2px;
+}
+
+#description .arrow_description {
+    background: url(/img/icons/bd821d798d0f2d4829d382a0c10c5d.png) no-repeat;
+    float: left;
+    height: 52px;
+    margin: 0 25px 0 0;
+    width: 25px;
+}
+
+#description .info_txt {
+    display: table-cell;
+    height: 52px;
+    margin: 0 0 0 5px;
+    vertical-align: middle;
+    width: 250px;
+}
+
+a.help {
+    display: block;
+    float: left;
+    height: 18px;
+    margin: 2px 5px 0 0;
+    width: 18px;
+}
+
+#fleet1 a.help {
+    margin: 5px 5px 0 0;
+}
+#alliance a.help {
+    margin: 0 5px 0 0;
+    float: right;
+}
+
+a.help,
+a.help:link,
+a.help:visited { background: transparent url("/img/icons/f5f81e8302aaad56c958c033677fb8.png") -207px -34px no-repeat; }
+a.help:active,
+a.help:focus { background-position: -207px -34px; }
+
+
+#description .btn { margin: 7px 8px; }
+
+/* *********************** Breakrocket Box ********************************** */
+#description .icon_break_rocket { margin: 0 10px -3px 0; }
+
+
+/* *****************************************************************************
+   DETAILSCREEN OVERLAY - BUY RESOURCES WITH PREMIUM
+***************************************************************************** */
+.buyResourceBody {
+    background: transparent url("/img/icons/6ed70123ac0cf419b30c31d99ae208.png") repeat;
+    margin: 0;
+    min-height: 150px;
+    overflow-x: hidden;
+    overflow-y: auto;
+    width: 450px;
+}
+
+.choices_info {
+    border-bottom: 1px solid #000;
+    padding: 5px 25px;
+}
+
+.choices {
+    border-top: 1px solid #2c3845;
+    padding: 20px 25px;
+}
+
+
+/***********************************************************************
+************** =Lager   *************************************************
+************************************************************************/
+
+ul#storage {
+    background:url("/img/icons/d17eb1cd5358276dc2c2088cc3527c.gif") no-repeat;
+    height:80px;
+    list-style:none;
+    margin:0 0 0 17px;
+}
+
+ul#storage div.buildingimg,
+ul#den div.buildingimg {background: url("/img/icons/531cbd50e73d768fe04c42dfdf2cee.jpg") no-repeat;}
+
+/* Metallspeicher */
+ul#storage li.on div.supply22 div.buildingimg {background-position: 0 0;}
+ul#storage li.disabled div.supply22 div.buildingimg {background-position: 0 -80px;}
+ul#storage li.off div.supply22 div.buildingimg {background-position: 0 -160px;}
+
+/* Kristallspeicher */
+ul#storage li.on div.supply23 div.buildingimg {background-position: -80px 0;}
+ul#storage li.disabled div.supply23 div.buildingimg {background-position: -80px -80px;}
+ul#storage li.off div.supply23 div.buildingimg {background-position: -80px -160px;}
+
+/* Deuteriumtank */
+ul#storage li.on div.supply24 div.buildingimg {background-position: -160px 0;}
+ul#storage li.disabled div.supply24 div.buildingimg {background-position: -160px -80px;}
+ul#storage li.off div.supply24 div.buildingimg {background-position: -160px -160px;}
+
+/* Metallversteck */
+ul#den li.on div.supply25 div.buildingimg {background-position: -240px 0;}
+ul#den li.disabled div.supply25 div.buildingimg {background-position: -240px -80px;}
+ul#den li.off div.supply25 div.buildingimg {background-position: -240px -160px;}
+
+/* Kristallversteck */
+ul#den li.on div.supply26 div.buildingimg {background-position: -320px 0;}
+ul#den li.disabled div.supply26 div.buildingimg {background-position: -320px -80px;}
+ul#den li.off div.supply26 div.buildingimg {background-position: -320px -160px;}
+
+/* Deuteriumversteck */
+ul#den li.on div.supply27 div.buildingimg {background-position: -400px 0;}
+ul#den li.disabled div.supply27 div.buildingimg {background-position: -400px -80px;}
+ul#den li.off div.supply27 div.buildingimg {background-position: -400px -160px;}
+
+ul#storage,
+ul#den{
+    width:330px;
+    height:80px;
+    margin:15px auto 0 17px;
+    position:relative;
+    z-index: 2;
+}
+
+ul#storage li,
+ul#den li {
+    width:80px;
+    height:80px;
+    background-repeat:no-repeat;
+    top:0;
+    position:absolute;
+    list-style-type:none;
+}
+
+ul#storage li a:link,
+ul#storage li a:visited,
+ul#den li a:link,
+ul#den li a:visited {
+    display:block;
+    height:80px;
+    width:80px;
+    background:url("/img/icons/e3d481656bab1b216428a98a2e022e.gif") no-repeat;
+    color:#FF9600;
+    text-decoration:none;
+}
+.no-touch ul#storage li a:hover,
+ul#storage li a.active,
+.no-touch ul#den li a:hover,
+ul#den li a.active {
+    background:url("/img/icons/85ac39e8f55c11b1634688f52030a6.gif") no-repeat;
+    color:#FF9600;
+    text-decoration:none;
+}
+ul#storage li a:focus,
+ul#storage li a:active,
+ul#den li a:focus,
+ul#den li a:active {
+    background:url("/img/icons/e3d481656bab1b216428a98a2e022e.gif") no-repeat;
+    color:#FF9600;
+    text-decoration:none;
+}
+
+ul#storage li#button7 {left:0;}
+ul#storage li#button8 {left:0;}
+ul#storage li#button9 {left:0;}
+
+ul#den li#button10 {left:11px;}
+ul#den li#button11 {left:118px;}
+ul#den li#button12 {left:225px;}
+
+
+
+a.close_details {
+    height:16px;
+    width:16px;
+    float: right;
+    margin: 2px 0 0 5px;
+}
+
+a.close_ressources {
+    position:relative;
+    margin: 2px 40px 0 5px;
+    top: 5px;
+}
+
+a.close_details,
+a.close_details:link,
+a.close_details:visited { background:transparent url("/img/icons/f5f81e8302aaad56c958c033677fb8.png") -207px 0 no-repeat;}
+
+a.close_details:active,
+a.close_details:focus { background-position: -207px 0;}
+
+a.close_details .textlabel {
+    height:1px;
+    left:-9999px;
+    overflow:hidden;
+    position:absolute;
+    width:1px;
+}
+
+#RessLayer a.close_details,
+#rocketsilo a.close_details,
+#supplydepotlayer a.close_details,
+#jumpgate a.close_details,
+#sftcontainer a.close_details,
+#feedback a.close_details {
+    float:right;
+    margin:3px 9px 0 0;
+    display:inline; /* IE6 fix */
+}
+
+.detail_screen a.close_details {
+    margin: 1px;
+}
+
+ul#building span.ecke,
+ul#storage span.ecke,
+ul#den span.ecke,
+ul#building span.eckeoben,
+ul#storage span.eckeoben,
+ul#den span.eckeoben,
+ul#stationbuilding span.eckeoben,
+#shipyard ul li span.eckeoben,
+#defense ul li span.eckeoben,
+#buttonz span.eckeoben {
+    width:50px;
+    position:absolute;
+    height:16px;
+}
+
+ul#building span.eckeoben,
+ul#storage span.eckeoben,
+ul#den span.eckeoben,
+ul#stationbuilding span.eckeoben,
+#shipyard ul li span.eckeoben,
+#defense ul li span.eckeoben,
+#buttonz span.eckeoben {
+    position:absolute;
+    float:left;
+    top:2px;
+    left:10px;
+    width:80px;
+    text-align:right;
+}
+
+#shipyard ul li span.eckeoben,
+#defense ul li span.eckeoben {
+    width: 59px;
+}
+
+#research ul li span.eckeoben {
+    width: 76px;
+    left: 0;
+}
+
+
+ul#storage span.eckeoben {
+    left: 0;
+    width:70px;
+}
+
+
+ul#building span.time,
+ul#storage span.time,
+ul#den span.time,
+ul#stationbuilding span.time,
+ul#military span.time,
+ul#civil span.time,
+ul#defensebuilding span.time,
+#buttonz ul span.time {
+    display:block;
+    font-weight:700;
+    color:#cccccc;
+    font-size:11px;
+    background-color:#111000;
+    position:absolute;
+    padding:3px 0;
+    -moz-opacity:0.8;
+    filter:alpha(opacity=80);
+    width:96px;
+    top:43px;
+    left:2px;
+    text-align: center;
+    z-index: 2;
+}
+
+ul#storage span.time,
+ul#den span.time,
+ul#stationbuilding span.time,
+#shipyard ul span.time,
+#research ul span.time,
+#defense ul span.time {
+    width:96px;
+    top:40px;
+}
+
+ul#storage span.time {
+    width:77px;
+    top:30px;
+}
+
+/* needed for non-twig tech details ajax view */
+.production_info li span {
+    display: inline;
+    background-color: transparent;
+    position: inherit;
+}
+/* --- */
+
+ul#building span.ecke {
+    position:relative;
+    float:left;
+    top:85px;
+    left:10px;
+    width:80px;
+    text-align:right;
+}
+
+#resources ul#building span.eckeoben {
+    position:absolute;
+    float:left;
+    top:2px;
+    left:10px;
+    width:80px;
+    text-align:right;
+}
+
+ul#storage span.ecke,
+ul#den span.ecke {
+    position:relative;
+    float:left;
+    top:65px;
+    left:10px;
+    width:60px;
+    text-align:right;
+}
+
+ul span.level {
+    color:#ff9600;
+    font-size:11px;
+}
+
+span.espionageDefText {
+	color:#ff9600;
+}
+
+ul span.level span.textlabel {
+    height:1px;
+    left:-9999px;
+    overflow:hidden;
+    position:absolute;
+    width:1px;
+}
+
+/*
+#capacity {
+    float:left;
+    width:150px;
+    height:80px;
+    margin-top:10px;
+    position:relative;
+}
+
+#capacity h4 {
+    color:#848484;
+    font-size:11px;
+    margin-top:10px;
+    display:block;
+    text-align:center;
+    font-weight:normal;
+}
+
+#capacity .bg-capacity {
+    background:url("/img/icons/0de689605492a8a591d0d4f0d4e925.jpg") no-repeat;
+    display:block;
+    height:20px;
+    width:128px;
+    margin:5px auto;
+}
+#capacity .bar {
+    width:116px;
+    overflow:hidden;
+    height:6px;
+    display:block;
+    background:url("/img/icons/52e68e94eb3c0ad2e5db0cde5794bf.gif") no-repeat -160px top;
+    position:absolute;
+    top:35px;
+    left:17px;
+}
+
+#capacity .amount {
+    color:#fff;
+    font-size:11px;
+    display:block;
+    text-align:center;
+}
+*/
+#message-wrapper {
+    height: 40px;
+    left: 181px;
+    position: absolute;
+    top: 97px;
+    width: 654px;
+}
+
+#message_alert_box,
+a#message_alert_box_default,
+#messages_collapsed,
+#attack_alert,
+#wreck_field_alert,
+#debris_field_alert  {
+    float:left;
+}
+
+#message_alert_box a{   background-position:0 0;}
+#message_alert_box a.new {  background-position:0 13px;}
+
+#message_alert_box,
+#message_alert_box_default {
+    background: url("/img/icons/f5f81e8302aaad56c958c033677fb8.png") no-repeat -438px -162px;
+    color:#fff;
+    display:block;
+    height: 36px;
+    margin:-2px 0 0 4px;
+    text-decoration:none;
+    width: 175px;
+}
+
+#message_alert_box_default.emptyMessage {
+    background: transparent;
+}
+
+#message_alert_box span,
+#message_alert_box_default span,
+#message_alert_box_detault.emptyMessage span {
+    color: #fff;
+    display:block;
+    font-size:10px;
+    left:11px;
+    margin-top:4px;
+    overflow:hidden;
+    position:absolute;
+    text-align:center;
+    text-decoration:none;
+    top:20px;
+    width:59px;
+}
+
+#message_alert_box.emptyMessage span {color:#848484;}
+
+/* jumpgate-specific, built for standard moon selection */
+#jumpgate .standard_moon_selection {
+    margin-right: 8px;
+    margin-top: 3px;
+}
+#jumpgate .thirdCol {
+    margin-top: 4px;
+}
+.homeIcon {
+    background: url(/img/icons/195289b6c88eff9d729496ed0c527a.gif) no-repeat;
+    width: 16px;
+    height: 16px;
+    cursor: pointer;
+}
+.homeIcon:hover,.homeIcon.hover {
+    background: url(/img/icons/c426177e70d2bb4237757089cc8950.gif) no-repeat;
+}

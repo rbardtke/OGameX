@@ -1,0 +1,653 @@
+
+
+
+/* medium (default) */
+.tpd-size-medium .tpd-content,
+.tpd-size-medium .tpd-title {
+  padding: 10px;
+  font-size: 11px;
+  line-height: 16px;
+}
+.tpd-size-medium .tpd-background { border-radius: 8px; }
+.tpd-size-medium .tpd-stem {
+  width: 16px;      /* best cross browser stem width is 2xheight, for a 90deg angle */
+  height: 8px;
+  margin-left: 6px; /* space from the side */
+  margin-top: 2px; /* space between target and stem */
+}
+.tpd-size-medium.tpd-no-radius .tpd-stem { margin-left: 10px; }
+.tpd-size-medium .tpd-close { margin: 4px 2px; }
+/* ideal spinner dimensions don't cause movement op top and
+   on the stem when switching to text using position:'topleft' */
+.tpd-size-medium .tpd-spinner {
+  width: 50px;
+  height: 36px;
+}
+.tpd-size-medium .tpd-spinner-spin { margin: 8px 0 0 15px; }
+.tpd-size-medium .tpd-spinner-spin,
+.tpd-size-medium .tpd-spinner-spin:after {
+  width: 20px;
+  height: 20px;
+}
+
+
+/* large */
+.tpd-size-large .tpd-content,
+.tpd-size-large .tpd-title {
+  padding: 10px;
+  font-size: 13px;
+  line-height: 18px;
+}
+.tpd-size-large .tpd-background { border-radius: 8px; }
+.tpd-size-large .tpd-stem {
+  width: 18px;
+  height: 9px;
+  margin-left: 7px;
+  margin-top: 2px; /* space between target and stem */
+}
+.tpd-size-large.tpd-no-radius .tpd-stem { margin-left: 10px; }
+.tpd-size-large .tpd-close { margin: 5px 2px 5px 2px; }
+.tpd-size-large .tpd-spinner {
+  width: 54px;
+  height: 38px;
+}
+.tpd-size-large .tpd-spinner-spin { margin: 9px 0 0 17px; }
+.tpd-size-large .tpd-spinner-spin,
+.tpd-size-large .tpd-spinner-spin:after {
+  width: 20px;
+  height: 20px;
+}
+
+
+
+/* Skins */
+/* default (dark) */
+.tpd-skin-dark .tpd-content,
+.tpd-skin-dark .tpd-title,
+.tpd-skin-dark .tpd-close { color: #fff; }
+.tpd-skin-dark .tpd-background-content,
+.tpd-skin-dark .tpd-background-title {
+  background-color: #282828;
+}
+.tpd-skin-dark .tpd-background {
+  border-width: 1px;
+  border-color: rgba(255,255,255,.1);
+}
+/* line below the title */
+.tpd-skin-dark .tpd-title-wrapper { border-bottom: 1px solid #404040; }
+/* spinner */
+.tpd-skin-dark .tpd-spinner-spin {
+  border-color: rgba(255,255,255,.2);
+  border-left-color: #fff;
+}
+/* links */
+.tpd-skin-dark a { color: #ccc; }
+.tpd-skin-dark a:hover { color: #c0c0c0; }
+
+
+/* light */
+.tpd-skin-light .tpd-content,
+.tpd-skin-light .tpd-title,
+.tpd-skin-light .tpd-close { color: #333; }
+.tpd-skin-light .tpd-background-content {
+  background-color: #fff;
+}
+.tpd-skin-light .tpd-background {
+  border-width: 1px;
+  border-color: rgba(0,0,0,.3);
+}
+.tpd-skin-light .tpd-background-title {
+  background-color: #f7f7f7;
+}
+.tpd-skin-light .tpd-title-wrapper { border-bottom: 1px solid #c0c0c0; }
+.tpd-skin-light .tpd-background-shadow { box-shadow: 0 0 8px rgba(0,0,0,.15); }
+/* fallback for no/disabled shadow */
+.tpd-skin-light.tpd-no-shadow .tpd-background {
+  border-color: rgba(100,100,100,.3);
+}
+.tpd-skin-light .tpd-spinner-spin {
+  border-color: rgba(51,51,51,.2);
+  border-left-color: #333;
+}
+.tpd-skin-light a { color: #808080; }
+.tpd-skin-light a:hover { color: #6c6c6c; }
+
+
+/* gray */
+.tpd-skin-gray .tpd-content,
+.tpd-skin-gray .tpd-title,
+.tpd-skin-gray .tpd-close { color: #fff; }
+.tpd-skin-gray .tpd-background-content,
+.tpd-skin-gray .tpd-background-title {
+  background-color: #727272;
+}
+.tpd-skin-gray .tpd-background {
+  border-width: 1px;
+  border-color: rgba(255,255,255,.1);
+}
+.tpd-skin-gray .tpd-title-wrapper { border-bottom: 1px solid #505050; }
+.tpd-skin-gray .tpd-spinner-spin {
+  border-color: rgba(255,255,255,.2);
+  border-left-color: #fff;
+}
+.tpd-skin-gray a { color: #ccc; }
+.tpd-skin-gray a:hover { color: #b6b6b6; }
+
+
+/* red */
+.tpd-skin-red .tpd-content,
+.tpd-skin-red .tpd-title,
+.tpd-skin-red .tpd-close { color: #fff; }
+.tpd-skin-red .tpd-background-content { background-color: #e13c37; }
+.tpd-skin-red .tpd-background {
+  border-width: 1px;
+  border-color: rgba(12,0,0,.6);
+}
+.tpd-skin-red .tpd-background-title { background-color: #e13c37; }
+.tpd-skin-red .tpd-title-wrapper { border-bottom: 1px solid #a30500; }
+.tpd-skin-red .tpd-background-shadow { box-shadow: 0 0 8px rgba(0,0,0,.15); }
+.tpd-skin-red .tpd-spinner-spin {
+  border-color: rgba(255,255,255,.2);
+  border-left-color: #fff;
+}
+.tpd-skin-red a { color: #ddd; }
+.tpd-skin-red a:hover { color: #c6c6c6; }
+
+
+/* green */
+.tpd-skin-green .tpd-content,
+.tpd-skin-green .tpd-title,
+.tpd-skin-green .tpd-close { color: #fff; }
+.tpd-skin-green .tpd-background-content { background-color: #4aab3a; }
+.tpd-skin-green .tpd-background {
+  border-width: 1px;
+  border-color: rgba(0,12,0,.6);
+}
+.tpd-skin-green .tpd-background-title { background-color: #4aab3a; }
+.tpd-skin-green .tpd-title-wrapper { border-bottom: 1px solid #127c00; }
+.tpd-skin-green .tpd-background-shadow { box-shadow: 0 0 8px rgba(0,0,0,.15); }
+.tpd-skin-green .tpd-spinner-spin {
+  border-color: rgba(255,255,255,.2);
+  border-left-color: #fff;
+}
+.tpd-skin-green a { color: #ddd; }
+.tpd-skin-green a:hover { color: #c6c6c6; }
+
+
+/* blue */
+.tpd-skin-blue .tpd-content,
+.tpd-skin-blue .tpd-title,
+.tpd-skin-blue .tpd-close { color: #fff; }
+.tpd-skin-blue .tpd-background-content { background-color: #45a3e3; }
+.tpd-skin-blue .tpd-background {
+  border-width: 1px;
+  border-color: rgba(0,0,12,.6);
+}
+.tpd-skin-blue .tpd-background-title { background-color: #45a3e3; }
+.tpd-skin-blue .tpd-title-wrapper { border-bottom: 1px solid #1674b4; }
+.tpd-skin-blue .tpd-background-shadow { box-shadow: 0 0 8px rgba(0,0,0,.15); }
+.tpd-skin-blue .tpd-spinner-spin {
+  border-color: rgba(255,255,255,.2);
+  border-left-color: #fff;
+}
+.tpd-skin-blue a { color: #ddd; }
+.tpd-skin-blue a:hover { color: #c6c6c6; }
+
+
+/* lightyellow */
+.tpd-skin-lightyellow .tpd-content,
+.tpd-skin-lightyellow .tpd-title,
+.tpd-skin-lightyellow .tpd-close { color: #333; }
+.tpd-skin-lightyellow .tpd-background-content { background-color: #ffffa9; }
+.tpd-skin-lightyellow .tpd-background {
+  border-width: 1px;
+  border-color: rgba(8,8,0,.35);
+}
+.tpd-skin-lightyellow .tpd-background-title { background-color: #ffffa9; }
+.tpd-skin-lightyellow .tpd-title-wrapper { border-bottom: 1px solid #a7a697; }
+.tpd-skin-lightyellow .tpd-background-shadow { box-shadow: 0 0 8px rgba(0,0,0,.15); }
+.tpd-skin-lightyellow .tpd-spinner-spin {
+  border-color: rgba(51,51,51,.2);
+  border-left-color: #333;
+}
+.tpd-skin-lightyellow a { color: #777; }
+.tpd-skin-lightyellow a:hover { color: #868686; }
+
+
+/* lightblue */
+.tpd-skin-lightblue .tpd-content,
+.tpd-skin-lightblue .tpd-title,
+.tpd-skin-lightblue .tpd-close { color: #333; }
+.tpd-skin-lightblue .tpd-background-content { background-color: #bce5ff; }
+.tpd-skin-lightblue .tpd-background {
+  border-width: 1px;
+  border-color: rgba(0,0,8,.35);
+}
+.tpd-skin-lightblue .tpd-background-title { background-color: #bce5ff; }
+.tpd-skin-lightblue .tpd-title-wrapper { border-bottom: 1px solid #909b9f; }
+.tpd-skin-lightblue .tpd-background-shadow { box-shadow: 0 0 8px rgba(0,0,0,.15); }
+.tpd-skin-lightblue .tpd-spinner-spin {
+  border-color: rgba(51,51,51,.2);
+  border-left-color: #333;
+}
+.tpd-skin-lightblue a { color: #777; }
+.tpd-skin-lightblue a:hover { color: #868686; }
+
+
+/* lightpink */
+.tpd-skin-lightpink .tpd-content,
+.tpd-skin-lightpink .tpd-title,
+.tpd-skin-lightpink .tpd-close { color: #333; }
+.tpd-skin-lightpink .tpd-background-content { background-color: #ffc4bf; }
+.tpd-skin-lightpink .tpd-background {
+  border-width: 1px;
+  border-color: rgba(8,0,0,.35);
+}
+.tpd-skin-lightpink .tpd-background-title { background-color: #ffc4bf; }
+.tpd-skin-lightpink .tpd-title-wrapper { border-bottom: 1px solid #a08f8f; }
+.tpd-skin-lightpink .tpd-background-shadow { box-shadow: 0 0 8px rgba(0,0,0,.15); }
+.tpd-skin-lightpink .tpd-spinner-spin {
+  border-color: rgba(51,51,51,.2);
+  border-left-color: #333;
+}
+.tpd-skin-lightpink a { color: #777; }
+.tpd-skin-lightpink a:hover { color: #868686; }
+
+/**
+Tipped JS custom skins
+ */
+
+/* cloud */
+.tpd-skin-cloud .tpd-content,
+.tpd-skin-cloud .tpd-title,
+.tpd-skin-cloud .tpd-close {
+    color: #aaa;
+    font-size: 10px;
+    line-height: 16px;
+    padding: 5px;
+}
+.tpd-skin-cloud .tpd-background {
+    background: linear-gradient(to bottom, #303a46, #242d38 49%, #10181f 81%, #0d1014);
+    border: 1px solid #394959;
+}
+/* links */
+.tpd-skin-cloud a {
+    color: #6f9fc8;
+    text-decoration: none;
+}
+.tpd-skin-cloud a:hover {
+    color: #9c0;
+    text-decoration: underline;
+}
+
+.tpd-skin-cloud .inactiveLink {
+    text-decoration: line-through;
+}
+
+/* premium */
+.tpd-skin-premium .tpd-content,
+.tpd-skin-premium .tpd-title,
+.tpd-skin-premium .tpd-close {
+    color: #000;
+    font-size: 10px;
+    line-height: 16px;
+    padding: 5px;
+}
+.tpd-skin-premium .tpd-background {
+    background: linear-gradient(to bottom, #a3e4f0, #1cbad7 15%, #0f78b1);
+    border: 1px solid #000;
+}
+/* links */
+.tpd-skin-premium a {
+    color: #6f9fc8;
+    text-decoration: none;
+}
+.tpd-skin-premium a:hover {
+    color: #9c0;
+    text-decoration: underline;
+}
+
+/* buttons */
+.tpd-content-wrapper a.btn_blue { text-decoration: none; }
+
+#toolbarcomponent {
+    /*!* Positioning *!*/
+    /*position: absolute;*/
+    /*top: 145px;*/
+    /*!*left: 180px;*!*/
+    /*!* Box-Model *!*/
+    float: left;
+    /*width: 133px;*/
+    /*!*margin: 0;*!*/
+    /*height: 100%;*/
+    /*!* Typography *!*/
+    /*line-height: 1;*/
+    /*!* Visual *!*/
+    /*!* Misc *!*/
+}
+
+.menu_icon .menuImage {
+    display: block;
+    width: 27px;
+    height: 27px;
+    background: transparent url("/img/icons/ce44d444b7d14a3ea6fa51fa6c1148.png") 0 0 no-repeat;
+}
+
+.menu-icon .menuImage a {
+    cursor: pointer;
+}
+
+.menu_icon .menuImage.grayscale {
+    cursor: default;
+}
+
+.menu_icon .menuImage.overview { background-position: -162px 0;}
+.menu_icon .menuImage.overview_claimable { background-position: -162px -54px;}
+.menu_icon .menuImage.lifeform { background-position: -405px 0;}
+.menu_icon .menuImage.lifeform.active { background-position: -405px -27px;}
+.menu_icon .menuImage.resources { background-position: -243px 0;}
+.menu_icon .menuImage.resources.active { background-position: -243px -27px;}
+.menu_icon .menuImage.station { background-position: -297px 0;}
+.menu_icon .menuImage.station.active { background-position: -297px -27px;}
+.menu_icon .menuImage.traderOverview { background-position: -324px 0;}
+.menu_icon .menuImage.traderOverview.active { background-position: -324px -27px;}
+.menu_icon .menuImage.research { background-position: -216px 0;}
+.menu_icon .menuImage.research.active { background-position: -216px -27px;}
+.menu_icon .menuImage.shipyard { background-position: -270px 0;}
+.menu_icon .menuImage.shipyard.active  { background-position: -270px -27px;}
+.menu_icon .menuImage.defense { background-position: -27px 0;}
+.menu_icon .menuImage.defense.active  { background-position: -27px -27px;}
+.menu_icon .menuImage.fleet1 { background-position: -108px 0;}
+.menu_icon .menuImage.fleet1.active  { background-position: -108px -27px;}
+.menu_icon .menuImage.galaxy { background-position: -135px 0;}
+.menu_icon .menuImage.galaxy.active  { background-position: -135px -27px;}
+.menu_icon .menuImage.empire { background-position: -54px 0;}
+.menu_icon .menuImage.alliance { background-position: -0px 0;}
+.menu_icon .menuImage.alliance.active  { background-position: -0px -27px;}
+.menu_icon .menuImage.premium { background-position: -189px 0;}
+.menu_icon .menuImage.premium.active  { background-position: -189px -27px;}
+.menu_icon .menuImage.shop { background-position: -82px 0;}
+.menu_icon .menuImage.shop.active  { background-position: -82px -27px;}
+.menu_icon .menuImage.rewarding { background-position: -378px 0;}
+.menu_icon .menuImage.rewarding.active  { background-position: -378px -27px;}
+.menu_icon .menuImage.marketplace { background-position: -351px 0;}
+.menu_icon .menuImage.marketplace.active  { background-position: -351px -27px;}
+
+.menu_icon a:hover .menuImage.overview,
+.menu_icon a:active .menuImage.overview,
+.menu_icon .menuImage.active.overview { background-position: -162px -54px;}
+.menu_icon a:hover .menuImage.lifeform,
+.menu_icon a:active .menuImage.lifeform { background-position: -405px -54px;}
+.menu_icon a:hover .menuImage.fleet1,
+.menu_icon a:active .menuImage.fleet1 { background-position: -108px -54px;}
+.menu_icon a:hover .menuImage.resources,
+.menu_icon a:active .menuImage.resources { background-position: -243px -54px;}
+.menu_icon a:hover .menuImage.traderOverview,
+.menu_icon a:active .menuImage.traderOverview { background-position: -324px -54px;}
+.menu_icon a:hover .menuImage.alliance,
+.menu_icon a:active .menuImage.alliance,
+.menu_icon a:hover .menuImage.highlighted.alliance { background-position: -0px -54px;}
+.menu_icon a:hover .menuImage.shop,
+.menu_icon a:active .menuImage.shop { background-position: -82px -54px;}
+.menu_icon a:hover .menuImage.rewarding,
+.menu_icon a:active .menuImage.rewarding { background-position: -378px -54px;}
+.menu_icon a:hover .menuImage.research,
+.menu_icon a:active .menuImage.research { background-position: -216px -54px;}
+.menu_icon a:hover .menuImage.marketplace,
+.menu_icon a:active .menuImage.marketplace { background-position: -351px -54px;}
+
+.menu_icon a:hover .menuImage.active.overview,
+.menu_icon a:active .menuImage.active.overview,
+.menu_icon .menuImage.highlighted.overview { background-position: -162px -27px;}
+.menu_icon .menuImage.highlighted.resources { background-position: -243px -27px;}
+.menu_icon a:hover .menuImage.active.station,
+.menu_icon a:active .menuImage.active.station { background-position: -297px -27px;}
+.menu_icon .menuImage.highlighted.station { background-position: -297px -54px;}
+.menu_icon .menuImage.highlighted.traderOverview { background-position: -324px -27px;}
+.menu_icon .menuImage.highlighted.research { background-position: -216px -27px;}
+.menu_icon .menuImage.highlighted.shipyard { background-position: -270px -27px;}
+.menu_icon .menuImage.highlighted.defense { background-position: -27px -27px;}
+.menu_icon .menuImage.highlighted.fleet1 { background-position: -108px -27px;}
+.menu_icon .menuImage.highlighted.galaxy { background-position: -135px -27px;}
+.menu_icon .menuImage.highlighted.empire { background-position: -54px -27px;}
+.menu_icon .menuImage.highlighted.alliance { background-position: -0px -27px;}
+.menu_icon .menuImage.highlighted.premium { background-position: -189px -27px;}
+.menu_icon .menuImage.highlighted.shop { background-position: -82px -27px;}
+.menu_icon .menuImage.highlighted.rewarding { background-position: -378px -27px;}
+.menu_icon .menuImage.highlighted.lifeform { background-position: -405px -27px;}
+
+/* CSS Document
+ * @descrition: This is the stylesheet for the following Trader Screens:
+ *  traderResources, traderScrap, traderImportExport, traderBroker
+ * --> when it is finished, it can replace the old trader's css file
+ * @autor: Stefanie Knoth
+ * last changed: 28.06.2011
+*/
+
+/* *****************************************************************************
+   ALLGEMEINE STYLES
+***************************************************************************** */
+#traderOverview #planet h2 {
+    color: #fff;
+    font: bold 18px/22px Verdana,Arial,Helvetica,sans-serif;
+    height: 22px;
+    margin: 0 0 0 144px;
+    overflow: hidden;
+    padding-top: 7px;
+    white-space: nowrap;
+    width: 470px;
+    text-overflow: ellipsis;
+}
+
+/******************************************************/
+/***************** TRADER: DetailScreen *****************/
+/******************************************************/
+#traderOverview .detail_screen #wrapper {
+    margin-top: 10px;
+}
+#traderOverview div#detail div#pic {
+    float: left;
+    height: 200px;
+    margin-left: 2px;
+    position: relative;
+    width: 200px;
+}
+#traderOverview .detail_screen #content h2 {
+    margin: 2px 0 0 25px;
+    width: auto;
+}
+#traderOverview .detail_screen #content span.level {
+    float: right;
+    text-align: right;
+    width: auto;
+    margin-right: 5px;
+}
+#traderOverview  .detail_screen #content a.close_details { float: right; }
+
+#traderOverview div#features a.build-it,
+#traderOverview div#features a.build-it_disabled {
+    display: table;
+    float: right;
+    font-size: 12px;
+    left: auto;
+    margin-top: 0;
+    position: static;
+}
+#traderOverview div#features .special_price p,
+#traderOverview div#features p.more_info {
+    color: #6F9FC8;
+    float: right;
+    font-size: 12px;
+    font-weight: 700;
+    height: auto;
+    line-height: 16px;
+    margin: 10px 15px 0 0;
+    position: relative;
+    width: 140px;
+}
+#traderOverview div#features .special_price p {
+    color: #4EA31B;
+    margin: 0 15px 10px 0;
+    text-align: center;
+}
+
+#shop #description p,
+#shop #description div.item_characterclass_bonus,
+#traderOverview #description p {
+    color: #6F9FC8;
+    font-weight: 700;
+}
+
+#shop #description div.item_characterclass_bonuslist {
+    position: relative;
+    display: flex;
+    flex-direction: row;
+}
+#shop #description div.item_characterclass_bonus{
+    color: #6F9FC8;
+    font-weight: 700;
+    margin:0 10px;
+}
+
+/**************************************************************************/
+/***************** TRADER: Trader Overview, common styles *****************/
+/*************************************************************************/
+
+#traderOverview #planet {
+    background: url("/img/icons/19853cccba473bd3b1e6fe6e299b55.jpg") no-repeat -273px 0;
+    overflow: hidden;
+    height: 500px;
+    /*position: relative;*/
+}
+#traderOverview #planet .trader_link h2 {
+    margin: 0 0 0 80px;
+    overflow: visible;
+    width: auto;
+}
+
+#traderOverview #planet.detail {
+    background-image: url("/img/icons/5a3280d5a02889cfaa24fbdade2304.jpg");
+}
+#traderOverview #planet #header_text {
+    background-image: url("/img/icons/59a78d6821d72627dd24412e1693f0.png");
+    display: none;
+    height: 250px;
+    position: absolute;
+    width: 654px;
+}
+#traderOverview #planet .trader_link {
+    color: #fff;
+    cursor: pointer;
+    display: inline-block;
+    float: left;
+    height: 235px;
+    margin: 0;
+    width: 327px;
+    text-decoration: none;
+    zoom: 1;
+}
+
+#traderOverview #planet .resources_link_hover { background: url("/img/icons/74a35222a2588068a3b069bf82f8d1.jpg") no-repeat -273px 0; }
+#traderOverview #planet .auctioneer_link_hover { background: url("/img/icons/74a35222a2588068a3b069bf82f8d1.jpg") no-repeat -600px 0; }
+#traderOverview #planet .importexport_link_hover { background: url("/img/icons/74a35222a2588068a3b069bf82f8d1.jpg") no-repeat -600px -235px; }
+#traderOverview #planet .scrap_link_hover { background: url("/img/icons/74a35222a2588068a3b069bf82f8d1.jpg") no-repeat -273px -235px; }
+
+#traderOverview #planet .small_back_to_overview {
+    position: absolute;
+    width: 40px;
+    height: 32px;
+    bottom: 0;
+    left: 0;
+    z-index: 1;
+}
+
+#traderOverview .back_to_overview {
+    background: url("/img/icons/0d5c994d405e1e1da32429819c3742.png") no-repeat scroll 0 0 transparent;
+    display: none;
+    height: 149px;
+    position: relative;
+    top: 20px;
+    width: 60px;
+}
+
+#traderOverview .back_to_overview.left {
+    background-position: 0 0;
+    float: left;
+    left: 0;
+}
+#traderOverview .back_to_overview.right {
+    background-position: -60px 0;
+    float: right;
+    right: 0;
+}
+
+#traderOverview .c-left,
+#traderOverview .c-right { top: 434px; }
+#traderOverview .c-small { top: 214px; }
+
+#traderOverview strong { font-weight: bold; }
+
+#traderOverview .div_trader {
+    background: none;
+    color: #848484;
+    height: auto;
+    margin: 3px auto 25px;
+    width: 667px;
+}
+#traderOverview .div_trader .header {
+    background: url("/img/icons/10e31cd5234445e4084558ea3506ea.gif") no-repeat;
+    height: 28px;
+    text-align: center;
+}
+#traderOverview .div_trader .content {
+    background: url("/img/icons/db530b4ddcbe680361a6f837ce0dd7.gif") repeat-y;
+    min-height: 220px;
+}
+#traderOverview .div_trader #activeTrader .content {
+    min-height: 75px;
+}
+#traderOverview .div_trader .footer {
+    background: url("/img/icons/04a7b39dc27c29c4c2cadd3fd44ec0.gif") no-repeat;
+    height: 29px;
+}
+
+#traderOverview .div_trader .left_box b { font-weight: bold;}
+
+#traderOverview .div_trader .right_box .green_text,
+#traderOverview .div_trader .left_box .green_text,
+#traderOverview .div_trader .left_box .detail_value.green_text { color: #4EA31B; }
+
+#traderOverview .div_trader .left_box .red_text,
+#traderOverview .div_trader .left_box .detail_value.red_text { color: #d43635; }
+
+#traderOverview p.stimulus {
+    min-height: 20px;
+    padding: 10px 20px;
+}
+#traderOverview .div_trader .left_box {
+    float: left;
+    height: auto;
+    margin: 0 0 0 10px;
+    width: 222px;
+}
+#traderOverview .div_trader .left_box .left_header {
+    background: url("/img/icons/ed2e9e89d20a14ede341ae20ca75ae.gif") no-repeat transparent;
+    height: 32px;
+    text-align: center;
+}
+#traderOverview .div_trader .left_box .left_content {
+    background: url("/img/icons/160078fc4306ae8c869c034b681e83.gif") repeat-y;
+    height: auto;
+    padding: 13px 13px 0 13px;
+}
+#traderOverview #div_traderAuctioneer .left_box .left_content .overlay {
+    background: #848484;
+    margin: 0;
+    width: 200px;
+    height: 375px;
+    position: absolute;
+    display: none;
+    filter: alpha(opacity=30);
+    -moz-opacity: 0.3;
+    opacity: 0.3;
+}

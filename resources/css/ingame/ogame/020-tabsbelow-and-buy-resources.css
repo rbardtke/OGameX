@@ -1,0 +1,711 @@
+
+
+a.btn {
+    color: #fff;
+    text-decoration: none;
+}
+
+.btn_premium {
+    background: transparent url("/img/icons/35658d707df040ae66b71215d187c1.png") no-repeat 0 0;
+    color: #fff;
+    cursor: pointer;
+    display: table-cell;
+    font-size: 14px;
+    font-weight: bold;
+    line-height: 20px;
+    padding: 0 16px 0 52px;
+    position: relative;
+    text-shadow: 0 0 1px #000;
+    height: 52px;
+    vertical-align: middle;
+    width: 204px;
+    -webkit-box-sizing: border-box;
+    -moz-box-sizing: border-box;
+    -ms-box-sizing: border-box;
+    box-sizing: border-box;
+}
+
+a.btn_premium:active {
+    background-position: 0 -52px;
+    color: #fff;
+}
+.btn_premium[disabled]:active,
+.btn_premium[disabled] {
+    background-position: 0 -104px;
+    cursor: default;
+}
+.btn_premium.small {
+    background-position: 0 -156px;
+    font-size: 13px;
+    height: 40px;
+    padding: 0 0 0 30px;
+    width: 152px;
+}
+
+.btn_confirm { background-position: 0 -228px; }
+.btn_confirm:hover { background-position: 0 -266px; }
+.btn_confirm:hover:before { background-position: 0 -38px; }
+.btn_confirm:hover:after { background-position: -23px -38px; }
+
+.btn_cancel { background-position: 0 -304px; }
+.btn.btn_cancel:before { background-position: 0 -76px; }
+.btn.btn_cancel:after { background-position: -23px -76px; }
+.btn_cancel:hover { background-position: 0 -342px; }
+.btn_cancel:hover:before { background-position: 0 -114px; }
+.btn_cancel:hover:after { background-position: -23px -114px; }
+
+/* currently only used for rocketlayer button
+ * TODO: Common Style for all dark buttons */
+.btn_dark { background-position: 0 -532px; }
+.btn.btn_dark:before { background-position: 0 -456px; }
+.btn.btn_dark:after { background-position: -23px -456px; }
+
+
+/* a Button with height=38px in standard blue stlye */
+.buy_resources .fillup .btn_blue:before,
+.buy_resources .fillup .btn_blue:after,
+.no-touch .buy_resources .fillup .btn_blue[disabled]:hover,
+.buy_resources .fillup .btn_blue {
+    background-image: url("/img/icons/16d8580d42aeab0db8726309362726.png");
+    background-repeat: repeat-x;
+    border: none;
+    height: 38px;
+}
+.buy_resources .fillup .btn_blue {
+    color: #fff !important;
+    display: table-cell;
+    padding: 0 5px;
+    position: relative;
+    vertical-align: middle;
+    width: 138px;
+}
+
+.buy_resources .fillup .btn_wrap {
+    margin: 0 0 0 12px;
+    position: relative;
+    width: 148px;
+}
+.buy_resources .premium .btn_wrap {
+    margin: 0 0 0 10px;
+    position: relative;
+    width: 152px;
+}
+
+/*.buy_resources .fillup .btn_blue:before {
+    background-position: 0 0px;
+    content: '';
+    display: block;
+    left: -2px;
+    position: absolute;
+    top: 0;
+    width: 10px;
+}
+.buy_resources .fillup .btn_blue:after {
+    background-position: -10px 0px;
+    content: '';
+    display: block;
+    position: absolute;
+    right: -2px;
+    top: 0;
+    width: 10px;
+}*/
+.buy_resources .fillup .btn_blue { background-position: 0 0; }
+.buy_resources .fillup .btn_blue:hover { background-position: 0 -38px; }
+.no-touch .buy_resources .fillup .btn_blue[disabled]:hover,
+.buy_resources .fillup .btn_blue[disabled] { background-position: 0 -76px; }
+
+.buy_resources .fillup .btn_blue:before { background-position: 0 -114px; }
+.buy_resources .fillup .btn_blue:hover:before { background-position: 0 -152px; }
+.buy_resources .fillup .btn_blue[disabled]:before { background-position: 0 -190px; }
+
+.buy_resources .fillup .btn_blue:after { background-position: -10px -114px; }
+.buy_resources .fillup .btn_blue:hover:after { background-position: -10px -152px; }
+.buy_resources .fillup .btn_blue[disabled]:after { background-position: -10px -190px; }
+
+.buy_resources .fillup .btn_premium {
+    color: #fff !important;
+    text-align: center;
+}
+
+/* ***************** Scroll to top button, that shows on long pages ********* */
+.scroll_to_top {
+    background: #38505f; /* Old browsers */
+    background: -moz-linear-gradient(top,  #38505f 0%, #1c2830 100%); /* FF3.6+ */
+    background: -webkit-gradient(linear, left top, left bottom, color-stop(0%,#38505f), color-stop(100%,#1c2830)); /* Chrome,Safari4+ */
+    background: -webkit-linear-gradient(top,  #38505f 0%,#1c2830 100%); /* Chrome10+,Safari5.1+ */
+    background: -o-linear-gradient(top,  #38505f 0%,#1c2830 100%); /* Opera 11.10+ */
+    background: -ms-linear-gradient(top,  #38505f 0%,#1c2830 100%); /* IE10+ */
+    background: linear-gradient(to bottom,  #38505f 0%,#1c2830 100%); /* W3C */
+    border-radius: 0 5px 5px 0;
+    -webkit-box-shadow: inset 0 1px 1px #8497a3;
+    box-shadow: inset 0 1px 1px #8497a3;
+    color: #848484;
+    left: -2px;
+    padding: 5px 0;
+    position: fixed;
+    top: 80%;
+    visibility: hidden;
+    width: 50px;
+}
+.scroll_to_top .arrow {
+    background: url(/img/icons/d03835718066a5a592a6426736e019.png) no-repeat 0 -736px;
+    display: block;
+    height: 18px;
+    width: 24px;
+    margin: 0 auto;
+}
+
+/* *************************** Lists **************************************** */
+.list { padding: 10px 0 0 0; }
+.list_elem {
+    padding: 0 0 10px 30px;
+    position: relative;
+}
+.list_elem:before {
+    background: transparent url(/img/icons/f5f81e8302aaad56c958c033677fb8.png) no-repeat -520px -298px;
+    content: '';
+    height: 10px;
+    left: 9px;
+    margin: 2px 0 0 0;
+    position: absolute;
+    width: 10px;
+}
+
+/* alternating colors for lists and tables */
+.odd { background-color: #121b23; }
+
+/* hover for lists and tables */
+.over { background-color: #212a33; }
+
+/* ************************* Tables ***************************************** */
+.content_table {
+    border-collapse: collapse;
+    border-left: 2px solid #000;
+    border-right: 2px solid #000;
+    border-bottom: 2px solid #000;
+    margin: 5px 0;
+    width: 100%;
+}
+
+.ignorelist {
+    margin: 0;
+    width: 630px;
+}
+/* headers of tables always only have one line */
+.ct_sortable_title,
+.ct_head_row,
+.ct_foot_row {
+    /*background-image: url(/img/icons/d03835718066a5a592a6426736e019.png);*/
+    /*background-position: 0 -1px;*/
+    /*background-repeat: repeat-x;*/
+    /*141E26  10181F*/
+
+    /* Permalink - use to edit and share this gradient: http://colorzilla.com/gradient-editor/#050101+1,141e26+1,141e26+50,10181f+50,10181f+99,000000+99 */
+    background: #050101; /* Old browsers */
+    background: -moz-linear-gradient(top, #050101 1%, #141e26 1%, #141e26 50%, #10181f 50%, #10181f 99%, #000000 99%); /* FF3.6-15 */
+    background: -webkit-linear-gradient(top, #050101 1%,#141e26 1%,#141e26 50%,#10181f 50%,#10181f 99%,#000000 99%); /* Chrome10-25,Safari5.1-6 */
+    background: linear-gradient(to bottom, #050101 1%,#141e26 1%,#141e26 50%,#10181f 50%,#10181f 99%,#000000 99%); /* W3C, IE10+, FF16+, Chrome26+, Opera12+, Safari7+ */
+    filter: progid:DXImageTransform.Microsoft.gradient( startColorstr='#050101', endColorstr='#000000',GradientType=0 ); /* IE6-9 */
+    border: 1px solid black;
+}
+
+.ct_th {
+    border: 1px solid #000;
+    height: 26px;
+    padding: 0 3px;
+    position: relative;
+}
+.ct_sortable_title {
+    background-position: 100% -774px;
+    background-repeat: no-repeat;
+    color: #fff;
+    cursor: pointer;
+    margin: 0 18px 0 0;
+}
+
+.ct_sort_asc { background-position: 100% -834px; }
+.ct_sort_desc { background-position: 100% -864px; }
+
+.ct_th.first { padding: 0 3px 0 6px; }
+
+.ct_td {
+    border: 1px solid #000;
+    padding: 2px;
+}
+
+/* *****************************************************************************
+   SELECTS (inclusive styles for custom selects)
+***************************************************************************** */
+/* *********** normal browser select elements with old styles *************** */
+select,
+select option {
+    background-color: black;
+    color: #848484;
+    font-size: 11px;
+    padding: 0;
+}
+.showOldDropdowns select,
+.showOldDropdowns select option {
+    color: black;
+    background-color: white;
+}
+
+#jumpgate select {
+    font-size: 10px;
+    border: 1px solid #030303;
+    background-color: #12171C;
+    width: 250px;
+}
+.showOldDropdowns #jumpgate select {
+    background-color: white;
+}
+body.ogame select { visibility: hidden; }
+body.ogame.showOldDropdowns select {
+    visibility: inherit;
+    color: black;
+    background-color: white;
+}
+
+/* ***************** General customized dropdown styles ********************* */
+.dropdown,
+.dropdown * {
+    margin:0;
+    padding:0;
+    color: #848484;
+    font-size: 11px;
+    text-align: left;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    overflow: hidden;
+}
+.dropdown {
+    display: inline-table;
+    table-layout: fixed;
+}
+
+.dropdown li {
+    display: table;
+    height: 22px;
+    line-height: 22px;
+    width: 100%;
+}
+.dropdown a {
+    text-decoration: none !important;
+    padding:0 27px 0 5px;
+    display: table-cell;
+    vertical-align: middle;
+    height: 100%;
+    width: 100%;
+}
+
+.dropdown.currentlySelected,
+.dropdown.currentlySelected:before,
+.dropdown.currentlySelected>a { background-image: url("/img/icons/d03835718066a5a592a6426736e019.png"); }
+
+.dropdown.currentlySelected {
+    background-repeat: repeat-x;
+    background-position: 0 -560px;
+    color: #fff;
+    position:relative;
+    height: 24px;
+    line-height: 24px;
+    vertical-align: middle;
+}
+.dropdown.currentlySelected:before {
+    background-color: #0D1014;
+    background-position: 0 -632px;
+    content: '';
+    position: absolute;
+    height: 24px;
+    left: 0;
+    width: 5px;
+}
+
+.dropdown.disabled:active,
+.dropdown.disabled {
+    background-position: 0 -608px;
+    color: #848484;
+}
+
+.no-touch .dropdown.currentlySelected:hover { background-position: 0 -584px; }
+.no-touch .dropdown.currentlySelected:hover:before { background-position: -5px -632px; }
+.dropdown.disabled:before { background-position: -10px -632px;  }
+
+.dropdown.currentlySelected>a {
+    background-position: 100% -488px;
+    background-repeat: no-repeat;
+}
+
+.no-touch .dropdown.currentlySelected>a:hover,
+.dropdown.currentlySelected>a.hover,
+.dropdown.currentlySelected.focus>a,
+.dropdown.currentlySelected>a:focus {
+    background-position: 100% -512px;
+    color: #fff;
+}
+
+.dropdown.disabled>a,
+.dropdown.disabled>a:active,
+.no-touch .dropdown.disabled>a:hover,
+.dropdown.disabled>a.hover {
+    background-position: 100% -536px;
+    color: #848484 !important;
+}
+
+.dropdownList {
+    background: #141e26;
+    border: 1px solid #000;
+    box-sizing: border-box;
+    display:none;
+    border-radius: 0 0 3px 3px;
+    list-style:none;
+    position:absolute;
+    z-index: 1000000;
+    max-height: 300px;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+.dropdownList>li>a {
+    border-top: 1px solid #1C2933;
+    border-bottom: 1px solid #05080A;
+    padding: 0 5px;
+}
+.no-touch .dropdown a:hover { cursor: default; }
+
+.no-touch .dropdownList>li>a:hover,
+.dropdownList>li>a:focus,
+.dropdownList>li>a:active,
+.dropdownList>li>a.focus{
+    background: #223341;
+    border-top: 1px solid #36495C;
+    border-bottom: 1px solid #0D141A;
+    color: #fff;
+}
+
+#feedback .dropdown a { width: 150px; }
+
+/* *****************************************************************************
+   INPUTS und TEXTAREAS
+***************************************************************************** */
+
+/* ****************************** Inputs ************************************ */
+.input_replacement,
+input[type="text"],
+input[type="email"],
+input[type="password"],
+input[type="search"] {
+    background-color: #B3C3CB;
+    border: 1px solid #668599;
+    border-bottom-color: #D3D9DE;
+    border-radius: 3px;
+    box-shadow: inset 0 1px 3px 0 #454F54;
+    color: #000;
+    font-size:12px;
+    height: 20px;
+    line-height: 20px;
+    padding:2px 5px;
+    -webkit-appearance: textfield;
+    -webkit-box-sizing: content-box;
+}
+.input_replacement {
+    display: inline-block;
+    -webkit-appearance: inherit;
+}
+
+::-webkit-input-placeholder { color: #666; }
+:-moz-placeholder { color: #666; }
+
+:focus::-webkit-input-placeholder{ color:transparent; }
+:focus::-moz-placeholder { color:transparent; }
+
+input.hideNumberSpin::-webkit-outer-spin-button,
+input.hideNumberSpin::-webkit-inner-spin-button{
+    -webkit-appearance: none;
+}
+
+#alliance #inhalt input[type="text"] { width: 170px; }
+input.w50 { width: 50px; }
+.ship_input_row input { width: 70px; }
+#alliance #inhalt input[type="text"].w290 { width: 290px; }
+
+.input_replacement.focus,
+input[type="text"]:focus,
+input[type="email"]:focus,
+input[type="password"]:focus,
+input[type="search"]:focus {
+    background-color: #F0F3F5;
+    border: 1px solid #A3B6C2;
+    border-bottom-color: #fff;
+    box-shadow: inset 0 1px 3px 0 #5C6970;
+}
+
+input[type="text"][readonly],
+input[type="text"][disabled],
+input[type="email"][disabled],
+input[type="password"][disabled],
+input[type="search"][disabled] {
+    background-color: #424548;
+    border: 1px solid #44484B;
+    border-bottom-color: #575C60;
+    box-shadow: inset 0 1px 3px 0 #27292B;
+}
+/* ****************************** Textareas ********************************* */
+
+textarea {
+    width: 310px;
+    background-color: #B3C3CB;
+    border: 1px solid #668599;
+    border-bottom-color: #D3D9DE;
+    border-radius: 3px;
+    box-shadow: inset 0 1px 3px 0 #454F54;
+    color: #000;
+    font-size:12px;
+    font-family:Arial, Helvetica, sans-serif;
+    min-height: 130px;
+    padding:5px;
+    overflow: auto;
+}
+
+textarea:focus {
+    background-color: #F0F3F5;
+    border: 1px solid #A3B6C2;
+    border-bottom-color: #fff;
+    box-shadow: inset 0 1px 3px 0 #5C6970;
+}
+
+.answerText textarea { margin: 10px 0 2px 10px; }
+.answerText textarea {
+    max-width: 705px;
+    min-height:110px;
+    width: 705px;
+}
+
+#alliance #dissolveally textarea {
+    /*max-width: 600px;*/
+    width: 600px;
+}
+
+#alliance .alliancetexts {
+    margin: 5px 0;
+    /*max-width: 600px;*/
+    width: 600px;
+}
+
+/* *****************************************************************************
+   TABS - (Ebene 1 = .tabsbelow, Ebene 2 = .subsection_tabs)
+***************************************************************************** */
+
+/* ***************** first level tab navigation inside a page *************** */
+/* @TODO: Unify this CSS */
+.tabsbelow,
+.subsection_tabs {
+    border-bottom:1px solid #0d1014;
+    height:27px;
+    margin:0 auto;
+    padding:0;
+}
+
+#preferences #content .tabsbelow {
+    margin: 0 0 0 30px;
+    width: 625px;
+}
+
+.messagebox .tabsbelow { width: 790px; }
+
+.tabsbelow li,
+.subsection_tabs li {
+    background: transparent;
+    -webkit-border-radius: 5px 5px 0 0;
+    -moz-border-radius: 5px 5px 0 0;
+    border-radius: 5px 5px 0 0;
+    float:left;
+    height:27px;
+    list-style-type:none;
+    margin: 0 2px;
+    overflow:hidden;
+}
+
+.tabsbelow li,
+.tabsbelow li a,
+.subsection_tabs li,
+.subsection_tabs li a  {
+    display:block;
+    float:left;
+    font-weight:700;
+    line-height:20px;
+    text-decoration:none;
+    text-align:center;
+    width:190px;
+}
+.subsection_tabs li,
+.subsection_tabs li a { font-weight: 100; }
+
+#netz #tabs_example_one a { color: #848484; }
+
+.tabsbelow li a,
+.subsection_tabs li a {
+    border: 1px solid transparent;
+    height:25px;
+}
+
+#alliance #inhalt .tabsbelow li,
+#alliance #inhalt .tabsbelow li a,
+#messages #inhalt #tabs .tabsbelow li,
+#messages #inhalt #tabs .tabsbelow li a,
+#preferences #inhalt .tabsbelow li,
+#preferences #inhalt .tabsbelow li a {
+    max-width: 190px;
+    min-width: 120px;
+    width: auto;
+}
+#alliance #contentWrapper .tabsbelow li a,
+#messages #contentWrapper #tabs .tabsbelow li a,
+#preferences #contentWrapper .tabsbelow li a,
+#tabs_example_one.subsection_tabs.inbox li a { padding: 0 5px; }
+
+#tabs_example_one.subsection_tabs.inbox li,
+#tabs_example_one.subsection_tabs.inbox li a {
+    max-width: 120px;
+    min-width: 80px;
+    width: auto;
+}
+
+.tabsbelow li.aktiv,
+.tabsbelow li.aktiv a,
+.messagebox .tabsbelow li.aktiv a.active,
+.messagebox .tabsbelow li.aktiv a:link,
+.messagebox .tabsbelow li.aktiv a:visited,
+.messagebox .tabsbelow li.ui-tabs-active,
+.messagebox .tabsbelow li.ui-tabs-active,
+#netz .contentz .tabsbelow li.ui-tabs-active a,
+#netz .contentz .tabsbelow li.ui-tabs-active a,
+.tabsbelow .ui-tabs-active a:link,
+.tabsbelow .ui-tabs-active a:visited,
+.tabsbelow .ui-tabs-active a:active,
+.subsection_tabs li a.active,
+#netz #tabs_example_one a.active,
+#netz #tabs_example_one .ui-tabs-active a,
+#netz #tabs_example_one .ui-tabs-active a{
+    background: #262e39; /* Old browsers */
+    background: -moz-linear-gradient(top,  #262e39 0%, #181e26 50%, #0d1014 100%); /* FF3.6+ */
+    background: -webkit-gradient(linear, left top, left bottom, color-stop(0%,#262e39), color-stop(50%,#181e26), color-stop(100%,#0d1014)); /* Chrome,Safari4+ */
+    background: -webkit-linear-gradient(top,  #262e39 0%,#181e26 50%,#0d1014 100%); /* Chrome10+,Safari5.1+ */
+    background: -o-linear-gradient(top,  #262e39 0%,#181e26 50%,#0d1014 100%); /* Opera 11.10+ */
+    background: -ms-linear-gradient(top,  #262e39 0%,#181e26 50%,#0d1014 100%); /* IE10+ */
+    background: linear-gradient(top,  #262e39 0%,#181e26 50%,#0d1014 100%); /* W3C */
+    filter: progid:DXImageTransform.Microsoft.gradient( startColorstr='#262e39', endColorstr='#0d1014',GradientType=0 ); /* IE6-9 */
+    border-color: #35404f #0d1014 #0d1014 #0d1014;
+    color: #fff;
+}
+
+/* ********************* BIG TABS ****************************************** */
+.big_tabs .big_tab,
+#shop .to_shop,
+#shop .to_inventory {
+    position: relative;
+    display: inline-block;
+    margin: 13px 2px 0 0;
+    border-radius: 5px 5px 0 0;
+    color: #848484;
+    cursor: pointer;
+    cursor: hand;
+    font-weight: bold;
+    line-height: 55px;
+    height: 55px;
+    text-align: center;
+}
+
+.big_tabs .big_tab a {
+    border-radius: 5px 5px 0 0;
+    display: block;
+    height: 100%;
+    text-decoration: none;
+    width: 100%;
+}
+
+.big_tabs .big_tab a,
+#shop .to_shop,
+#shop .to_inventory {
+    background: #1f2a35 url("/img/icons/d35209a9c49a975f83fca6b7e48ad5.png") 0 -60px repeat-x;
+}
+.big_tabs .big_tab.ui-state-hover a,
+#shop .to_shop.hover,
+#shop .to_inventory.hover {
+    background: #1e252f url("/img/icons/d35209a9c49a975f83fca6b7e48ad5.png") 0 0 repeat-x;
+    color: #fff;
+}
+.big_tabs .big_tab.ui-tabs-active a,
+#shop .to_shop.active,
+#shop .to_inventory.active {
+    background: #1e252f url("/img/icons/d35209a9c49a975f83fca6b7e48ad5.png") 0 0 repeat-x;
+    color: #fff;
+}
+.big_tab_content {
+    background: #1f2630; /* Old browsers */
+    background: -moz-linear-gradient(top,  #1f2630 0%, #101921 100%); /* FF3.6+ */
+    background: -webkit-gradient(linear, left top, left bottom, color-stop(0%,#1f2630), color-stop(100%,#101921)); /* Chrome,Safari4+ */
+    background: -webkit-linear-gradient(top,  #1f2630 0%,#101921 100%); /* Chrome10+,Safari5.1+ */
+    background: -o-linear-gradient(top,  #1f2630 0%,#101921 100%); /* Opera 11.10+ */
+    background: -ms-linear-gradient(top,  #1f2630 0%,#101921 100%); /* IE10+ */
+    background: linear-gradient(to bottom,  #1f2630 0%,#101921 100%); /* W3C */
+    filter: progid:DXImageTransform.Microsoft.gradient( startColorstr='#1f2630', endColorstr='#101921',GradientType=0 ); /* IE6-9 */
+    border-radius: 0 0 5px 5px;
+}
+
+
+/* ***************** first level image tabs navigation inside a page ******** */
+/* @TODO: Identical Tabs are used for Newsfeed and Highscore. - Identify and
+ * unify all neccessary CSS
+*/
+.tabs_btn {
+    height: 72px;
+    margin: 6px 0 0 7px;
+    padding: 0;
+}
+
+.tabs_btn .list_item {
+    float: left;
+    height: 67px;
+}
+
+.tabs_btn .ui-tabs-active .marker {
+    background: url("/img/icons/112960c1ace80c7dcb03ca88d4b6fc.png") no-repeat;
+    height: 79px;
+    left: -7px;
+    position: absolute;
+    top: -7px;
+    width: 68px;
+}
+.tabs_btn .icon_caption {
+    margin: 0 0 0 -9px;
+    top: 0;
+    width: 71px;
+}
+.tabs_btn .ui-tabs-active .icon_caption { color: #fff; }
+
+.tabs_wrap .tab_ctn {
+    background: #22313b;
+    padding: 7px;
+    position: relative;
+    z-index: 2;
+}
+.tabs_btn .tabs_btn_img {
+    background: transparent url("/img/icons/e24339046dd3609291920e46cf85f6.png") 0 0 no-repeat;
+    display: inline;
+    float: left;
+    height: 54px;
+    margin: 0 10px;
+    overflow: visible;
+    position: relative;
+    width: 54px;
+}
+
+/* ***** Messages Tab Image Buttons ***** */
+.tabs_btn_img.tb_fleets { background-position: 0 0;}
+.tabs_btn_img.tb_communication { background-position: -54px 0;}
+.tabs_btn_img.tb_economy { background-position: -108px 0;}
+.tabs_btn_img.tb_universe { background-position: -162px 0;}
+.tabs_btn_img.tb_system { background-position: -216px 0;}
+.tabs_btn_img.tb_favorites { background-position: -270px 0;}
+.tabs_btn_img.tb_market { background-position: -324px 0;}

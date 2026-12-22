@@ -1,0 +1,623 @@
+
+
+/*NEW GALAXY LAYOUT START */
+
+#galaxycomponent #warning{
+    height:150px;
+    width:670px;
+    background:url("/img/icons/77c5d0b60f22b387b9dc90e2c4a30e.gif") no-repeat;
+    margin:1px auto;
+}
+
+#galaxycomponent #warning h3 { padding:7px 0;}
+
+#galaxycomponent #warning p { padding:15px;}
+
+#galaxycomponent #warning p,
+#galaxycomponent #warning h3 {
+    text-align:center;
+    font-weight:700;
+    color:#B00000;
+}
+
+#galaxycomponent #warning p img {
+    vertical-align:top;
+    padding-right:5px;
+}
+
+#galaxycomponent .icon_warning { margin: 0 2px -3px 2px; }
+#galaxycomponent .icon_allianceBonus {
+    width: 14px;
+    height: 14px;
+    float: left;
+    margin-left: -5px;
+}
+
+#galaxyContent .galaxyTable {
+    width: 654px;
+    margin: 0 auto 1px auto;
+    border: 1px solid black;
+    gap: 2px 2px;
+    display: flex;
+    flex-direction: column;
+}
+#galaxyContent .ctGalaxyHead,
+#galaxyContent .ctGalaxyFleetInfo,
+#galaxyContent .ctGalaxyFooter
+{
+    background: #050101; /* Old browsers */
+    background: -moz-linear-gradient(top, #050101 1%, #141e26 1%, #141e26 50%, #10181f 50%, #10181f 99%, #000000 99%); /* FF3.6-15 */
+    background: -webkit-linear-gradient(top, #050101 1%,#141e26 1%,#141e26 50%,#10181f 50%,#10181f 99%,#000000 99%); /* Chrome10-25,Safari5.1-6 */
+    background: linear-gradient(to bottom, #050101 1%,#141e26 1%,#141e26 50%,#10181f 50%,#10181f 99%,#000000 99%); /* W3C, IE10+, FF16+, Chrome26+, Opera12+, Safari7+ */
+    filter: progid:DXImageTransform.Microsoft.gradient( startColorstr='#050101', endColorstr='#000000',GradientType=0 ); /* IE6-9 */
+    height: 24px !important;
+    min-height: 24px !important;
+}
+#galaxyContent .ctGalaxyFooter {
+    color: #6f9fc8;
+}
+#galaxyContent .ctGalaxyFleetInfo {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-weight: 700;
+    font-size: 11px;
+}
+
+#galaxyContent .ctGalaxyFleetInfo>div {
+    border: 0;
+}
+
+#galaxyContent .ctGalaxyFooter #colonized {
+    display: flex;
+    flex: 1;
+    justify-content: flex-start;
+    align-items: center;
+    font-size: 11px;
+    padding-left: 5px;
+}
+
+#galaxyContent .galaxyRow {
+    display: flex;
+    min-height: 33px;
+    gap: 5px 3px;
+    flex-direction: row;
+    box-sizing: border-box;
+}
+
+#galaxyContent .ctContentRow .galaxyCell {
+    background-color: rgba(0, 0, 0, 0.66);
+    border-radius: 6px;
+    font-size: 11px;
+    color: #CFCBC2;
+}
+
+#galaxyContent .galaxyRow .galaxyCell.cellPlayerName > span:not(.ownPlayerRow) {
+    cursor: pointer;
+}
+
+#galaxyContent .galaxyRow .galaxyCell.cellPlayerName > pre > span {
+    cursor: pointer;
+}
+
+#galaxyContent .ctContentRow .cellPlanet,
+#galaxyContent .ctContentRow .cellMoon,
+#galaxyContent .ctContentRow .cellDebris,
+#galaxyContent .ctContentRow .cellAction
+{
+    border: none;
+    background: none;
+}
+
+#galaxyContent .galaxyRow .galaxyCell {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    box-sizing: border-box;
+    gap: 2px;
+}
+
+#galaxyContent .galaxyRow .galaxyCell.cellPlayerName span.playerName {
+    word-break: break-word;
+}
+
+#galaxyContent .span1-2 {
+    width: 64px;
+}
+
+#galaxyContent .span11 {
+    flex: 1;
+    gap: 10px;
+    color: #616161;
+    font-size: 11px;
+}
+
+#galaxyContent .headBold {
+    font-weight: 700;
+}
+
+#galaxyContent .filterCell {
+    display: flex;
+    flex-direction: row;
+    gap: 5px;
+    justify-content: center;
+    align-items: center;
+    padding-right: 5px;
+}
+
+#galaxyContent .filterCell>div {
+    width: 16px;
+    height: 16px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    cursor: pointer;
+    border-radius: 3px;
+    background: linear-gradient(#6E899E, #829CAF);
+    color: #FFFFFF;
+    font-size: 14px;
+    font-weight: bold;
+}
+
+#galaxyContent .filterCell>div.filter_active {
+    background: linear-gradient(#6e9e74, #82af88);
+}
+
+#galaxyContent .cellPosition {
+    width: 22px;
+}
+#galaxyContent .cellPlanet {
+    width: 40px;
+}
+#galaxyContent .cellPlanetName,
+#galaxyContent .cellPlayerName{
+    flex: 1;
+}
+#galaxyContent .cellPlanetName {
+    gap: 3px;
+}
+#galaxyContent .cellMoon {
+    width: 38px;
+    position: relative;
+}
+#galaxyContent .cellDebris {
+    width: 38px;
+    position: relative;
+}
+#galaxyContent .cellAlliance {
+    width: 70px;
+}
+#galaxyContent .cellAction {
+    width: 101px;
+}
+
+#galaxyContent .ctContentRow .cellPlanet .microplanet,
+#galaxyContent .ctContentRow .cellPlanet a {
+    height: 33px;
+    width: 38px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    position: relative;
+}
+
+#galaxyContent .ctContentRow .cellMoon a,
+#galaxyContent .ctContentRow .cellDebris a {
+    height: 30px;
+    width: 30px;
+    display: block;
+}
+
+#galaxyContent .ctContentRow .cellMoon .moon,
+#galaxyContent .ctContentRow .cellMoon .moon_a,
+#galaxyContent .ctContentRow .cellMoon .moon_c,
+#galaxyContent .ctContentRow .cellDebris .debris_1 {
+    width: 30px;
+    height: 30px;
+    background-size: 90%;
+    -webkit-filter: brightness(90%);
+    filter: brightness(90%);
+}
+
+#galaxyContent .ctContentRow .cellMoon .moon_a {
+    background: url('/img/icons/c9643df71b262232a4d66e591f7543.gif') no-repeat center;
+}
+
+#galaxyContent .ctContentRow .cellMoon .moon_c {
+    background: url('/img/icons/eb809a4e639ccc9fb943e15a4b25bb.gif') no-repeat center;
+}
+
+#galaxyContent .ctContentRow .cellDebris .debris_1 {
+    background: url('/img/icons/fa3e396b8af2ae31e28ef3b44eca91.gif')  no-repeat center;
+}
+
+#galaxy #galaxytable .moon:hover,
+#galaxyContent .ctContentRow .cellPlanet .microplanet:hover,
+#galaxyContent .ctContentRow .cellMoon .moon_a:hover,
+#galaxyContent .ctContentRow .cellMoon .moon_c:hover,
+#galaxyContent .ctContentRow .cellDebris .debris_1:hover {
+    -webkit-filter: brightness(100%);
+    filter: brightness(100%);
+}
+
+/* *********************** Galaxy Planet Images ************************************** */
+#galaxyContent .ctContentRow .cellPlanet .microplanet,
+.planetTooltip.microplanet {
+    background-image: url("/img/icons/f247669201ef59cce65def611f0c59.png");
+    background-repeat: no-repeat;
+}
+.planetTooltip.microplanet {
+    height: 33px;
+    width: 38px;
+}
+#galaxyContent .ctContentRow .cellPlanet .desert_1,
+.planetTooltip.microplanet.desert_1 { background-position: -2px 1px; }
+#galaxyContent .ctContentRow .cellPlanet .desert_2,
+.planetTooltip.microplanet.desert_2 { background-position: -40px 1px; }
+#galaxyContent .ctContentRow .cellPlanet .desert_3,
+.planetTooltip.microplanet.desert_3 { background-position: -78px 1px; }
+#galaxyContent .ctContentRow .cellPlanet .desert_4,
+.planetTooltip.microplanet.desert_4 { background-position: -116px 1px; }
+#galaxyContent .ctContentRow .cellPlanet .desert_5,
+.planetTooltip.microplanet.desert_5 { background-position: -154px 1px; }
+#galaxyContent .ctContentRow .cellPlanet .desert_6,
+.planetTooltip.microplanet.desert_6 { background-position: -192px 1px; }
+#galaxyContent .ctContentRow .cellPlanet .desert_7,
+.planetTooltip.microplanet.desert_7 { background-position: -230px 1px; }
+#galaxyContent .ctContentRow .cellPlanet .desert_8,
+.planetTooltip.microplanet.desert_8 { background-position: -268px 1px; }
+#galaxyContent .ctContentRow .cellPlanet .desert_9,
+.planetTooltip.microplanet.desert_9 { background-position: -306px 1px; }
+#galaxyContent .ctContentRow .cellPlanet .desert_10,
+.planetTooltip.microplanet.desert_10 { background-position: -344px 1px; }
+
+#galaxyContent .ctContentRow .cellPlanet .dry_1,
+.planetTooltip.microplanet.dry_1 { background-position: -2px -32px; }
+#galaxyContent .ctContentRow .cellPlanet .dry_2,
+.planetTooltip.microplanet.dry_2 { background-position: -40px -32px; }
+#galaxyContent .ctContentRow .cellPlanet .dry_3,
+.planetTooltip.microplanet.dry_3 { background-position: -78px -32px; }
+#galaxyContent .ctContentRow .cellPlanet .dry_4,
+.planetTooltip.microplanet.dry_4 { background-position: -116px -32px; }
+#galaxyContent .ctContentRow .cellPlanet .dry_5,
+.planetTooltip.microplanet.dry_5 { background-position: -154px -32px; }
+#galaxyContent .ctContentRow .cellPlanet .dry_6,
+.planetTooltip.microplanet.dry_6 { background-position: -192px -32px; }
+#galaxyContent .ctContentRow .cellPlanet .dry_7,
+.planetTooltip.microplanet.dry_7 { background-position: -230px -32px; }
+#galaxyContent .ctContentRow .cellPlanet .dry_8,
+.planetTooltip.microplanet.dry_8 { background-position: -268px -32px; }
+#galaxyContent .ctContentRow .cellPlanet .dry_9,
+.planetTooltip.microplanet.dry_9 { background-position: -306px -32px; }
+#galaxyContent .ctContentRow .cellPlanet .dry_10,
+.planetTooltip.microplanet.dry_10 { background-position: -344px -32px; }
+
+#galaxyContent .ctContentRow .cellPlanet .gas_1,
+.planetTooltip.microplanet.gas_1 { background-position: -2px -65px; }
+#galaxyContent .ctContentRow .cellPlanet .gas_2,
+.planetTooltip.microplanet.gas_2 { background-position: -40px -65px; }
+#galaxyContent .ctContentRow .cellPlanet .gas_3,
+.planetTooltip.microplanet.gas_3 { background-position: -78px -65px; }
+#galaxyContent .ctContentRow .cellPlanet .gas_4,
+.planetTooltip.microplanet.gas_4 { background-position: -116px -65px; }
+#galaxyContent .ctContentRow .cellPlanet .gas_5,
+.planetTooltip.microplanet.gas_5 { background-position: -154px -65px; }
+#galaxyContent .ctContentRow .cellPlanet .gas_6,
+.planetTooltip.microplanet.gas_6 { background-position: -192px -65px; }
+#galaxyContent .ctContentRow .cellPlanet .gas_7,
+.planetTooltip.microplanet.gas_7 { background-position: -230px -65px; }
+#galaxyContent .ctContentRow .cellPlanet .gas_8,
+.planetTooltip.microplanet.gas_8 { background-position: -268px -65px; }
+#galaxyContent .ctContentRow .cellPlanet .gas_9,
+.planetTooltip.microplanet.gas_9 { background-position: -306px -65px; }
+#galaxyContent .ctContentRow .cellPlanet .gas_10,
+.planetTooltip.microplanet.gas_10 { background-position: -344px -65px; }
+
+#galaxyContent .ctContentRow .cellPlanet .ice_1,
+.planetTooltip.microplanet.ice_1 { background-position: -2px -98px; }
+#galaxyContent .ctContentRow .cellPlanet .ice_2,
+.planetTooltip.microplanet.ice_2 { background-position: -40px -98px; }
+#galaxyContent .ctContentRow .cellPlanet .ice_3,
+.planetTooltip.microplanet.ice_3 { background-position: -78px -98px; }
+#galaxyContent .ctContentRow .cellPlanet .ice_4,
+.planetTooltip.microplanet.ice_4 { background-position: -116px -98px; }
+#galaxyContent .ctContentRow .cellPlanet .ice_5,
+.planetTooltip.microplanet.ice_5 { background-position: -154px -98px; }
+#galaxyContent .ctContentRow .cellPlanet .ice_6,
+.planetTooltip.microplanet.ice_6 { background-position: -192px -98px; }
+#galaxyContent .ctContentRow .cellPlanet .ice_7,
+.planetTooltip.microplanet.ice_7 { background-position: -230px -98px; }
+#galaxyContent .ctContentRow .cellPlanet .ice_8,
+.planetTooltip.microplanet.ice_8 { background-position: -268px -98px; }
+#galaxyContent .ctContentRow .cellPlanet .ice_9,
+.planetTooltip.microplanet.ice_9 { background-position: -306px -98px; }
+#galaxyContent .ctContentRow .cellPlanet .ice_10,
+.planetTooltip.microplanet.ice_10 { background-position: -344px -98px; }
+
+#galaxyContent .ctContentRow .cellPlanet .jungle_1,
+.planetTooltip.microplanet.jungle_1 { background-position: -2px -131px; }
+#galaxyContent .ctContentRow .cellPlanet .jungle_2,
+.planetTooltip.microplanet.jungle_2 { background-position: -40px -131px; }
+#galaxyContent .ctContentRow .cellPlanet .jungle_3,
+.planetTooltip.microplanet.jungle_3 { background-position: -78px -131px; }
+#galaxyContent .ctContentRow .cellPlanet .jungle_4,
+.planetTooltip.microplanet.jungle_4 { background-position: -116px -131px; }
+#galaxyContent .ctContentRow .cellPlanet .jungle_5,
+.planetTooltip.microplanet.jungle_5 { background-position: -154px -131px; }
+#galaxyContent .ctContentRow .cellPlanet .jungle_6,
+.planetTooltip.microplanet.jungle_6 { background-position: -192px -131px; }
+#galaxyContent .ctContentRow .cellPlanet .jungle_7,
+.planetTooltip.microplanet.jungle_7 { background-position: -230px -131px; }
+#galaxyContent .ctContentRow .cellPlanet .jungle_8,
+.planetTooltip.microplanet.jungle_8 { background-position: -268px -131px; }
+#galaxyContent .ctContentRow .cellPlanet .jungle_9,
+.planetTooltip.microplanet.jungle_9 { background-position: -306px -131px; }
+#galaxyContent .ctContentRow .cellPlanet .jungle_10,
+.planetTooltip.microplanet.jungle_10 { background-position: -344px -131px; }
+
+#galaxyContent .ctContentRow .cellPlanet .normal_1,
+.planetTooltip.microplanet.normal_1 { background-position: -2px -164px; }
+#galaxyContent .ctContentRow .cellPlanet .normal_2,
+.planetTooltip.microplanet.normal_2 { background-position: -40px -164px; }
+#galaxyContent .ctContentRow .cellPlanet .normal_3,
+.planetTooltip.microplanet.normal_3 { background-position: -78px -164px; }
+#galaxyContent .ctContentRow .cellPlanet .normal_4,
+.planetTooltip.microplanet.normal_4 { background-position: -116px -164px; }
+#galaxyContent .ctContentRow .cellPlanet .normal_5,
+.planetTooltip.microplanet.normal_5 { background-position: -154px -164px; }
+#galaxyContent .ctContentRow .cellPlanet .normal_6,
+.planetTooltip.microplanet.normal_6 { background-position: -192px -164px; }
+#galaxyContent .ctContentRow .cellPlanet .normal_7,
+.planetTooltip.microplanet.normal_7 { background-position: -230px -164px; }
+#galaxyContent .ctContentRow .cellPlanet .normal_8,
+.planetTooltip.microplanet.normal_8 { background-position: -268px -164px; }
+#galaxyContent .ctContentRow .cellPlanet .normal_9,
+.planetTooltip.microplanet.normal_9 { background-position: -306px -164px; }
+#galaxyContent .ctContentRow .cellPlanet .normal_10,
+.planetTooltip.microplanet.normal_10 { background-position: -344px -164px; }
+
+#galaxyContent .ctContentRow .cellPlanet .water_1,
+.planetTooltip.microplanet.water_1 { background-position: -2px -197px; }
+#galaxyContent .ctContentRow .cellPlanet .water_2,
+.planetTooltip.microplanet.water_2 { background-position: -40px -197px; }
+#galaxyContent .ctContentRow .cellPlanet .water_3,
+.planetTooltip.microplanet.water_3 { background-position: -78px -197px; }
+#galaxyContent .ctContentRow .cellPlanet .water_4,
+.planetTooltip.microplanet.water_4 { background-position: -116px -197px; }
+#galaxyContent .ctContentRow .cellPlanet .water_5,
+.planetTooltip.microplanet.water_5 { background-position: -154px -197px; }
+#galaxyContent .ctContentRow .cellPlanet .water_6,
+.planetTooltip.microplanet.water_6 { background-position: -192px -197px; }
+#galaxyContent .ctContentRow .cellPlanet .water_7,
+.planetTooltip.microplanet.water_7 { background-position: -230px -197px; }
+#galaxyContent .ctContentRow .cellPlanet .water_8,
+.planetTooltip.microplanet.water_8 { background-position: -268px -197px; }
+#galaxyContent .ctContentRow .cellPlanet .water_9,
+.planetTooltip.microplanet.water_9 { background-position: -306px -197px; }
+#galaxyContent .ctContentRow .cellPlanet .water_10,
+.planetTooltip.microplanet.water_10 { background-position: -344px -197px; }
+
+#galaxyContent .ctContentRow div.activity {
+    position: absolute;
+    top: 0;
+    left: 3px;
+    height:15px;
+    width:12px;
+}
+
+#galaxyContent .ctContentRow .micromoon div.activity {
+    left: 0;
+}
+
+#galaxyContent .ctContentRow div.fleetAction {
+    position: absolute;
+    right: 3px;
+    bottom: 0;
+    height: 12px;
+    width: 12px;
+    overflow: hidden;
+    text-align: center;
+    z-index: 10;
+    margin-left: 0;
+}
+
+#galaxyContent .ctContentRow .micromoon div.fleetAction,
+#galaxyContent .ctContentRow .microdebris div.fleetAction {
+    right: 0;
+}
+
+#galaxyContent .ctContentRow div.activity.minute15 {
+    background: url("/img/icons/91ad13c8f9a7e9390085d12adde508.png") no-repeat 0 -656px;
+    z-index: 10;
+}
+#galaxyContent .ctContentRow  div.activity.minute60 {
+    background: url("/img/icons/91ad13c8f9a7e9390085d12adde508.png") no-repeat 0 -640px;
+    z-index: 10;
+}
+
+#galaxyContent .ctContentRow  div.activity.showMinutes {
+    width: 15px;
+    background-color: #000000;
+    color: #ffa800;
+    padding: 0 1px 0px 0;
+    border: 1px solid #ffa800;
+    -moz-border-radius:3px;
+    -webkit-border-radius:3px;
+    -khtml-border-radius:3px;
+    border-radius:3px;
+    z-index: 10;
+    line-height:14px;
+    text-align:center;
+}
+
+#galaxyContent .ctContentRow  div.phalanxActive,
+#galaxyContent .ctContentRow  div.phalanxInctive {
+    height: 16px;
+    width: 16px;
+    margin-left: 3px;
+}
+#galaxyContent .ctContentRow  div.phalanxActive {
+    background-image: url(/img/icons/1cae570e41fc188133be9d548d6523.gif);
+}
+#galaxyContent .ctContentRow  div.phalanxInctive {
+    background-image: url(/img/icons/a2971aab52113ceb949b180e408f16.gif);
+}
+
+#galaxyContent .expeditionDebrisSlotBoxRow,
+#galaxyContent .eventSlotRow {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    width: 100%;
+}
+
+#galaxyContent .expeditionDebrisSlotBoxCell,
+#galaxyContent .eventSlotBoxCell {
+    background-color: rgba(0, 0, 0, 0.66);
+    border-radius: 6px;
+    font-size: 11px;
+    color: #CFCBC2;
+    height: 43px;
+    width: 22px !important;
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+}
+
+#galaxyContent .expeditionDebrisSlotBox,
+#galaxyContent .bdaySlotBox {
+    background: #090d12 url("/img/icons/5fbbb1876fcff20a8a265c06862495.png") 0 -590px repeat-x; /* Old browsers */
+    background: -moz-linear-gradient(top,  rgba(20,29,37,0.8) 0%, rgba(9,13,18,0.8) 100%); /* FF3.6+ */
+    background: -webkit-gradient(linear, left top, left bottom, color-stop(0%,rgba(20,29,37,0.8)), color-stop(100%,rgba(9,13,18,0.8))); /* Chrome,Safari4+ */
+    background: -webkit-linear-gradient(top,  rgba(20,29,37,0.8) 0%,rgba(9,13,18,0.8) 100%); /* Chrome10+,Safari5.1+ */
+    background: -o-linear-gradient(top,  rgba(20,29,37,0.8) 0%,rgba(9,13,18,0.8) 100%); /* Opera 11.10+ */
+    background: -ms-linear-gradient(top,  rgba(20,29,37,0.8) 0%,rgba(9,13,18,0.8) 100%); /* IE10+ */
+    background: linear-gradient(top,  rgba(20,29,37,0.8) 0%,rgba(9,13,18,0.8) 100%); /* W3C */
+    border: 1px solid #23303A;
+    border-color: #24323D #131A20 #131A20 #131A20;
+    border-radius: 3px;
+    box-shadow: 0 0 2px 1px black, inset 0 1px 2px 1px hsl(205, 33%, 11%);
+    font-size: 11px;
+    line-height: 15px;
+    margin: 3px 4px 3px 5px;
+    min-height: 41px;
+    padding: 4px 4px 5px 4px;
+    flex-direction: row;
+    width: calc(100% - 32px);
+    box-sizing: border-box;
+    display: inline-flex;
+}
+
+#galaxyContent .expeditionDebrisSlotBox > div,
+#galaxyContent .bdaySlotBox > div {
+    display: flex;
+    width: 38%;
+    justify-content: center;
+    align-items: center;
+}
+
+#galaxyContent .bdaySlotBox > div.birthdayNameWrapper {
+    width: 62%;
+    justify-content: flex-start;
+}
+
+#galaxyContent .expeditionDebrisSlotBox > div#expeditionDebrisSlotDebrisContainer {
+    flex-direction: column;
+    width: 9%;
+}
+
+#galaxyContent .expeditionDebrisSlotBox > div#expeditionDebrisSlotActions {
+    width: 53%;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 2px;
+    flex-direction: row;
+}
+
+#galaxyContent .expeditionDebrisSlotBox > div#expeditionDebrisSlotActions #sendExpeditionFleetTemplateFleet {
+    justify-content: center;
+    position: relative;
+}
+
+#galaxyContent .expeditionDebrisSlotBox > div#expeditionDebrisSlotActions > div#galaxyExpeditionFleetTemplateContainer {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 2px;
+    width: calc(100% - 100px);
+}
+
+#galaxyContent .expeditionDebrisSlotBox > div#expeditionDebrisSlotActions > div#galaxyExpeditionFleetTemplateContainer > a#expeditionFleetTemplateBtn {
+    color: #6F9FC8;
+    cursor: pointer;
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 2px;
+    line-height: 12px;
+    width: calc(100% - 80px);
+}
+
+#galaxyContent .expeditionDebrisSlotBox > div#expeditionDebrisSlotActions > div#galaxyExpeditionFleetTemplateContainer.disabled > a#expeditionFleetTemplateBtn {
+    color: #444444;
+    cursor: not-allowed !important;
+}
+
+#galaxyContent .expeditionDebrisSlotBox > div#expeditionDebrisSlotActions #expeditionFleetTemplateBtn > span.expedtionFleetTemplateBtnTitle {
+    word-break: break-all;
+    max-width: calc(100% - 20px);
+}
+
+#galaxyContent .expeditionDebrisSlotBox > div#expeditionDebrisSlotActions > div#galaxyExpeditionFleetTemplateContainer > select {
+    width: 80px;
+    overflow: hidden;
+    float: right;
+}
+
+#galaxyContent .expeditionDebrisSlotBox .title,
+#galaxyContent .bdaySlotBox .title {
+    color: #3a7fb4;
+    font-weight: 700;
+    padding: 6px 10px;
+    text-align: left;
+    text-shadow: 1px 1px 1px black, 0 0 7px hsl(200, 60%, 35%);
+    width: 100%;
+}
+#galaxyContent .expeditionDebrisSlotBox img { margin: 0 5px 0 0; }
+
+#galaxyContent #birthdayName,
+#galaxyContent #expeditionDebris {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+#galaxyContent #birthdayName {
+    padding-left: 12px;
+    justify-content: flex-start;
+}
+
+#galaxyContent .ctContentRow .cellAction {
+    gap: 2px;
+}
+#galaxyContent .ctContentRow .cellAction .emptyAction,
+#galaxyContent .ctContentRow .cellAction>span {
+    display: inline-block;
+    position: relative;
+    height: 16px;
+    width: 16px;
+}
+#galaxyContent .ctContentRow .cellAction a {
+    width:16px;
+    height: 16px;
+    display: inline-block; /*IE6 */
+    /*position: absolute;*/
+    top: 0;
+}
+#galaxyContent .ctContentRow .cellAction img {
+    padding:0px;
+    margin:0;
+    border:none 0px;
+    width: 16px;
+    height: 16px;
+}

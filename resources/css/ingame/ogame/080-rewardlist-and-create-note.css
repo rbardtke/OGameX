@@ -1,0 +1,933 @@
+
+
+#messages .fadeBox {top: 40%;}
+
+#galaxytable .fadeBox {top: 50%;}
+
+
+div#onet {
+    background-color:#404040;
+    color:#FFFFFF;
+    font-family:Verdana,Arial,Helvetica,sans-serif;
+    font-size:9px;
+    font-style:normal;
+    font-variant:normal;
+    font-weight:normal;
+    text-decoration:none;
+    width:100%;
+    text-align:right;
+    height: 20px;
+}
+
+div#onet span#onet_partner {
+    line-height: 2;
+}
+
+div#onet a img {
+    padding-right:15px;
+    vertical-align:top;
+}
+
+.premiumHighligt span {
+    color: #ffd700;
+}
+
+.planetMoveIcons {
+    background-image: url("/img/icons/1bcb107d4cdd48d0878fe850157e46.png");
+    background-repeat: no-repeat;
+    width: 17px;
+    height: 17px;
+}
+.planetDiscoverIcons {
+    background-image: url("/img/icons/1bcb107d4cdd48d0878fe850157e46.png");
+    background-repeat: no-repeat;
+    width: 17px;
+    height: 17px;
+    margin-right:0;
+    font-weight:bold;
+}
+.planetDiscoverDefault {
+    background-position: -153px !important;
+}
+.planetDiscoverUnavailable {
+    background-position: -170px !important;
+}
+.questionIcons {
+    background-image: url("/img/icons/b94b07922d4221d3c4fbd12d0b1e11.gif");
+    background-repeat: no-repeat;
+    width: 17px;
+    height: 17px;
+}
+.MobilequestionIcons {
+    background-image: url("/img/icons/7c10094613cf57ac1246c4a3c9b610.gif");
+    background-repeat: no-repeat;
+    width: 30px;
+    height: 30px;
+}
+div#resourceSettings {
+    width:315px;
+    height:210px;
+    float: right;
+    margin: 5px 15px 0 5px;
+    background:#13181D;
+    position: relative;
+    z-index: 2;
+}
+
+div#resourceSettings td {
+    padding:2px;
+}
+
+.ally_apply_desc_div {
+    width:522px;
+    word-wrap: break-word;
+    -ms-word-wrap: break-word;
+    white-space: pre-line;
+    word-break: normal;
+}
+
+.newpoints {
+    color: gold !important;
+}
+
+div#feedback {
+    height: 330px;
+    border: 2px solid black;
+    margin: 1px auto 0 1px;
+    color: #6F9FC8;
+    background-color: #0D1014;
+    overflow: auto;
+    text-align: center;
+    margin: 0;
+}
+
+form#feedback {
+    width: 100%;
+}
+form#feedback textarea {
+    max-width: 500px;
+    width: 500px;
+    height: 200px;
+}
+form#feedback .field {
+    margin-top: 15px;
+    width: 100%;
+}
+
+.allylogo {
+    border: #848484 solid thin;
+    -moz-border-radius:5px; /* Firefox */
+    -webkit-border-radius:5px; /* Safari, Chrome */
+    -khtml-border-radius:5px; /* Konqueror */
+    border-radius:5px; /* CSS3 */
+    padding: 1px;
+}
+
+/* always last parameter */
+.clearfix:after {
+    clear:both;
+    content:".";
+    display:block;
+    height:0;
+    visibility:hidden;
+}
+.clearfix { display:inline-block; }
+/* hide from IE Mac */
+* html .clearfix { height:1%; }
+.clearfix { display:block; }
+
+div#announcement {
+    border: 2px solid black;
+    color: #6F9FC8;
+    background-color: #0D1014;
+    overflow: auto;
+    margin: 1px auto 0 1px;
+    text-align: center;
+}
+div#announcement .text {
+    padding: 10px 20px 10px 20px;
+}
+
+div#announcement a.close_details {
+    margin: 0;
+    float:right;
+    display:inline;
+}
+
+.tipsPlayer {
+    text-decoration: underline;
+    color: white;
+}
+
+#happyedit h2 {
+    margin-top: 10px;
+    margin-bottom: 10px;
+    font-size: 1.5em;
+}
+#happyedit .tabsbelow li,
+#happyedit .tabsbelow li a { width: 100px; }
+
+.searchMark {
+    border-bottom: 1px solid grey;
+    font-weight: bold;
+}
+.date {
+    white-space: nowrap;
+}
+
+a.advice, span.advice {
+    cursor: help;
+}
+/* @TODO-merge REMOVE CSS BELOW */
+
+button {
+    border: none;
+}
+
+#countColonies .lockPlanets {
+    display: inline-block;
+    height: 16px;
+    width: 16px;
+    background: url("/img/icons/813a5ab60cb168ac2f14b3dee16294.gif") no-repeat;
+    top: 4px;
+    position: relative;
+}
+#countColonies .lockPlanets.open {
+    background-image: url("/img/icons/349c87d219084bf53011c44dde81b1.gif");
+}
+
+.contentBoxBody {
+    position: relative;
+    z-index: 1;
+}
+
+#messagecenter {
+    position: absolute;
+    z-index: 5;
+    top: 200px;
+    left: 50%;
+}
+
+#javamessagebox {
+    position: absolute;
+    z-index: 5;
+    left: -250px;
+    width: 500px;
+    padding: 50px 20px;
+    background: #0D1014;
+    border: 2px solid #f00;
+}
+
+.icon_caption,
+#highscoreContent .textlabel {
+    display: inline-block;
+    font-size: 9px;
+    overflow: hidden;
+    position: relative;
+    text-align: center;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+table.playerTooltip {
+    text-align: left;
+}
+table.playerTooltip td {
+    padding-left: 10px;
+}
+
+
+/* bbcodes */
+.right {text-align:right;}
+.left {text-align:left;}
+.center {text-align:center;}
+.justify {text-align: justify;}
+
+
+/* *****************************************************************************
+   Birthday Event Changes START (Delete after the Birthday Event)
+***************************************************************************** */
+div#announcement {
+    color: #fff;
+    text-align: left;
+}
+
+
+/* ************************ InGame Event Info ******************************* */
+.event_active_hint,
+.event_item_10p_discount {
+    background: transparent url("/img/icons/2d2060fec4d1618ba7859219b97356.png") no-repeat -28px 0;
+    cursor: pointer;
+}
+
+.buildingimg .event_active_hint,
+.item_img_box .event_active_hint,
+#expeditionbutton .event_active_hint {
+    height: 25px;
+    width: 25px;
+    position: absolute;
+    bottom: -4px;
+    left: -4px;
+    z-index: 10;
+}
+.premium .buildingimg .event_active_hint {
+    bottom: 26px;
+    left: -2px;
+}
+
+.event_build_faster,
+.event_item_10p_discount {
+    height: 80px;
+    right: 0;
+    position: absolute;
+    top: 0;
+    width: 80px;
+    z-index: 1;
+}
+
+#shop .event_item_10p_discount {
+    background-position: 55px -1px;
+    height: 105px;
+    width: 105px;
+}
+#activeBuffDetails .event_item_10p_discount {
+    background-position: 25px -1px;
+    height: 75px;
+    width: 75px;
+}
+
+.event_active_hint { background-position: -160px 0; }
+
+.reducement {
+    background-image: url('/img/icons/48c3258c17c4731081155f4cc0bc79.png');
+    width: 50px;
+    height: 50px;
+}
+
+.reducement5  { background-position: -2px 0; }
+.reducement10 { background-position: -111px 0; }
+.reducement15 { background-position: -220px 0; }
+.reducement20 { background-position: -329px 0; }
+.reducement25 { background-position: -438px 0; }
+.reducement30 { background-position: -547px 0; }
+.reducement35 { background-position: -656px 0; }
+.reducement40 { background-position: -765px 0; }
+.reducement45 { background-position: -874px 0; }
+.reducement50 { background-position: -983px 0; }
+.reducement55 { background-position: -1092px 0; }
+.reducement60 { background-position: -1201px 0; }
+.reducement65 { background-position: -1310px 0; }
+.reducement70 { background-position: -1419px 0; }
+.reducement75 { background-position: -1528px 0; }
+.reducement80 { background-position: -1637px 0; }
+.reducement85 { background-position: -1746px 0; }
+.reducement90 { background-position: -1855px 0; }
+
+
+.no-touch #shipyard #buttonz ul#military li a:hover,
+#shipyard #buttonz ul#military li a.active,
+.no-touch #shipyard #buttonz ul#civil li a:hover,
+#shipyard #buttonz ul#civil li a.active {
+    /*position: relative;*/
+    z-index: 1;
+}
+#shop #inhalt .item_img a,
+#activeBuffDetails .item_img a,
+#div_traderScrap .image a { z-index: 1; }
+
+/*#expeditionbutton.event_active { left: 320px; }*/
+#expeditionbutton .event_active_hint {
+    height: 25px;
+    width: 25px;
+    position: absolute;
+    bottom: -2px;
+    left: 98px;
+    z-index: 10;
+}
+
+#div_traderResources .event_active_hint {
+    display: inline-block;
+    height: 25px;
+    margin: 0 5px -10px 0;
+    width: 25px;
+}
+/* *****************************************************************************
+   Birthday Event Changes END (Delete after the Birthday Event)
+***************************************************************************** */
+
+.tooltipCustom.player {
+    color: white;
+    white-space: nowrap;
+}
+
+
+figure.planetIcon {
+    display: inline-block;
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    vertical-align: middle;
+}
+figure.planetIcon.moon {
+    background: transparent url("/img/icons/54cca7f0d2ed68b1a7d3a877085259.gif") no-repeat;
+    border: 0;
+    float: none;
+}
+figure.planetIcon.tf {
+    background: transparent url("/img/icons/5a576630ed0b3f129a09841535bb7c.gif") no-repeat;
+    border: 0;
+    float: none;
+}
+figure.planetIcon.planet {
+    display: none;
+}
+
+/* ****************** Small Officer and Ressource Images ************************** */
+.smallOfficer,
+.officer20,
+.officer32 {
+    display: inline-block;
+    float: left;
+}
+
+.smallOfficer {
+    background: transparent url("/img/icons/e34a98c3f2c9e66a2d3cdfee94c513.jpg") 0 0 no-repeat;
+    height: 26px;
+    width: 26px;
+
+}
+.smallOfficer.admiral { background-position: -25px 0; }
+.smallOfficer.engineer { background-position: -50px 0; }
+.smallOfficer.geologe { background-position: -75px 0; }
+.smallOfficer.stab { background-position: -125px 0; }
+
+.officer20 {
+    background: transparent url("/img/icons/8568533160349e1bcd9b8ba6f00be2.jpg") 0 0 no-repeat;
+    height: 20px;
+    width: 20px;
+}
+.officer20.admiral { background-position: -20px 0; }
+
+.officer32 {
+    background: transparent url("/img/icons/f593aa158c734df9e6223f00721981.jpg") 0 0 no-repeat;
+    height: 32px;
+    width: 32px;
+}
+.officer32.admiral { background-position: -32px 0; }
+.officer32.engineer { background-position: -64px 0; }
+.officer32.geologe { background-position: -96px 0; }
+
+
+
+.resourceIcon {
+    background: transparent url("/img/icons/7f14c18b15064d2604c5476f5d10b3.png") 0 0 no-repeat;
+    width: 48px;
+    height: 32px;
+    float: left;
+}
+
+.resourceIconSmall {
+    background: transparent url("/img/icons/22ec13d536fa483c5dc3636fae7dc7.png") 0 0 no-repeat;
+    width: 30px;
+    height: 20px;
+    float: left;
+}
+
+
+.resourceIcon.metal { background-position: 0 -160px;}
+.resourceIcon.crystal { background-position: -48px -160px;}
+.resourceIcon.deuterium { background-position: -96px -160px;}
+.resourceIcon.energy { background-position: -144px -160px;}
+.resourceIcon.darkmatter { background-position: -192px -160px;}
+.resourceIcon.food { background-position: -288px -160px;}
+.resourceIcon.population { background-position: -336px -160px;}
+
+
+.resourceIconSmall.metal { background-position: 0 0;}
+.resourceIconSmall.crystal { background-position: -30px 0;}
+.resourceIconSmall.deuterium { background-position: -60px 0;}
+.resourceIconSmall.energy { background-position: -90px 0;}
+.resourceIconSmall.darkmatter { background-position: -120px 0;}
+.resourceIconSmall.food { background-position: -150px 0;}
+.resourceIconSmall.population { background-position: -180px 0;}
+
+.show_fleet_apikey {
+    background-image: url("/img/icons/7018d8e33bdcbd1126e3370c573fe3.png");
+    background-repeat: no-repeat;
+    display: inline-block;
+    height: 26px;
+    width: 26px;
+    background-position: 0 -522px;
+}
+#FLEETAPI,
+#FLEETAPI_JSON {
+    width: 360px;
+}
+
+/*  REWARD PAGE */
+
+.rewardwarningicon {
+    float: left;
+    margin-left: 20px;
+    margin-top: 5px;
+}
+
+.rewardwarningtext {
+    display: block;
+    float: left;
+    font-weight: 600;
+    margin-left: 10px;
+}
+
+.rewardhint {
+    width: 619px;
+    height: 40px;
+    display: block;
+    border: 1px solid;
+    margin: 0 auto 10px;
+    text-align: center;
+    border-radius: 5px;
+    line-height: 40px;
+    vertical-align: middle;
+}
+
+.rewardnotifyerror .rewardwarningtext {color: #ffcc45;}
+.rewardnotifyclaimed .rewardwarningtext {color: #9bc700; }
+
+.rewardnotifyerror {
+    border: 1px solid #791616;
+    background-color: #832222;
+    background-color: rgb(131,34,34);
+}
+
+.rewardnotifyclaimed {
+    border-color: #71c274;
+    background-color: #3e8a3e;
+    background-color: rgba(62,138,62,0.8);
+}
+
+.rewardnotifyhidden {
+    display: none;
+}
+
+.rewardcanclaim {
+    background: url("/img/icons/76e991da53367725f958176f796ff8.png") no-repeat;
+}
+
+.rewardclaimed {
+    background: url("/img/icons/3300e7c77764fc1535d3477f0df468.png") no-repeat;
+}
+
+.rewardnotclaim {
+    background: url("/img/icons/798bca9cdbb45b4935e49b88c0d585.png") no-repeat;
+}
+
+.rewardlist {
+    background: #1f2630; /* Old browsers */
+    background: -moz-linear-gradient(top,  #1f2630 0%, #111921 100%); /* FF3.6-15 */
+    background: -webkit-linear-gradient(top,  #1f2630 0%,#111921 100%); /* Chrome10-25,Safari5.1-6 */
+    background: linear-gradient(to bottom,  #1f2630 0%,#111921 100%); /* W3C, IE10+, FF16+, Chrome26+, Opera12+, Safari7+ */
+    border-radius: 6px;
+    margin: 0 15px;
+    padding: 10px;
+}
+
+.rewardlist > h3 {
+    font-weight: 600;
+    margin: 0 0 8px 2px;
+}
+
+.rewardlist a.reward-button {
+    background: transparent url("/img/icons/f5f81e8302aaad56c958c033677fb8.png") 0 -188px no-repeat;
+    bottom: 15px;
+    color: #fff;
+    font-weight: 600;
+    height: 15px;
+    padding: 5px 0;
+    position: absolute;
+    right: 15px;
+    text-decoration: none;
+    text-align: center;
+    text-shadow: -1px 1px 5px #246a05;
+    width: 141px;
+}
+
+.rewardlist a.reward-button2 {
+    background: transparent url("/img/icons/f5f81e8302aaad56c958c033677fb8.png") 0 -188px no-repeat;
+    bottom: 15px;
+    color: #fff;
+    font-weight: 600;
+    height: 15px;
+    padding: 5px 0;
+    position: absolute;
+    right: 15px;
+    text-decoration: none;
+    text-align: center;
+    text-shadow: -1px 1px 5px #246a05;
+    width: 140px;
+}
+
+.rewardlist a.reward-button3 {
+    background: transparent url("/img/icons/f5f81e8302aaad56c958c033677fb8.png") 0 -188px no-repeat;
+    bottom: 45px;
+    color: #fff;
+    font-weight: 600;
+    height: 15px;
+    padding: 5px 0;
+    position: absolute;
+    right: 15px;
+    text-decoration: none;
+    text-align: center;
+    text-shadow: -1px 1px 5px #246a05;
+    width: 140px;
+}
+
+
+
+.rewardlist a.reward-button:hover {background-position: 0 -214px;}
+.rewardlist a.reward-button.disabled {
+    background-position: 0 -162px;
+    color: #ccc;
+    cursor: default;
+}
+
+
+.rewardlist-item {position: relative;}
+
+.rewardlistimg {
+    display: block;
+    height: 90px;
+    margin: 0 auto;
+    width: 621px;
+}
+
+.rewardlist-item-icon {
+    position: absolute;
+    top: 5px;
+    left: 10px;
+}
+
+.rewardlist-item-text {
+    font-size: 11px;
+    line-height: 150%;
+    margin: 0 0 0 115px;
+    padding: 15px 0;
+    width: 330px;
+}
+
+.rewardlist-item-text > h3 {
+    margin-bottom: 5px;
+    font-weight: 600;
+}
+
+#shipyard ul span.time {
+    top: 30px;
+    width: 77px;
+}
+
+#research ul span.time {
+    top:30px;
+    width: 77px;
+}
+
+#defense ul span.time {
+    top: 30px;
+    width: 77px;
+}
+
+#chatpartner {
+    display: inline-block;
+    left: 150px;
+    position: absolute;
+}
+
+#otherPlayerName {
+    overflow: hidden;
+    display: inline-block;
+    text-overflow: ellipsis;
+    max-width: 215px;
+    float: left;
+    margin: 0 3px;
+}
+
+.reward-claimed-text {
+    color: #848484;
+    position: absolute;
+    right: 15px;
+    top: 30px;
+}
+
+.reward-claimed-text > p {
+    font-size: 11px;
+    float: left;
+    line-height: 14px;
+    margin: 5px 0 0 10px;
+}
+
+.reward-claimed-text > p > span {
+    font-weight: 600;
+}
+
+.reward-claimed-text .rewardwarningicon {
+    margin-left: 10px;
+}
+
+#description #wreckfields {
+  padding: 5px 3px;
+}
+
+#description #wreckfields input,
+.repairableShips input {
+  background: none;
+}
+
+#description #wreckfields a {
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+#description #wreckfields .btn {
+  margin: 3px 7px;
+}
+
+#burnUpCountDownForStationScreen,
+#burnUpCountDownForRepairOverlay,
+#repairTime {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.fakelink {
+    text-decoration: underline;
+    cursor:pointer;
+}
+
+/* *****************************************************************************
+   Create Note
+***************************************************************************** */
+#createNote,
+#noteList {
+    margin: 0 auto;
+    min-height: 200px;
+    min-width: 387px;
+    overflow: hidden;
+    position: relative;
+    padding: 10px 15px;
+}
+
+#createNote table, #noteList table {
+    width:100%;
+    margin:20px auto 0;
+}
+#createNote table tr,
+#noteList table tr {
+    height: 22px;
+    vertical-align: middle;
+}
+#createNote td.value, #noteList td.value { padding: 3px 0 3px 5px; }
+
+#createNote .textInput { padding: 3px 0; }
+
+#createNote a.buttonSave span {
+    display:block;
+    line-height:27px;
+    text-align:center;
+}
+#noteList th { font-weight: 700; text-align: left;}
+
+#noteList select.choose {
+    border:1px solid #515151;
+    background-color:#141E26;
+    color:#848484;
+    padding:0;
+    vertical-align:top;
+    font-size:11px;
+    width: 250px;
+}
+.showOldDropdowns #noteList select.choose {
+    color: black;
+    background-color: white;
+}
+
+#noteList td.options {
+    white-space: nowrap;
+}
+
+#notizen a:link, #notizen a:visited { color:#848484; text-decoration:none;}
+.no-touch #notizen a:hover { text-decoration: underline; }
+
+#noteList tr.alt td {
+    background: #13181D;
+}
+
+
+/* send buttons for fleetdispatch and inventory */
+.send_all a {
+    margin:0;
+    float:left;
+    display:block;
+    width:32px;
+    height:32px;
+    overflow:hidden;
+    background: url("/img/icons/f5f81e8302aaad56c958c033677fb8.png") -374px -162px no-repeat;
+}
+
+.no-touch .send_all a:hover { background-position: -374px -194px; }
+
+.send_none { margin:0;}
+.send_none a {
+    float:right;
+    display:block;
+    margin:0;
+    width:32px;
+    height:32px;
+    overflow:hidden;
+    background: url("/img/icons/f5f81e8302aaad56c958c033677fb8.png") -406px -162px no-repeat;
+}
+
+.no-touch .send_none a:hover { background-position: -406px -194px; }
+
+body, html {
+    height:100%;
+    margin:0;
+}
+
+body {
+    background:#000 url("/img/icons/d07c90d96bbc823d6d53953a94aacb.jpg") no-repeat 50% 0;
+    color:#f1f1f1;
+    font-family: Verdana, Arial, SunSans-Regular, Sans-Serif;
+    font-size: 12px ;
+}
+body.no-commander {
+    background-position: 50% 35px;
+}
+body.bbcodepreview {
+    background: transparent;
+}
+
+/* *****************************************************************************
+   ALLGEMEINE STYLES
+***************************************************************************** */
+
+/* *************************** Links *******************************************/
+
+/*
+a:link,
+a:visited,
+.no-touch a:hover,
+ a:active { color:#848484;}
+*/
+a.txt_link,
+.no-touch a.txt_link:hover,
+a.btn:link,
+a.btn:visited,
+#messages.no-touch a.btn_blue:hover,
+.no-touch a.btn:hover,
+a.btn:active {
+    /*color:#fff;*/
+    text-decoration: none;
+}
+.no-touch a.txt_link:hover { text-decoration: underline; }
+
+.no-touch .tooltip:hover { cursor: pointer; }
+/*.no-touch .tooltip[onclick]:hover { cursor: pointer; }*/
+/*.no-touch .tooltip:not(onclick):hover { cursor: help; }*/
+
+/* ********************* ACTION BUTTONS ************************************* */
+a.deactivate-it, a.deactivate-it_disabled {
+    background: transparent url(/img/icons/f5f81e8302aaad56c958c033677fb8.png) 0 -316px no-repeat;
+    color: #fff;
+    display: table;
+    font-size: 16px;
+    font-weight: bold;
+    height: 54px;
+    text-decoration: none;
+    text-align: center;
+    float: right;
+}
+
+a.deactivate-it:hover,
+a.deactivate-it_disabled:hover {
+    background: transparent url(/img/icons/f5f81e8302aaad56c958c033677fb8.png) 0 -370px no-repeat;
+    color: #fff;
+    display: table;
+    font-size: 16px;
+    font-weight: bold;
+    height: 54px;
+    text-decoration: none;
+    text-align: center;
+    float: right;
+}
+a.deactivate-it, a.deactivate-it_disabled > span {
+    display: inline-block;
+    width: 143px;
+    height: 54px;
+    line-height: 54px;
+}
+/* ********************* Text  ********************************************** */
+
+.box_highlight .header,
+.contentbox .header,
+.header h2,
+#eventHeader h2,
+#buttonz h2,
+#sendfleet h2,
+#movement h3 a,
+#statistics h3,
+#highscoreContent h2 {
+    color:#6F9FC8;
+    font: 700 12px Verdana, Arial, Helvetica, sans-serif;
+    line-height: 28px;
+    text-align: center;
+}
+
+
+/* @TODO: find and unify occurrences of same content text style */
+#chat .content,
+#buddiescomponent .content {
+    color: #848484;
+    font-size: 11px;
+}
+
+.float_right, .fright { float: right; }
+.float_left, .fleft { float: left; }
+
+.margin_10_0 { margin: 10px 0; }
+
+/* ********************* Global  ********************************************** */
+#pageReloader {
+    position: absolute;
+    top: 30px;
+    height: 70px;
+    width: 190px;
+    cursor: pointer;
+}
+
+#pageContent {
+    /* Positioning */
+    position: relative;
+    top: 0;
+    left: 0;
+    right: 0;
+
+    /* Box-Model */
+    width: 990px;
+    margin-left: auto;
+    margin-right: auto;
+    margin-bottom: 24px;
+}
+
+.maincontent {
+    /* Positioning */
+    position: relative;
+    top: 0px;
+    left: 0;
+    /* Box-Model */
+    width: 670px;
+    padding: 0;
+    margin-bottom: 40px;
+    /* Typography */
+    /* Visual */
+    /* Misc */
+}

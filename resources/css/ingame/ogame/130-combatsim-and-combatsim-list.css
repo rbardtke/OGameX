@@ -1,0 +1,853 @@
+
+#standalonepage .maincontent {
+    width: 100%;
+}
+
+#combatsim simulation-warning {
+    width: 900px;
+    display: flex;
+    justify-content: flex-start;
+    align-items: center;
+    min-height: 60px;
+    background: linear-gradient(to bottom, #2b3e51 0%,#1f2630 100%);
+    margin: 5px;
+    border: rgb(220 38 38) 2px solid;
+    gap: 5px;
+}
+
+#combatsim simulation-warning .warnsymbol {
+    display: block;
+    width: 32px;
+    height: 32px;
+    background: transparent url(/img/icons/992972c34e4757cd146f4358360c02.gif) 0 0 no-repeat;
+    margin: 3px 0 3px 6px;
+}
+
+#combatsim simulation-warning .disclaimer {
+    flex-grow: 1;
+    max-width: 850px;
+    padding: 3px 0;
+}
+
+
+#combatsim div, #combatsim span, #combatsim applet, #combatsim object,
+#combatsim iframe, #combatsim h1, #combatsim h2, #combatsim h3, #combatsim h4, #combatsim h5, #combatsim h6,
+#combatsim p, #combatsim blockquote, #combatsim pre, #combatsim a, #combatsim abbr, #combatsim acronym,
+#combatsim address, #combatsim big, #combatsim cite, #combatsim code, #combatsim del, #combatsim dfn, #combatsim em,
+#combatsim img, #combatsim ins, #combatsim kbd, #combatsim q, #combatsim s, #combatsim samp, #combatsim small,
+#combatsim strike, #combatsim strong, #combatsim sub, #combatsim sup, #combatsim tt, #combatsim var, #combatsim b,
+#combatsim u, #combatsim i, #combatsim center, #combatsim dl, #combatsim dt, #combatsim dd, #combatsim ol,
+/*#combatsim ul, #combatsim li,*/
+#combatsim fieldset, #combatsim form, #combatsim label, #combatsim legend, #combatsim table,
+#combatsim caption, #combatsim tbody, #combatsim tfoot, #combatsim thead, #combatsim tr, #combatsim th, #combatsim td,
+#combatsim article, #combatsim aside, #combatsim canvas, #combatsim details, #combatsim embed, #combatsim figure,
+#combatsim figcaption, #combatsim footer, #combatsim header, #combatsim hgroup, #combatsim menu, #combatsim nav,
+#combatsim output, #combatsim ruby, #combatsim section, #combatsim summary, #combatsim time, #combatsim mark,
+#combatsim audio, #combatsim video {
+    z-index: auto !important;
+}
+simulation-overview group-title {
+    margin: 0 0 5px -7px !important;
+}
+
+simulation-overview combatsim-section[overview][minimized] {
+    width: 526px !important;
+}
+simulation-details {
+    display: flex;
+    justify-content: center;
+    flex-direction: row;
+    column-gap: 20px;
+    flex-wrap: wrap;
+    width: 100%;
+}
+combatsim-section group-title {
+    margin: 8px 0 5px -12px;
+}
+combatsim-section lifeform-data group-title {
+    margin: 8px 0 5px -12px !important;
+}
+
+fleet-section-clear gradient-button {
+    width: 48%;
+    height: 45px;
+}
+fleet-section-clear,
+coordinates-section {
+    display: inline-flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+    width: 100%;
+    z-index: 2;
+}
+coordinates-section .labeled-textfield {
+    width: 75px !important;
+}
+coordinates-section .topAdjustment {
+    margin-top: 6px;
+}
+coordinates-section coordinates-label {
+    display: inline-flex;
+    justify-content: flex-start;
+    align-items: center;
+}
+coordinates-section coordinates-fields {
+    display: inline-flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 2px;
+}
+#combatsim basic-data .labeled-textfield {
+    width: 125px;
+}
+#combatsim fleet-content .labeled-textfield {
+    width: 125px;
+    z-index: 2 !important;
+}
+#combatsim fleet-content characterclass-bonus .labeled-textfield {
+    width: 75px !important;
+    z-index: 2 !important;
+}
+#serversettingsoverlay {
+    display: flex;
+    justify-content: flex-start;
+    align-items: baseline;
+    position: relative;
+    box-sizing: border-box;
+    flex-wrap: wrap;
+    width: 370px;
+    background: linear-gradient(to bottom, #1f2630 0%,#111921 100%);
+    min-height:50px;
+    max-width: 370px;
+}
+#serversettingsoverlay .technology-fullrow:hover {
+    background-color: #2b3341;
+}
+#serversettingsoverlay thick-headline {
+    color: white;
+}
+#serversettingsoverlay {
+    display: flex;
+    justify-content: flex-start;
+    align-items: baseline;
+    position: relative;
+    box-sizing: border-box;
+    flex-wrap: wrap;
+    width: 370px;
+    background: linear-gradient(to bottom, #1f2630 0%,#111921 100%);
+    min-height:50px;
+    max-width: 370px;
+}
+
+#serversettingsoverlay .technology-fullrow span {
+    flex-grow: 1;
+    max-width: 295px;
+}
+#serversettingsoverlay .technology-fullrow:hover {
+    background-color: #2b3341;
+}
+#serversettingsoverlay thick-headline {
+    color: white;
+}
+
+#serversettingsoverlay .technology-fullrow,
+fleet-content[serversettings] .technology-fullrow {
+    width: 100% !important;
+    display: flex;
+    justify-content: flex-start;
+    align-items: center;
+    gap: 5px;
+    height: 30px;
+    z-index: 2 !important;
+}
+fleet-content[serversettings] span {
+    color: #848484;
+    font-size: 11px;
+    line-height: 14px;
+}
+fleet-content[serversettings] {
+    gap: 2px;
+}
+fleet-content[serversettings] .technology-fullrow:hover {
+    background-color: #2b3341;
+}
+fleet-content[serversettings] span {
+    flex-grow: 1;
+    max-width: 295px;
+}
+
+#serversettingsoverlay .technology-fullrow,
+fleet-content[serversettings] .technology-fullrow {
+    width: 100% !important;
+    display: flex;
+    justify-content: flex-start;
+    align-items: center;
+    gap: 5px;
+    height: 30px;
+    z-index: 2 !important;
+}
+fleet-content[serversettings] span {
+    color: #848484;
+    font-size: 11px;
+    line-height: 14px;
+}
+fleet-content[serversettings] {
+    gap: 2px;
+}
+fleet-content[serversettings] .technology-fullrow:hover {
+    background-color: #2b3341;
+}
+fleet-content[serversettings] span {
+    flex-grow: 1;
+    max-width: 295px;
+}
+
+#combatsim technology-icon,
+#combatsim resource-icon {
+    margin-top: 6px;
+}
+
+#combatsim fleet-content .load_data {
+    display: flex;
+    width: 100%;
+    justify-content: flex-start;
+    align-items: center;
+    flex-direction: row;
+    gap: 4px;
+}
+
+basic-data {
+    display: flex;
+    justify-content: flex-start;
+    align-items: center;
+    position: relative;
+    box-sizing: border-box;
+    flex-wrap: wrap;
+    width: 350px;
+    margin: 0 auto 7px;
+    padding: 0 5px 5px;
+    min-height:50px;
+}
+
+misc-section,
+defense-section,
+research-section,
+ship-section {
+    display: flex;
+    justify-content: flex-start;
+    align-items: center;
+    box-sizing: border-box;
+    flex-wrap: wrap;
+    width: 100%;
+    min-height:50px;
+}
+
+#combatsim .lifeform-bonus-icon {
+    display: block;
+    width: 27px;
+    height: 27px;
+    background: transparent url(/img/icons/ce44d444b7d14a3ea6fa51fa6c1148.png) 0 0 no-repeat;
+    background-position: -405px 0;
+    filter: brightness(150%);
+    scale: 0.7;
+}
+#combatsim .double-row {
+    display: flex;
+    height: 42px;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+}
+lifeform-data {
+    display: none;
+    justify-content: flex-start;
+    align-items: baseline;
+    position: relative;
+    box-sizing: border-box;
+    flex-wrap: wrap;
+    width: 350px;
+    margin: 0 auto 7px;
+    padding: 0 5px 5px;
+    min-height:50px;
+}
+combatsim-section[show-lifeform="1"] lifeform-data {
+    display: flex;
+}
+
+basic-data .technology-fullrow {
+    width: 100% !important;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    height: 30px;
+}
+lifeform-data .technology-fullrow {
+    width: 100% !important;
+    display: flex;
+    justify-content: space-evenly;
+    align-items: center;
+    height: 36px;
+}
+combatsim-section[base-defender] lifeform-data {
+    align-items: flex-end;
+}
+combatsim-section[base-defender] lifeform-data defensebonus-section {
+    width: 190px;
+    gap: 1px;
+    display: flex;
+    flex-wrap: wrap;
+}
+combatsim-section[base-defender] lifeform-data miscbonus-section {
+    width: 150px;
+    gap: 1px;
+    display: flex;
+    flex-wrap: wrap;
+}
+combatsim-section[base-defender] lifeform-data miscbonus-section .labeled-textfield {
+    width: 106px !important;
+}
+
+combatsim-section[base-defender] + combatsim-section[show-lifeform="1"] {
+    width: 740px;
+}
+
+combatsim-section[base-defender] lifeform-data .technology-fullrow {
+    justify-content: space-evenly;
+}
+
+lifeform-data .unlabeled-textfield {
+    width: 46px !important;
+}
+lifeform-data .icon-header {
+    display: flex;
+    width: 46px;
+    height: 16px;
+    justify-content: center;
+    align-items: center;
+}
+
+lifeform-data .spacer {
+    display:block;
+    width:30px;
+    height:16px;
+}
+
+#combatsim fleet-content .load_data .labeled-textfield {
+    flex-grow: 1;
+}
+
+#combatsim fleet-content .load_data gradient-button {
+    margin-top: 6px;
+}
+
+#combatsim .class-selection-row {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    width: 100%;
+    gap: 2px;
+    z-index: unset;
+}
+#combatsim .class-selection {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    flex-direction: row;
+    width: 50%;
+    height: 40px;
+    gap: 5px;
+    padding: 5px;
+    border-radius: 6px;
+    background-color: #2b3341;
+    z-index: unset;
+}
+
+#combatsim .class-selection:hover {
+    background-color: #323b4b;
+}
+
+#combatsim .technology-row {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    flex-direction: row;
+    width: 50%;
+    height: 36px;
+    gap: 5px;
+}
+#combatsim misc-section .technology-row {
+    justify-content: flex-start !important;
+    z-index: 3 !important;
+    margin: 3px -3px -3px 3px;
+}
+#combatsim misc-section .technology-fullrow {
+    justify-content: flex-start !important;
+    z-index: 3 !important;
+    margin: 0 -3px 0 3px;
+    gap: 3px;
+}
+#combatsim misc-section .textBeefy {
+    color: rgba(200,200,200,0.87);
+}
+
+#combatsim .resource-row {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    flex-direction: row;
+    width: 50%;
+    height: 40px;
+    gap: 5px;
+}
+
+/***** Dropdown for planet Selection ******/
+
+#combatsim .source {
+    background: url("/img/icons/959a4123aecfd2de881188648e6f71.gif") no-repeat 0 0;
+    display: inline-block;
+    height: 30px;
+    width: 37px;
+    border-radius: 5px;
+}
+#combatsim .planetSelection .planet:hover,
+#combatsim .planetSelection .planet.selected { background-position: 0 -30px; }
+
+#combatsim .source.moon {
+    background-position: -37px 0;
+}
+#combatsim .planetSelection .moon:hover,
+#combatsim .planetSelection .moon.selected { background-position: -37px -30px; }
+#combatsim .selectWrapper {
+    display: flex;
+    height: 40px;
+    width: 100%;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 4px;
+}
+#combatsim .selectWrapper .planetSelection {
+    background-color: #0e1115;
+    height: 30px;
+    border: solid 1px;
+    border-color: rgba(var(--pure-material-onsurface-rgb, 200, 200, 200), 0.6);
+    border-radius: 5px;
+    margin-top: 1px;
+}
+
+#combatsim .selectWrapper .selectBoxWrapper {
+    display: inline-flex;
+    justify-content: flex-start;
+    align-items: center;
+    height: 31px;
+    padding-left: 20px;
+    position:relative;
+    box-sizing: border-box;
+    flex-grow: 1;
+}
+#combatsim .currentPlanet,
+#combatsim .toggleLink {
+    background: url(/img/icons/5a5779f124c72299cf7db15602deb2.png) repeat-x;
+    color: #848484;
+    display: inline-flex;
+    height: 31px;
+    text-align: left;
+    text-decoration: none;
+    width: calc(100% - 35px);
+    vertical-align: top;
+    gap: 2px;
+    justify-content: center;
+    align-items: center;
+}
+
+#combatsim .currentPlanet::before,
+#combatsim .toggleLink::before {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 20px;
+    height: 31px;
+    background: url(/img/icons/ee095df9554e7cfe903d8f3782d260.png) bottom left no-repeat;
+    content: "";
+}
+
+#combatsim .currentPlanet::after,
+#combatsim .toggleLink::after {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 35px;
+    height: 31px;
+    background: url(/img/icons/609f6d19899d1b422ac70d587f9dd3.png) bottom left no-repeat;
+    content: "";
+}
+
+#combatsim .option_source {
+    position: relative;
+    height: 15px;
+    display: inline-block;
+    text-overflow: ellipsis;
+    overflow: hidden;
+    white-space: nowrap;
+    line-height: 15px;
+    flex-grow: 1;
+}
+
+#combatsim .currentPlanet { margin: 0 0 0 240px; }
+
+#combatsim .togglePanel {
+    background: #181f26;
+    border: 2px solid #000;
+    color: #848484;
+    margin: 0 38px 0 0;
+    padding: 4px;
+    text-align: left;
+    text-decoration: none;
+    width: 190px;
+    position: absolute;
+    z-index: 10 !important;
+    border-top: none;
+    top: 31px;
+    left: 13px;
+}
+
+#combatsim .togglePanel li {
+    cursor: pointer;
+    list-style: none;
+    padding: 0 0 0 3px;
+}
+
+#combatsim .togglePanel li:hover {
+    background-color: #2c3448;
+}
+
+#combatsim .js_toggleLink {
+    cursor: pointer;
+}
+/***** End Dropdown for planet Selection ******/
+
+simulation-overview fleet-content {
+    display: flex;
+    justify-content: flex-start;
+    align-items: flex-end;
+    box-sizing: border-box;
+    width: 100%;
+    border: 2px solid #000;
+    margin: 0 auto 7px;
+    padding: 5px;
+    background: linear-gradient(to bottom, #2b3e51 0%,#1f2630 100%);
+    min-height: 38px;
+    gap: 5px;
+}
+combatsim-intro {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+}
+combatsim-report {
+    height: 100%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-grow: 1;
+}
+combatsim-list {
+    flex-grow:1;
+    z-index: 2 !important;
+}
+combatsim-list .entryCount {
+    margin-bottom: 6px;
+}
+combatsim-list single-simulation {
+    display: flex;
+    justify-content: flex-start;
+    align-items: center;
+    gap: 3px;
+    min-height: 24px;
+    font-family: Verdana, Arial, SunSans-Regular, sans-serif;
+    font-size: 12px;
+    color: #b2b2b3;
+}
+combatsim-shortinfo .shortName span,
+combatsim-list single-simulation span.simName {
+    display: inline-block;
+    max-width: calc(100% - 20px);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+combatsim-shortinfo .shortName span {
+    width: 100%;
+    text-align: right;
+}
+
+combatsim-list single-simulation div {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    flex: 1 1 0;
+    width: 0;
+    max-width: 111px;
+}
+combatsim-list single-simulation div.attackerCount,
+combatsim-list single-simulation div.defenderCount {
+    width: 30px;
+    max-width: 30px;
+}
+combatsim-list single-simulation div.creation {
+    width: 80px;
+    max-width: 80px;
+}
+combatsim-list single-simulation div.shipCount {
+    width: 70px;
+    max-width: 70px;
+}
+combatsim-list single-simulation div.state {
+    width: 170px;
+    max-width: 170px;
+}
+
+combatsim-list single-simulation:hover {
+    background-color: #2b3341 !important;
+}
+combatsim-list single-simulation:not(:hover) > sim-actions-empty {
+    width: 111px;
+    max-width: 111px;
+    flex: 1 1 0;
+}
+combatsim-list single-simulation:hover > sim-actions {
+    display: flex;
+    gap: 3px;
+    justify-content: flex-end;
+    width: 111px;
+    max-width: 111px;
+    flex: 1 1 0;
+}
+combatsim-list single-simulation sim-actions {
+    display: none;
+    flex: 1 1 0;
+    width: 0;
+}
+combatsim-list single-simulation .planning {
+    color: aqua;
+}
+combatsim-list single-simulation .pending {
+    color: yellow;
+}
+combatsim-list single-simulation .done {
+    color: greenyellow;
+    font-weight: 700;
+    text-decoration: none;
+}
+combatsim-list owned-sims single-simulation:nth-child(even),
+combatsim-list joined-sims single-simulation:nth-child(even) {
+    background-color: #1f2a49;
+}
+combatsim-list owned-sims,
+combatsim-list joined-sims {
+    min-height: 18px;
+    display: block;
+}
+combatsim-shortinfo {
+    display: flex;
+    justify-content: flex-start;
+    align-items: baseline;
+    flex-direction: column;
+    width: 200px;
+    min-height: 78px;
+    gap: 4px;
+    padding: 5px;
+    border-radius: 6px;
+    background-color: #0c0e10;
+}
+combatsim-name {
+    display: flex;
+    justify-content: flex-start;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    flex-grow: 1;
+    margin-top: 3px;
+}
+combatsim-shortinfo div {
+    display: flex;
+    justify-content: flex-start;
+    align-items: center;
+    width: 100%;
+}
+combatsim-shortinfo div .shortinfodesc {
+    flex-grow: 1;
+    font-size: 11px;
+    color: #6F9FC8;
+    font-weight: 600;
+}
+combatsim-actions {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 4px;
+    flex-direction: column;
+    z-index: 3 !important;
+}
+combatsim-actions .savebutton .emoji {
+    margin: 0;
+    transform: scale(0.8);
+}
+
+#combatsim .newbutton,
+#combatsim .savebutton,
+#combatsim .deletebutton,
+#combatsim .simulatebutton {
+    height: 22px;
+    width: 120px;
+    font-weight: inherit;
+    font-style: inherit;
+    font-family: inherit;
+}
+gradient-button.newbutton .custom_btn span,
+gradient-button.savebutton .custom_btn span,
+gradient-button.deletebutton .custom_btn span,
+gradient-button.simulatebutton .custom_btn span,
+gradient-button.moredetails .custom_btn span,
+gradient-button.moreDetailsShortInfo .custom_btn span
+{
+    font-size: 12px !important;
+}
+gradient-button.moreDetailsShortInfo {
+    z-index: 3 !important;
+}
+gradient-button.moredetails .custom_btn span,
+gradient-button.moreDetailsShortInfo .custom_btn span {
+    max-width: 180px;
+}
+
+.lifeform-technology-icon {
+    background-repeat: no-repeat;
+    display: inline-block;
+    margin-top: 6px;
+    background-image: url(/img/icons/2d828476bacc6b1e6bbfaf2a9fb041.jpg) !important;
+    width: 28px;
+    height: 28px;
+    background-size: 504px 829px;
+    background-position-y: 0;
+    background-position-x: 0;
+    border-radius: 5px;
+}
+.lifeform-technology-row {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    flex-direction: row;
+    width: 50%;
+    height: 40px;
+    gap: 5px;
+}
+
+combatsim-section > fleet-content:only-child ~ participants-headline {
+    display: none;
+}
+
+participants-headline {
+    display: flex;
+    flex-direction: row;
+    width: calc(100% - 4px);
+    background: url(/img/icons/0721fd07d84834abab94b85b6e7303.gif) repeat;
+    position: relative;
+    min-height:35px;
+    flex-wrap: wrap;
+}
+participants-headline:after {
+    background: url(/img/icons/1fea4e43d9fd16c47565067e83f0fb.png) repeat-y 0 0;
+    content: "";
+    height: 100%;
+    width: 8px;
+    display: block;
+    position: absolute;
+    right: -8px;
+}
+participants-headline thick-headline-background {
+    background: url(/img/icons/0721fd07d84834abab94b85b6e7303.gif) repeat-x;
+    height: 35px;
+    display: flex;
+    justify-content: flex-end;
+    width: calc(100% - 4px) !important;
+    position: relative;
+    --current-width: 350;
+}
+participants-headline thick-headline-background::after {
+    background: url(/img/icons/1fea4e43d9fd16c47565067e83f0fb.png) no-repeat 0 0 !important;
+    content: "";
+    height: 35px;
+    width: 25px;
+    display: block;
+    position: absolute;
+    right: -25px;
+}
+
+participant-header {
+    /*background: url(/img/icons/0a5ba5507cb9bfae1b615cd72fc051.png) repeat-x 0 0;*/
+    background: url(/img/icons/cd5b0a0180da57f84aee065e1f552a.png) repeat-x 0 0;
+    height: 35px;
+    width: calc(100% / 10);
+    display: flex;
+    justify-content: flex-start;
+    align-items: center;
+    position: relative;
+    cursor: pointer;
+    /*z-index: 2 !important;*/
+
+}
+participant-header::before {
+    background: url(/img/icons/ecbdb336ee6ce8112e2875e389bbf9.png) no-repeat 0 0;
+    content: "";
+    height: 35px;
+    width: 3px;
+}
+participant-header::after {
+    /**/
+    background: url(/img/icons/fe65a1e792675d684fa5d6291423fc.png) no-repeat 0 0;
+    content: "";
+    height: 35px;
+    position: absolute;
+    width: 8px;
+    right: -8px;
+    cursor: default;
+}
+participant-header.active {
+    background: url(/img/icons/0a5ba5507cb9bfae1b615cd72fc051.png) repeat-x 0 0;
+}
+
+participant-header.active::after {
+    background: url(/img/icons/fe65a1e792675d684fa5d6291423fc.png) no-repeat 0 0;
+}
+
+participant-header p {
+    font-size: 18px;
+    font-weight: 700;
+    width:100%;
+    text-align: center;
+}
+
+
+thick-headline-background::after {
+    background: url(/img/icons/a43a0c46b4446617d53d9fd8249402.png) no-repeat 0 0;
+    content: "";
+    height: 35px;
+    width: 25px;
+    display: block;
+    position: absolute;
+    right: -25px;
+}
+thick-headline-background .minimizeBtn {
+    width: 20px;
+    height: 20px;
+    border-radius: 2px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-weight: bolder;
+    font-size: 14px;
+    border: 1px solid #ada7a7;
+    cursor: pointer;
+}
