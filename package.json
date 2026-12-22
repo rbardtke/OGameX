@@ -4,6 +4,7 @@
     "scripts": {
         "dev": "vite",
         "build": "vite build",
+        "check:js-order": "node scripts/check-js-load-order.mjs resources/js/ingame/jquery-1.12.4.min.js resources/js/ingame/ogame/*.js",
         "prod": "npm run build",
         "production": "npm run build"
     },

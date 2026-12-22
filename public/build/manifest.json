@@ -18,12 +18,12 @@
     "isEntry": true
   },
   "resources/js/ingame.js": {
-    "file": "assets/ingame-f484ae0b.js",
+    "file": "assets/ingame-0ee67895.js",
     "src": "resources/js/ingame.js",
     "isEntry": true
   },
   "resources/js/outgame.js": {
-    "file": "assets/outgame-10de045b.js",
+    "file": "assets/outgame-9cc37fdf.js",
     "src": "resources/js/outgame.js",
     "isEntry": true
   }

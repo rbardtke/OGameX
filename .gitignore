@@ -19,3 +19,9 @@ yarn-error.log
 rust/*/target
 # Compiled rust apps (rust modules are recompiled during container start)
 storage/rust-libs/*.so
+# Build by-products that are not committed: source maps (large; every local build writes them) and brotli copies
+# (the nginx image has no brotli module). The pre-compressed .gz copies are committed: nginx serves them.
+/public/build/assets/*.map
+/public/build/assets/*.map.gz
+/public/build/assets/*.map.br
+/public/build/assets/*.br

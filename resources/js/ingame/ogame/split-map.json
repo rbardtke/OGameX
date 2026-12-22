@@ -1,0 +1,372 @@
+{
+ "source": "resources/js/ingame/e7c74974620fa35b197315ebdbb8c2.js",
+ "sourceBlob": "0e1bfd2d4d779ab46a2fdf2bea3afe93c358dbad",
+ "sourceCommit": "0091a9c7c8654aeb20c5fb7fe9c730d34c49f1c4",
+ "parts": [
+  {
+   "file": "010-timer-handler.js",
+   "firstLine": 1,
+   "lastLine": 80
+  },
+  {
+   "file": "020-vendor-jquery-cookie.js",
+   "firstLine": 81,
+   "lastLine": 170
+  },
+  {
+   "file": "030-vendor-jquery-small-plugins.js",
+   "firstLine": 171,
+   "lastLine": 828
+  },
+  {
+   "file": "040-vendor-markitup.js",
+   "firstLine": 829,
+   "lastLine": 1641
+  },
+  {
+   "file": "050-vendor-jquery-mousewheel.js",
+   "firstLine": 1642,
+   "lastLine": 1725
+  },
+  {
+   "file": "060-vendor-tablesorter.js",
+   "firstLine": 1726,
+   "lastLine": 2628
+  },
+  {
+   "file": "070-vendor-validation-engine.js",
+   "firstLine": 2629,
+   "lastLine": 4722
+  },
+  {
+   "file": "080-vendor-wipetouch.js",
+   "firstLine": 4723,
+   "lastLine": 5087
+  },
+  {
+   "file": "090-vendor-mcustomscrollbar.js",
+   "firstLine": 5088,
+   "lastLine": 6402
+  },
+  {
+   "file": "100-ogame-namespace.js",
+   "firstLine": 6403,
+   "lastLine": 6413
+  },
+  {
+   "file": "110-vendor-select2.js",
+   "firstLine": 6414,
+   "lastLine": 11078
+  },
+  {
+   "file": "120-vendor-spinners.js",
+   "firstLine": 11079,
+   "lastLine": 11433
+  },
+  {
+   "file": "130-vendor-tipped.js",
+   "firstLine": 11434,
+   "lastLine": 14233
+  },
+  {
+   "file": "140-page-helpers.js",
+   "firstLine": 14234,
+   "lastLine": 14292
+  },
+  {
+   "file": "150-bbcode-editor.js",
+   "firstLine": 14293,
+   "lastLine": 14902
+  },
+  {
+   "file": "160-buddies-and-reports.js",
+   "firstLine": 14903,
+   "lastLine": 15002
+  },
+  {
+   "file": "170-buy-resources.js",
+   "firstLine": 15003,
+   "lastLine": 15300
+  },
+  {
+   "file": "180-chat.js",
+   "firstLine": 15301,
+   "lastLine": 16982
+  },
+  {
+   "file": "190-combat-simulator.js",
+   "firstLine": 16983,
+   "lastLine": 18611
+  },
+  {
+   "file": "200-countdowns.js",
+   "firstLine": 18612,
+   "lastLine": 19090
+  },
+  {
+   "file": "210-items-and-buffs.js",
+   "firstLine": 19091,
+   "lastLine": 19481
+  },
+  {
+   "file": "220-alliance-class-change.js",
+   "firstLine": 19482,
+   "lastLine": 19527
+  },
+  {
+   "file": "230-notifications-and-dialogs.js",
+   "firstLine": 19528,
+   "lastLine": 19729
+  },
+  {
+   "file": "240-events-and-fleet-events.js",
+   "firstLine": 19730,
+   "lastLine": 19880
+  },
+  {
+   "file": "250-exodus.js",
+   "firstLine": 19881,
+   "lastLine": 20100
+  },
+  {
+   "file": "260-polyfills-and-formatter.js",
+   "firstLine": 20101,
+   "lastLine": 20433
+  },
+  {
+   "file": "270-ogame-core.js",
+   "firstLine": 20434,
+   "lastLine": 20592
+  },
+  {
+   "file": "280-graveyard.js",
+   "firstLine": 20593,
+   "lastLine": 20809
+  },
+  {
+   "file": "290-number-format.js",
+   "firstLine": 20810,
+   "lastLine": 20929
+  },
+  {
+   "file": "300-highscore.js",
+   "firstLine": 20930,
+   "lastLine": 21018
+  },
+  {
+   "file": "310-empire.js",
+   "firstLine": 21019,
+   "lastLine": 21789
+  },
+  {
+   "file": "320-overlay-texts-and-send-ships.js",
+   "firstLine": 21790,
+   "lastLine": 21967
+  },
+  {
+   "file": "330-index-and-planet-list.js",
+   "firstLine": 21968,
+   "lastLine": 22148
+  },
+  {
+   "file": "340-jumpgate-and-redirects.js",
+   "firstLine": 22149,
+   "lastLine": 22267
+  },
+  {
+   "file": "350-keyevent-and-dropdown.js",
+   "firstLine": 22268,
+   "lastLine": 22881
+  },
+  {
+   "file": "360-loading-indicator-and-message-slider.js",
+   "firstLine": 22882,
+   "lastLine": 22953
+  },
+  {
+   "file": "370-ogame-ui.js",
+   "firstLine": 22954,
+   "lastLine": 24386
+  },
+  {
+   "file": "380-messages.js",
+   "firstLine": 24387,
+   "lastLine": 25346
+  },
+  {
+   "file": "390-fleet-movement-and-union.js",
+   "firstLine": 25347,
+   "lastLine": 25502
+  },
+  {
+   "file": "400-notes-and-eventbox.js",
+   "firstLine": 25503,
+   "lastLine": 25733
+  },
+  {
+   "file": "410-notify-and-overlays.js",
+   "firstLine": 25734,
+   "lastLine": 26175
+  },
+  {
+   "file": "420-overview.js",
+   "firstLine": 26176,
+   "lastLine": 26254
+  },
+  {
+   "file": "430-array-polyfills.js",
+   "firstLine": 26255,
+   "lastLine": 26343
+  },
+  {
+   "file": "440-preferences.js",
+   "firstLine": 26344,
+   "lastLine": 26621
+  },
+  {
+   "file": "450-wreckfield-repair.js",
+   "firstLine": 26622,
+   "lastLine": 26720
+  },
+  {
+   "file": "460-resource-trader.js",
+   "firstLine": 26721,
+   "lastLine": 26900
+  },
+  {
+   "file": "470-inventory.js",
+   "firstLine": 26901,
+   "lastLine": 27766
+  },
+  {
+   "file": "480-alliance-depot.js",
+   "firstLine": 27767,
+   "lastLine": 27807
+  },
+  {
+   "file": "490-push-notifications.js",
+   "firstLine": 27808,
+   "lastLine": 27947
+  },
+  {
+   "file": "500-tablet.js",
+   "firstLine": 27948,
+   "lastLine": 28135
+  },
+  {
+   "file": "510-errorbox-and-techtree.js",
+   "firstLine": 28136,
+   "lastLine": 28556
+  },
+  {
+   "file": "520-utilities.js",
+   "firstLine": 28557,
+   "lastLine": 28970
+  },
+  {
+   "file": "530-tooltips.js",
+   "firstLine": 28971,
+   "lastLine": 29354
+  },
+  {
+   "file": "540-trader.js",
+   "firstLine": 29355,
+   "lastLine": 31086
+  },
+  {
+   "file": "550-alliance.js",
+   "firstLine": 31087,
+   "lastLine": 31987
+  },
+  {
+   "file": "560-build-list-and-class-selection.js",
+   "firstLine": 31988,
+   "lastLine": 32258
+  },
+  {
+   "file": "570-expedition-fleet-templates.js",
+   "firstLine": 32259,
+   "lastLine": 32402
+  },
+  {
+   "file": "580-fleet-dispatch.js",
+   "firstLine": 32403,
+   "lastLine": 34583
+  },
+  {
+   "file": "590-production-and-missiles.js",
+   "firstLine": 34584,
+   "lastLine": 34683
+  },
+  {
+   "file": "600-galaxy.js",
+   "firstLine": 34684,
+   "lastLine": 36378
+  },
+  {
+   "file": "610-happy-edit.js",
+   "firstLine": 36379,
+   "lastLine": 36950
+  },
+  {
+   "file": "620-lifeform.js",
+   "firstLine": 36951,
+   "lastLine": 37216
+  },
+  {
+   "file": "630-line-chart-and-lazy-loader.js",
+   "firstLine": 37217,
+   "lastLine": 37891
+  },
+  {
+   "file": "640-marketplace.js",
+   "firstLine": 37892,
+   "lastLine": 39260
+  },
+  {
+   "file": "650-missile.js",
+   "firstLine": 39261,
+   "lastLine": 39365
+  },
+  {
+   "file": "660-planet-info-and-paginatable.js",
+   "firstLine": 39366,
+   "lastLine": 39544
+  },
+  {
+   "file": "670-percentage-bar.js",
+   "firstLine": 39545,
+   "lastLine": 39956
+  },
+  {
+   "file": "680-planet-links-and-build-requests.js",
+   "firstLine": 39957,
+   "lastLine": 40027
+  },
+  {
+   "file": "690-resource-ticker.js",
+   "firstLine": 40028,
+   "lastLine": 40358
+  },
+  {
+   "file": "700-rewarding.js",
+   "firstLine": 40359,
+   "lastLine": 40575
+  },
+  {
+   "file": "710-sortable.js",
+   "firstLine": 40576,
+   "lastLine": 40699
+  },
+  {
+   "file": "720-standard-fleet-templates.js",
+   "firstLine": 40700,
+   "lastLine": 41068
+  },
+  {
+   "file": "730-technology-details.js",
+   "firstLine": 41069,
+   "lastLine": 41430
+  }
+ ]
+}
