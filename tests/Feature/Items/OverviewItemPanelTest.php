@@ -14,6 +14,8 @@ class OverviewItemPanelTest extends IsolatedAccountTestCase
 {
     private const string PLATINUM_METAL_90D = 'ca7f903a65467b70411e513b0920d66c417aa3a2';
 
+    private const string PLATINUM_DEUTERIUM = '4b51d903560edd102467b110586000bd64fdb954';
+
     public function testOverviewLoadsThePanelIntoTheDetailScreen(): void
     {
         $html = (string)$this->get('/overview')->assertStatus(200)
@@ -77,5 +79,24 @@ class OverviewItemPanelTest extends IsolatedAccountTestCase
         $html = (string)$this->get('/overview/items?type=' . self::PLATINUM_METAL_90D)->getContent();
         $this->assertStringContainsString('js_buffBuyOnly', $html);
         $this->assertStringNotContainsString('>' . __('t_items.shop.extend') . '<', $html);
+    }
+
+    /**
+     * Several running items sit side by side in one slider page of the buff bar, as in the original game; one page per
+     * item would show only the first of them.
+     */
+    public function testRunningItemsShareOneBuffBarPage(): void
+    {
+        $player = resolve(\OGame\Factories\PlayerServiceFactory::class)->make($this->currentUserId, true);
+        $activation = resolve(\OGame\Services\ItemActivationService::class);
+        foreach ([self::PLATINUM_METAL_90D, self::PLATINUM_DEUTERIUM] as $ref) {
+            resolve(ItemService::class)->add($this->currentUserId, $ref, 1);
+            $activation->activate($player, $player->planets->current(), $ref);
+        }
+
+        $html = (string)$this->get('/overview')->assertStatus(200)->getContent();
+        $this->assertMatchesRegularExpression('~<ul class="active_items[^"]*"[^>]*>\s*(?:\{\{--.*?--\}\}\s*)?<li>~s', $html);
+        $this->assertSame(1, preg_match_all('~<li>\s*<div class="active_item~', $html));
+        $this->assertSame(2, substr_count($html, 'class="active_item '));
     }
 }

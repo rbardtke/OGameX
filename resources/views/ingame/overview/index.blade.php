@@ -268,13 +268,17 @@
                 </div>
 
                 <ul class="active_items {{ $active_items === [] ? 'hidden' : '' }}" style="left: 40px; top: 2px;">
-                    @foreach ($active_items as $active)
-                        <li style="margin-right: 4px;">
-                            <div class="active_item r_{{ $active['rarity'] }} tooltipHTML" data-tooltip-title="{{ $active['tooltip'] }}">
-                                {{-- Opens the item panel on this item (extend it, or buy and extend). --}}
-                                <a href="javascript:void(0);" ref="{{ $active['ref'] }}"><img src="{{ $active['image'] }}" alt=""></a>
-                                <div class="pusher" style="height: {{ $active['used'] }}%;"></div>
-                            </div>
+                    {{-- Like the original buff bar, one slider page (li) holds up to 14 items side by side; the arrows
+                         page through further items. --}}
+                    @foreach (array_chunk($active_items, 14) as $activePage)
+                        <li>
+                            @foreach ($activePage as $active)
+                                <div class="active_item r_{{ $active['rarity'] }} tooltipHTML" data-tooltip-title="{{ $active['tooltip'] }}">
+                                    {{-- Opens the item panel on this item (extend it, or buy and extend). --}}
+                                    <a href="javascript:void(0);" ref="{{ $active['ref'] }}"><img src="{{ $active['image'] }}" alt=""></a>
+                                    <div class="pusher" style="height: {{ $active['used'] }}%;"></div>
+                                </div>
+                            @endforeach
                         </li>
                     @endforeach
                 </ul>

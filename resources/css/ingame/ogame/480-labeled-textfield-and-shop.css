@@ -362,6 +362,11 @@ div.values .overview_equipment .slot { margin: 1px; }
     height: 32px;
     width: 32px;
 }
+/* OGameX: the slider stretches a page's only child to the page size; keep a single active item at tile size. */
+#buffBar li > .active_item {
+    height: 32px !important;
+    width: 32px !important;
+}
 
 #buffBar .activate_item {
     background-position: -59px -274px;
