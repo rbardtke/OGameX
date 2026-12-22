@@ -131,7 +131,7 @@ class UniverseRewardsTest extends IsolatedAccountTestCase
         $items->add($this->currentUserId, self::KRAKEN_GOLD, 2, (int)Date::now()->timestamp + 86400);
         $this->assertSame(3, $items->count($this->currentUserId, self::KRAKEN_GOLD));
         $this->assertSame(2, $items->timeLimited($this->currentUserId)[self::KRAKEN_GOLD]['amount']);
-        $this->get('/shop')->assertSee('Time-Limited Items (2)', false)->assertSee('all (3)', false)->assertSee('data-key="' . self::KRAKEN_GOLD . '-tl"', false);
+        $this->get('/shop')->assertSeeHtml('Time-Limited Items (2)')->assertSeeHtml('all (3)')->assertSeeHtml('data-key="' . self::KRAKEN_GOLD . '-tl"');
 
         $this->assertTrue($items->takeOne($this->currentUserId, self::KRAKEN_GOLD));
         $this->assertSame(1, $items->timeLimited($this->currentUserId)[self::KRAKEN_GOLD]['amount']);
@@ -147,10 +147,10 @@ class UniverseRewardsTest extends IsolatedAccountTestCase
     public function testPages(): void
     {
         $this->get('/universe-rewards')->assertStatus(200)->assertSee('Welcome to Universe Rewards')->assertSee('Rank 7');
-        $this->get('/overview')->assertSee(route('universerewards.index'), false);
+        $this->get('/overview')->assertSeeHtml(route('universerewards.index'));
 
         User::findOrFail($this->currentUserId)->assignRole('admin');
-        $this->get('/admin/universe-rewards')->assertStatus(200)->assertSee('name="tiers[0][threshold]"', false);
+        $this->get('/admin/universe-rewards')->assertStatus(200)->assertSeeHtml('name="tiers[0][threshold]"');
         $this->post('/admin/universe-rewards', [
             'start' => Date::now()->subHour()->format('Y-m-d\TH:i'),
             'staff_bonus' => 25,
@@ -304,6 +304,43 @@ class UniverseRewardsTest extends IsolatedAccountTestCase
         $this->assertStringContainsString('Purchase something in the shop', $tasks);
         $this->assertStringContainsString('Visit the Scrap Merchant', $tasks);
         $this->assertStringContainsString('Transport 1337 units of Metal to one of your planets', $tasks);
+    }
+
+    /**
+     * Day 5 has live's day-5 tasks: any resources transported to an own planet count for Emergency Rations, and
+     * starting an Alliance Depot counts for both Architect tasks.
+     */
+    public function testDayFiveTasks(): void
+    {
+        $this->setStaff(false);
+        $this->service()->saveConfig([
+            'start' => (int)Date::now()->timestamp - 4 * 86400 - 3600,
+            'end' => null,
+            'staff_bonus' => 20,
+            'tiers' => UniverseRewardsService::DEFAULT_TIERS,
+            'days' => [],
+        ]);
+        $this->assertSame(5, $this->service()->day());
+
+        // Emergency Rations: any resources, once.
+        $this->service()->record($this->currentUserId, 'transport_resources');
+        $this->assertSame(200, $this->service()->progress($this->currentUserId)->tritium);
+
+        // Architect: an Alliance Depot completes the any-building task and the Alliance Depot task.
+        $this->service()->record($this->currentUserId, 'start_building', 'alliance_depot');
+        $this->assertSame(600, $this->service()->progress($this->currentUserId)->tritium);
+
+        // Visit Scrap Merchant.
+        $this->get(route('merchant.scrap'))->assertStatus(200);
+        $this->assertSame(800, $this->service()->progress($this->currentUserId)->tritium);
+
+        $tasks = $this->get('/universe-rewards/tasks')->assertStatus(200)->json('content.rewards');
+        $this->assertStringContainsString('Send a message in the game', $tasks);
+        $this->assertStringContainsString('Build&nbsp;1337x&nbsp;Espionage Probe in the Shipyard', $tasks);
+        $this->assertStringContainsString('Begin construction on a building', $tasks);
+        $this->assertStringContainsString('Begin construction on: 1x Alliance Depot', $tasks);
+        $this->assertStringContainsString('Complete expeditions for 2 hours in total', $tasks);
+        $this->assertStringContainsString('Transport any resources to one of your planets', $tasks);
     }
 
     /**

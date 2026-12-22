@@ -81,10 +81,17 @@ class TransportMission extends GameMission
 
         // Add resources (and lifeform food) to the target planet
         $target_planet->addResources($this->fleetMissionService->getResources($mission));
+        $carriedFood = (float)$mission->food;
         $this->unloadFood($mission, $target_planet);
-        // Universe Rewards: metal transported to one of the sender's own planets (or moons).
-        if ($originPlayer->getId() === $targetPlayer->getId() && (int)$mission->metal > 0) {
-            resolve(UniverseRewardsService::class)->track($originPlayer->getId(), 'transport_metal', null, (int)$mission->metal);
+        // Universe Rewards: resources transported to one of the sender's own planets (or moons).
+        if ($originPlayer->getId() === $targetPlayer->getId()) {
+            $rewards = resolve(UniverseRewardsService::class);
+            if ((int)$mission->metal > 0) {
+                $rewards->track($originPlayer->getId(), 'transport_metal', null, (int)$mission->metal);
+            }
+            if ((int)$mission->metal > 0 || (int)$mission->crystal > 0 || (int)$mission->deuterium > 0 || $carriedFood > 0) {
+                $rewards->track($originPlayer->getId(), 'transport_resources');
+            }
         }
 
         // Send a message to the origin player that the mission has arrived

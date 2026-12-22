@@ -58,6 +58,7 @@ class UniverseRewardsService
         'visit_scrap_merchant' => ['target' => null, 'counted' => false],
         // Amount in units of metal transported to one of the player's own planets.
         'transport_metal' => ['target' => null, 'counted' => true],
+        'transport_resources' => ['target' => null, 'counted' => false],
     ];
 
     /**
@@ -98,6 +99,15 @@ class UniverseRewardsService
             ['type' => 'visit_officers', 'target' => null, 'amount' => 1, 'tritium' => 200],
             ['type' => 'visit_scrap_merchant', 'target' => null, 'amount' => 1, 'tritium' => 200],
             ['type' => 'transport_metal', 'target' => null, 'amount' => 1337, 'tritium' => 200],
+        ],
+        5 => [
+            ['type' => 'send_message', 'target' => null, 'amount' => 1, 'tritium' => 100],
+            ['type' => 'build_ships', 'target' => 'espionage_probe', 'amount' => 1337, 'tritium' => 100],
+            ['type' => 'start_building', 'target' => null, 'amount' => 1, 'tritium' => 200],
+            ['type' => 'visit_scrap_merchant', 'target' => null, 'amount' => 1, 'tritium' => 200],
+            ['type' => 'start_building', 'target' => 'alliance_depot', 'amount' => 1, 'tritium' => 200],
+            ['type' => 'expedition_hours', 'target' => null, 'amount' => 2, 'tritium' => 200],
+            ['type' => 'transport_resources', 'target' => null, 'amount' => 1, 'tritium' => 200],
         ],
     ];
 
