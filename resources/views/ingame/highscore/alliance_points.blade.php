@@ -96,8 +96,7 @@
         <script type="text/javascript">
             $(document).ready(function(){
                 initHighscoreContent();
-                initHighscore();
-            });
+                            });
         </script>
         <div class="pagebar">
             <a href="javascript:void(0);" class="scrollToTop">{{ __('t_ingame.layout.back_to_top') }}</a>

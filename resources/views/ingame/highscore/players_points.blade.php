@@ -337,8 +337,7 @@
 
             $(document).ready(function(){
                 initHighscoreContent();
-                initHighscore();
-
+                
                 // Handle buddy request button clicks
                 $(document).on('click', '.sendBuddyRequest, .sendBuddyRequestLink', function(e) {
                     e.preventDefault();

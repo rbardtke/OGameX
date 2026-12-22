@@ -120,4 +120,13 @@
         </div>
     </div>
 
+    <script type="text/javascript">
+        // Bind the category and type buttons once, as on live; the lists loaded into #stat_list_content only run
+        // initHighscoreContent(). Binding again on every load piled up click handlers, so one click sent several
+        // requests and the list and title switched back and forth as the answers arrived.
+        $(document).ready(function () {
+            initHighscore();
+        });
+    </script>
+
 @endsection
