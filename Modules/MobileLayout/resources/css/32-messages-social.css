@@ -751,13 +751,23 @@
         overflow: hidden;
     }
 
-    /* Player / alliance, then the category row (swipe sideways) on its own line. */
+    /* Player / alliance as two full-width text tabs, then the category row (swipe sideways) on its own line. */
     #highscore #highscoreContent #categoryButtons {
         float: none;
-        display: block;
+        display: flex;
         width: auto;
-        height: 70px;
-        margin: 6px 0 0 7px;
+        height: 36px;
+        margin: 6px 0 0;
+    }
+
+    #highscore #highscoreContent #categoryButtons .navButton {
+        flex: 1 1 50%;
+        height: 36px;
+        line-height: 36px;
+    }
+
+    #highscore #highscoreContent #categoryButtons .textlabel {
+        font-size: 12px;
     }
 
     #highscore #highscoreContent #typeButtons {
@@ -795,14 +805,21 @@
         width: 14px;
     }
 
+    #highscore #highscoreContent #ranks .highscoreNameHolder .honorRank {
+        margin-right: 2px;
+    }
+
     #highscore #highscoreContent #ranks .name {
         width: auto;
         overflow-wrap: anywhere;
     }
 
+    /* One "i" button per row, as on live. */
     #highscore #highscoreContent #ranks .sendmsg,
     #highscore #highscoreContent #ranks .sendmsg_content {
-        width: 56px;
+        width: 30px;
+        padding-left: 0;
+        padding-right: 0;
     }
 
     #highscore #highscoreContent #ranks .member_count {
