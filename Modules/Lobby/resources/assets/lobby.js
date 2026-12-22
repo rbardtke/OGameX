@@ -79,6 +79,7 @@
     var loadSpace = function () {
       var probe = document.createElement('canvas'), ok = false;
       try { ok = !!(window.WebGL2RenderingContext && probe.getContext('webgl2')); } catch (e) { ok = false; }
+      window.OGX_SCENE_LOADER = { webgl2: ok, requestedAtMs: Math.round(window.performance ? performance.now() : 0) };
       if (!ok) return;
       var script = document.createElement('script');
       script.src = space.getAttribute('data-src');

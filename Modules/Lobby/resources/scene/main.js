@@ -37,6 +37,13 @@ function start() {
         return;
     }
     if (!renderer.capabilities.isWebGL2) return;
+    // what the scene is doing, for support: window.OGX_SCENE_INFO, shown on the page with ?scene-debug
+    const info = window.OGX_SCENE_INFO = {
+        state: 'computing surfaces', reducedMotion: still, touch: matchMedia('(pointer: coarse)').matches, phone,
+        scriptAtMs: Math.round(performance.now()), readyAtMs: 0, frameMs: 0, quality: 1, pixelRatio: 0, pointerEvents: 0, tiltEvents: 0,
+        renderer: renderer.getContext().getParameter(renderer.getContext().RENDERER),
+    };
+    if (/[?&]scene-debug/.test(location.search)) showInfo(info, renderer.getContext());
     // resolution: capped by device pixel ratio and by a pixel budget (large monitors), times a quality factor
     // that drops while the GPU cannot keep up
     const dpr = window.devicePixelRatio || 1;
@@ -257,10 +264,12 @@ void main(){
 
     // ---- input: mouse parallax, tilt on phones
     const aim = new Vector2(), cur = new Vector2();
+    addEventListener('pointermove', () => { window.OGX_SCENE_INFO.pointerEvents++; });
     addEventListener('pointermove', e => aim.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight * 2 - 1)));
     // tilt only steers on touch devices: laptops with a tilt sensor would otherwise override the mouse
     if (matchMedia('(pointer: coarse)').matches) {
         addEventListener('deviceorientation', e => {
+            window.OGX_SCENE_INFO.tiltEvents++;
             if (e.gamma != null) aim.set(Math.max(-1, Math.min(1, e.gamma / 30)), Math.max(-1, Math.min(1, (e.beta - 45) / 30)));
         });
     }
@@ -306,6 +315,7 @@ void main(){
 
     const loop = (now) => {
         if (!running) return;
+        info.quality = quality; info.pixelRatio = Math.round(pixelRatio * 100) / 100;
         if (strips.length) {
             bakeStrip(strips.shift());
             requestAnimationFrame(loop);
@@ -316,6 +326,8 @@ void main(){
             ready = true;
             canvas.classList.add('ready');
             window.OGX_SCENE_READY = true;
+            info.readyAtMs = Math.round(now);
+            info.state = still ? 'still picture (reduce motion is on)' : fixedTime !== null ? 'still picture (test clock)' : 'running';
             if (fixedTime !== null) {
                 window.OGX_SCENE_DRAW = (time, x, y) => { opts.time = time; aim.set(x || 0, y || 0); draw(performance.now()); };
             }
@@ -334,12 +346,15 @@ void main(){
                     layout();
                 } else if (avg > 60) {
                     running = false;
+                    info.state = 'still picture (too slow: ' + Math.round(avg) + ' ms a frame)';
                     return;
                 }
                 loop.mark = now;
                 loop.n = 0;
             }
         }
+        if (!loop.fm || now - loop.fm > 1000) { if (loop.fm) info.frameMs = Math.round((now - loop.fm) / loop.fn * 10) / 10; loop.fm = now; loop.fn = 0; }
+        loop.fn++;
         if (!document.hidden) requestAnimationFrame(loop);
     };
     document.addEventListener('visibilitychange', () => {
@@ -356,7 +371,7 @@ void main(){
             if (ready && !running && !strips.length) draw(performance.now());   // keep the still frame
         }, 150);
     });
-    canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); running = false; canvas.classList.remove('ready'); });
+    canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); running = false; info.state = 'graphics context lost'; canvas.classList.remove('ready'); });
     requestAnimationFrame(loop);
 }
 
@@ -383,6 +398,21 @@ function rockGeometry(seed, detail) {
     g.setAttribute('color', new Float32BufferAttribute(col, 3));
     g.computeVertexNormals();
     return g;
+}
+
+// ?scene-debug: a small box with the scene's state, the graphics driver and timings
+function showInfo(info, gl) {
+    const ext = gl.getExtension('WEBGL_debug_renderer_info');
+    if (ext) info.renderer = gl.getParameter(ext.UNMASKED_RENDERER_WEBGL);
+    const box = document.createElement('pre');
+    box.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:99;margin:0;padding:8px 10px;background:rgba(0,0,0,.8);color:#9fe870;font:12px/1.4 monospace;white-space:pre-wrap;max-width:46em;pointer-events:none';
+    document.body.appendChild(box);
+    const load = window.OGX_SCENE_LOADER || {};
+    const tick = () => {
+        box.textContent = Object.entries({ ...info, bundleRequestedAtMs: load.requestedAtMs }).map(([k, v]) => k + ': ' + v).join('\n');
+    };
+    tick();
+    setInterval(tick, 500);
 }
 
 function wrap(v, half) {
