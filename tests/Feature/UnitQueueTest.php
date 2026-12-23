@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use Exception;
+use Illuminate\Support\Facades\Schema;
 use OGame\Models\Resources;
 use OGame\Models\UnitQueue;
 use OGame\Services\ObjectService;
@@ -589,5 +590,24 @@ class UnitQueueTest extends IsolatedAccountTestCase
             ->where('object_id', $researchObject->id)
             ->first();
         $this->assertNull($queueEntry, 'A unit queue entry should not have been created for a research object.');
+    }
+
+    /**
+     * Ship and defense amounts beyond 32 bits are kept, on planets as well as in the queue and in fleets.
+     */
+    public function testUnitAmountsBeyond32Bits(): void
+    {
+        $amount = 5_000_000_000;
+        $this->planetAddUnit('light_fighter', $amount);
+        $this->planetAddUnit('rocket_launcher', $amount);
+        $this->planetService->reloadPlanet();
+        $this->assertSame($amount, $this->planetService->getObjectAmount('light_fighter'));
+        $this->assertSame($amount, $this->planetService->getObjectAmount('rocket_launcher'));
+
+        foreach (['unit_queues' => ['object_amount', 'object_amount_progress'], 'fleet_missions' => ['light_fighter', 'crawler']] as $table => $columns) {
+            foreach ($columns as $column) {
+                $this->assertSame('bigint', Schema::getColumnType($table, $column), "$table.$column");
+            }
+        }
     }
 }
