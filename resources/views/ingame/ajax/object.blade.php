@@ -232,12 +232,12 @@
             @elseif ($object_type == \OGame\GameObjects\Models\Enums\GameObjectType::Building || $object_type == \OGame\GameObjects\Models\Enums\GameObjectType::Station)
                 @if ($can_downgrade && $current_level > 0)
                     <button class="downgrade" data-technology="{{ $object->id }}" data-name="{{ $title }}"
-                            @if ($is_in_vacation_mode)
+                            @if ($is_in_vacation_mode || $downgrade_blocked_reason !== null)
                                 disabled
                             @endif>
                         <div class="demolish_img tooltipRel ipiHintable" rel="demolition_costs_tooltip_oneTimeelement"
                              data-ipi-hint="ipiTechnologyTearDown{{ $object->class_name }}"></div>
-                        <span class="label tooltip" title="{{ $is_in_vacation_mode ? __('t_ingame.ajax_object.vacation_mode') : '' }}">{{ __('t_ingame.ajax_object.tear_down_btn') }}</span>
+                        <span class="label tooltip" title="{{ $is_in_vacation_mode ? __('t_ingame.ajax_object.vacation_mode') : ($downgrade_blocked_reason !== null ? __($downgrade_blocked_reason) : '') }}">{{ __('t_ingame.ajax_object.tear_down_btn') }}</span>
                     </button>
                 @endif
             @endif

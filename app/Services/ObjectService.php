@@ -1397,7 +1397,9 @@ class ObjectService
     }
 
     /**
-     * Check if a building can be downgraded (no other buildings/research require it at current level).
+     * Whether a building may be torn down at all. What it is a requirement for doesn't matter: technologies and
+     * buildings that needed a level stay when that level is torn down. What only blocks it for now (research running,
+     * units being built, missiles in the silo) is up to BuildingQueueService::teardownBlockedReason().
      *
      * @param string $machine_name
      * @param PlanetService $planet
@@ -1405,82 +1407,11 @@ class ObjectService
      */
     public static function canDowngradeBuilding(string $machine_name, PlanetService $planet): bool
     {
-        try {
-            $object = self::getObjectByMachineName($machine_name);
+        $object = self::getObjectByMachineName($machine_name);
 
-            // Only buildings and stations can be downgraded; Control Centre buildings cannot be torn down.
-            if (($object->type !== GameObjectType::Building && $object->type !== GameObjectType::Station) || self::isControlCentreObject($machine_name)) {
-                return false;
-            }
-
-            $current_level = $planet->getObjectLevel($machine_name);
-
-            // Cannot downgrade if already at level 0
-            if ($current_level <= 0) {
-                return false;
-            }
-
-            // Special case: Terraformer cannot be downgraded once built
-            if ($machine_name === 'terraformer') {
-                return false;
-            }
-
-            // Special case: Missile Silo cannot be downgraded if it contains missiles
-            if ($machine_name === 'missile_silo') {
-                $ipm_count = $planet->getObjectAmount('interplanetary_missile');
-                $abm_count = $planet->getObjectAmount('anti_ballistic_missile');
-
-                if ($ipm_count > 0 || $abm_count > 0) {
-                    return false; // Cannot downgrade silo while it contains missiles
-                }
-            }
-
-            // Check all buildings, stations, and research objects for requirements
-            $allObjects = [...self::getBuildingObjects(), ...self::getStationObjects(), ...self::getResearchObjects()];
-
-            foreach ($allObjects as $checkObject) {
-                // Skip checking requirements for the same object
-                if ($checkObject->machine_name === $machine_name) {
-                    continue;
-                }
-
-                // Check if this object has requirements
-                if (empty($checkObject->requirements)) {
-                    continue;
-                }
-
-                // Check each requirement
-                foreach ($checkObject->requirements as $requirement) {
-                    // If this requirement matches the building we want to downgrade
-                    if ($requirement->object_machine_name === $machine_name) {
-                        // Check if the requirement level matches or exceeds current level
-                        if ($requirement->level >= $current_level) {
-                            // Get the current level of the requiring object
-                            $requiring_object_level = 0;
-                            if ($checkObject->type === GameObjectType::Research) {
-                                $player = $planet->getPlayer();
-                                if ($player === null) {
-                                    throw new Exception('Planet has no owner.');
-                                }
-
-                                $requiring_object_level = $player->getResearchLevel($checkObject->machine_name);
-                            } else {
-                                $requiring_object_level = $planet->getObjectLevel($checkObject->machine_name);
-                            }
-
-                            // If the requiring object exists at a level that needs this building at current level or higher
-                            // Only block if the requiring object's level meets or exceeds the requirement level
-                            if ($requiring_object_level >= $requirement->level) {
-                                return false; // Cannot downgrade, dependency exists
-                            }
-                        }
-                    }
-                }
-            }
-
-            return true; // No dependencies found, can downgrade
-        } catch (Exception $e) {
-            return false; // On error, don't allow downgrade
-        }
+        return ($object->type === GameObjectType::Building || $object->type === GameObjectType::Station)
+            && $object->canBeTornDown
+            && !self::isControlCentreObject($machine_name)
+            && $planet->getObjectLevel($machine_name) > 0;
     }
 }

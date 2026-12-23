@@ -8,6 +8,7 @@ use Illuminate\Http\Request;
 use OGame\Facades\AppUtil;
 use OGame\GameObjects\Models\Abstracts\GameObject;
 use OGame\GameObjects\Models\Enums\GameObjectType;
+use OGame\Services\BuildingQueueService;
 use OGame\Services\ObjectService;
 use OGame\Services\PlanetService;
 use OGame\Services\PlayerService;
@@ -217,6 +218,7 @@ trait ObjectAjaxTrait
         $ion_technology_level = 0;
         $ion_technology_bonus = 0;
         $can_downgrade = false;
+        $downgrade_blocked_reason = null;
         $downgrade_target_level = null;
 
         if (($object->type === GameObjectType::Building || $object->type === GameObjectType::Station) && $current_level > 0) {
@@ -257,6 +259,7 @@ trait ObjectAjaxTrait
 
                 // Check if building can be downgraded
                 $can_downgrade = ObjectService::canDowngradeBuilding($object->machine_name, $planet);
+                $downgrade_blocked_reason = resolve(BuildingQueueService::class)->teardownBlockedReason($planet, $object->machine_name);
 
                 // Allow downgrade to be queued even if building is currently being upgraded
                 // The downgrade will be processed after the upgrade completes
@@ -308,6 +311,7 @@ trait ObjectAjaxTrait
             'ion_technology_level' => $ion_technology_level,
             'ion_technology_bonus' => $ion_technology_bonus,
             'can_downgrade' => $can_downgrade,
+            'downgrade_blocked_reason' => $downgrade_blocked_reason,
             'is_in_vacation_mode' => $is_in_vacation_mode,
             'is_missile_silo' => $is_missile_silo,
             'current_missiles' => $current_missiles,

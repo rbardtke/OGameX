@@ -247,4 +247,27 @@ class ObjectServiceTest extends UnitTestCase
         $this->assertEquals(160000, $level3->crystal->get());
         $this->assertEquals(80000, $level3->deuterium->get());
     }
+
+    /**
+     * Permanent buildings can't be torn down; a building that others need can.
+     */
+    public function testCanDowngradeBuildingIgnoresRequirements(): void
+    {
+        $this->createAndSetPlanetModel([
+            'research_lab' => 3,
+            'robot_factory' => 10,
+            'nano_factory' => 1,
+            'shipyard' => 2,
+            'space_dock' => 1,
+            'lunar_base' => 1,
+        ]);
+        $this->createAndSetUserTechModel([
+            'energy_technology' => 5,
+            'impulse_drive' => 3,
+        ]);
+
+        foreach (['research_lab' => true, 'robot_factory' => true, 'shipyard' => true, 'space_dock' => false, 'lunar_base' => false] as $building => $expected) {
+            $this->assertSame($expected, ObjectService::canDowngradeBuilding($building, $this->planetService), $building);
+        }
+    }
 }

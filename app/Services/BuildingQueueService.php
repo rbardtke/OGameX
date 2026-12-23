@@ -298,6 +298,25 @@ class BuildingQueueService
     }
 
     /**
+     * Why a building can't be torn down right now, as a translation key, or null if it can.
+     *
+     * @param PlanetService $planet
+     * @param string $machine_name
+     * @return string|null
+     */
+    public function teardownBlockedReason(PlanetService $planet, string $machine_name): string|null
+    {
+        return match ($machine_name) {
+            'research_lab' => $planet->getPlayer()?->isResearching() ? 't_ingame.buildings.research_in_progress' : null,
+            'shipyard', 'nano_factory' => resolve(UnitQueueService::class)->isBuildingShipsOrDefense($planet->getPlanetId())
+                ? 't_ingame.ajax_object.shipyard_busy' : null,
+            'missile_silo' => $planet->getObjectAmount('interplanetary_missile') > 0 || $planet->getObjectAmount('anti_ballistic_missile') > 0
+                ? 't_ingame.ajax_object.silo_not_empty' : null,
+            default => null,
+        };
+    }
+
+    /**
      * Add a building downgrade to the building queue for the current planet.
      *
      * @param PlanetService $planet
@@ -349,30 +368,13 @@ class BuildingQueueService
             }
         }
 
-        // Check if building can be downgraded (no dependencies)
-        // Note: We check based on level_after_queue, not current_level
         if (!ObjectService::canDowngradeBuilding($building->machine_name, $planet)) {
-            throw new Exception('Cannot downgrade building: other buildings or research depend on this level.');
+            throw new Exception('This building cannot be torn down.');
         }
 
-        // Check if Research Lab is being downgraded while research is in progress
-        if ($building->machine_name === 'research_lab' && $player->isResearching()) {
-            throw new Exception('Cannot downgrade Research Lab while research is in progress.');
-        }
-
-        // Check if Missile Silo is being downgraded while it contains missiles
-        if ($building->machine_name === 'missile_silo') {
-            $ipm_count = $planet->getObjectAmount('interplanetary_missile');
-            $abm_count = $planet->getObjectAmount('anti_ballistic_missile');
-
-            if ($ipm_count > 0 || $abm_count > 0) {
-                throw new Exception('Cannot downgrade Missile Silo while it contains missiles. Destroy all missiles first.');
-            }
-        }
-
-        // Check if Shipyard is being downgraded while ships/defense are being built
-        if ($building->machine_name === 'shipyard' && $player->isBuildingShipsOrDefense()) {
-            throw new Exception('Cannot downgrade Shipyard while ships or defense are being built.');
+        $blocked_reason = $this->teardownBlockedReason($planet, $building->machine_name);
+        if ($blocked_reason !== null) {
+            throw new Exception(__($blocked_reason));
         }
 
         // Cannot downgrade if level_after_queue is already 0
@@ -539,20 +541,9 @@ class BuildingQueueService
                     continue;
                 }
 
-                // Check if building can still be downgraded (dependencies might have changed)
-                if (!ObjectService::canDowngradeBuilding($object->machine_name, $planet)) {
-                    $this->cancel($planet, $queue_item->id, $queue_item->object_id);
-                    continue;
-                }
-
-                // Check if Research Lab is being downgraded while research is in progress
-                if ($object->machine_name === 'research_lab' && $player->isResearching()) {
-                    $this->cancel($planet, $queue_item->id, $queue_item->object_id);
-                    continue;
-                }
-
-                // Check if Shipyard is being downgraded while ships/defense are being built
-                if ($object->machine_name === 'shipyard' && $player->isBuildingShipsOrDefense()) {
+                // Check if the building can still be torn down
+                if (!ObjectService::canDowngradeBuilding($object->machine_name, $planet)
+                    || $this->teardownBlockedReason($planet, $object->machine_name) !== null) {
                     $this->cancel($planet, $queue_item->id, $queue_item->object_id);
                     continue;
                 }
@@ -668,16 +659,19 @@ class BuildingQueueService
     /**
      * Get is object in building queue
      *
+     * @param PlanetService $planet
+     * @param string $machine_name
+     * @param int|null $level Only an upgrade to this level; null for any upgrade or teardown of the object.
      * @return bool
      */
-    public function objectInBuildingQueue(PlanetService $planet, string $machine_name, int $level): bool
+    public function objectInBuildingQueue(PlanetService $planet, string $machine_name, int|null $level = null): bool
     {
         $queue_items = $this->retrieveQueueItems($planet);
 
         foreach ($queue_items as $item) {
             $object = ObjectService::getObjectById($item->object_id);
 
-            if ($object->machine_name === $machine_name && $item->object_level_target === $level) {
+            if ($object->machine_name === $machine_name && ($level === null || (!$item->is_downgrade && $item->object_level_target === $level))) {
                 return true;
             }
         }

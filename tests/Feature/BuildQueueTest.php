@@ -671,4 +671,39 @@ class BuildQueueTest extends IsolatedAccountTestCase
         $response = $this->get('/resources');
         $response->assertStatus(200);
     }
+
+    /**
+     * The Research Lab can be torn down although completed research needed its level, but not while researching, and
+     * no research starts while it is torn down.
+     * @throws Exception
+     */
+    public function testResearchLabTeardown(): void
+    {
+        $this->planetSetObjectLevel('research_lab', 1);
+        $this->playerSetResearchLevel('energy_technology', 1);
+        $this->planetAddResources(new Resources(100000, 100000, 100000, 0));
+        $lab = ObjectService::getObjectByMachineName('research_lab');
+        $details = fn () => (string)$this->get('/ajax/facilities?technology=' . $lab->id)->assertOk()->json('content.technologydetails');
+        $button = '/<button class="downgrade"[^>]*disabled/';
+
+        // Researching: the button is there, disabled, with the reason.
+        $this->addResearchBuildRequest('energy_technology');
+        $this->assertMatchesRegularExpression($button, $details());
+        $this->assertStringContainsString(__('t_ingame.buildings.research_in_progress'), $details());
+        $request = ['_token' => csrf_token(), 'technologyId' => $lab->id];
+        $this->post('/facilities/downgrade', $request)->assertJson(['success' => false]);
+
+        $this->travel(10)->hours();
+        $this->get('/research')->assertOk();
+        $this->assertStringContainsString('class="downgrade"', $details());
+        $this->assertDoesNotMatchRegularExpression($button, $details());
+        $this->post('/facilities/downgrade', $request)->assertJson(['status' => 'success']);
+
+        // Being torn down: a requested research does not start.
+        $player = $this->planetService->getPlayer();
+        $this->assertNotNull($player);
+        $this->assertTrue($player->isBuildingObject('research_lab'));
+        $this->addResearchBuildRequest('energy_technology');
+        $this->assertDatabaseMissing('research_queues', ['planet_id' => $this->planetService->getPlanetId(), 'processed' => 0, 'canceled' => 0]);
+    }
 }

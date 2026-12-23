@@ -1986,6 +1986,8 @@ return [
         'required_to_improve'      => 'Required to improve to level',
         'shipyard_busy'            => 'The Shipyard is still busy',
         'shipyard_upgrading'       => 'Shipyard is being upgraded',
+        // Taken from an upstream pull request: verify against original OGame text
+        'silo_not_empty'           => 'There may not be any rockets in the silo when you want to demolish it.',
         'start_with_dm'            => 'Start with DM',
         'storage_capacity'         => 'Storage capacity:',
         'tear_down_btn'            => 'tear down',

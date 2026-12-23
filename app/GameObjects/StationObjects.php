@@ -142,6 +142,7 @@ class StationObjects
         ];
         $terraformer->price = new GameObjectPrice(0, 50000, 100000, 1000, 2);
         $terraformer->valid_planet_types = [PlanetType::Planet];
+        $terraformer->canBeTornDown = false;
         $terraformer->assets = new GameObjectAssets();
         $terraformer->assets->imgMicro = 'terraformer_micro.jpg';
         $terraformer->assets->imgSmall = 'terraformer_small.jpg';
@@ -164,6 +165,7 @@ class StationObjects
         $spaceDock->price = new GameObjectPrice(200, 0, 50, 50, 5, false, self::SPACE_DOCK_ENERGY_FACTOR);
         $spaceDock->consumesPlanetField = false; // Space Dock floats in orbit and doesn't consume a field
         $spaceDock->valid_planet_types = [PlanetType::Planet];
+        $spaceDock->canBeTornDown = false;
         $spaceDock->assets = new GameObjectAssets();
         $spaceDock->assets->imgMicro = 'space_dock_micro.jpg';
         $spaceDock->assets->imgSmall = 'space_dock_small.jpg';
@@ -180,6 +182,7 @@ class StationObjects
         $lunarBase->description_long = __('t_resources.lunar_base.description_long');
         $lunarBase->price = new GameObjectPrice(20000, 40000, 20000, 0, 2);
         $lunarBase->valid_planet_types = [PlanetType::Moon];
+        $lunarBase->canBeTornDown = false;
         $lunarBase->assets = new GameObjectAssets();
         $lunarBase->assets->imgMicro = 'lunar_base_micro.jpg';
         $lunarBase->assets->imgSmall = 'lunar_base_small.jpg';

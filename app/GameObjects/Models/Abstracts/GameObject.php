@@ -77,6 +77,13 @@ abstract class GameObject
     public bool $consumesPlanetField = true;
 
     /**
+     * Whether a building can be torn down. A few are permanent once built.
+     *
+     * @var bool
+     */
+    public bool $canBeTornDown = true;
+
+    /**
      * Custom calculation formulas for this object. These formulas can be used to calculate custom values for the object.
      * E.g. a formula to determine max amount of planets that can be colonized with astrophysics technology.
      *

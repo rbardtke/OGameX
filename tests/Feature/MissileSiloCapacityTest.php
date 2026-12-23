@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use OGame\Models\Resources;
 use OGame\Models\UnitQueue;
+use OGame\Services\BuildingQueueService;
 use OGame\Services\ObjectService;
 use Tests\IsolatedAccountTestCase;
 
@@ -102,23 +103,23 @@ class MissileSiloCapacityTest extends IsolatedAccountTestCase
         // Test with IPM missiles - add them directly
         $this->planetAddUnit('interplanetary_missile', 5);
 
-        $canDowngrade = ObjectService::canDowngradeBuilding('missile_silo', $this->planetService);
-        $this->assertFalse($canDowngrade, 'Should not be able to downgrade missile silo with IPM missiles');
+        $blockedReason = resolve(BuildingQueueService::class)->teardownBlockedReason($this->planetService, 'missile_silo');
+        $this->assertSame('t_ingame.ajax_object.silo_not_empty', $blockedReason, 'Should not be able to downgrade missile silo with IPM missiles');
 
         // Reset and test with ABM missiles
         $this->basicSetup();
         $this->planetAddUnit('anti_ballistic_missile', 5);
 
-        $canDowngrade = ObjectService::canDowngradeBuilding('missile_silo', $this->planetService);
-        $this->assertFalse($canDowngrade, 'Should not be able to downgrade missile silo with ABM missiles');
+        $blockedReason = resolve(BuildingQueueService::class)->teardownBlockedReason($this->planetService, 'missile_silo');
+        $this->assertSame('t_ingame.ajax_object.silo_not_empty', $blockedReason, 'Should not be able to downgrade missile silo with ABM missiles');
 
         // Reset and test with both missile types
         $this->basicSetup();
         $this->planetAddUnit('interplanetary_missile', 3);
         $this->planetAddUnit('anti_ballistic_missile', 4);
 
-        $canDowngrade = ObjectService::canDowngradeBuilding('missile_silo', $this->planetService);
-        $this->assertFalse($canDowngrade, 'Should not be able to downgrade missile silo with both missile types');
+        $blockedReason = resolve(BuildingQueueService::class)->teardownBlockedReason($this->planetService, 'missile_silo');
+        $this->assertSame('t_ingame.ajax_object.silo_not_empty', $blockedReason, 'Should not be able to downgrade missile silo with both missile types');
     }
 
     public function testCanDowngradeEmptySilo(): void
@@ -127,6 +128,7 @@ class MissileSiloCapacityTest extends IsolatedAccountTestCase
 
         // Don't build any missiles
         $canDowngrade = ObjectService::canDowngradeBuilding('missile_silo', $this->planetService);
+        $this->assertNull(resolve(BuildingQueueService::class)->teardownBlockedReason($this->planetService, 'missile_silo'));
         $this->assertTrue($canDowngrade, 'Should be able to downgrade empty missile silo');
     }
 
