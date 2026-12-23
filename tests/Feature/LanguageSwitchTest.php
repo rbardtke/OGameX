@@ -48,4 +48,14 @@ class LanguageSwitchTest extends IsolatedAccountTestCase
         $response->assertSee(route('language.switch', ['lang' => 'fr']), false);
         $response->assertSee('>FR</a>', false);
     }
+
+    /**
+     * A locale with a region is longer than two characters and must be saved as well.
+     */
+    public function testSwitchToTraditionalChinesePersistsPreference(): void
+    {
+        $this->get(route('language.switch', ['lang' => 'zh-TW']))->assertRedirect();
+
+        $this->assertSame('zh-TW', User::findOrFail($this->currentUserId)->lang);
+    }
 }
