@@ -344,6 +344,45 @@ class UniverseRewardsTest extends IsolatedAccountTestCase
     }
 
     /**
+     * Day 6 has live's day-6 tasks: opening the shop counts, and a Shipyard or Robotics Factory counts for its own
+     * Architect task and for the any-building one.
+     */
+    public function testDaySixTasks(): void
+    {
+        $this->setStaff(false);
+        $this->service()->saveConfig([
+            'start' => (int)Date::now()->timestamp - 5 * 86400 - 3600,
+            'end' => null,
+            'staff_bonus' => 20,
+            'tiers' => UniverseRewardsService::DEFAULT_TIERS,
+            'days' => [],
+        ]);
+        $this->assertSame(6, $this->service()->day());
+
+        // Architect: the first building also completes the any-building task, the second only its own.
+        $this->service()->record($this->currentUserId, 'start_building', 'shipyard');
+        $this->assertSame(400, $this->service()->progress($this->currentUserId)->tritium);
+        $this->service()->record($this->currentUserId, 'start_building', 'robot_factory');
+        $this->assertSame(600, $this->service()->progress($this->currentUserId)->tritium);
+
+        // Visit Shop: once, and the inventory is a task of its own. Any page completes Log in.
+        $this->get('/overview')->assertStatus(200);
+        $this->assertSame(700, $this->service()->progress($this->currentUserId)->tritium);
+        $this->get(route('shop.index'))->assertStatus(200);
+        $this->get(route('shop.index'))->assertStatus(200);
+        $this->assertSame(900, $this->service()->progress($this->currentUserId)->tritium);
+
+        $tasks = $this->get('/universe-rewards/tasks')->assertStatus(200)->json('content.rewards');
+        $this->assertStringContainsString('Open the inventory', $tasks);
+        $this->assertStringContainsString('Log into OGame', $tasks);
+        $this->assertStringContainsString('Begin construction on: 1x Shipyard', $tasks);
+        $this->assertStringContainsString('Begin construction on: 1x Robotics Factory', $tasks);
+        $this->assertStringContainsString('Visit the Shop', $tasks);
+        $this->assertStringContainsString('Begin construction on a building', $tasks);
+        $this->assertStringContainsString('Transport any resources to one of your planets', $tasks);
+    }
+
+    /**
      * The admin can give the event another number of days than live's 7 (1 to 30): the event ends that many days after
      * its start and days past live's known ones repeat day 1.
      */

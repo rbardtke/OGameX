@@ -28,6 +28,8 @@ class ShopController extends OGameController
     {
         $this->setBodyId('shop');
 
+        resolve(UniverseRewardsService::class)->track($player->getId(), 'visit_shop');
+
         return view('ingame.shop.index', [
             'shopGroups' => $this->shopGroups($player, $itemService, $activationService, $categories),
             'inventory' => $inventory = $this->inventory($player, $itemService, $activationService, $categories),

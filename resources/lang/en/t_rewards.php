@@ -59,6 +59,7 @@ return [
         'login' => ['title' => 'Log in', 'description' => 'Log into OGame'],
         'expedition_hours' => ['title' => 'Expedition Frenzy', 'description' => 'Complete expeditions for :amount hours in total'],
         'shop_purchase' => ['title' => 'Shopping Spree', 'description' => 'Purchase something in the shop'],
+        'visit_shop' => ['title' => 'Visit Shop', 'description' => 'Visit the Shop'],
         'visit_scrap_merchant' => ['title' => 'Visit Scrap Merchant', 'description' => 'Visit the Scrap Merchant'],
         'transport_metal' => ['title' => 'Emergency Rations', 'description' => 'Transport :amount units of Metal to one of your planets'],
         'transport_resources' => ['title' => 'Emergency Rations', 'description' => 'Transport any resources to one of your planets'],
