@@ -3,6 +3,7 @@
 namespace OGame\Services;
 
 use Exception;
+use OGame\GameConstants\UniverseConstants;
 use OGame\Models\DebrisField;
 use OGame\Models\Planet\Coordinate;
 use OGame\Models\Resources;
@@ -182,16 +183,18 @@ class DebrisFieldService
     }
 
     /**
-     * Calculate the number of recyclers needed to recycle the entire debris field.
+     * Calculate the number of ships needed to harvest the entire debris field: Recyclers, or Pathfinders for a debris
+     * field left by an expedition (position 16), which hold less.
      *
-     * @return int The number of recyclers needed.
+     * @return int The number of ships needed.
      */
     public function calculateRequiredRecyclers(): int
     {
-        $recycler = ObjectService::getUnitObjectByMachineName('recycler');
-        $recyclerCapacity = $recycler->properties->capacity->calculate($this->playerService)->totalValue;
+        $isExpeditionDebris = $this->debrisField->planet === UniverseConstants::EXPEDITION_POSITION;
+        $harvester = ObjectService::getUnitObjectByMachineName($isExpeditionDebris ? 'pathfinder' : 'recycler');
+        $capacity = $harvester->properties->capacity->calculate($this->playerService)->totalValue;
 
         $totalDebris = $this->debrisField->metal + $this->debrisField->crystal + $this->debrisField->deuterium;
-        return (int) ceil($totalDebris / $recyclerCapacity);
+        return (int) ceil($totalDebris / $capacity);
     }
 }

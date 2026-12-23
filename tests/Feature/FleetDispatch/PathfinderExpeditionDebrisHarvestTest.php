@@ -3,10 +3,12 @@
 namespace Tests\Feature\FleetDispatch;
 
 use Illuminate\Contracts\Container\BindingResolutionException;
+use OGame\Enums\CharacterClass;
 use OGame\GameObjects\Models\Units\UnitCollection;
 use OGame\Models\Enums\PlanetType;
 use OGame\Models\Planet\Coordinate;
 use OGame\Models\Resources;
+use OGame\Models\User;
 use OGame\Services\DebrisFieldService;
 use OGame\Services\FleetMissionService;
 use OGame\Services\ObjectService;
@@ -189,5 +191,29 @@ class PathfinderExpeditionDebrisHarvestTest extends FleetDispatchTestCase
 
         // This should fail - Pathfinders are for expedition debris only
         $this->assertNotEquals(200, $response->getStatusCode(), 'Pathfinders should only harvest expedition debris (position 16)');
+    }
+
+    /**
+     * The galaxy asks for as many Pathfinders as it takes to harvest the whole expedition debris field.
+     */
+    public function testGalaxyCountsPathfindersForExpeditionDebris(): void
+    {
+        User::whereKey($this->currentUserId)->update(['character_class' => CharacterClass::DISCOVERER->value]);
+        $this->be(User::findOrFail($this->currentUserId));
+        $coordinates = $this->planetService->getPlanetCoordinates();
+        $debrisFieldService = resolve(DebrisFieldService::class);
+        $debrisFieldService->loadOrCreateForCoordinates(new Coordinate($coordinates->galaxy, $coordinates->system, 16));
+        $debrisFieldService->appendResources(new Resources(100000, 50000, 25000, 0));
+        $debrisFieldService->save();
+
+        $player = $this->planetService->getPlayer();
+        $this->assertNotNull($player);
+        $capacity = ObjectService::getShipObjectByMachineName('pathfinder')->properties->capacity->calculate($player)->totalValue;
+        $this->assertSame((int)ceil(175000 / $capacity), $debrisFieldService->calculateRequiredRecyclers());
+
+        $this->get('/');
+        $response = $this->post('ajax/galaxy', ['_token' => csrf_token(), 'galaxy' => $coordinates->galaxy, 'system' => $coordinates->system]);
+        $rows = array_column($response->json('system.galaxyContent'), null, 'position');
+        $this->assertSame((int)ceil(175000 / $capacity), $rows[16]['planets']['requiredShips'] ?? null);
     }
 }
