@@ -5,10 +5,18 @@ Sizes: S small, M medium, L large.
 
 | Done | Partly done | Open | Unclear | Upstream only |
 |---|---|---|---|---|
-| 29 | 29 | 34 | 1 | 3 |
+| 37 | 28 | 27 | 1 | 3 |
 
-## Done (29)
+## Done (37)
 
+- [x] [1651](https://github.com/lanedirt/OGameX/issues/1651) Chat: no reconnect, no realtime on mobile (live chat never connected at all before; missed messages are fetched after an outage)
+- [x] [1645](https://github.com/lanedirt/OGameX/issues/1645) Chat: realtime silently disabled in production (address read from the config, production settings and nginx proxy added)
+- [x] [1624](https://github.com/lanedirt/OGameX/issues/1624) Lab can't always be torn down (requirements no longer block a teardown; rule taken from upstream PR 1625, check live)
+- [x] [1537](https://github.com/lanedirt/OGameX/issues/1537) Wreck field lookup ignores the owner
+- [x] [1350](https://github.com/lanedirt/OGameX/issues/1350) Quick mining expedition debris yields half (Pathfinders are counted with their own capacity)
+- [x] [1203](https://github.com/lanedirt/OGameX/issues/1203) Admins can be attacked (protected unless the "admins play as normal players" setting is on)
+- [x] [709](https://github.com/lanedirt/OGameX/issues/709) Larger limits for ship and defence counts (64-bit columns)
+- [x] [91](https://github.com/lanedirt/OGameX/issues/91) Language switcher (Traditional Chinese is saved too)
 - [x] [1718](https://github.com/lanedirt/OGameX/issues/1718) Galaxy stuck loading after abandoning a planet
 - [x] [1670](https://github.com/lanedirt/OGameX/issues/1670) Plasma bonus missing in production
 - [x] [1661](https://github.com/lanedirt/OGameX/issues/1661) Fusion reactor consumption reduced by the production factor
@@ -39,7 +47,7 @@ Sizes: S small, M medium, L large.
 - [x] [227](https://github.com/lanedirt/OGameX/issues/227) Merchant functions
 - [x] [142](https://github.com/lanedirt/OGameX/issues/142) Empire page (Empire module, off by default)
 
-## Partly done (29)
+## Partly done (28)
 
 | Issue | Still missing | Size |
 |---|---|---|
@@ -71,19 +79,8 @@ Sizes: S small, M medium, L large.
 | [229](https://github.com/lanedirt/OGameX/issues/229) Officers | hide foreign cargo without a Commander, Admiral save slots, officer descriptions | S |
 | [202](https://github.com/lanedirt/OGameX/issues/202) Comments on messages | comments work when sharing, not on the report itself | M |
 | [167](https://github.com/lanedirt/OGameX/issues/167) More admin options | probe cargo, deuterium factor, 4 galaxies, planet size, editing players, logs, cron | L |
-| [91](https://github.com/lanedirt/OGameX/issues/91) Language switcher | Traditional Chinese cannot be saved for a logged-in player (language column too short) | S |
 
-## Open (34)
-
-### Other bugs
-
-- [ ] [1651](https://github.com/lanedirt/OGameX/issues/1651) Chat: no reconnect, no realtime on mobile (M)
-- [ ] [1645](https://github.com/lanedirt/OGameX/issues/1645) Chat: realtime silently disabled in production (S)
-- [ ] [1624](https://github.com/lanedirt/OGameX/issues/1624) Lab can't always be torn down; check live (S)
-- [ ] [1537](https://github.com/lanedirt/OGameX/issues/1537) Wreck field lookup ignores the owner (S)
-- [ ] [1350](https://github.com/lanedirt/OGameX/issues/1350) Quick mining expedition debris yields half (S)
-- [ ] [1203](https://github.com/lanedirt/OGameX/issues/1203) Admins can be attacked (S)
-- [ ] [709](https://github.com/lanedirt/OGameX/issues/709) Larger limits for ship and defence counts (S)
+## Open (27)
 
 ### Game features
 
