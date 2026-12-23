@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use Exception;
 use OGame\GameObjects\Models\Units\UnitCollection;
 use OGame\Models\Planet\Coordinate;
+use OGame\Models\User;
 use OGame\Models\WreckField;
 use OGame\Services\ObjectService;
 use OGame\Services\SettingsService;
@@ -100,6 +101,7 @@ class WreckFieldTest extends IsolatedAccountTestCase
             'galaxy' => $coords->galaxy,
             'system' => $coords->system,
             'planet' => $coords->position,
+            'owner_player_id' => $this->currentUserId,
             'status' => 'active',
             'ship_data' => [
                 ['machine_name' => 'light_fighter', 'quantity' => 10, 'repair_progress' => 0]
@@ -131,6 +133,7 @@ class WreckFieldTest extends IsolatedAccountTestCase
             'galaxy' => $coords->galaxy,
             'system' => $coords->system,
             'planet' => $coords->position,
+            'owner_player_id' => $this->currentUserId,
             'status' => 'active',
             'ship_data' => [
                 ['machine_name' => 'light_fighter', 'quantity' => 5000000, 'repair_progress' => 0],
@@ -199,6 +202,7 @@ class WreckFieldTest extends IsolatedAccountTestCase
             'galaxy' => $coords->galaxy,
             'system' => $coords->system,
             'planet' => $coords->position,
+            'owner_player_id' => $this->currentUserId,
             'status' => 'repairing',
             'ship_data' => [
                 ['machine_name' => 'light_fighter', 'quantity' => 10, 'repair_progress' => 0]
@@ -230,6 +234,7 @@ class WreckFieldTest extends IsolatedAccountTestCase
             'galaxy' => $coords->galaxy,
             'system' => $coords->system,
             'planet' => $coords->position,
+            'owner_player_id' => $this->currentUserId,
             'status' => 'active',
             'ship_data' => [
                 ['machine_name' => 'light_fighter', 'quantity' => 10, 'repair_progress' => 0]
@@ -258,6 +263,7 @@ class WreckFieldTest extends IsolatedAccountTestCase
             'galaxy' => $coords->galaxy,
             'system' => $coords->system,
             'planet' => $coords->position,
+            'owner_player_id' => $this->currentUserId,
             'status' => 'repairing',
             'ship_data' => [
                 ['machine_name' => 'light_fighter', 'quantity' => 10, 'repair_progress' => 0]
@@ -578,5 +584,33 @@ class WreckFieldTest extends IsolatedAccountTestCase
 
         $this->assertEquals(10, $lightFighter['quantity']);
         $this->assertEquals(5, $heavyFighter['quantity']);
+    }
+
+    /**
+     * A wreck field that a former owner of the coordinates left behind is not the current owner's.
+     */
+    public function test_wreck_field_of_another_player_at_the_same_coordinates_is_ignored(): void
+    {
+        $coords = $this->getCurrentCoordinate();
+        $field = fn (int $ownerId, int $amount) => WreckField::factory()->create([
+            'galaxy' => $coords->galaxy,
+            'system' => $coords->system,
+            'planet' => $coords->position,
+            'owner_player_id' => $ownerId,
+            'status' => 'active',
+            'ship_data' => [['machine_name' => 'light_fighter', 'quantity' => $amount, 'repair_progress' => 0]],
+        ]);
+        $foreign = $field(User::factory()->create()->id, 99);
+
+        $wreckFieldService = $this->getWreckFieldService();
+        $this->assertFalse($wreckFieldService->loadForCoordinates($coords));
+        $this->assertSame([], WreckFieldService::activeOrBlockedAtCoordinates([$coords], $this->currentUserId));
+
+        $own = $field($this->currentUserId, 10);
+        $this->assertTrue($wreckFieldService->loadForCoordinates($coords));
+        $this->assertSame($own->id, $wreckFieldService->getWreckField()?->id);
+
+        $wreckFieldService->burnWreckField();
+        $this->assertSame('active', $foreign->refresh()->status);
     }
 }

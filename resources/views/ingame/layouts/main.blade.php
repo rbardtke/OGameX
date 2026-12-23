@@ -382,7 +382,8 @@
                     // Active or blocked wreck fields (skip repairing ones) at every planet, in one query; the planet
                     // list below uses them too.
                     $wreckFieldsByCoordinate = \OGame\Services\WreckFieldService::activeOrBlockedAtCoordinates(
-                        array_map(fn ($planet) => $planet->getPlanetCoordinates(), $currentPlayer->planets->allPlanets())
+                        array_map(fn ($planet) => $planet->getPlanetCoordinates(), $currentPlayer->planets->allPlanets()),
+                        $currentPlayer->getId()
                     );
 
                     foreach ($currentPlayer->planets->allPlanets() as $planet) {

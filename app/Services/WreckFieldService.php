@@ -70,33 +70,6 @@ class WreckFieldService
     }
 
     /**
-     * Load an existing wreck field or create a new empty one in memory for the given coordinates.
-     *
-     * @param Coordinate $coordinates
-     */
-    public function loadOrCreateForCoordinates(Coordinate $coordinates): void
-    {
-        $wreckField = WreckField::where('galaxy', $coordinates->galaxy)
-            ->where('system', $coordinates->system)
-            ->where('planet', $coordinates->position)
-            ->first();
-
-        if (!$wreckField) {
-            $wreckField = new WreckField();
-            $wreckField->galaxy = $coordinates->galaxy;
-            $wreckField->system = $coordinates->system;
-            $wreckField->planet = $coordinates->position;
-            $wreckField->owner_player_id = $this->playerService->getId();
-            $wreckField->created_at = now();
-            $wreckField->expires_at = now()->addHours($this->settingsService->wreckFieldLifetimeHours());
-            $wreckField->status = 'active';
-            $wreckField->ship_data = [];
-        }
-
-        $this->wreckField = $wreckField;
-    }
-
-    /**
      * Load wreck field by coordinate only if it exists.
      *
      * @param Coordinate $coordinate
@@ -106,10 +79,17 @@ class WreckFieldService
      */
     public function loadForCoordinates(Coordinate $coordinate): bool
     {
-        // Fetch wreck field model
+        // Wreck fields of a former owner of these coordinates can still exist, so look for the player's own only. The
+        // order is the one of getAllWreckFieldsForCurrentPlanet(), so that repairing and burning act on the wreck
+        // field the page shows.
         $wreckField = WreckField::where('galaxy', $coordinate->galaxy)
             ->where('system', $coordinate->system)
             ->where('planet', $coordinate->position)
+            ->where('owner_player_id', $this->playerService->getId())
+            ->whereIn('status', ['active', 'repairing', 'blocked', 'completed'])
+            ->orderByRaw('expires_at < ?', [now()])
+            ->orderByRaw("FIELD(status, 'repairing', 'active', 'blocked', 'completed')")
+            ->orderBy('created_at')
             ->first();
 
         if ($wreckField !== null) {
@@ -121,21 +101,15 @@ class WreckFieldService
     }
 
     /**
-     * Load an active or blocked wreck field for the given coordinates.
-     * Prefers active over blocked, and skips repairing wreck fields.
-     *
-     * @param Coordinate $coordinate
-     * @return bool True if a non-repairing wreck field was loaded successfully, false otherwise.
-     */
-    /**
      * The active or blocked wreck fields at a list of coordinates in one query, keyed by "galaxy:system:position"
-     * (see coordinateKey()), each found like loadActiveOrBlockedForCoordinates() finds it (active before blocked).
+     * (see coordinateKey()), active before blocked.
      * For lists such as the planet bar, which would otherwise query once per planet.
      *
      * @param array<Coordinate> $coordinates
+     * @param int $ownerPlayerId Only this player's wreck fields.
      * @return array<string, WreckField>
      */
-    public static function activeOrBlockedAtCoordinates(array $coordinates): array
+    public static function activeOrBlockedAtCoordinates(array $coordinates, int $ownerPlayerId): array
     {
         $unique = [];
         foreach ($coordinates as $coordinate) {
@@ -152,6 +126,7 @@ class WreckFieldService
                     ->where('planet', $coordinate->position));
             }
         })
+            ->where('owner_player_id', $ownerPlayerId)
             ->whereIn('status', ['active', 'blocked'])
             ->orderByRaw("FIELD(status, 'active', 'blocked')")
             ->orderBy('id')
@@ -176,25 +151,6 @@ class WreckFieldService
         return $coordinate->galaxy . ':' . $coordinate->system . ':' . $coordinate->position;
     }
 
-    public function loadActiveOrBlockedForCoordinates(Coordinate $coordinate): bool
-    {
-        // Fetch active or blocked wreck field model
-        // Prefer active over blocked
-        $wreckField = WreckField::where('galaxy', $coordinate->galaxy)
-            ->where('system', $coordinate->system)
-            ->where('planet', $coordinate->position)
-            ->whereIn('status', ['active', 'blocked'])
-            ->orderByRaw("FIELD(status, 'active', 'blocked')")
-            ->first();
-
-        if ($wreckField !== null) {
-            $this->wreckField = $wreckField;
-            return true;
-        }
-
-        return false;
-    }
-
     /**
      * Get the coordinates of the wreck field.
      */
@@ -214,9 +170,7 @@ class WreckFieldService
      */
     public function reload(): void
     {
-        if ($this->wreckField) {
-            $this->loadForCoordinates($this->getCoordinates());
-        }
+        $this->wreckField?->refresh();
     }
 
     /**
