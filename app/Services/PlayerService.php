@@ -346,6 +346,17 @@ class PlayerService
     }
 
     /**
+     * Whether the player's planets can't be attacked, probed, hit by missiles or lose their moon: Legor always, admins
+     * unless they play as normal players.
+     *
+     * @return bool
+     */
+    public function isProtectedFromAttacks(): bool
+    {
+        return $this->user->username === 'Legor' || $this->isAdminInGamePlay();
+    }
+
+    /**
      * Checks if the player is currently banned.
      *
      * @return bool

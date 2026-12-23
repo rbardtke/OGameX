@@ -7,7 +7,10 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Date;
 use OGame\Enums\AllianceClass;
+use OGame\Factories\PlanetServiceFactory;
 use OGame\Factories\PlayerServiceFactory;
+use OGame\GameMissions\MoonDestructionMission;
+use OGame\GameObjects\Models\Units\UnitCollection;
 use OGame\Models\Enums\PlanetType;
 use OGame\Models\FleetMission;
 use OGame\Models\Highscore;
@@ -308,5 +311,67 @@ class AdminsPlayAsNormalPlayersTest extends MoonTestCase
 
         $this->post(route('admin.serversettings.update'), $form)->assertRedirect();
         $this->assertFalse($settings->adminsPlayAsNormalPlayers());
+    }
+
+    public function testGalaxyOffersNoHostileMissionsAgainstAdminWhenSettingOff(): void
+    {
+        $this->planetAddUnit('espionage_probe', 5);
+        $this->playerSetResearchLevel('espionage_technology', 5);
+        $this->playerSetResearchLevel('impulse_drive', 10);
+        $planet = $this->createForeignAdminPlanet();
+
+        foreach ([false, true] as $normalPlayers) {
+            $this->setAdminsPlayAsNormalPlayers($normalPlayers);
+            $row = $this->galaxyRowOf($planet);
+            $missionTypes = array_column($row['planets'][0]['availableMissions'], 'missionType');
+
+            $this->assertContains(3, $missionTypes);
+            $this->assertSame($normalPlayers, in_array(1, $missionTypes, true));
+            $this->assertSame($normalPlayers, in_array(6, $missionTypes, true));
+            $this->assertSame($normalPlayers, $row['actions']['canEspionage']);
+            $this->assertSame($normalPlayers, $row['actions']['canMissileAttack']);
+        }
+    }
+
+    public function testMissilesOnAdminFollowSetting(): void
+    {
+        $this->planetAddUnit('interplanetary_missile', 5);
+        $this->playerSetResearchLevel('impulse_drive', 10);
+        $planet = $this->createForeignAdminPlanet();
+        $coordinates = $planet->getPlanetCoordinates();
+        $this->get('/');
+        $request = [
+            '_token' => csrf_token(),
+            'galaxy' => $coordinates->galaxy,
+            'system' => $coordinates->system,
+            'position' => $coordinates->position,
+            'type' => PlanetType::Planet->value,
+            'missile_count' => 1,
+            'target_priority' => 0,
+        ];
+
+        $this->setAdminsPlayAsNormalPlayers(false);
+        $this->post(route('galaxy.missile-attack'), $request)->assertStatus(403);
+        $this->assertDatabaseMissing('fleet_missions', ['planet_id_to' => $planet->getPlanetId()]);
+
+        $this->setAdminsPlayAsNormalPlayers(true);
+        $this->post(route('galaxy.missile-attack'), $request)->assertOk();
+        $this->assertDatabaseHas('fleet_missions', ['planet_id_to' => $planet->getPlanetId()]);
+    }
+
+    public function testMoonDestructionOfAdminFollowsSetting(): void
+    {
+        $planet = $this->createForeignAdminPlanet();
+        $moon = resolve(PlanetServiceFactory::class)->createMoonForPlanet($planet, 2000000, 20);
+        $this->planetAddUnit('deathstar', 1);
+        $units = new UnitCollection();
+        $units->addUnit(ObjectService::getShipObjectByMachineName('deathstar'), 1);
+        $mission = resolve(MoonDestructionMission::class);
+
+        foreach ([false, true] as $normalPlayers) {
+            $this->setAdminsPlayAsNormalPlayers($normalPlayers);
+            $status = $mission->isMissionPossible($this->planetService, $moon->getPlanetCoordinates(), PlanetType::Moon, $units);
+            $this->assertSame($normalPlayers, $status->possible);
+        }
     }
 }

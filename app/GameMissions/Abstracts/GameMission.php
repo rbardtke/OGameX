@@ -653,7 +653,8 @@ abstract class GameMission
      */
     protected function checkAdminProtection(PlanetService|null $targetPlanet, string $errorMessage): MissionPossibleStatus|null
     {
-        if ($targetPlanet !== null && $targetPlanet->getPlayer()?->getUsername(false) === 'Legor') {
+        // An abandoned planet is no longer the admin's.
+        if ($targetPlanet !== null && !$targetPlanet->isDestroyed() && $targetPlanet->getPlayer()?->isProtectedFromAttacks()) {
             return new MissionPossibleStatus(false, $errorMessage);
         }
         return null;

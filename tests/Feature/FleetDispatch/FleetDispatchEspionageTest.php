@@ -14,6 +14,7 @@ use OGame\Models\User;
 use OGame\Services\DebrisFieldService;
 use OGame\Services\FleetMissionService;
 use OGame\Services\ObjectService;
+use OGame\Services\PlanetService;
 use OGame\Services\SettingsService;
 use Tests\FleetDispatchTestCase;
 
@@ -614,12 +615,9 @@ class FleetDispatchEspionageTest extends FleetDispatchTestCase
     }
 
     /**
-     * Probes a foreign admin's planet with the "admins play as normal players" setting on or off and returns the
-     * resulting espionage report and the admin's plain username.
-     *
-     * @return array{0: EspionageReport, 1: string}
+     * Creates a foreign admin's planet, with the "admins play as normal players" setting on or off.
      */
-    private function spyOnAdmin(bool $adminsPlayAsNormalPlayers): array
+    private function createAdminTarget(bool $adminsPlayAsNormalPlayers): PlanetService
     {
         $this->basicSetup();
         resolve(SettingsService::class)->set('admins_play_as_normal_players', $adminsPlayAsNormalPlayers ? 1 : 0);
@@ -628,7 +626,17 @@ class FleetDispatchEspionageTest extends FleetDispatchTestCase
         $adminId = $adminPlanet->getPlayer()?->getId();
         $this->assertNotNull($adminId);
         User::findOrFail($adminId)->assignRole('admin');
-        $admin = resolve(PlayerServiceFactory::class)->make($adminId, true);
+        resolve(PlayerServiceFactory::class)->make($adminId, true);
+
+        return $adminPlanet;
+    }
+
+    /**
+     * With the setting on, an admin's planet is probed like any other and the report shows a normal player.
+     */
+    public function testEspionageOfAdminWithAdminsPlayingAsNormalPlayers(): void
+    {
+        $adminPlanet = $this->createAdminTarget(true);
 
         $unitCollection = new UnitCollection();
         $unitCollection->addUnit(ObjectService::getUnitObjectByMachineName('espionage_probe'), 1);
@@ -638,28 +646,22 @@ class FleetDispatchEspionageTest extends FleetDispatchTestCase
         $this->travel(10)->hours();
         $this->get('/overview')->assertStatus(200);
 
-        $report = EspionageReport::query()->where('planet_user_id', $adminId)->orderByDesc('id')->first();
+        $report = EspionageReport::query()->where('planet_user_id', $adminPlanet->getPlayer()?->getId())->orderByDesc('id')->first();
         $this->assertNotNull($report, 'No espionage report of the admin planet was created.');
-
-        return [$report, $admin->getUsername(false)];
+        $this->assertSame($adminPlanet->getPlayer()?->getUsername(false), $report->player_info['player_name']);
     }
 
     /**
-     * With the setting on, an admin's planet is probed like any other and the report shows a normal player.
+     * With the setting off (default), an admin's planet can't be probed.
      */
-    public function testEspionageOfAdminWithAdminsPlayingAsNormalPlayers(): void
+    public function testEspionageOfAdminWithSettingOffIsRefused(): void
     {
-        [$report, $adminName] = $this->spyOnAdmin(true);
-        $this->assertSame($adminName, $report->player_info['player_name']);
-    }
+        $adminPlanet = $this->createAdminTarget(false);
 
-    /**
-     * With the setting off (default), probing an admin's planet keeps working as before and the report marks the
-     * admin.
-     */
-    public function testEspionageOfAdminWithSettingOff(): void
-    {
-        [$report] = $this->spyOnAdmin(false);
-        $this->assertStringContainsString('status_abbr_admin', (string)$report->player_info['player_name']);
+        $unitCollection = new UnitCollection();
+        $unitCollection->addUnit(ObjectService::getUnitObjectByMachineName('espionage_probe'), 1);
+        $this->dispatchFleet($adminPlanet->getPlanetCoordinates(), $unitCollection, new Resources(0, 0, 0, 0), PlanetType::Planet, 0, false);
+
+        $this->assertDatabaseMissing('fleet_missions', ['planet_id_to' => $adminPlanet->getPlanetId()]);
     }
 }

@@ -1895,10 +1895,9 @@ class FleetDispatchAttackTest extends FleetDispatchTestCase
     }
 
     /**
-     * Attacks a foreign admin's planet with the "admins play as normal players" setting on or off: the attack is
-     * dispatched and fought like against any other player.
+     * Creates a foreign admin's planet, with the "admins play as normal players" setting on or off.
      */
-    private function attackAdmin(bool $adminsPlayAsNormalPlayers): void
+    private function createAdminTarget(bool $adminsPlayAsNormalPlayers): PlanetService
     {
         $this->basicSetup();
         resolve(SettingsService::class)->set('admins_play_as_normal_players', $adminsPlayAsNormalPlayers ? 1 : 0);
@@ -1909,6 +1908,16 @@ class FleetDispatchAttackTest extends FleetDispatchTestCase
         User::findOrFail($adminId)->assignRole('admin');
         resolve(PlayerServiceFactory::class)->make($adminId, true);
 
+        return $adminPlanet;
+    }
+
+    /**
+     * With the setting on, an admin's planet can be attacked like any other.
+     */
+    public function testAttackOnAdminWithAdminsPlayingAsNormalPlayers(): void
+    {
+        $adminPlanet = $this->createAdminTarget(true);
+
         $unitCollection = new UnitCollection();
         $unitCollection->addUnit(ObjectService::getUnitObjectByMachineName('light_fighter'), 1);
         $this->checkTargetFleet($adminPlanet->getPlanetCoordinates(), $unitCollection, PlanetType::Planet, true);
@@ -1918,25 +1927,22 @@ class FleetDispatchAttackTest extends FleetDispatchTestCase
         $this->get('/overview')->assertStatus(200);
 
         $this->assertTrue(
-            BattleReport::query()->where('planet_user_id', $adminId)->exists(),
+            BattleReport::query()->where('planet_user_id', $adminPlanet->getPlayer()?->getId())->exists(),
             'No battle report of the attack on the admin planet was created.'
         );
     }
 
     /**
-     * With the setting on, an admin's planet can be attacked like any other.
+     * With the setting off (default), an admin's planet can't be attacked.
      */
-    public function testAttackOnAdminWithAdminsPlayingAsNormalPlayers(): void
+    public function testAttackOnAdminWithSettingOffIsRefused(): void
     {
-        $this->attackAdmin(true);
-    }
+        $adminPlanet = $this->createAdminTarget(false);
 
-    /**
-     * With the setting off (default), the server allows an attack on an admin (only Legor is protected); the setting
-     * must not change that.
-     */
-    public function testAttackOnAdminWithSettingOff(): void
-    {
-        $this->attackAdmin(false);
+        $unitCollection = new UnitCollection();
+        $unitCollection->addUnit(ObjectService::getUnitObjectByMachineName('light_fighter'), 1);
+        $this->dispatchFleet($adminPlanet->getPlanetCoordinates(), $unitCollection, new Resources(0, 0, 0, 0), PlanetType::Planet, 0, false);
+
+        $this->assertDatabaseMissing('fleet_missions', ['planet_id_to' => $adminPlanet->getPlanetId()]);
     }
 }

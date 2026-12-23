@@ -342,11 +342,11 @@ class GalaxyController extends OGameController
         }
 
         if ($targetPlayer->getId() !== $this->playerService->getId()) {
-            // Skip aggressive missions (Espionage, Attack) against Legor
-            $isLegor = $targetPlayer->getUsername(false) === 'Legor';
+            // Skip aggressive missions (Espionage, Attack, Moon Destruction) against admins and Legor
+            $isProtected = $targetPlayer->isProtectedFromAttacks();
 
-            if (!$isLegor) {
-                // Espionage (only if foreign planet and not Legor).
+            if (!$isProtected) {
+                // Espionage (only if foreign planet and not protected).
                 $availableMissions[] = [
                     'missionType' => 6,
                     'canSpy' => true,
@@ -356,7 +356,7 @@ class GalaxyController extends OGameController
                     'name' => __('t_ingame.fleet.mission_espionage'),
                 ];
 
-                // Attack (only if foreign planet and not Legor).
+                // Attack (only if foreign planet and not protected).
                 $availableMissions[] = [
                     'missionType' => 1,
                     'link' => route('fleet.index', ['galaxy' => $galaxy, 'system' => $system, 'position' => $position, 'type' => $planet->getPlanetType()->value, 'mission' => 1]),
@@ -378,7 +378,7 @@ class GalaxyController extends OGameController
             }
 
             // Moon destruction (only if planet is a moon).
-            if ($planet->isMoon()) {
+            if ($planet->isMoon() && !$isProtected) {
                 $availableMissions[] = [
                     'missionType' => 10,
                     'link' => route('fleet.index', ['galaxy' => $galaxy, 'system' => $system, 'position' => $position, 'type' => $planet->getPlanetType()->value, 'mission' => 10]),
@@ -411,7 +411,8 @@ class GalaxyController extends OGameController
     {
         // Check if the current planet of the player has enough espionage probes and research level
         // to be able to spy on the target planet.
-        $canEspionage = $this->playerService->planets->current()->getObjectAmount('espionage_probe') > 0 && $this->playerService->getResearchLevel('espionage_technology') > 0;
+        $isProtected = $planet->getPlayer()?->isProtectedFromAttacks() ?? false;
+        $canEspionage = !$isProtected && $this->playerService->planets->current()->getObjectAmount('espionage_probe') > 0 && $this->playerService->getResearchLevel('espionage_technology') > 0;
 
         // Check if current planet is a moon with sensor phalanx and target is in range
         // Note: Moons cannot be scanned (OGame rule)
@@ -457,12 +458,12 @@ class GalaxyController extends OGameController
             && !$planet->getPlayer()?->isAdminInGamePlay();
 
         // Check if missile attack is possible:
-        // - Must be foreign planet (not own)
+        // - Must be foreign planet (not own) and not an admin's
         // - Target must be within range (missiles = 0 is allowed: overlay shows disabled button)
         $canMissileAttack = false;
         $missileAttackLink = route('galaxy.index');
 
-        if ($planet->getPlayer()?->getId() !== $this->playerService->getId()) {
+        if (!$isProtected && $planet->getPlayer()?->getId() !== $this->playerService->getId()) {
             $currentPlanet = $this->playerService->planets->current();
             $missileRange = $this->playerService->getMissileRange();
             $targetCoordinate = new Coordinate($galaxy, $system, $position);
@@ -961,6 +962,11 @@ class GalaxyController extends OGameController
             return view('ingame.galaxy.missileattack', $data);
         }
 
+        if ($targetPlanet->getPlayer()?->isProtectedFromAttacks()) {
+            $data['error'] = __('This planet belongs to an administrator and cannot be attacked.');
+            return view('ingame.galaxy.missileattack', $data);
+        }
+
         // Check if target is within range
         $distance = $this->calculateSystemDistance($currentPlanet->getPlanetCoordinates(), $targetCoordinate);
         if ($distance > $data['missile_range']) {
@@ -1061,6 +1067,13 @@ class GalaxyController extends OGameController
             return response()->json([
                 'success' => false,
                 'error' => __('You cannot attack your own planet'),
+            ], 403);
+        }
+
+        if ($targetPlanet->getPlayer()?->isProtectedFromAttacks()) {
+            return response()->json([
+                'success' => false,
+                'error' => __('This planet belongs to an administrator and cannot be attacked.'),
             ], 403);
         }
 

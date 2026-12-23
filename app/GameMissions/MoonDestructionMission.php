@@ -67,6 +67,10 @@ class MoonDestructionMission extends GameMission
             return new MissionPossibleStatus(false, __('You cannot destroy your own moon.'));
         }
 
+        if ($adminCheck = $this->checkAdminProtection($targetMoon, __('This planet belongs to an administrator and cannot be attacked.'))) {
+            return $adminCheck;
+        }
+
         // Fleet must contain at least one Deathstar
         $deathstarCount = 0;
         foreach ($units->units as $unit) {
