@@ -20,6 +20,7 @@ use OGame\Enums\LifeformQueueKind;
 use OGame\Factories\GameMessageFactory;
 use OGame\Factories\GameMissionFactory;
 use OGame\Services\DirectiveRegistry;
+use OGame\Services\EventRegistry;
 use OGame\Services\ModuleSlotService;
 use OGame\Services\ObjectService;
 use OGame\Services\PlanetService;
@@ -79,6 +80,14 @@ class LifeformServiceProvider extends ModuleServiceProvider
 
         // Directive VI – Alien Life and its mission types.
         LifeformDirectives::register($this->app->make(DirectiveRegistry::class));
+
+        // The Artefact Shop's event, for its banner.
+        $this->app->make(EventRegistry::class)->add(
+            'artefact_shop',
+            static fn (): string => (string)__('t_items.artefact_shop.title'),
+            static fn (int $time): bool => resolve(ArtefactShopService::class)->isActive($time),
+            static fn (): string => route('artefactshop.index'),
+        );
     }
 
     /**

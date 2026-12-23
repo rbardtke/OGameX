@@ -25,12 +25,14 @@ use OGame\Models\User;
 use OGame\Observers\UserObserver;
 use OGame\Services\ClassicOutgamePages;
 use OGame\Services\DirectiveRegistry;
+use OGame\Services\EventRegistry;
 use OGame\Services\ItemActivationService;
 use OGame\Services\NullLifeforms;
 use OGame\Services\NullOrion;
 use OGame\Services\PlayerService;
 use OGame\Services\SettingsService;
 use OGame\Services\SingleLoginUniverse;
+use OGame\Services\UniverseRewardsService;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -97,6 +99,18 @@ class AppServiceProvider extends ServiceProvider
     {
         // Directives: core's and those the enabled modules add (one registry per application).
         $this->app->singleton(DirectiveRegistry::class);
+        // Timed events: core's and those the enabled modules add.
+        $this->app->singleton(static function (): EventRegistry {
+            $events = new EventRegistry();
+            $events->add(
+                'universe_rewards',
+                static fn (): string => (string)__('t_rewards.title'),
+                static fn (int $time): bool => resolve(UniverseRewardsService::class)->isActive($time),
+                static fn (): string => route('universerewards.index'),
+            );
+
+            return $events;
+        });
         $this->app->singleton(function ($app): SettingsService {
             return new SettingsService();
         });

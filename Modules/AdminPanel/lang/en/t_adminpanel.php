@@ -16,6 +16,7 @@ return [
     'nav_server_administration' => 'Server administration',
     'nav_fleet_timing' => 'Fleet timing',
     'nav_universe_rewards' => 'Universe Rewards',
+    'nav_banners' => 'Event banners',
     'nav_artefact_shop' => 'Artefact Shop',
     'nav_shop_categories' => 'Shop categories',
     'nav_rules' => 'Rules & Legal',

@@ -7,6 +7,7 @@ use Modules\Lifeform\GameConstants\ArtefactShopConstants;
 use Modules\Lifeform\Services\ArtefactShopService;
 use OGame\Enums\Officer;
 use OGame\Models\User;
+use OGame\Services\EventRegistry;
 use OGame\Services\ItemActivationService;
 use OGame\Services\ItemService;
 use OGame\Services\PlayerService;
@@ -68,6 +69,20 @@ class ArtefactShopTest extends IsolatedAccountTestCase
 
         $this->expectException(RuntimeException::class);
         $shop->buy($this->player(), 1, 0);
+    }
+
+    /**
+     * The event is known to the game's event list (event banners) and runs there with the shop.
+     */
+    public function testShopIsARegisteredEvent(): void
+    {
+        $events = resolve(EventRegistry::class);
+        $this->assertTrue($events->has('artefact_shop'));
+        $this->assertFalse($events->isActive('artefact_shop'));
+        $this->startEvent();
+        $this->assertTrue($events->isActive('artefact_shop'));
+        $this->assertFalse($events->isActive('artefact_shop', $this->start - 1));
+        $this->assertStringEndsWith('/artefact-shop', (string)$events->url('artefact_shop'));
     }
 
     /**

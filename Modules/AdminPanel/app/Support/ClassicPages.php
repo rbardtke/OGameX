@@ -4,6 +4,7 @@ namespace Modules\AdminPanel\Support;
 
 use Illuminate\Support\Facades\Route;
 use Modules\Lifeform\Http\Controllers\Admin\ArtefactShopController;
+use OGame\Http\Controllers\Admin\BannersController;
 use OGame\Http\Controllers\Admin\DeveloperShortcutsController;
 use OGame\Http\Controllers\Admin\FleetTimingController;
 use OGame\Http\Controllers\Admin\ModulesController;
@@ -31,6 +32,7 @@ final class ClassicPages
         'developer-shortcuts' => ['controller' => DeveloperShortcutsController::class, 'route' => 'admin.developershortcuts.index', 'label' => 'nav_developer_shortcuts'],
         'fleet-timing' => ['controller' => FleetTimingController::class, 'route' => 'admin.fleettiming.index', 'label' => 'nav_fleet_timing'],
         'universe-rewards' => ['controller' => UniverseRewardsController::class, 'route' => 'admin.universerewards.index', 'label' => 'nav_universe_rewards'],
+        'banners' => ['controller' => BannersController::class, 'route' => 'admin.banners.index', 'label' => 'nav_banners'],
         'artefact-shop' => ['controller' => ArtefactShopController::class, 'route' => 'admin.artefactshop.index', 'label' => 'nav_artefact_shop'],
         'shop-categories' => ['controller' => ShopCategoriesController::class, 'route' => 'admin.shopcategories.index', 'label' => 'nav_shop_categories'],
         'rules' => ['controller' => RulesController::class, 'route' => 'admin.rules.index', 'label' => 'nav_rules'],

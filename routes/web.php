@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use OGame\Http\Controllers\Admin\BannersController as AdminBannersController;
 use OGame\Http\Controllers\Admin\DeveloperShortcutsController;
 use OGame\Http\Controllers\Admin\FleetTimingController;
 use OGame\Http\Controllers\Admin\ModulesController;
@@ -11,6 +12,7 @@ use OGame\Http\Controllers\Admin\ShopCategoriesController as AdminShopCategories
 use OGame\Http\Controllers\Admin\UniverseRewardsController as AdminUniverseRewardsController;
 use OGame\Http\Controllers\AllianceController;
 use OGame\Http\Controllers\AllianceDepotController;
+use OGame\Http\Controllers\BannerImageController;
 use OGame\Http\Controllers\BuddiesController;
 use OGame\Http\Controllers\ChangeNickController;
 use OGame\Http\Controllers\CharacterClassController;
@@ -310,6 +312,8 @@ Route::middleware(['auth', 'globalgame', 'locale', 'admin'])->group(function () 
 
     Route::get('/admin/shop-categories', [AdminShopCategoriesController::class, 'index'])->name('admin.shopcategories.index');
     Route::post('/admin/shop-categories', [AdminShopCategoriesController::class, 'update'])->name('admin.shopcategories.update');
+    Route::get('/admin/banners', [AdminBannersController::class, 'index'])->name('admin.banners.index');
+    Route::post('/admin/banners', [AdminBannersController::class, 'update'])->name('admin.banners.update');
     Route::get('/admin/universe-rewards', [AdminUniverseRewardsController::class, 'index'])->name('admin.universerewards.index');
     Route::post('/admin/universe-rewards', [AdminUniverseRewardsController::class, 'update'])->name('admin.universerewards.update');
 
@@ -344,3 +348,6 @@ Route::middleware(['auth', 'globalgame', 'locale', 'admin'])->group(function () 
     Route::post('/admin/developershortcuts/create-debris', [DeveloperShortcutsController::class, 'createDebris'])->name('admin.developershortcuts.create-debris');
     Route::post('/admin/developershortcuts/update-dark-matter', [DeveloperShortcutsController::class, 'updateDarkMatter'])->name('admin.developershortcuts.update-dark-matter');
 });
+
+// Uploaded banner pictures: no session, so browsers and proxies can keep them.
+Route::get('/banner-image/{file}', [BannerImageController::class, 'show'])->withoutMiddleware('web')->name('banner.image');

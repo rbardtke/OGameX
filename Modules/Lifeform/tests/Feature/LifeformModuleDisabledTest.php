@@ -10,6 +10,7 @@ use OGame\Contracts\Lifeforms;
 use OGame\Factories\GameMessageFactory;
 use OGame\Factories\GameMissionFactory;
 use OGame\Factories\PlayerServiceFactory;
+use OGame\Services\EventRegistry;
 use OGame\Services\NullLifeforms;
 use OGame\Services\ObjectService;
 use OGame\Services\SettingsService;
@@ -36,6 +37,7 @@ class LifeformModuleDisabledTest extends IsolatedAccountTestCase
         $this->assertSame([], ObjectService::getLifeformBuildingObjects());
         $this->assertSame([], ObjectService::getLifeformResearchObjects());
         $this->assertFalse(GameMissionFactory::isRegistered(18));
+        $this->assertFalse(resolve(EventRegistry::class)->has('artefact_shop'));
         $this->assertFalse(GameMessageFactory::isRegistered('lifeform_discovery'));
         $this->assertFalse(GameMessageFactory::isRegistered('lifeform_queue_canceled'));
     }

@@ -52,7 +52,7 @@
 
         #adminbar ul li {
             display: inline;
-            margin-right: 4px;
+            margin-right: 0;
         }
 
         #adminbar ul li:last-child {
@@ -62,7 +62,7 @@
         #adminbar ul li a {
             color: #fff;
             background-color: #333;
-            padding: 3px 7px;
+            padding: 3px 5px;
             text-decoration: none;
             border-radius: 3px;
             font-size: 11px;
@@ -94,6 +94,7 @@
                 <li><a class="{{(Request::is('admin/server-settings') ? 'active' : '') }}" href="{{ route('admin.serversettings.index') }}">Server settings</a></li>
                 <li><a class="{{(Request::is('admin/shop-categories') ? 'active' : '') }}" href="{{ route('admin.shopcategories.index') }}">{{ __('t_items.shop_categories.admin_title') }}</a></li>
                 <li><a class="{{(Request::is('admin/universe-rewards') ? 'active' : '') }}" href="{{ route('admin.universerewards.index') }}">{{ __('t_rewards.title') }}</a></li>
+                <li><a class="{{(Request::is('admin/banners') ? 'active' : '') }}" href="{{ route('admin.banners.index') }}">{{ __('t_banners.menu') }}</a></li>
                 <li><a class="{{(Request::is('admin/fleet-timing*') ? 'active' : '') }}" href="{{ route('admin.fleettiming.index') }}">Fleet Timing</a></li>
                 <li><a class="{{(Request::is('admin/rules') ? 'active' : '') }}" href="{{ route('admin.rules.index') }}">Rules & Legal</a></li>
                 <li><a class="{{(Request::is('admin/server-administration*') ? 'active' : '') }}" href="{{ route('admin.server-administration.index') }}">Server admin</a></li>
