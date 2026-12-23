@@ -3,6 +3,7 @@
 namespace OGame\Http\Controllers;
 
 use Exception;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -1417,6 +1418,9 @@ class FleetController extends OGameController
                 $unit_id = (int)str_replace('am', '', $key);
                 // Create GameObject
                 $unitObject = ObjectService::getUnitObjectById($unit_id);
+                if ((int)$value < 0) {
+                    throw new HttpResponseException($this->validationErrorResponse(__('t_ingame.fleet.err_negative_ships')));
+                }
                 $units->addUnit($unitObject, (int)$value);
             }
         }

@@ -2,7 +2,6 @@
 
 namespace OGame\GameMissions;
 
-use Exception;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use OGame\Contracts\Lifeforms;
@@ -121,179 +120,167 @@ class MissileMission extends GameMission
      */
     protected function processArrival(FleetMission $mission): void
     {
-        try {
-            if ($mission->planet_id_to === null || $mission->planet_id_from === null) {
-                Log::error('Missile mission: Invalid planet IDs', [
-                    'mission_id' => $mission->id,
-                    'planet_id_from' => $mission->planet_id_from,
-                    'planet_id_to' => $mission->planet_id_to,
-                ]);
-                $mission->processed = 1;
-                $mission->save();
-                return;
-            }
-
-            $defenderTarget = $this->planetServiceFactory->make($mission->planet_id_to, true);
-            $attackerPlanet = $this->planetServiceFactory->make($mission->planet_id_from, true);
-
-            if (!$defenderTarget || !$attackerPlanet) {
-                Log::error('Missile mission: Invalid planet IDs', [
-                    'mission_id' => $mission->id,
-                    'planet_id_from' => $mission->planet_id_from,
-                    'planet_id_to' => $mission->planet_id_to,
-                ]);
-                $mission->processed = 1;
-                $mission->save();
-                return;
-            }
-
-            // Trigger defender target update
-            $defenderTarget->update();
-
-            // Get players for technology levels
-            $attackerPlayer = $attackerPlanet->getPlayer();
-            $defenderPlayer = $defenderTarget->getPlayer();
-
-            if ($attackerPlayer === null || $defenderPlayer === null) {
-                throw new RuntimeException('Missile mission attacker or defender planet has no owner.');
-            }
-
-            // Get number of missiles sent (now stored in dedicated column!)
-            $missileCount = (int)$mission->interplanetary_missile;
-
-            // Get defender's ABM count - including parent planet if target is a moon
-            $targetAbmCount = $defenderTarget->getObjectAmount('anti_ballistic_missile');
-            $parentPlanetAbmCount = 0;
-            $parentPlanet = null;
-
-            // If target is a moon, also count ABMs from the parent planet
-            if ($defenderTarget->isMoon()) {
-                $coordinates = $defenderTarget->getPlanetCoordinates();
-                $parentPlanet = $this->planetServiceFactory->makeForCoordinate($coordinates, true, PlanetType::Planet);
-                if ($parentPlanet !== null) {
-                    $parentPlanet->update();
-                    $parentPlanetAbmCount = $parentPlanet->getObjectAmount('anti_ballistic_missile');
-                }
-            }
-
-            $totalAbmCount = $targetAbmCount + $parentPlanetAbmCount;
-
-            // Calculate how many missiles get through
-            $interceptedMissiles = min($missileCount, $totalAbmCount);
-            $effectiveMissiles = $missileCount - $interceptedMissiles;
-
-            Log::info('Missile Attack: ABM Interception', [
+        if ($mission->planet_id_to === null || $mission->planet_id_from === null) {
+            Log::error('Missile mission: Invalid planet IDs', [
                 'mission_id' => $mission->id,
-                'missiles_sent' => $missileCount,
-                'target_abm_count' => $targetAbmCount,
-                'parent_planet_abm_count' => $parentPlanetAbmCount,
-                'total_abm_count' => $totalAbmCount,
-                'intercepted_missiles' => $interceptedMissiles,
-                'effective_missiles' => $effectiveMissiles,
-                'target_coords' => $defenderTarget->getPlanetCoordinates()->asString(),
-                'target_type' => $defenderTarget->isMoon() ? 'moon' : 'planet',
+                'planet_id_from' => $mission->planet_id_from,
+                'planet_id_to' => $mission->planet_id_to,
             ]);
-
-            // Get defense counts BEFORE attack for reporting
-            $defensesBeforeAttack = [];
-            foreach (ObjectService::getDefenseObjects() as $defense) {
-                $amount = $defenderTarget->getObjectAmount($defense->machine_name);
-                if ($amount > 0) {
-                    $defensesBeforeAttack[$defense->machine_name] = [
-                        'name' => $defense->title,
-                        'before' => $amount,
-                    ];
-                }
-            }
-
-            // Calculate defense destruction with proper formula
-            $destroyedDefenses = $this->calculateDefenseDestruction(
-                $defenderTarget,
-                $defenderPlayer,
-                $effectiveMissiles,
-                $attackerPlayer,
-                $mission
-            );
-
-            // TRANSACTION SAFETY: Wrap ABM removal and defense destruction in atomic transaction
-            DB::transaction(function () use (
-                $interceptedMissiles,
-                $parentPlanet,
-                $parentPlanetAbmCount,
-                $defenderTarget,
-                $targetAbmCount,
-                $destroyedDefenses
-            ) {
-                // Remove intercepted ABMs - prioritize parent planet's ABMs first
-                if ($interceptedMissiles > 0) {
-                    // Use parent planet ABMs first
-                    if ($parentPlanet !== null && $parentPlanetAbmCount > 0) {
-                        $abmsUsedFromParent = min($interceptedMissiles, $parentPlanetAbmCount);
-                        $parentPlanet->removeUnit('anti_ballistic_missile', $abmsUsedFromParent);
-                        $parentPlanet->save();
-
-                        $remainingInterceptions = $interceptedMissiles - $abmsUsedFromParent;
-
-                        // Use moon ABMs if needed
-                        if ($remainingInterceptions > 0 && $targetAbmCount > 0) {
-                            $defenderTarget->removeUnit('anti_ballistic_missile', $remainingInterceptions);
-                        }
-                    } else {
-                        // Target is a planet or moon with no parent, just use target's ABMs
-                        $defenderTarget->removeUnit('anti_ballistic_missile', $interceptedMissiles);
-                    }
-                }
-
-                // Remove destroyed defenses
-                if ($destroyedDefenses->getAmount() > 0) {
-                    $defenderTarget->removeUnits($destroyedDefenses, false);
-                }
-
-                $defenderTarget->save();
-            });
-
-            // Get defense counts AFTER attack for reporting
-            foreach ($defensesBeforeAttack as $machineName => &$defenseData) {
-                $amountAfter = $defenderTarget->getObjectAmount($machineName);
-                $defenseData['after'] = $amountAfter;
-                $defenseData['destroyed'] = $defenseData['before'] - $amountAfter;
-            }
-
-            Log::info('Missile Attack: Defenses Destroyed', [
-                'mission_id' => $mission->id,
-                'total_destroyed' => $destroyedDefenses->getAmount(),
-                'destroyed_list' => $this->formatDestroyedDefenses($destroyedDefenses),
-            ]);
-
-            // Send battle reports to both players
-            $this->sendMissileAttackMessages(
-                $attackerPlanet,
-                $attackerPlayer,
-                $defenderTarget,
-                $defenderPlayer,
-                $missileCount,
-                $interceptedMissiles,
-                $effectiveMissiles,
-                $destroyedDefenses,
-                $defensesBeforeAttack,
-                $parentPlanet,
-                $parentPlanetAbmCount
-            );
-
-            // Mark mission as processed
             $mission->processed = 1;
             $mission->save();
-        } catch (Exception $e) {
-            Log::error('Missile mission processing failed', [
-                'mission_id' => $mission->id,
-                'error' => $e->getMessage(),
-                'trace' => $e->getTraceAsString(),
-            ]);
-
-            // Mark as processed even on error to prevent retry loops
-            $mission->processed = 1;
-            $mission->save();
+            return;
         }
+
+        $defenderTarget = $this->planetServiceFactory->make($mission->planet_id_to, true);
+        $attackerPlanet = $this->planetServiceFactory->make($mission->planet_id_from, true);
+
+        if (!$defenderTarget || !$attackerPlanet) {
+            Log::error('Missile mission: Invalid planet IDs', [
+                'mission_id' => $mission->id,
+                'planet_id_from' => $mission->planet_id_from,
+                'planet_id_to' => $mission->planet_id_to,
+            ]);
+            $mission->processed = 1;
+            $mission->save();
+            return;
+        }
+
+        // Trigger defender target update
+        $defenderTarget->update();
+
+        // Get players for technology levels
+        $attackerPlayer = $attackerPlanet->getPlayer();
+        $defenderPlayer = $defenderTarget->getPlayer();
+
+        if ($attackerPlayer === null || $defenderPlayer === null) {
+            throw new RuntimeException('Missile mission attacker or defender planet has no owner.');
+        }
+
+        // Get number of missiles sent (now stored in dedicated column!)
+        $missileCount = (int)$mission->interplanetary_missile;
+
+        // Get defender's ABM count - including parent planet if target is a moon
+        $targetAbmCount = $defenderTarget->getObjectAmount('anti_ballistic_missile');
+        $parentPlanetAbmCount = 0;
+        $parentPlanet = null;
+
+        // If target is a moon, also count ABMs from the parent planet
+        if ($defenderTarget->isMoon()) {
+            $coordinates = $defenderTarget->getPlanetCoordinates();
+            $parentPlanet = $this->planetServiceFactory->makeForCoordinate($coordinates, true, PlanetType::Planet);
+            if ($parentPlanet !== null) {
+                $parentPlanet->update();
+                $parentPlanetAbmCount = $parentPlanet->getObjectAmount('anti_ballistic_missile');
+            }
+        }
+
+        $totalAbmCount = $targetAbmCount + $parentPlanetAbmCount;
+
+        // Calculate how many missiles get through
+        $interceptedMissiles = min($missileCount, $totalAbmCount);
+        $effectiveMissiles = $missileCount - $interceptedMissiles;
+
+        Log::info('Missile Attack: ABM Interception', [
+            'mission_id' => $mission->id,
+            'missiles_sent' => $missileCount,
+            'target_abm_count' => $targetAbmCount,
+            'parent_planet_abm_count' => $parentPlanetAbmCount,
+            'total_abm_count' => $totalAbmCount,
+            'intercepted_missiles' => $interceptedMissiles,
+            'effective_missiles' => $effectiveMissiles,
+            'target_coords' => $defenderTarget->getPlanetCoordinates()->asString(),
+            'target_type' => $defenderTarget->isMoon() ? 'moon' : 'planet',
+        ]);
+
+        // Get defense counts BEFORE attack for reporting
+        $defensesBeforeAttack = [];
+        foreach (ObjectService::getDefenseObjects() as $defense) {
+            $amount = $defenderTarget->getObjectAmount($defense->machine_name);
+            if ($amount > 0) {
+                $defensesBeforeAttack[$defense->machine_name] = [
+                    'name' => $defense->title,
+                    'before' => $amount,
+                ];
+            }
+        }
+
+        // Calculate defense destruction with proper formula
+        $destroyedDefenses = $this->calculateDefenseDestruction(
+            $defenderTarget,
+            $defenderPlayer,
+            $effectiveMissiles,
+            $attackerPlayer,
+            $mission
+        );
+
+        // TRANSACTION SAFETY: Wrap ABM removal and defense destruction in atomic transaction
+        DB::transaction(function () use (
+            $interceptedMissiles,
+            $parentPlanet,
+            $parentPlanetAbmCount,
+            $defenderTarget,
+            $targetAbmCount,
+            $destroyedDefenses
+        ) {
+            // Remove intercepted ABMs - prioritize parent planet's ABMs first
+            if ($interceptedMissiles > 0) {
+                // Use parent planet ABMs first
+                if ($parentPlanet !== null && $parentPlanetAbmCount > 0) {
+                    $abmsUsedFromParent = min($interceptedMissiles, $parentPlanetAbmCount);
+                    $parentPlanet->removeUnit('anti_ballistic_missile', $abmsUsedFromParent);
+                    $parentPlanet->save();
+
+                    $remainingInterceptions = $interceptedMissiles - $abmsUsedFromParent;
+
+                    // Use moon ABMs if needed
+                    if ($remainingInterceptions > 0 && $targetAbmCount > 0) {
+                        $defenderTarget->removeUnit('anti_ballistic_missile', $remainingInterceptions);
+                    }
+                } else {
+                    // Target is a planet or moon with no parent, just use target's ABMs
+                    $defenderTarget->removeUnit('anti_ballistic_missile', $interceptedMissiles);
+                }
+            }
+
+            // Remove destroyed defenses
+            if ($destroyedDefenses->getAmount() > 0) {
+                $defenderTarget->removeUnits($destroyedDefenses, false);
+            }
+
+            $defenderTarget->save();
+        });
+
+        // Get defense counts AFTER attack for reporting
+        foreach ($defensesBeforeAttack as $machineName => &$defenseData) {
+            $amountAfter = $defenderTarget->getObjectAmount($machineName);
+            $defenseData['after'] = $amountAfter;
+            $defenseData['destroyed'] = $defenseData['before'] - $amountAfter;
+        }
+
+        Log::info('Missile Attack: Defenses Destroyed', [
+            'mission_id' => $mission->id,
+            'total_destroyed' => $destroyedDefenses->getAmount(),
+            'destroyed_list' => $this->formatDestroyedDefenses($destroyedDefenses),
+        ]);
+
+        // Send battle reports to both players
+        $this->sendMissileAttackMessages(
+            $attackerPlanet,
+            $attackerPlayer,
+            $defenderTarget,
+            $defenderPlayer,
+            $missileCount,
+            $interceptedMissiles,
+            $effectiveMissiles,
+            $destroyedDefenses,
+            $defensesBeforeAttack,
+            $parentPlanet,
+            $parentPlanetAbmCount
+        );
+
+        // Mark mission as processed
+        $mission->processed = 1;
+        $mission->save();
     }
 
     /**

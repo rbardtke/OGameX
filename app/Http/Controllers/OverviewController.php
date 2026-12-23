@@ -75,7 +75,7 @@ class OverviewController extends OGameController
         // Check if this planet has a moon or a planet on the same coordinates.
         // The other_planet is used for rendering the switch link to the other planet.
         $has_moon = $planet->hasMoon();
-        $has_planet = $planet->hasPlanet();
+        $has_planet = $planet->hasPlanet() && !$planet->planet()->isDestroyed();
         $other_planet = null;
         if ($has_moon) {
             $other_planet = $planet->moon();

@@ -4,6 +4,7 @@ namespace OGame\Factories;
 
 use Cache;
 use Illuminate\Support\Facades\Date;
+use Illuminate\Support\Facades\DB;
 use OGame\GameConstants\UniverseConstants;
 use OGame\Models\Enums\PlanetType;
 use OGame\Models\Planet;
@@ -80,6 +81,17 @@ class PlanetServiceFactory
     }
 
     /**
+     * Forget every loaded planet and player, e.g. when their changes were rolled back.
+     */
+    public function flush(): void
+    {
+        $this->planetInstancesByCoordinate = [];
+        $this->moonInstancesByCoordinate = [];
+        $this->instancesById = [];
+        $this->playerServiceFactory->flush();
+    }
+
+    /**
      * Drop cached PlanetService instances for a planet/moon so subsequent lookups reload from DB.
      */
     public function forgetPlanetCache(int $planetId, string|null $coordinateKey = null, PlanetType|null $type = null): void
@@ -115,7 +127,11 @@ class PlanetServiceFactory
             $planet = null;
 
             if ($reloadCache) {
-                $planet = Planet::find($planetId);
+                // Fleet missions change the planet and save it: lock it, which also reads the latest data instead of
+                // the state when the transaction began.
+                $planet = Planet::where('id', $planetId)
+                    ->when(DB::transactionLevel() > 0, fn ($query) => $query->lockForUpdate())
+                    ->first();
                 if ($planet === null) {
                     throw new RuntimeException('Planet not found.');
                 }

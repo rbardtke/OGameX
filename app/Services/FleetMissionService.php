@@ -5,6 +5,7 @@ namespace OGame\Services;
 use Exception;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Date;
+use Illuminate\Support\Facades\DB;
 use OGame\Contracts\Lifeforms;
 use OGame\Enums\FleetSpeedType;
 use OGame\Factories\GameMissionFactory;
@@ -464,7 +465,7 @@ class FleetMissionService
             })
             ->get();
 
-        // Filter based on mission type and hold time
+        // Filter based on mission type and hold time, in the order things happened.
         return $missions->filter(function ($mission) use ($currentTime) {
             // ACS Defend and Anomaly Encounter outbound: time_arrival includes hold time, process immediately when arrived
             $isHoldingIncludedOutbound = (FleetMission::isHoldingIncludedInArrival($mission->mission_type) && $mission->parent_id === null);
@@ -478,7 +479,10 @@ class FleetMissionService
             }
 
             return true;
-        });
+        })->sortBy(static fn (FleetMission $mission): array => [
+            $mission->time_arrival + (FleetMission::isHoldingIncludedInArrival($mission->mission_type) ? 0 : (int)$mission->time_holding),
+            $mission->id,
+        ])->values();
     }
 
     /**
@@ -584,8 +588,18 @@ class FleetMissionService
      */
     public function updateMission(FleetMission $mission): void
     {
-        // Load the mission object again from database to ensure we have the latest data.
-        $mission = $this->getFleetMissionById($mission->id, false);
+        // All or nothing, and the locks last until everything is saved.
+        DB::transaction(fn () => $this->processMission($mission));
+    }
+
+    /**
+     * Process a mission inside the transaction of updateMission().
+     */
+    private function processMission(FleetMission $mission): void
+    {
+        // Load the mission object again from database to ensure we have the latest data. The locking read also sees
+        // what another request committed after this transaction began.
+        $mission = $this->model->where('id', $mission->id)->lockForUpdate()->first();
         if ($mission === null) {
             return;
         }
@@ -613,8 +627,13 @@ class FleetMissionService
         if ($isAcsDefendOutbound && $mission->time_holding !== null && $mission->processed_hold == 0) {
             $physicalArrivalTime = $mission->time_arrival - $mission->time_holding;
 
-            // If we've reached physical arrival and haven't sent hold-processed messages yet
-            if ($physicalArrivalTime <= Date::now()->timestamp) {
+            if ($physicalArrivalTime <= Date::now()->timestamp && ($mission->planet_id_to === null || $mission->isTargetGoneAt($physicalArrivalTime))) {
+                // There is no planet or moon to hold at any more: the fleet turns around on arrival (see GameMission::process()).
+                $mission->time_arrival = $physicalArrivalTime;
+                $mission->time_holding = 0;
+                $mission->save();
+            } elseif ($physicalArrivalTime <= Date::now()->timestamp) {
+                // We've reached physical arrival and haven't sent hold-processed messages yet.
                 // Mark as processed_hold to avoid sending messages multiple times
                 $mission->processed_hold = 1;
                 $mission->save();
@@ -701,51 +720,70 @@ class FleetMissionService
             return;
         }
 
-        // Sanity check: only allow cancelling missions that have not yet arrived.
-        // For ACS Defend (type 5), time_arrival already includes the hold time, so when
-        // time_arrival < now the hold period has also expired and recall is no longer allowed.
-        // For other missions with hold time (e.g. expeditions), canceling is not allowed after arrival.
-        if ($mission->time_arrival < Date::now()->timestamp) {
-            return;
-        }
-
-        // Determine if this is an ACS Defend mission currently within its hold period.
-        // For ACS Defend: time_arrival = physical_arrival + time_holding
-        // The fleet is in hold when: (time_arrival - time_holding) <= now < time_arrival
-        // The processed flag may be set to 1 by AttackMission when the fleet is attacked during hold time,
-        // so we must allow recall in that case too.
-        $isAcsDefendInHoldTime = (
-            FleetMission::isHoldingIncludedInArrival($mission->mission_type)
-            && $mission->time_holding !== null
-            && $mission->time_holding > 0
-            && ($mission->time_arrival - $mission->time_holding) <= Date::now()->timestamp
-        );
-
-        // Sanity check: only allow canceling missions that have not been processed yet.
-        // Exception: ACS Defend missions can be recalled during hold time even if processed.
-        if ($mission->processed && !$isAcsDefendInHoldTime) {
-            return;
-        }
-
-        // If an ACS Defend fleet is recalled during hold time and the arrival messages have not
-        // been sent yet (processed_hold == 0), send them now. The fleet did physically arrive
-        // at the destination even though it is being recalled, so both sender and host must be
-        // informed. Without this, a recall before the first page load since physical arrival
-        // would skip the messages entirely because cancel() sets processed=1, causing the
-        // query in getArrivedMissionsByPlanetIds() to exclude this mission permanently.
-        if ($isAcsDefendInHoldTime && $mission->mission_type === 5 && $mission->processed_hold == 0) {
-            $this->sendAcsDefendArrivalMessages($mission);
-            $mission->processed_hold = 1;
-            $mission->save();
-        }
-
         $missionObject = $this->gameMissionFactory->getMissionById($mission->mission_type, [
             'fleetMissionService' => $this,
             'messageService' => $this->messageService,
         ]);
-        $missionObject->cancel($mission);
+        $missionObject->beforeCancel($mission);
 
-        // Directives: a mission asks to recall a fleet.
-        resolve(DirectiveService::class)->recordEvent($mission->user_id, 'recall');
+        DB::transaction(function () use ($mission, $missionObject) {
+            // Lock like the arrival processing does, the own planet first, and decide on the mission as it is now:
+            // it may have been recalled or processed since it was loaded.
+            foreach (array_filter([$mission->planet_id_from, $mission->planet_id_to]) as $planetId) {
+                Planet::where('id', $planetId)->lockForUpdate()->first(['id']);
+            }
+            $current = FleetMission::where('id', $mission->id)->lockForUpdate()->first();
+            if ($current === null || $current->canceled || FleetMission::where('parent_id', $mission->id)->exists()) {
+                return;
+            }
+            $mission->setRawAttributes($current->getAttributes(), true);
+            $mission->setRelations([]);
+
+            // Sanity check: a fleet on its way home cannot be recalled (it would fly to the other player's planet).
+            if ($mission->parent_id !== null) {
+                return;
+            }
+
+            // Sanity check: only allow cancelling missions that have not yet arrived.
+            // For ACS Defend (type 5), time_arrival already includes the hold time, so when
+            // time_arrival <= now the hold period has also expired and recall is no longer allowed.
+            // For other missions with hold time (e.g. expeditions), canceling is not allowed after arrival.
+            if ($mission->time_arrival <= Date::now()->timestamp) {
+                return;
+            }
+
+            // Determine if this is an ACS Defend mission currently within its hold period.
+            // For ACS Defend: time_arrival = physical_arrival + time_holding
+            // The fleet is in hold when: (time_arrival - time_holding) <= now < time_arrival
+            $isAcsDefendInHoldTime = (
+                FleetMission::isHoldingIncludedInArrival($mission->mission_type)
+                && $mission->time_holding !== null
+                && $mission->time_holding > 0
+                && ($mission->time_arrival - $mission->time_holding) <= Date::now()->timestamp
+            );
+
+            // Sanity check: only allow canceling missions that have not been processed yet. A holding fleet is only
+            // processed when a battle destroyed it.
+            if ($mission->processed) {
+                return;
+            }
+
+            // If an ACS Defend fleet is recalled during hold time and the arrival messages have not
+            // been sent yet (processed_hold == 0), send them now. The fleet did physically arrive
+            // at the destination even though it is being recalled, so both sender and host must be
+            // informed. Without this, a recall before the first page load since physical arrival
+            // would skip the messages entirely because cancel() sets processed=1, causing the
+            // query in getArrivedMissionsByPlanetIds() to exclude this mission permanently.
+            if ($isAcsDefendInHoldTime && $mission->mission_type === 5 && $mission->processed_hold == 0) {
+                $this->sendAcsDefendArrivalMessages($mission);
+                $mission->processed_hold = 1;
+                $mission->save();
+            }
+
+            $missionObject->cancel($mission);
+
+            // Directives: a mission asks to recall a fleet.
+            resolve(DirectiveService::class)->recordEvent($mission->user_id, 'recall');
+        }, 3);
     }
 }

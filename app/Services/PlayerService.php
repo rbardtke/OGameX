@@ -4,15 +4,18 @@ namespace OGame\Services;
 
 use Exception;
 use Illuminate\Contracts\Session\Session;
+use Illuminate\Database\DeadlockException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use OGame\Contracts\Lifeforms;
 use OGame\Enums\LifeformSpecies;
 use OGame\Enums\Officer;
 use OGame\Factories\GameMissionFactory;
+use OGame\Factories\PlanetServiceFactory;
 use OGame\GameObjects\Models\Calculations\CalculationType;
 use OGame\Models\BuildingQueue;
 use OGame\Models\FleetMission;
@@ -908,7 +911,14 @@ class PlayerService
      */
     public function updateFleetMissions(): void
     {
-        DB::transaction(function () {
+        $attempt = 0;
+        DB::transaction(function () use (&$attempt) {
+            if (++$attempt > 1) {
+                // The database rolled back the previous attempt (deadlock): start again from what is stored.
+                resolve(PlanetServiceFactory::class)->flush();
+                $this->load($this->getId());
+            }
+
             // Attempt to acquire a lock on the row for this planet. This is to prevent
             // race conditions when multiple requests are updating the fleet missions for the
             // same planet and potentially doing double insertions or overwriting each other's changes.
@@ -917,42 +927,51 @@ class PlayerService
                 ->lockForUpdate()
                 ->get();
 
-            if ($planetMissionUpdateLock->count() === count($planetIds)) {
-                try {
-                    $fleetMissionService = resolve(FleetMissionService::class, ['player' => $this]);
-                    $missions = $fleetMissionService->getArrivedMissionsByPlanetIds($planetIds);
-
-                    foreach ($missions as $mission) {
-                        // Attempt to acquire a lock on the row for this fleet mission. This is to prevent
-                        // race conditions when multiple requests are updating the same fleet mission and
-                        // potentially doing double insertions or overwriting each other's changes.
-                        $fleetMissionLock = FleetMission::where('id', $mission->id)
-                            ->lockForUpdate()
-                            ->first();
-
-                        if ($fleetMissionLock) {
-                            try {
-                                $fleetMissionService->updateMission($mission);
-                            } catch (Exception $e) {
-                                throw new Exception('Could not update fleet mission with ID ' . $mission->id . ': ' . $e->getMessage());
-                            }
-                        } else {
-                            throw new Exception('Could not acquire update fleet mission update lock.');
-                        }
-                    }
-
-                    if ($missions->count() > 0) {
-                        // Update the current player object and all child planets to make sure any changes
-                        // to the fleet missions are reflected in the player/planet objects.
-                        $this->load($this->getId());
-                    }
-                } catch (Exception $e) {
-                    throw new RuntimeException('Fleet mission service process error: ' . $e->getMessage());
-                }
-            } else {
+            if ($planetMissionUpdateLock->count() !== count($planetIds)) {
                 throw new Exception('Could not acquire update fleet mission planet lock.');
             }
-        });
+
+            $fleetMissionService = resolve(FleetMissionService::class, ['player' => $this]);
+            $missions = $fleetMissionService->getArrivedMissionsByPlanetIds($planetIds);
+
+            foreach ($missions as $mission) {
+                try {
+                    // Each mission is all or nothing. updateMission() locks its row, so requests of the players on
+                    // both ends cannot process it twice.
+                    $fleetMissionService->updateMission($mission);
+                } catch (DeadlockException $e) {
+                    // The database gave up the whole transaction: try again.
+                    throw $e;
+                } catch (Throwable $e) {
+                    if (!DB::connection()->getPdo()->inTransaction()) {
+                        // The same, but the deadlock was hidden in another exception.
+                        throw $e;
+                    }
+                    // One broken mission must not lock the player out of the game. The missions after it wait, because
+                    // their outcome can depend on it. Admins see it in the list of stuck missions.
+                    $this->reportFailedMission($mission->id, $e);
+                    // The rolled back changes are still in the loaded planets and players.
+                    resolve(PlanetServiceFactory::class)->flush();
+                    break;
+                }
+            }
+
+            if ($missions->count() > 0) {
+                // Update the current player object and all child planets to make sure any changes
+                // to the fleet missions are reflected in the player/planet objects.
+                $this->load($this->getId());
+            }
+        }, 3);
+    }
+
+    /**
+     * Log a fleet mission that could not be processed, at most every ten minutes (it fails on every request).
+     */
+    private function reportFailedMission(int $missionId, Throwable $e): void
+    {
+        if (Cache::add('fleet-mission-failed-' . $missionId, true, 600)) {
+            report(new RuntimeException('Could not process fleet mission ' . $missionId . ': ' . $e->getMessage(), 0, $e));
+        }
     }
 
     /**

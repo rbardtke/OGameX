@@ -334,6 +334,10 @@ class UniverseRewardsService
         try {
             $this->record($userId, $type, $target, $amount);
         } catch (Throwable $e) {
+            if (DB::transactionLevel() > 0 && !DB::connection()->getPdo()->inTransaction()) {
+                // A deadlock ended the caller's transaction: it has to start again.
+                throw $e;
+            }
             Log::warning('Universe Rewards task not counted: ' . $e->getMessage());
         }
     }

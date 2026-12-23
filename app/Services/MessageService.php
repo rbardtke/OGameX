@@ -118,8 +118,8 @@ class MessageService
             $message->key = $gameMessage->getKey();
             $message->params = $params;
             $message->save();
-        } catch (Exception) {
-            throw new RuntimeException('Could not create GameMessage instance while trying to send message.');
+        } catch (Exception $e) {
+            throw new RuntimeException('Could not create GameMessage instance while trying to send message. ' . $e->getMessage(), 0, $e);
         }
     }
 
@@ -134,8 +134,8 @@ class MessageService
     {
         try {
             $gameMessage = resolve(EspionageReport::class);
-        } catch (Exception) {
-            throw new RuntimeException('Could not create espionage report message.');
+        } catch (Exception $e) {
+            throw new RuntimeException('Could not create espionage report message. ' . $e->getMessage(), 0, $e);
         }
 
         $message = new Message();
@@ -158,8 +158,8 @@ class MessageService
     {
         try {
             $gameMessage = resolve(BattleReport::class);
-        } catch (Exception) {
-            throw new RuntimeException('Could not create battle report message.');
+        } catch (Exception $e) {
+            throw new RuntimeException('Could not create battle report message. ' . $e->getMessage(), 0, $e);
         }
 
         $message = new Message();
@@ -182,8 +182,8 @@ class MessageService
     {
         try {
             $gameMessage = resolve(FleetLostContact::class);
-        } catch (Exception) {
-            throw new RuntimeException('Could not create fleet lost contact message.');
+        } catch (Exception $e) {
+            throw new RuntimeException('Could not create fleet lost contact message. ' . $e->getMessage(), 0, $e);
         }
 
         $message = new Message();

@@ -478,11 +478,49 @@ class PlanetService
 
         // Flag moon with the same timestamp so it is purged in the same 03:00 job as the parent.
         // (Wiki also mentions a separate 01:10 moon release; we deliberately keep them paired.)
-        if ($this->isPlanet() && $this->hasMoon()) {
-            $this->moon()->applyDestroyedFlag($destroyedAt);
-        }
+        $moon = $this->isPlanet() && $this->hasMoon() ? $this->moon() : null;
+        $moon?->applyDestroyedFlag($destroyedAt);
 
         $this->applyDestroyedFlag($destroyedAt);
+
+        // Fleets that belong to the moon get a new home at once, not only when it is purged.
+        if ($moon !== null) {
+            $moon->redirectActiveOutgoingMoonMissionsToParentPlanet(true);
+        } elseif ($this->isMoon()) {
+            $this->redirectActiveOutgoingMoonMissionsToParentPlanet();
+        }
+        if ($this->isPlanet()) {
+            $this->redirectReturningFleetsToMainPlanet();
+        }
+    }
+
+    /**
+     * Fleets on their way back to this abandoned planet land on the owner's main planet instead.
+     */
+    private function redirectReturningFleetsToMainPlanet(): void
+    {
+        $player = $this->getPlayer();
+        if ($player === null) {
+            return;
+        }
+        // The list only has planets that are not destroyed.
+        $player->load($player->getId());
+        $home = $player->planets->first();
+        if ($home === null || $home->getPlanetId() === $this->getPlanetId()) {
+            return;
+        }
+
+        $coordinates = $home->getPlanetCoordinates();
+        FleetMission::where('planet_id_to', $this->planet->id)
+            ->where('processed', 0)
+            ->whereNotNull('parent_id')
+            ->update([
+                'planet_id_to' => $home->getPlanetId(),
+                'galaxy_to' => $coordinates->galaxy,
+                'system_to' => $coordinates->system,
+                'position_to' => $coordinates->position,
+                'type_to' => PlanetType::Planet->value,
+            ]);
     }
 
     /**
@@ -665,8 +703,11 @@ class PlanetService
 
         $homeCoordinates = $homePlanet->getPlanetCoordinates();
         $homePlanetId = $homePlanet->getPlanetId();
+        $ownerId = (int)$this->planet->user_id;
+        $toParent = $homeCoordinates->equals($this->getPlanetCoordinates());
 
         FleetMission::where('planet_id_from', $this->planet->id)
+            ->when(!$toParent, fn ($query) => $query->where('user_id', $ownerId))
             ->where('processed', 0)
             ->update([
                 'planet_id_from' => $homePlanetId,
@@ -676,8 +717,12 @@ class PlanetService
                 'type_from' => PlanetType::Planet->value,
             ]);
 
+        // Returning fleets land at the new home. The owner's own fleets and ACS defend fleets on their way to the moon
+        // go to its planet if there still is one. Everyone else's keep flying to the moon and turn around there.
         FleetMission::where('planet_id_to', $this->planet->id)
             ->where('processed', 0)
+            ->where(fn ($query) => $query->whereNotNull('parent_id')
+                ->when($toParent, fn ($query) => $query->orWhere('user_id', $ownerId)->orWhere('mission_type', 5)))
             ->update([
                 'planet_id_to' => $homePlanetId,
                 'galaxy_to' => $homeCoordinates->galaxy,
@@ -1591,8 +1636,11 @@ class PlanetService
                 ->first();
 
             if ($planet) {
-                // Refresh the planet object to ensure we have the latest data after retrieving the lock above.
-                $this->reloadPlanet();
+                // Continue with the locked row. Reading it again without a lock could return older data when this
+                // runs inside a longer transaction (fleet missions).
+                $this->planet = $planet;
+                $this->lifeformLevels = null;
+                $this->lifeformResearchSlots = null;
 
                 // ------
                 // 1. Update building queue (handles segmented resource calculation)
@@ -1939,50 +1987,31 @@ class PlanetService
     }
 
     /**
-     * Returns true if the planet has a moon, false otherwise.
+     * Returns true if this moon has a planet (possibly a destroyed one), false otherwise.
      *
      * @return bool
      */
     public function hasPlanet(): bool
     {
-        // If this planet is a planet, it cannot have another planet.
-        if ($this->isPlanet()) {
-            return false;
-        }
-
-        $player = $this->getPlayer();
-        if ($player === null) {
-            throw new RuntimeException('Planet has no owner.');
-        }
-
-        // Access all players planets and see if there is a moon with the same coordinates
-        // as this planet.
-        if ($player->planets->getPlanetByCoordinates($this->getPlanetCoordinates()) !== null) {
-            return true;
-        }
-
-        return false;
+        return $this->getParentPlanet() !== null;
     }
 
     /**
-     * Returns planet object associated with this moon (on the same coordinates). If no planet is found, an exception is thrown.
+     * Returns the planet of this moon (on the same coordinates), possibly a destroyed one. If no planet is found,
+     * an exception is thrown.
      *
      * @return PlanetService
      */
     public function planet(): PlanetService
     {
-        $player = $this->getPlayer();
-        if ($player === null) {
-            throw new RuntimeException('Planet has no owner.');
-        }
+        // The owner's own instance first, so changes to it are not made on a second copy.
+        $planet = $this->getPlayer()?->planets->getPlanetByCoordinates($this->getPlanetCoordinates()) ?? $this->getParentPlanet();
 
-        $moon = $player->planets->getPlanetByCoordinates($this->getPlanetCoordinates());
-
-        if ($moon === null) {
+        if ($planet === null) {
             throw new RuntimeException('No planet found for this moon.');
         }
 
-        return $moon;
+        return $planet;
     }
 
     /**

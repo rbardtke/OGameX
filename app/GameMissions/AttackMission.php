@@ -331,7 +331,7 @@ class AttackMission extends GameMission
         if (count($battleResult->attackerFleetResults) > 1) {
             // Multi-attacker battle - process each fleet separately
             foreach ($battleResult->attackerFleetResults as $fleetIndex => $fleetResult) {
-                $fleetMission = FleetMission::find($fleetResult->fleetMissionId);
+                $fleetMission = FleetMission::where('id', $fleetResult->fleetMissionId)->lockForUpdate()->first();
                 if (!$fleetMission || $fleetMission->canceled) {
                     continue; // Fleet may have been recalled or deleted
                 }

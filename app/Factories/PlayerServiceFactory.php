@@ -38,4 +38,12 @@ class PlayerServiceFactory
 
         return $this->instances[$playerId];
     }
+
+    /**
+     * Forget every loaded player.
+     */
+    public function flush(): void
+    {
+        $this->instances = [];
+    }
 }

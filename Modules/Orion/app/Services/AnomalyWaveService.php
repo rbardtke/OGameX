@@ -4,12 +4,14 @@ namespace Modules\Orion\Services;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Modules\Orion\GameConstants\OrionConstants;
 use Modules\Orion\GameMessages\AnomalyDissipating;
 use Modules\Orion\Models\Anomaly;
 use Modules\Orion\Models\AnomalyWave;
+use OGame\Factories\PlanetServiceFactory;
 use OGame\Factories\PlayerServiceFactory;
 use OGame\GameObjects\Models\Units\UnitCollection;
 use OGame\Models\FleetMission;
@@ -106,7 +108,23 @@ class AnomalyWaveService
         })->pluck('id');
 
         foreach ($ids as $id) {
-            $this->processDueWaves((int)$id);
+            $this->tryProcessDueWaves((int)$id);
+        }
+    }
+
+    /**
+     * A broken anomaly must not lock its players out of the game or stop the ones after it. It is logged at most
+     * every ten minutes.
+     */
+    private function tryProcessDueWaves(int $anomalyId): void
+    {
+        try {
+            $this->processDueWaves($anomalyId);
+        } catch (Throwable $e) {
+            if (Cache::add('anomaly-failed-' . $anomalyId, true, 600)) {
+                report($e);
+            }
+            resolve(PlanetServiceFactory::class)->flush();
         }
     }
 
@@ -121,7 +139,7 @@ class AnomalyWaveService
         $ids = $this->dueAnomalies()->pluck('id');
 
         foreach ($ids as $id) {
-            $this->processDueWaves((int)$id);
+            $this->tryProcessDueWaves((int)$id);
         }
 
         return $ids->count();

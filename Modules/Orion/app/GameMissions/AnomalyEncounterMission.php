@@ -101,14 +101,11 @@ class AnomalyEncounterMission extends GameMission
      * Recall: the waves the fleet held so far are settled first, before the recall changes its holding time,
      * because a wave is decided by the fleets holding at its arrival.
      */
-    public function cancel(FleetMission $mission): void
+    public function beforeCancel(FleetMission $mission): void
     {
         if ($mission->anomaly_id !== null) {
             resolve(AnomalyWaveService::class)->processDueWaves($mission->anomaly_id);
-            $mission->refresh();
         }
-
-        parent::cancel($mission);
     }
 
     /**

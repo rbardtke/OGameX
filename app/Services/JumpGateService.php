@@ -4,7 +4,9 @@ namespace OGame\Services;
 
 use Exception;
 use Illuminate\Support\Facades\Date;
+use Illuminate\Support\Facades\DB;
 use OGame\Models\FleetMission;
+use OGame\Models\Planet;
 
 /**
  * Class JumpGateService
@@ -238,42 +240,49 @@ class JumpGateService
      */
     public function transferShips(PlanetService $source, PlanetService $target, array $ships): bool
     {
-        // Validate all ships before transferring
-        foreach ($ships as $ship_name => $amount) {
-            if ($amount <= 0) {
-                continue;
+        return DB::transaction(function () use ($source, $target, $ships) {
+            // Fleets can be sent or land at the same moment: count and move the ships that are there now.
+            Planet::whereIn('id', [$source->getPlanetId(), $target->getPlanetId()])->orderBy('id')->lockForUpdate()->get(['id']);
+            $source->reloadPlanet();
+            $target->reloadPlanet();
+
+            // Validate all ships before transferring
+            foreach ($ships as $ship_name => $amount) {
+                if ($amount <= 0) {
+                    continue;
+                }
+
+                // Check if ship type is transferable
+                if (in_array($ship_name, self::NON_TRANSFERABLE_SHIPS)) {
+                    return false;
+                }
+
+                // Check if source has enough ships
+                $available = $source->getObjectAmount($ship_name);
+                if ($available < $amount) {
+                    return false;
+                }
             }
 
-            // Check if ship type is transferable
-            if (in_array($ship_name, self::NON_TRANSFERABLE_SHIPS)) {
-                return false;
+            // Perform the transfer
+            foreach ($ships as $ship_name => $amount) {
+                if ($amount <= 0) {
+                    continue;
+                }
+
+                // Remove from source
+                $source->removeUnit($ship_name, $amount, false);
+
+                // Add to target
+                $target->addUnit($ship_name, $amount, false);
             }
 
-            // Check if source has enough ships
-            $available = $source->getObjectAmount($ship_name);
-            if ($available < $amount) {
-                return false;
-            }
-        }
+            // Save both planets
+            $source->save();
+            $target->save();
 
-        // Perform the transfer
-        foreach ($ships as $ship_name => $amount) {
-            if ($amount <= 0) {
-                continue;
-            }
-
-            // Remove from source
-            $source->removeUnit($ship_name, $amount, false);
-
-            // Add to target
-            $target->addUnit($ship_name, $amount, false);
-        }
-
-        // Save both planets
-        $source->save();
-        $target->save();
-
-        return true;
+            return true;
+        });
     }
 
     /**

@@ -311,6 +311,8 @@ return [
         'err_union_too_slow'        => 'You are too slow to join this fleet.',
         'err_union_target_mismatch' => 'Your fleet must target the same location as the fleet union.',
 // AI-TRANSLATED: verify against original OGame text
+'err_negative_ships'       => 'Ship counts cannot be negative.',
+// AI-TRANSLATED: verify against original OGame text
 'err_union_not_found'      => 'This fleet union no longer exists.',
 // AI-TRANSLATED: verify against original OGame text
 'err_union_not_invited'    => 'You have not been invited to this fleet union.',
@@ -1407,6 +1409,8 @@ return [
         'chat_text_too_long'        => 'The message is too long.',
         'chat_same_user'            => 'You cannot write to yourself.',
         'chat_ignored_user'         => 'You have ignored this player.',
+        // AI-TRANSLATED: verify against original OGame text
+        'chat_rate_limited'         => 'You are sending messages too quickly. Please wait a moment.',
         'chat_not_activated'        => "This function is only available after your accounts activation.",
         'chat_new_chats'            => '#+# unread message(s)',
         'chat_more_users'           => 'show more',

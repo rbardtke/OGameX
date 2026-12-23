@@ -131,6 +131,7 @@ abstract class TestCommand extends Command
 
             // Reload player object to include the new planet.
             $this->playerService->load($this->playerService->getId());
+            $this->currentPlanetService = $this->playerService->planets->current();
         }
 
         // Load second planet.

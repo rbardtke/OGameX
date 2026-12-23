@@ -16,6 +16,7 @@ use OGame\GameMissions\BattleEngine\Models\AttackerFleet;
 use OGame\GameMissions\BattleEngine\Models\DefenderFleet;
 use OGame\GameMissions\BattleEngine\Models\DefenderFleetResult;
 use OGame\GameMissions\ExpeditionMission;
+use OGame\GameMissions\MissileMission;
 use OGame\GameMissions\Models\MissionPossibleStatus;
 use OGame\GameObjects\Models\Units\UnitCollection;
 use OGame\Models\Enums\PlanetType;
@@ -31,6 +32,7 @@ use OGame\Services\MessageService;
 use OGame\Services\PlanetService;
 use OGame\Services\PlayerService;
 use OGame\Services\SettingsService;
+use RuntimeException;
 
 abstract class GameMission
 {
@@ -244,6 +246,13 @@ abstract class GameMission
 
         // Default: mission is possible. Child classes should call parent first and then add their own checks.
         return new MissionPossibleStatus(true);
+    }
+
+    /**
+     * Called before a recall takes its locks, for what has to be settled first.
+     */
+    public function beforeCancel(FleetMission $mission): void
+    {
     }
 
     /**
@@ -563,13 +572,19 @@ abstract class GameMission
     public function process(FleetMission $mission): void
     {
         if (empty($mission->parent_id)) {
-            // Target planet was relocated — return fleet (or cancel if no return trip).
+            // Target planet was relocated or is gone — the fleet returns, a Deployment too. Missiles are lost.
             // Only applies to mission types that normally target an existing planet/moon. Missions that legitimately
             // have a null planet_id_to (colonisation, recycle, expedition, ...) set $allowsEmptyTarget.
-            if ($mission->planet_id_to === null && !$this->allowsEmptyTargetFor($mission)) {
+            // The same goes for a moon that was destroyed (e.g. abandoned with its planet) before the fleet arrived:
+            // nothing happens there and every fleet returns untouched.
+            $targetIsGone = $mission->isTargetGoneAt($mission->time_arrival);
+            if ($targetIsGone || ($mission->planet_id_to === null && !$this->allowsEmptyTargetFor($mission))) {
+                if ($targetIsGone && $mission->isInUnion()) {
+                    resolve(FleetUnionService::class)->handleFleetRecall($mission);
+                }
                 $mission->processed = 1;
                 $mission->save();
-                if (static::$hasReturnMission) {
+                if (!$this instanceof MissileMission) {
                     $this->startReturn($mission, $this->fleetMissionService->getResources($mission), $this->fleetMissionService->getFleetUnits($mission));
                 }
                 return;
@@ -580,6 +595,9 @@ abstract class GameMission
             $this->processArrival($mission);
         } else {
             // This is a return mission as it has a parent mission.
+            if ($mission->planet_id_to === null) {
+                $this->sendToMainPlanet($mission);
+            }
             $this->processReturn($mission);
 
             // The food it brings back goes into the planet's food stock.
@@ -682,6 +700,21 @@ abstract class GameMission
         }
 
         return null;
+    }
+
+    /**
+     * The planet a returning fleet came from is gone: it lands on its owner's main planet instead.
+     */
+    private function sendToMainPlanet(FleetMission $mission): void
+    {
+        $home = $this->playerServiceFactory->make($mission->user_id, true)->planets->first() ?? throw new RuntimeException('The owner of a returning fleet has no planet.');
+        $coordinates = $home->getPlanetCoordinates();
+
+        $mission->planet_id_to = $home->getPlanetId();
+        $mission->type_to = $home->getPlanetType()->value;
+        $mission->galaxy_to = $coordinates->galaxy;
+        $mission->system_to = $coordinates->system;
+        $mission->position_to = $coordinates->position;
     }
 
     /**
@@ -871,6 +904,7 @@ abstract class GameMission
             ->where('processed', 0)  // Still active
             ->whereRaw('time_arrival - COALESCE(time_holding, 0) <= ?', [Date::now()->timestamp])  // Has physically arrived
             ->where('time_arrival', '>', Date::now()->timestamp)  // Still holding (hold hasn't expired)
+            ->lockForUpdate()  // A fleet recalled in the meantime does not fight
             ->get();
 
         // Add each defending fleet
@@ -925,6 +959,7 @@ abstract class GameMission
             ->where('processed', 0)
             ->where('canceled', 0)
             ->orderBy('union_slot')
+            ->lockForUpdate()  // A fleet recalled in the meantime does not fight
             ->get();
 
         foreach ($fleetMissions as $fleetMission) {
@@ -997,7 +1032,7 @@ abstract class GameMission
      */
     protected function applyHoldingFleetBattleResult(DefenderFleetResult $fleetResult, PlanetService $target): void
     {
-        $defendMission = FleetMission::find($fleetResult->fleetMissionId);
+        $defendMission = FleetMission::where('id', $fleetResult->fleetMissionId)->lockForUpdate()->first();
         if ($defendMission === null) {
             return;
         }

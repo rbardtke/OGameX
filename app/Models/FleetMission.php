@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 use OGame\Factories\GameMissionFactory;
+use OGame\Models\Enums\PlanetType;
 
 /**
  *
@@ -135,6 +136,19 @@ class FleetMission extends Model
     public function union(): BelongsTo
     {
         return $this->belongsTo(FleetUnion::class, 'union_id');
+    }
+
+    /**
+     * Whether this mission has to turn around because its target was already destroyed (abandoned, awaiting its purge)
+     * at $time: that goes for moons. A destroyed planet can still be visited, only a Deployment cannot stay there.
+     */
+    public function isTargetGoneAt(int $time): bool
+    {
+        if ($this->planet_id_to === null || ($this->type_to !== PlanetType::Moon->value && $this->mission_type !== 4)) {
+            return false;
+        }
+
+        return Planet::where('id', $this->planet_id_to)->whereBetween('destroyed', [1, $time])->exists();
     }
 
     /**
