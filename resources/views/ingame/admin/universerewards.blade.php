@@ -120,7 +120,7 @@
 
                     <div class="block" style="text-align: center;">
                         <input type="submit" class="btn_blue" value="{{ __('t_rewards.admin.save') }}">
-                        <button type="submit" class="btn_blue" name="reset" value="1" onclick="return confirm(@json(__('t_rewards.admin.reset_confirm')));">{{ __('t_rewards.admin.reset') }}</button>
+                        <button type="submit" class="btn_blue" name="reset" value="1" onclick="return confirm(@js(__('t_rewards.admin.reset_confirm')));">{{ __('t_rewards.admin.reset') }}</button>
                     </div>
                 </form>
             </div>

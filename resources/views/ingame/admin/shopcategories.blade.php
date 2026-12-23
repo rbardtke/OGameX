@@ -102,7 +102,7 @@
 
                     <div class="buttons">
                         <input type="submit" class="btn_blue" value="{{ __('t_items.shop_categories.admin_save') }}">
-                        <button type="submit" class="btn_blue" name="reset" value="1" onclick="return confirm(@json(__('t_items.shop_categories.admin_reset_confirm')));">{{ __('t_items.shop_categories.admin_reset') }}</button>
+                        <button type="submit" class="btn_blue" name="reset" value="1" onclick="return confirm(@js(__('t_items.shop_categories.admin_reset_confirm')));">{{ __('t_items.shop_categories.admin_reset') }}</button>
                     </div>
                 </form>
             </div>
