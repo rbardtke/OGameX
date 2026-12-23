@@ -341,7 +341,8 @@ function renderAlliance(galaxyContentObject, systemData) {
 }
 
 function renderActions(galaxyContentObject, systemData) {
-  if (systemData.playerId !== galaxyContentObject.player.playerId) {
+  // Destroyed planets belong to nobody (player 99999): like on the own planets, no player actions.
+  if (systemData.playerId !== galaxyContentObject.player.playerId && galaxyContentObject.player.playerId !== 99999) {
     $("#galaxyRow" + galaxyContentObject.position + " .cellAction").html(`${getActions(galaxyContentObject, systemData)}`);
   } else {
     let result = `
@@ -462,7 +463,8 @@ function getPlayerSelectedLanguage(player) {
 }
 
 function getActivityStar(data) {
-  if (data.showActivity === false) {
+  // Destroyed planets and moons have no activity.
+  if (!data || data.showActivity === false) {
     return "";
   }
 
@@ -1213,6 +1215,11 @@ function getAllianceSelectedLanguage(player) {
 }
 
 function getActivityElement(activityObject) {
+  // Destroyed planets and moons have no activity.
+  if (!activityObject) {
+    return "";
+  }
+
   let {
     idleTime,
     showActivity
