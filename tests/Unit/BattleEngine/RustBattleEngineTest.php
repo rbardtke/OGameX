@@ -3,8 +3,12 @@
 namespace Tests\Unit\BattleEngine;
 
 use OGame\GameMissions\BattleEngine\BattleEngine;
+use OGame\GameMissions\BattleEngine\Models\AttackerFleet;
 use OGame\GameMissions\BattleEngine\Models\DefenderFleet;
 use OGame\GameMissions\BattleEngine\RustBattleEngine;
+use OGame\GameObjects\Models\Units\UnitCollection;
+use OGame\Services\ObjectService;
+use RuntimeException;
 
 class RustBattleEngineTest extends BattleEngineTestAbstract
 {
@@ -37,5 +41,26 @@ class RustBattleEngineTest extends BattleEngineTestAbstract
         // Initialize the planet and user tech models with empty data to avoid errors.
         $this->createAndSetPlanetModel([]);
         $this->createAndSetUserTechModel([]);
+    }
+
+    /**
+     * The Rust library reads amounts as unsigned 32-bit integers: a larger fleet is refused with an exception instead
+     * of ending the PHP process.
+     */
+    public function testRefusesAmountsTheLibraryCannotRead(): void
+    {
+        $units = new UnitCollection();
+        $units->addUnit(ObjectService::getUnitObjectByMachineName('light_fighter'), 4_294_967_296);
+
+        $attacker = new AttackerFleet();
+        $attacker->units = $units;
+        $attacker->player = $this->playerService;
+        $attacker->fleetMissionId = 1;
+        $attacker->ownerId = 1;
+        $attacker->isInitiator = true;
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('4294967295');
+        $this->createBattleEngineForAttackers([$attacker])->simulateBattle();
     }
 }

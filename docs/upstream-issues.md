@@ -15,7 +15,7 @@ Sizes: S small, M medium, L large.
 - [x] [1537](https://github.com/lanedirt/OGameX/issues/1537) Wreck field lookup ignores the owner
 - [x] [1350](https://github.com/lanedirt/OGameX/issues/1350) Quick mining expedition debris yields half (Pathfinders are counted with their own capacity)
 - [x] [1203](https://github.com/lanedirt/OGameX/issues/1203) Admins can be attacked (protected unless the "admins play as normal players" setting is on)
-- [x] [709](https://github.com/lanedirt/OGameX/issues/709) Larger limits for ship and defence counts (64-bit columns)
+- [x] [709](https://github.com/lanedirt/OGameX/issues/709) Larger limits for ship and defence counts (64-bit columns; the Rust battle engine takes at most 4,294,967,295 of a unit type per fleet and refuses such a battle cleanly)
 - [x] [91](https://github.com/lanedirt/OGameX/issues/91) Language switcher (Traditional Chinese is saved too)
 - [x] [1718](https://github.com/lanedirt/OGameX/issues/1718) Galaxy stuck loading after abandoning a planet
 - [x] [1670](https://github.com/lanedirt/OGameX/issues/1670) Plasma bonus missing in production

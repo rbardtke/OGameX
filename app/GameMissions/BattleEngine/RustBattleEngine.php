@@ -26,6 +26,8 @@ use stdClass;
  */
 class RustBattleEngine extends BattleEngine
 {
+    private const int MAX_UNIT_AMOUNT = 4_294_967_295;
+
     /**
      * @var FFI The FFI instance used to call the Rust battle engine.
      */
@@ -99,6 +101,22 @@ class RustBattleEngine extends BattleEngine
     }
 
     /**
+     * The Rust library reads amounts as unsigned 32-bit integers. A larger one would end the whole PHP process there,
+     * so refuse it here with an exception that the mission processing can handle.
+     *
+     * @param int $amount
+     * @return int
+     */
+    private function checkedAmount(int $amount): int
+    {
+        if ($amount > self::MAX_UNIT_AMOUNT) {
+            throw new RuntimeException('The Rust battle engine supports at most ' . self::MAX_UNIT_AMOUNT . ' units of a type per fleet, got ' . $amount . '.');
+        }
+
+        return $amount;
+    }
+
+    /**
      * Prepare the battle input for the Rust battle engine.
      *
      * @param BattleResult $result
@@ -119,7 +137,7 @@ class RustBattleEngine extends BattleEngine
 
                 $attackerUnits->{$unit->unitObject->id} = (object)[
                     'unit_id' => $unit->unitObject->id,
-                    'amount' => $unit->amount,
+                    'amount' => $this->checkedAmount($unit->amount),
                     'shield_points' => $unit->unitObject->properties->shield->calculate($attackerFleet->player)->totalValue,
                     'attack_power' => $unit->unitObject->properties->attack->calculate($attackerFleet->player)->totalValue,
                     'hull_plating' => floor($unit->unitObject->properties->structural_integrity->calculate($attackerFleet->player)->totalValue / 10),
@@ -157,7 +175,7 @@ class RustBattleEngine extends BattleEngine
 
                 $defenderUnits->{$unit->unitObject->id} = (object)[
                     'unit_id' => $unit->unitObject->id,
-                    'amount' => $unit->amount,
+                    'amount' => $this->checkedAmount($unit->amount),
                     'shield_points' => $unit->unitObject->properties->shield->calculate($defenderPlayer)->totalValue,
                     'attack_power' => $unit->unitObject->properties->attack->calculate($defenderPlayer)->totalValue,
                     'hull_plating' => floor($unit->unitObject->properties->structural_integrity->calculate($defenderPlayer)->totalValue / 10),
