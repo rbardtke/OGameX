@@ -176,38 +176,32 @@ class DestroyedMoonFleetTest extends MoonTestCase
     }
 
     /**
-     * @return array<string, array{int, array<string, int>, bool}>
+     * @return array<string, array{int, array<string, int>}>
      */
     public static function foreignFleetProvider(): array
     {
-        $fleets = [
+        return [
             'attack' => [1, ['light_fighter' => 50, 'metal' => 100]],
             'transport' => [3, ['small_cargo' => 5, 'metal' => 3000, 'crystal' => 2000, 'deuterium' => 1000]],
             'espionage' => [6, ['espionage_probe' => 4]],
             'moon destruction' => [9, ['deathstar' => 10, 'metal' => 100]],
         ];
-        $cases = [];
-        foreach ($fleets as $name => [$type, $load]) {
-            $cases["$name, moon abandoned alone"] = [$type, $load, false];
-            $cases["$name, abandoned with the planet"] = [$type, $load, true];
-        }
-
-        return $cases;
     }
 
     /**
-     * Another player's fleet still flies to the abandoned moon, does nothing there and brings everything home.
+     * The moon is abandoned with its planet: another player's fleet still flies there, does nothing and brings
+     * everything home.
      *
      * @param array<string, int> $load
      */
     #[DataProvider('foreignFleetProvider')]
-    public function testForeignFleetTurnsAroundAtDestroyedMoon(int $type, array $load, bool $withPlanet): void
+    public function testForeignFleetTurnsAroundWhenMoonAndPlanetAreAbandoned(int $type, array $load): void
     {
         $moon = $this->createForeignMoonWithColony();
         $mission = $this->createMission($type, $this->planetService, $moon, $load);
 
         $this->travel(60)->seconds();
-        $this->abandon($moon, $withPlanet);
+        $this->abandon($moon, true);
         $this->assertFliesTo($moon, $mission);
         $traces = $this->traces($moon);
 
@@ -230,13 +224,72 @@ class DestroyedMoonFleetTest extends MoonTestCase
     }
 
     /**
-     * The fleets of an ACS attack all fly home on their own, and the union is gone.
+     * Only the moon is abandoned: another player's fleet flies on to the planet and carries out its mission there.
+     *
+     * @param array<string, int> $load
      */
-    public function testAcsAttackTurnsAroundAtDestroyedMoon(): void
+    #[DataProvider('foreignFleetProvider')]
+    public function testForeignFleetFliesToThePlanetWhenOnlyTheMoonIsAbandoned(int $type, array $load): void
     {
         $moon = $this->createForeignMoonWithColony();
+        $planet = $moon->planet();
+        $mission = $this->createMission($type, $this->planetService, $moon, $load);
+        $metal = (float)Planet::findOrFail($planet->getPlanetId())->metal;
+
+        $this->travel(60)->seconds();
+        $this->abandon($moon, false);
+        $this->assertFliesTo($planet, $mission);
+        $traces = $this->traces($moon);
+
+        $this->travel(self::FLIGHT - 60 + 1)->seconds();
+        $this->get('/overview')->assertStatus(200);
+
+        $this->assertSame(1, (int)$mission->refresh()->processed, 'The mission was not processed');
+        $after = $this->traces($moon);
+        match ($type) {
+            1 => $this->assertSame($traces['battle reports'] + 1, $after['battle reports'], 'There was no battle at the planet'),
+            3 => $this->assertGreaterThanOrEqual($metal + 3000, (float)Planet::findOrFail($planet->getPlanetId())->metal, 'The transport did not unload at the planet'),
+            6 => $this->assertSame($traces['espionage reports'] + 1, $after['espionage reports'], 'The planet was not spied on'),
+            // There is no moon to destroy at the planet.
+            default => $this->assertSame($load['deathstar'], (int)FleetMission::where('parent_id', $mission->id)->sole()->deathstar),
+        };
+        foreach (['light fighters', 'rocket launchers', 'metal'] as $key) {
+            $this->assertSame($traces[$key], $after[$key], "The $key on the abandoned moon changed");
+        }
+    }
+
+    /**
+     * An ACS attack on an abandoned moon goes on against its planet, and more fleets can still join.
+     */
+    public function testAcsAttackFliesToThePlanetWhenOnlyTheMoonIsAbandoned(): void
+    {
+        $moon = $this->createForeignMoonWithColony();
+        $planet = $moon->planet();
+        $union = $this->createUnion($moon);
+        $initiator = $this->createMission(2, $this->planetService, $moon, ['union_id' => $union->id, 'union_slot' => 1, 'light_fighter' => 50]);
+        $joined = $this->createMission(2, $this->secondPlanet(), $moon, ['union_id' => $union->id, 'union_slot' => 2, 'cruiser' => 30]);
+        $reports = BattleReport::count();
+
+        $this->travel(60)->seconds();
+        $this->abandon($moon, false);
+        $this->assertFliesTo($planet, $initiator);
+        $this->assertFliesTo($planet, $joined);
+        $this->assertSame($planet->getPlanetType()->value, (int)$union->refresh()->planet_type_to, 'The union still targets the moon');
+
+        $this->travel(self::FLIGHT - 60 + 1)->seconds();
+        $this->get('/overview')->assertStatus(200);
+        $this->assertSame([1, 1], [(int)$initiator->refresh()->processed, (int)$joined->refresh()->processed]);
+        $this->assertSame($reports + 1, BattleReport::count(), 'There was no battle at the planet');
+    }
+
+    /**
+     * An ACS attack union against a moon.
+     */
+    private function createUnion(PlanetService $moon): FleetUnion
+    {
         $coordinates = $moon->getPlanetCoordinates();
-        $union = FleetUnion::forceCreate([
+
+        return FleetUnion::forceCreate([
             'user_id' => $this->currentUserId,
             'galaxy_to' => $coordinates->galaxy,
             'system_to' => $coordinates->system,
@@ -246,6 +299,15 @@ class DestroyedMoonFleetTest extends MoonTestCase
             'max_fleets' => 16,
             'max_players' => 5,
         ]);
+    }
+
+    /**
+     * The fleets of an ACS attack all fly home on their own, and the union is gone.
+     */
+    public function testAcsAttackTurnsAroundAtDestroyedMoon(): void
+    {
+        $moon = $this->createForeignMoonWithColony();
+        $union = $this->createUnion($moon);
         $initiator = $this->createMission(2, $this->planetService, $moon, ['union_id' => $union->id, 'union_slot' => 1, 'light_fighter' => 50]);
         $joined = $this->createMission(2, $this->secondPlanet(), $moon, ['union_id' => $union->id, 'union_slot' => 2, 'cruiser' => 30]);
 
@@ -270,16 +332,15 @@ class DestroyedMoonFleetTest extends MoonTestCase
     }
 
     /**
-     * Missiles on their way to a destroyed moon are gone and hit nothing.
+     * Missiles on their way to a moon that is abandoned with its planet are gone and hit nothing.
      */
-    #[DataProvider('abandonProvider')]
-    public function testMissilesToDestroyedMoonAreLost(bool $withPlanet): void
+    public function testMissilesToDestroyedMoonAreLost(): void
     {
         $moon = $this->createForeignMoonWithColony();
         $mission = $this->createMission(10, $this->planetService, $moon, ['interplanetary_missile' => 10]);
 
         $this->travel(60)->seconds();
-        $this->abandon($moon, $withPlanet);
+        $this->abandon($moon, true);
         $traces = $this->traces($moon);
 
         $this->travel(self::FLIGHT - 60 + 1)->seconds();
@@ -288,6 +349,26 @@ class DestroyedMoonFleetTest extends MoonTestCase
         $this->assertSame(0, FleetMission::where('parent_id', $mission->id)->count(), 'The missiles fly back');
         $this->assertSame($traces, $this->traces($moon), 'The missiles hit something');
         $this->assertSame(0, (int)Planet::findOrFail($this->planetService->getPlanetId())->interplanetary_missile, 'The missiles are back home');
+    }
+
+    /**
+     * Missiles on their way to a moon that is abandoned alone hit the planet.
+     */
+    public function testMissilesHitThePlanetWhenOnlyTheMoonIsAbandoned(): void
+    {
+        $moon = $this->createForeignMoonWithColony();
+        $planet = $moon->planet();
+        $planet->addUnit('rocket_launcher', 20);
+        $mission = $this->createMission(10, $this->planetService, $moon, ['interplanetary_missile' => 10]);
+
+        $this->travel(60)->seconds();
+        $this->abandon($moon, false);
+        $this->assertFliesTo($planet, $mission);
+
+        $this->travel(self::FLIGHT - 60 + 1)->seconds();
+        $this->get('/overview')->assertStatus(200);
+        $this->assertSame(1, (int)$mission->refresh()->processed, 'The missiles were not processed');
+        $this->assertLessThan(20, (int)Planet::findOrFail($planet->getPlanetId())->rocket_launcher, 'The missiles hit nothing');
     }
 
     /**

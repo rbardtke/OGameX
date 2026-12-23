@@ -22,7 +22,7 @@ Sizes: S small, M medium, L large.
 - [x] [1642](https://github.com/lanedirt/OGameX/issues/1642) Root-owned log file breaks error logging
 - [x] [1641](https://github.com/lanedirt/OGameX/issues/1641) One failing fleet gives a 500 on every page (the fleet waits and is logged, the player keeps playing)
 - [x] [1640](https://github.com/lanedirt/OGameX/issues/1640) `planet()` can't find a destroyed parent planet
-- [x] [1639](https://github.com/lanedirt/OGameX/issues/1639) Fleets arriving at an abandoned moon crash the account (foreign fleets turn around, own fleets get a new home; rules assumed, check live)
+- [x] [1639](https://github.com/lanedirt/OGameX/issues/1639) Fleets arriving at an abandoned moon crash the account (every fleet flies on to the moon's planet; if that is gone too, fleets turn around, which is assumed)
 - [x] [1629](https://github.com/lanedirt/OGameX/issues/1629) Energy values differ between resource settings and header
 - [x] [1613](https://github.com/lanedirt/OGameX/issues/1613) Errors after starting Docker
 - [x] [1554](https://github.com/lanedirt/OGameX/issues/1554) Split the original JS files (73 files under `resources/js/ingame/ogame`, joined at build time)

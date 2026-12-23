@@ -19,6 +19,7 @@ use OGame\Models\BuildingQueue;
 use OGame\Models\Enums\PlanetType;
 use OGame\Models\Enums\ResourceType;
 use OGame\Models\FleetMission;
+use OGame\Models\FleetUnion;
 use OGame\Models\Planet;
 use OGame\Models\Planet\Coordinate;
 use OGame\Models\PlanetLifeformLevel;
@@ -717,12 +718,13 @@ class PlanetService
                 'type_from' => PlanetType::Planet->value,
             ]);
 
-        // Returning fleets land at the new home. The owner's own fleets and ACS defend fleets on their way to the moon
-        // go to its planet if there still is one. Everyone else's keep flying to the moon and turn around there.
+        // Returning fleets land at the new home. If the moon's planet is still there, every other fleet flies on to it
+        // too, like when the moon is destroyed by Deathstars. A foreign fleet that already arrived is not moved: its
+        // mission happened at the moon and is only waiting to be processed.
         FleetMission::where('planet_id_to', $this->planet->id)
             ->where('processed', 0)
             ->where(fn ($query) => $query->whereNotNull('parent_id')
-                ->when($toParent, fn ($query) => $query->orWhere('user_id', $ownerId)->orWhere('mission_type', 5)))
+                ->when($toParent, fn ($query) => $query->orWhere('user_id', $ownerId)->orWhere('time_arrival', '>', (int)Date::now()->timestamp)))
             ->update([
                 'planet_id_to' => $homePlanetId,
                 'galaxy_to' => $homeCoordinates->galaxy,
@@ -730,6 +732,15 @@ class PlanetService
                 'position_to' => $homeCoordinates->position,
                 'type_to' => PlanetType::Planet->value,
             ]);
+
+        // ACS attacks on the moon become attacks on the planet, so more fleets can still join them.
+        if ($toParent) {
+            FleetUnion::where('galaxy_to', $homeCoordinates->galaxy)
+                ->where('system_to', $homeCoordinates->system)
+                ->where('position_to', $homeCoordinates->position)
+                ->where('planet_type_to', PlanetType::Moon->value)
+                ->update(['planet_type_to' => PlanetType::Planet->value]);
+        }
     }
 
     /**
