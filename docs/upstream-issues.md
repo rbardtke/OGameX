@@ -5,14 +5,26 @@ Sizes: S small, M medium, L large.
 
 | Done | Partly done | Open | Unclear | Upstream only |
 |---|---|---|---|---|
-| 16 | 29 | 46 | 2 | 3 |
+| 29 | 29 | 34 | 1 | 3 |
 
-## Done (16)
+## Done (29)
 
+- [x] [1718](https://github.com/lanedirt/OGameX/issues/1718) Galaxy stuck loading after abandoning a planet
 - [x] [1670](https://github.com/lanedirt/OGameX/issues/1670) Plasma bonus missing in production
 - [x] [1661](https://github.com/lanedirt/OGameX/issues/1661) Fusion reactor consumption reduced by the production factor
 - [x] [1660](https://github.com/lanedirt/OGameX/issues/1660) Production factor rounded down too early
+- [x] [1650](https://github.com/lanedirt/OGameX/issues/1650) Chat: reply author missing on live messages
+- [x] [1649](https://github.com/lanedirt/OGameX/issues/1649) Reverb accepts connections from any origin (`REVERB_ALLOWED_ORIGINS`, by default the game's own hosts)
+- [x] [1648](https://github.com/lanedirt/OGameX/issues/1648) Chat: player names not escaped
+- [x] [1647](https://github.com/lanedirt/OGameX/issues/1647) Chat: no rate limit (20 messages a minute)
+- [x] [1646](https://github.com/lanedirt/OGameX/issues/1646) Chat: endless resend loop on NOT_AUTHORIZED
+- [x] [1644](https://github.com/lanedirt/OGameX/issues/1644) Chat "load more" shows any alliance's history
+- [x] [1642](https://github.com/lanedirt/OGameX/issues/1642) Root-owned log file breaks error logging
+- [x] [1641](https://github.com/lanedirt/OGameX/issues/1641) One failing fleet gives a 500 on every page (the fleet waits and is logged, the player keeps playing)
+- [x] [1640](https://github.com/lanedirt/OGameX/issues/1640) `planet()` can't find a destroyed parent planet
+- [x] [1639](https://github.com/lanedirt/OGameX/issues/1639) Fleets arriving at an abandoned moon crash the account (foreign fleets turn around, own fleets get a new home; rules assumed, check live)
 - [x] [1629](https://github.com/lanedirt/OGameX/issues/1629) Energy values differ between resource settings and header
+- [x] [1613](https://github.com/lanedirt/OGameX/issues/1613) Errors after starting Docker
 - [x] [1554](https://github.com/lanedirt/OGameX/issues/1554) Split the original JS files (73 files under `resources/js/ingame/ogame`, joined at build time)
 - [x] [1538](https://github.com/lanedirt/OGameX/issues/1538) Flaky fleet speed test
 - [x] [1288](https://github.com/lanedirt/OGameX/issues/1288) Planet selection shared across sessions (every login starts on the homeworld)
@@ -21,6 +33,7 @@ Sizes: S small, M medium, L large.
 - [x] [1030](https://github.com/lanedirt/OGameX/issues/1030) Tune Dark Matter from expeditions
 - [x] [1005](https://github.com/lanedirt/OGameX/issues/1005) Dark Matter acceleration discount per class
 - [x] [911](https://github.com/lanedirt/OGameX/issues/911) Panning animation on the merchant page
+- [x] [895](https://github.com/lanedirt/OGameX/issues/895) Prevent fleet and resource duplication
 - [x] [843](https://github.com/lanedirt/OGameX/issues/843) Directives (switched on in the server settings)
 - [x] [631](https://github.com/lanedirt/OGameX/issues/631) Multi-universe system (MultiUniverse module, off by default)
 - [x] [227](https://github.com/lanedirt/OGameX/issues/227) Merchant functions
@@ -51,8 +64,8 @@ Sizes: S small, M medium, L large.
 | [748](https://github.com/lanedirt/OGameX/issues/748) Delete old database records | processed fleets, finished queue rows and orphaned reports are never deleted | M |
 | [742](https://github.com/lanedirt/OGameX/issues/742) Honour system | no effect on loot, no galaxy marker, battle report always shows 0 | M |
 | [676](https://github.com/lanedirt/OGameX/issues/676) Highscore doesn't scroll to your position | players ranked exactly 100, 200, … still land on the wrong page | S |
-| [322](https://github.com/lanedirt/OGameX/issues/322) Refactor against race conditions | adding resources or units on another player's planet is not locked | M |
-| [307](https://github.com/lanedirt/OGameX/issues/307) Fewer ships built than ordered | the reported case is fixed; jump gate and directive rewards still write without a lock | S |
+| [322](https://github.com/lanedirt/OGameX/issues/322) Refactor against race conditions | fleets and the jump gate lock the planets they change, other writes don't all do so | M |
+| [307](https://github.com/lanedirt/OGameX/issues/307) Fewer ships built than ordered | the reported case is fixed; directive rewards still write without a lock | S |
 | [305](https://github.com/lanedirt/OGameX/issues/305) Validation on admin settings | no server-side checks or field errors | M |
 | [296](https://github.com/lanedirt/OGameX/issues/296) Battle report loot tooltips | short battle and espionage reports have fixed sample numbers | M |
 | [229](https://github.com/lanedirt/OGameX/issues/229) Officers | hide foreign cargo without a Commander, Admiral save slots, officer descriptions | S |
@@ -60,26 +73,11 @@ Sizes: S small, M medium, L large.
 | [167](https://github.com/lanedirt/OGameX/issues/167) More admin options | probe cargo, deuterium factor, 4 galaxies, planet size, editing players, logs, cron | L |
 | [91](https://github.com/lanedirt/OGameX/issues/91) Language switcher | Traditional Chinese cannot be saved for a logged-in player (language column too short) | S |
 
-## Open (46)
-
-### Security and crashes
-
-- [ ] [1644](https://github.com/lanedirt/OGameX/issues/1644) Chat "load more" shows any alliance's history (S)
-- [ ] [1649](https://github.com/lanedirt/OGameX/issues/1649) Reverb accepts connections from any origin (S)
-- [ ] [1648](https://github.com/lanedirt/OGameX/issues/1648) Chat: player names not escaped (S)
-- [ ] [1647](https://github.com/lanedirt/OGameX/issues/1647) Chat: no rate limit (S)
-- [ ] [1646](https://github.com/lanedirt/OGameX/issues/1646) Chat: endless resend loop on NOT_AUTHORIZED (S)
-- [ ] [1718](https://github.com/lanedirt/OGameX/issues/1718) Galaxy stuck loading after abandoning a planet (S)
-- [ ] [1641](https://github.com/lanedirt/OGameX/issues/1641) One failing fleet gives a 500 on every page (M)
-- [ ] [1640](https://github.com/lanedirt/OGameX/issues/1640) `planet()` can't find a destroyed parent planet (S)
-- [ ] [1639](https://github.com/lanedirt/OGameX/issues/1639) Fleets arriving at an abandoned moon crash the account (L)
-- [ ] [1642](https://github.com/lanedirt/OGameX/issues/1642) Root-owned log file breaks error logging (S)
-- [ ] [1613](https://github.com/lanedirt/OGameX/issues/1613) Errors after starting Docker (S)
+## Open (34)
 
 ### Other bugs
 
 - [ ] [1651](https://github.com/lanedirt/OGameX/issues/1651) Chat: no reconnect, no realtime on mobile (M)
-- [ ] [1650](https://github.com/lanedirt/OGameX/issues/1650) Chat: reply author missing on live messages (S)
 - [ ] [1645](https://github.com/lanedirt/OGameX/issues/1645) Chat: realtime silently disabled in production (S)
 - [ ] [1624](https://github.com/lanedirt/OGameX/issues/1624) Lab can't always be torn down; check live (S)
 - [ ] [1537](https://github.com/lanedirt/OGameX/issues/1537) Wreck field lookup ignores the owner (S)
@@ -126,7 +124,6 @@ Sizes: S small, M medium, L large.
 ## Unclear
 
 - [1004](https://github.com/lanedirt/OGameX/issues/1004) Class selection overlaps the fleet widget: needs a look in the browser
-- [895](https://github.com/lanedirt/OGameX/issues/895) Prevent fleet and resource duplication: the issue gives no steps to reproduce
 
 ## Upstream only
 
