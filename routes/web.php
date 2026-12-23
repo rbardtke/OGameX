@@ -70,6 +70,11 @@ Route::get('/ajax/main/privacy-policy', [RulesController::class, 'ajaxPrivacyPol
 Route::get('/ajax/main/terms', [RulesController::class, 'ajaxTerms'])->name('terms.ajax');
 Route::get('/ajax/main/contact', [RulesController::class, 'ajaxContact'])->name('contact.ajax');
 
+// New chat messages, asked for by every open page while it has no live chat connection. Deliberately without
+// "globalgame": it neither updates the player nor counts as activity.
+Route::get('/chat/new', [ChatController::class, 'newMessages'])
+    ->middleware(['auth', 'banned', 'throttle:chat-read'])->name('chat.new');
+
 // Group: all logged in pages:
 Route::middleware(['auth', 'banned', 'globalgame', 'locale', 'firstlogin'])->group(function () {
     // Overview

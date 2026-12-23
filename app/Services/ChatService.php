@@ -96,6 +96,35 @@ class ChatService
     }
 
     /**
+     * The id of the newest chat message in the universe: messages after it are new to a page rendered now.
+     */
+    public function latestMessageId(): int
+    {
+        return (int)ChatMessage::withTrashed()->max('id');
+    }
+
+    /**
+     * Messages from others to the player or the player's alliance after the given message id, oldest first.
+     *
+     * @return Collection<int, ChatMessage>
+     */
+    public function getNewMessages(int $userId, int|null $allianceId, int $afterId, int $limit = 100): Collection
+    {
+        return ChatMessage::where('id', '>', $afterId)
+            ->where('sender_id', '!=', $userId)
+            ->where(function ($query) use ($userId, $allianceId) {
+                $query->where('recipient_id', $userId);
+                if ($allianceId !== null) {
+                    $query->orWhere('alliance_id', $allianceId);
+                }
+            })
+            ->with(['sender', 'replyTo.sender'])
+            ->orderBy('id')
+            ->limit($limit)
+            ->get();
+    }
+
+    /**
      * Mark all messages from a partner as read.
      */
     public function markAsRead(int $userId, int $partnerId): void

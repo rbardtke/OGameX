@@ -314,6 +314,28 @@ class ChatController extends OGameController
     }
 
     /**
+     * New messages since the newest one the page knows, for pages without a live chat connection. This request does
+     * not update the player, so an open page does not make the player look active.
+     */
+    public function newMessages(Request $request, ChatService $chatService): JsonResponse
+    {
+        $limit = 100;
+        // Read before the messages, so that one sent in between is fetched next time instead of being skipped.
+        $latestId = $chatService->latestMessageId();
+        $user = $request->user();
+        $messages = $chatService->getNewMessages((int)$user?->id, $user?->alliance_id, (int)$request->query('since', (string)$latestId), $limit);
+        $lastMessage = $messages->last();
+        if ($lastMessage !== null) {
+            $latestId = $messages->count() === $limit ? $lastMessage->id : max($latestId, $lastMessage->id);
+        }
+
+        return response()->json([
+            'latestId' => $latestId,
+            'messages' => $messages->map(fn (ChatMessage $message) => $message->toClientPayload())->all(),
+        ]);
+    }
+
+    /**
      * Load more (older) messages for pagination.
      */
     public function loadMore(Request $request, ChatService $chatService): JsonResponse

@@ -925,11 +925,17 @@
                 var miniFleetLink = "{{ route('fleet.dispatch.sendminifleet') }}";
                 var ogameUrl = "{{ str_replace('/', '\/', URL::to('/')) }}";
                 var startpageUrl = "{{ str_replace('/', '\/', URL::to('/')) }}";
-                // Laravel Reverb / Echo configuration for real-time chat
-                var reverbAppKey = "{{ env('REVERB_APP_KEY', '') }}";
-                var reverbHost = "{{ env('REVERB_HOST', 'localhost') }}";
-                var reverbPort = "{{ env('REVERB_PORT', '8080') }}";
-                var reverbScheme = "{{ env('REVERB_SCHEME', 'http') }}";
+                // Laravel Reverb / Echo configuration for real-time chat. Read through config(): env() is empty once
+                // the configuration is cached (production).
+                @php
+                    $reverbApp = config('broadcasting.default') === 'reverb' ? config('reverb.apps.apps.0', []) : [];
+                @endphp
+                var reverbAppKey = @json((string)($reverbApp['key'] ?? ''));
+                var reverbHost = @json((string)($reverbApp['options']['host'] ?? ''));
+                var reverbPort = @json((string)($reverbApp['options']['port'] ?? ''));
+                var reverbScheme = @json((string)($reverbApp['options']['scheme'] ?? ''));
+                var chatNewUrl = "{{ route('chat.new') }}";
+                var chatLatestId = {{ app(\OGame\Services\ChatService::class)->latestMessageId() }};
                 var chatUrl = "{{ route('chat.send') }}";
                 var chatHistoryUrl = "{{ route('chat.history') }}";
                 var chatUrlLoadMoreMessages = "{{ route('chat.more') }}";

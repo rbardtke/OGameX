@@ -147,7 +147,6 @@
                 }
             });
 
-            // Poll for new messages every 5 seconds
             function getLatestChatId() {
                 var ids = $chatList.find('li[data-chat-id]').map(function() {
                     return parseInt($(this).data('chat-id'), 10);
@@ -155,7 +154,8 @@
                 return ids.length ? Math.max.apply(null, ids) : 0;
             }
 
-            setInterval(function() {
+            // Add the messages that are not shown yet and mark the conversation as read.
+            function loadNewMessages() {
                 $.ajax({
                     url: '{{ route("chat.history") }}',
                     type: 'POST',
@@ -179,7 +179,23 @@
                         }
                     }
                 });
-            }, 5000);
+            }
+
+            // New messages arrive through the live connection or, without one, are fetched by the chat script.
+            ogame.chat.pageHandler = function(message) {
+                if (message.associationId || message.senderId != chatPlayerId) {
+                    return false;
+                }
+                loadNewMessages();
+                return true;
+            };
+
+            // Messages sent from another window of this account.
+            document.addEventListener('visibilitychange', function() {
+                if (!document.hidden) {
+                    loadNewMessages();
+                }
+            });
         });
         </script>
     @elseif(isset($chatAllianceId) && $chatAllianceId)
@@ -314,7 +330,6 @@
                 }
             });
 
-            // Poll for new messages every 5 seconds
             function getLatestChatId() {
                 var ids = $chatList.find('li[data-chat-id]').map(function() {
                     return parseInt($(this).data('chat-id'), 10);
@@ -322,7 +337,8 @@
                 return ids.length ? Math.max.apply(null, ids) : 0;
             }
 
-            setInterval(function() {
+            // Add the messages that are not shown yet and mark the conversation as read.
+            function loadNewMessages() {
                 $.ajax({
                     url: '{{ route("chat.history") }}',
                     type: 'POST',
@@ -345,7 +361,23 @@
                         }
                     }
                 });
-            }, 5000);
+            }
+
+            // New messages arrive through the live connection or, without one, are fetched by the chat script.
+            ogame.chat.pageHandler = function(message) {
+                if (message.associationId != chatAllianceId) {
+                    return false;
+                }
+                loadNewMessages();
+                return true;
+            };
+
+            // Messages sent from another window of this account.
+            document.addEventListener('visibilitychange', function() {
+                if (!document.hidden) {
+                    loadNewMessages();
+                }
+            });
         });
         </script>
     @else

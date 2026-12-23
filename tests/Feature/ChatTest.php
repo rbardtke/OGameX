@@ -624,4 +624,69 @@ class ChatTest extends IsolatedAccountTestCase
         $this->createAndLoginUser();
         $this->post('/chat/send', $payload)->assertStatus(200)->assertJson(['status' => 'OK']);
     }
+
+    /**
+     * Pages without a live connection fetch what others wrote since the newest message they know.
+     */
+    public function testNewMessagesSinceAKnownOne(): void
+    {
+        $chatService = resolve(ChatService::class);
+        $other = User::factory()->create();
+        $third = User::factory()->create();
+        $known = $chatService->sendDirectMessage($other->id, $this->currentUserId, 'known');
+        $new = $chatService->sendDirectMessage($other->id, $this->currentUserId, '<b>new</b>');
+        $chatService->sendDirectMessage($this->currentUserId, $other->id, 'own');
+        $foreign = $chatService->sendDirectMessage($other->id, $third->id, 'not for me');
+
+        $response = $this->get('/chat/new?since=' . $known->id)->assertOk();
+        $response->assertJsonCount(1, 'messages');
+        $response->assertJsonPath('messages.0.id', $new->id);
+        $response->assertJsonPath('messages.0.senderId', $other->id);
+        $response->assertJsonPath('messages.0.text', '&lt;b&gt;new&lt;/b&gt;');
+        $response->assertJsonPath('latestId', $foreign->id);
+
+        $this->get('/chat/new?since=' . $foreign->id)->assertOk()->assertJsonCount(0, 'messages');
+        $this->get('/chat/new')->assertOk()->assertJsonCount(0, 'messages');
+    }
+
+    /**
+     * New alliance messages only reach members, and asking for them doesn't make the player look active.
+     */
+    public function testNewAllianceMessagesAndActivity(): void
+    {
+        $chatService = resolve(ChatService::class);
+        $alliance = $this->createAllianceForCurrentUser();
+        $other = User::factory()->create();
+        $since = $chatService->latestMessageId();
+        $chatService->sendAllianceMessage($other->id, $alliance->id, 'to the alliance');
+        User::whereKey($this->currentUserId)->update(['time' => 1]);
+
+        $this->be(User::findOrFail($this->currentUserId));
+        $response = $this->get('/chat/new?since=' . $since)->assertOk();
+        $response->assertJsonCount(1, 'messages');
+        $response->assertJsonPath('messages.0.associationId', $alliance->id);
+        $this->assertEquals(1, User::findOrFail($this->currentUserId)->time);
+
+        User::whereKey($this->currentUserId)->update(['alliance_id' => null]);
+        $this->be(User::findOrFail($this->currentUserId));
+        $this->get('/chat/new?since=' . $since)->assertOk()->assertJsonCount(0, 'messages');
+    }
+
+    /**
+     * The page takes the chat server's address from the configuration, which also works when it is cached.
+     */
+    public function testLayoutReadsChatServerFromConfig(): void
+    {
+        config([
+            'broadcasting.default' => 'reverb',
+            'reverb.apps.apps.0.key' => 'key-from-config',
+            'reverb.apps.apps.0.options.host' => 'chat.example.test',
+        ]);
+        $this->get('/overview')->assertOk()
+            ->assertSee('var reverbAppKey = "key-from-config";', false)
+            ->assertSee('var reverbHost = "chat.example.test";', false);
+
+        config(['broadcasting.default' => 'log']);
+        $this->get('/overview')->assertOk()->assertSee('var reverbAppKey = "";', false);
+    }
 }

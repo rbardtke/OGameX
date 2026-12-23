@@ -35,6 +35,10 @@ services:
     tty: true
     environment:
       CONTAINER_ROLE: app
+      # The chat server's address inside Docker; browsers use REVERB_HOST or the game's own address.
+      REVERB_PUBLISH_HOST: ogamex-reverb
+      REVERB_PUBLISH_PORT: "${REVERB_SERVER_PORT:-8090}"
+      REVERB_PUBLISH_SCHEME: http
       SERVICE_NAME: app
       SERVICE_TAGS: dev
     working_dir: /var/www
@@ -59,6 +63,10 @@ services:
       - ./php/local.ini:/usr/local/etc/php/conf.d/local.ini
     environment:
       CONTAINER_ROLE: scheduler
+      # The chat server's address inside Docker; browsers use REVERB_HOST or the game's own address.
+      REVERB_PUBLISH_HOST: ogamex-reverb
+      REVERB_PUBLISH_PORT: "${REVERB_SERVER_PORT:-8090}"
+      REVERB_PUBLISH_SCHEME: http
     networks:
       - app-network
     depends_on:
@@ -76,6 +84,10 @@ services:
       - ./php/local.ini:/usr/local/etc/php/conf.d/local.ini
     environment:
       CONTAINER_ROLE: queue
+      # The chat server's address inside Docker; browsers use REVERB_HOST or the game's own address.
+      REVERB_PUBLISH_HOST: ogamex-reverb
+      REVERB_PUBLISH_PORT: "${REVERB_SERVER_PORT:-8090}"
+      REVERB_PUBLISH_SCHEME: http
     networks:
       - app-network
     depends_on:

@@ -41,7 +41,7 @@ class AppServiceProvider extends ServiceProvider
      */
     final public function boot(): void
     {
-        // Chat: sending is limited per player; reading more loosely, because an open chat page polls every 5 seconds.
+        // Chat: sending is limited per player; reading more loosely, because a chat page without a live connection polls every 5 seconds.
         RateLimiter::for('chat-send', fn (Request $request) => Limit::perMinute(20)->by((string)$request->user()?->getAuthIdentifier()));
         RateLimiter::for('chat-read', fn (Request $request) => Limit::perMinute(180)->by((string)$request->user()?->getAuthIdentifier()));
 

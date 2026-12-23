@@ -3,8 +3,16 @@ ogame.chat = {
     escapeHtml: function (text) {
         return $("<span>").text(text === undefined || text === null ? "" : text).html()
     },
+    /** True while the chat server's connection is up and every channel is joined. */
     connected: false,
     connecting: false,
+    echo: null,
+    channels: {},
+    pollTimer: null,
+    latestId: 0,
+    receivedIds: {},
+    /** Handler of an open conversation on the chat page: gets each new message, returns true if it belongs there. */
+    pageHandler: null,
     playerId: null,
     associationId: null,
     data: {association: {}},
@@ -14,39 +22,132 @@ ogame.chat = {
     playerListSelector: new Array,
     initConnection: function () {
         var c = ogame.chat;
-        if (c.connecting || c.connected || c.isMobile) {
+        if (c.connecting || c.connected) {
             return;
         }
+        if (!c.latestId) {
+            c.latestId = typeof chatLatestId === 'undefined' ? 0 : chatLatestId;
+        }
+        // Until the chat server answers, and whenever it doesn't, new messages are fetched instead.
+        c.startPolling();
         c.connecting = true;
         try {
-            if (typeof window.Echo === 'undefined' || typeof window.Echo.private !== 'function') {
+            c.echo = getChatEcho();
+            if (!c.echo) {
                 c.connecting = false;
                 return;
             }
+
+            // The library reconnects and joins the channels again by itself after a lost connection. It gives up
+            // when the server refuses the connection, so try again then.
+            var connection = c.echo.connector.pusher.connection;
+            connection.bind('state_change', function (states) {
+                if (states.current !== 'connected') {
+                    c.channels = {};
+                }
+                if (states.current === 'disconnected') {
+                    c.retryConnection();
+                }
+                c.connectionChanged();
+            });
 
             // Channel names carry the universe when several universes share the chat server.
             var prefixMeta = document.querySelector('meta[name="ogamex-chat-channel-prefix"]');
             var prefix = prefixMeta ? prefixMeta.getAttribute('content') : '';
 
-            // Subscribe to user's private channel for direct messages
-            window.Echo.private(prefix + 'chat.user.' + c.playerId)
-                .listen('ChatMessageSent', function (e) {
-                    c.messageReceived(e);
-                });
-
-            // If user has alliance, subscribe to alliance channel
+            // The player's own channel for direct messages and, with an alliance, the alliance's channel.
+            var names = ['chat.user.' + c.playerId];
             if (c.associationId) {
-                window.Echo.private(prefix + 'chat.alliance.' + c.associationId)
-                    .listen('ChatMessageSent', function (e) {
-                        c.messageReceived(e);
-                    });
+                names.push('chat.alliance.' + c.associationId);
             }
-
-            c.connecting = false;
-            c.connected = true;
+            c.channelCount = names.length;
+            $.each(names, function (i, name) {
+                c.echo.private(prefix + name)
+                    .listen('ChatMessageSent', function (e) {
+                        c.receiveOnce(e);
+                    })
+                    .subscribed(function () {
+                        c.channels[name] = true;
+                        c.connectionChanged();
+                    });
+            });
         } catch (d) {
             c.connecting = false;
+            console.error('No live chat connection:', d);
         }
+    },
+    /** Stop or start fetching messages, depending on whether they arrive by themselves. */
+    connectionChanged: function () {
+        var c = ogame.chat;
+        var connected = c.echo.connector.pusher.connection.state === 'connected'
+            && Object.keys(c.channels).length >= c.channelCount;
+        if (connected === c.connected) {
+            return;
+        }
+        c.connected = connected;
+        if (connected) {
+            c.stopPolling();
+            // Messages sent while the connection was down.
+            c.fetchNewMessages();
+        } else {
+            c.startPolling();
+        }
+    },
+    startPolling: function () {
+        var c = ogame.chat;
+        if (c.pollTimer === null) {
+            c.pollTimer = setInterval(function () {
+                if (!document.hidden) {
+                    c.fetchNewMessages();
+                }
+            }, $("body").attr("id") === "chat" ? 5000 : 15000);
+        }
+    },
+    stopPolling: function () {
+        clearInterval(ogame.chat.pollTimer);
+        ogame.chat.pollTimer = null;
+    },
+    /** Get the messages that arrived since the newest known one. */
+    fetchNewMessages: function () {
+        var c = ogame.chat;
+        if (c.isFetching) {
+            return;
+        }
+        c.isFetching = true;
+        var more = false;
+        $.ajax({
+            url: chatNewUrl,
+            type: "GET",
+            dataType: "json",
+            global: false,
+            data: {since: c.latestId},
+            success: function (a) {
+                $.each(a.messages || [], function (i, e) {
+                    c.receiveOnce(e);
+                });
+                c.latestId = Math.max(c.latestId, a.latestId || 0);
+                more = (a.messages || []).length > 0;
+            },
+            complete: function () {
+                c.isFetching = false;
+                // The server sends a limited number at once.
+                if (more) {
+                    c.fetchNewMessages();
+                }
+            }
+        });
+    },
+    /** A message can arrive both over the connection and by fetching; show it once. */
+    receiveOnce: function (e) {
+        var c = ogame.chat;
+        if (c.receivedIds[e.id]) {
+            return;
+        }
+        c.receivedIds[e.id] = true;
+        if (c.pageHandler && c.pageHandler(e)) {
+            return;
+        }
+        c.messageReceived(e);
     },
     initialize: function () {
         var b = ogame.chat;
@@ -156,9 +257,8 @@ ogame.chat = {
         return b
     },
     retryConnection: function () {
-        var b = ogame.chat;
         setTimeout(function () {
-            b.initConnection()
+            ogame.chat.echo.connector.pusher.connect()
         }, 5000)
     },
     sendMessage: function (u, r, n, m) {
@@ -420,7 +520,6 @@ ogame.chat = {
     },
     initChat: function (c, d, associationId) {
         ogame.chat.playerId = c;
-        ogame.chat.isMobile = d;
         ogame.chat.associationId = associationId || null;
         ogame.chat.initPlayerlist();
         ogame.chat.initialize();

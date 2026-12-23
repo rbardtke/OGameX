@@ -88,4 +88,33 @@ class ChatMessage extends Model
     {
         return $this->belongsTo(ChatMessage::class, 'reply_to_id');
     }
+
+    /**
+     * The message as the chat script expects a new message, both when it is broadcast and when it is fetched.
+     *
+     * @return array<string, mixed>
+     */
+    public function toClientPayload(): array
+    {
+        $createdAt = $this->created_at;
+
+        $data = [
+            'id' => $this->id,
+            'senderId' => $this->sender_id,
+            'senderName' => $this->sender->username,
+            'text' => e($this->message),
+            'date' => $createdAt !== null ? $createdAt->timestamp : 0,
+        ];
+
+        if ($this->alliance_id) {
+            $data['associationId'] = $this->alliance_id;
+        }
+
+        if ($this->replyTo) {
+            $data['refAuthor'] = $this->replyTo->sender->username ?? 'Unknown';
+            $data['refText'] = e($this->replyTo->message);
+        }
+
+        return $data;
+    }
 }

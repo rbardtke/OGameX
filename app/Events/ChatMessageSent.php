@@ -50,25 +50,6 @@ class ChatMessageSent implements ShouldBroadcast
      */
     public function broadcastWith(): array
     {
-        $createdAt = $this->message->created_at;
-
-        $data = [
-            'id' => $this->message->id,
-            'senderId' => $this->message->sender_id,
-            'senderName' => $this->message->sender->username,
-            'text' => e($this->message->message),
-            'date' => $createdAt !== null ? $createdAt->timestamp : 0,
-        ];
-
-        if ($this->message->alliance_id) {
-            $data['associationId'] = $this->message->alliance_id;
-        }
-
-        if ($this->message->replyTo) {
-            $data['refAuthor'] = $this->message->replyTo->sender->username ?? 'Unknown';
-            $data['refText'] = e($this->message->replyTo->message);
-        }
-
-        return $data;
+        return $this->message->toClientPayload();
     }
 }
