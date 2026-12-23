@@ -132,8 +132,9 @@
                         }
                         $btn.removeClass('disabled');
                     },
-                    error: function() {
+                    error: function(xhr) {
                         $btn.removeClass('disabled');
+                        errorBoxNotify(LocalizationStrings.error, chatLoca[xhr.status === 429 ? 'RATE_LIMITED' : 'SEND_FAILED'], LocalizationStrings.ok);
                     }
                 });
             });
@@ -298,8 +299,9 @@
                         }
                         $btn.removeClass('disabled');
                     },
-                    error: function() {
+                    error: function(xhr) {
                         $btn.removeClass('disabled');
+                        errorBoxNotify(LocalizationStrings.error, chatLoca[xhr.status === 429 ? 'RATE_LIMITED' : 'SEND_FAILED'], LocalizationStrings.ok);
                     }
                 });
             });

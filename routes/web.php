@@ -246,10 +246,10 @@ Route::middleware(['auth', 'banned', 'globalgame', 'locale', 'firstlogin'])->gro
 
     // Chat
     Route::get('/chat', [ChatController::class, 'index'])->name('chat.index');
-    Route::post('/chat/send', [ChatController::class, 'sendMessage'])->name('chat.send');
-    Route::post('/chat/history', [ChatController::class, 'getHistory'])->name('chat.history');
-    Route::post('/chat/more', [ChatController::class, 'loadMore'])->name('chat.more');
-    Route::post('/chat/read', [ChatController::class, 'markRead'])->name('chat.read');
+    Route::post('/chat/send', [ChatController::class, 'sendMessage'])->middleware('throttle:chat-send')->name('chat.send');
+    Route::post('/chat/history', [ChatController::class, 'getHistory'])->middleware('throttle:chat-read')->name('chat.history');
+    Route::post('/chat/more', [ChatController::class, 'loadMore'])->middleware('throttle:chat-read')->name('chat.more');
+    Route::post('/chat/read', [ChatController::class, 'markRead'])->middleware('throttle:chat-read')->name('chat.read');
     Route::post('/chat/visibility', [ChatController::class, 'toggleVisibility'])->name('chat.visibility');
 
     Route::get('/buddies', [BuddiesController::class, 'index'])->name('buddies.index');

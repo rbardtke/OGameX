@@ -326,6 +326,9 @@ class ChatController extends OGameController
         if ($playerId) {
             $messages = $chatService->getConversation($userId, $playerId, 50, $beforeId);
         } elseif ($allianceId) {
+            if ((int)auth()->user()?->alliance_id !== $allianceId) {
+                return response()->json(['status' => 'NOT_AUTHORIZED']);
+            }
             $messages = $chatService->getAllianceMessages($allianceId, 50, $beforeId);
         } else {
             return response()->json(['status' => 'INVALID_PARAMETERS']);

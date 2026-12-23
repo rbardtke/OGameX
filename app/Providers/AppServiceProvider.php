@@ -3,9 +3,12 @@
 namespace OGame\Providers;
 
 use Illuminate\Auth\Events\Login;
+use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Contracts\Debug\ExceptionHandler;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\ServiceProvider;
@@ -38,6 +41,10 @@ class AppServiceProvider extends ServiceProvider
      */
     final public function boot(): void
     {
+        // Chat: sending is limited per player; reading more loosely, because an open chat page polls every 5 seconds.
+        RateLimiter::for('chat-send', fn (Request $request) => Limit::perMinute(20)->by((string)$request->user()?->getAuthIdentifier()));
+        RateLimiter::for('chat-read', fn (Request $request) => Limit::perMinute(180)->by((string)$request->user()?->getAuthIdentifier()));
+
         if ($this->app->environment('production')) {
             URL::forceScheme('https');
         }

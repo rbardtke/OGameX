@@ -1,4 +1,8 @@
 ogame.chat = {
+    /** Names come from the server as plain text; message texts are already escaped there. */
+    escapeHtml: function (text) {
+        return $("<span>").text(text === undefined || text === null ? "" : text).html()
+    },
     connected: false,
     connecting: false,
     playerId: null,
@@ -181,7 +185,8 @@ ogame.chat = {
                 success: function (a) {
                     p(a)
                 },
-                error: function (a, b, c) {
+                error: function (a) {
+                    s(a.status === 429 ? "RATE_LIMITED" : "SEND_FAILED")
                 }
             })
         }
@@ -209,9 +214,6 @@ ogame.chat = {
 
         function p(a) {
             switch (a.status) {
-                case"NOT_AUTHORIZED":
-                    v();
-                    break;
                 case"OK":
                     q(a);
                     ogame.chat.cleanupUrl();
@@ -226,7 +228,7 @@ ogame.chat = {
     messageReceived: function (h) {
         var g = ogame.chat;
         if (typeof h.refAuthor !== "undefined" && typeof h.refText !== "undefined") {
-            $refData = {author: h.refAuhtor, text: h.refText}
+            $refData = {author: h.refAuthor, text: h.refText}
         } else {
             $refData = 0
         }
@@ -291,7 +293,7 @@ ogame.chat = {
                     g.saveMessageCounter(e, h.senderId);
                     ogame.messagemarker.updateNewMarker()
                 } else {
-                    g.saveMessageCounter(0, $(this).data("playerid"));
+                    g.saveMessageCounter(0, h.senderId);
                     ogame.messagemarker.updateNewMarker()
                 }
             }
@@ -518,7 +520,7 @@ ogame.chat = {
         g.data.playerId = f;
         var e = $('<li class="chat_bar_list_item open" data-playerid="' + f + '"></li>');
         e.append('<span class="playerstatus ' + h.playerstatus + '"></span>');
-        e.append('<span class="cb_playername">' + h.playerName + "</span>");
+        e.append('<span class="cb_playername">' + g.escapeHtml(h.playerName) + "</span>");
         e.append('<span class="icon icon_close fright"></span>');
         e.prepend(g.createChatBox(f));
         return e
@@ -734,12 +736,12 @@ ogame.chat = {
         }
         var g = $('<div class="msg_head"></div>');
         g.append('<span class="msg_date fright">' + getFormatedDate(m.date, "[d].[m].[Y] <span>[H]:[i]:[s]</span>") + "</span>");
-        g.append('<span class="msg_title blue_txt ' + m.newClass + '">' + m.playerName + "</span>");
+        g.append('<span class="msg_title blue_txt ' + m.newClass + '">' + ogame.chat.escapeHtml(m.playerName) + "</span>");
         var h = $('<li class="chat_msg ' + m.altClass + '" data-chat-id="' + m.chatID + '"></li>');
         h.append(g);
         if (typeof m.refData !== "undefined") {
             var k = $('<div class="referenceMsg"></div>');
-            var n = '<div class="refAuthor">' + m.refData.author + "</div>";
+            var n = '<div class="refAuthor">' + ogame.chat.escapeHtml(m.refData.author) + "</div>";
             var l = '<div class="refText new">' + m.refData.text + "</div>";
             k.append(n);
             k.append(l);
@@ -1087,7 +1089,7 @@ ogame.chat = {
                         var li = '<li class="playerlist_item ' + (index % 2 !== 0 ? 'odd' : '') + '" data-playerid="' + player.id + '" data-filterchatactive="' + filterChatActive + '" data-filteronline="' + filterOnline + '">';
                         li += '<p class="playername">';
                         li += '<span class="playerstatus tooltip ' + statusClass + '" data-tooltip-title="' + statusTitle + '"></span>';
-                        li += player.username + '</p>';
+                        li += c.escapeHtml(player.username) + '</p>';
                         li += '<span class="new_msg_count noMessage" data-playerid="' + player.id + '" data-new-messages="0">0</span>';
                         li += '<span class="chatstatus cs_active fright"></span>';
                         li += '</li>';

@@ -580,4 +580,48 @@ class ChatTest extends IsolatedAccountTestCase
         $this->assertArrayHasKey('chatItems', $data);
         $this->assertCount(4, $data['chatItemsByDateAsc']);
     }
+
+    /**
+     * Test that older alliance messages are only served to members of that alliance.
+     */
+    public function testLoadMoreAllianceMessagesRequiresMembership(): void
+    {
+        $alliance = $this->createAllianceForCurrentUser();
+        $message = resolve(ChatService::class)->sendAllianceMessage($this->currentUserId, $alliance->id, 'Members only');
+        $payload = ['associationId' => $alliance->id, 'beforeId' => $message->id + 1];
+
+        // Re-fetch and re-authenticate so the user's alliance_id is reflected in auth.
+        $this->be(User::findOrFail($this->currentUserId));
+        $response = $this->post('/chat/more', $payload);
+        $response->assertStatus(200);
+        $response->assertJsonPath('chatItemsByDateAsc', [(string)$message->id]);
+        $response->assertJsonPath('chatItems.' . $message->id . '.chatContent', 'Members only');
+
+        // The same request from a player outside the alliance returns no messages.
+        $this->createAndLoginUser();
+        $response = $this->post('/chat/more', $payload);
+        $response->assertStatus(200);
+        $response->assertExactJson(['status' => 'NOT_AUTHORIZED']);
+    }
+
+    /**
+     * Test that a player can send 20 messages per minute, and that the limit is counted per player.
+     */
+    public function testSendingIsRateLimitedPerPlayer(): void
+    {
+        $recipient = User::factory()->create();
+        $payload = ['mode' => 1, 'playerId' => $recipient->id, 'text' => 'Hello'];
+
+        for ($i = 1; $i <= 20; $i++) {
+            $this->post('/chat/send', $payload)->assertStatus(200)->assertJson(['status' => 'OK']);
+        }
+        $this->post('/chat/send', $payload)->assertStatus(429);
+
+        // Reading has its own limit, so the open chat keeps updating.
+        $this->post('/chat/history', ['mode' => 2, 'playerId' => $recipient->id])->assertStatus(200);
+
+        // Another player is not affected.
+        $this->createAndLoginUser();
+        $this->post('/chat/send', $payload)->assertStatus(200)->assertJson(['status' => 'OK']);
+    }
 }
