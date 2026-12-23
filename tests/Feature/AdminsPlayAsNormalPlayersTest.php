@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Date;
 use OGame\Enums\AllianceClass;
+use OGame\Factories\GameMissionFactory;
 use OGame\Factories\PlanetServiceFactory;
 use OGame\Factories\PlayerServiceFactory;
 use OGame\GameMissions\MoonDestructionMission;
@@ -372,6 +373,26 @@ class AdminsPlayAsNormalPlayersTest extends MoonTestCase
             $this->setAdminsPlayAsNormalPlayers($normalPlayers);
             $status = $mission->isMissionPossible($this->planetService, $moon->getPlanetCoordinates(), PlanetType::Moon, $units);
             $this->assertSame($normalPlayers, $status->possible);
+        }
+    }
+
+    /**
+     * Attack (1) and ACS Attack (2).
+     */
+    public function testAttacksOnAdminFollowSetting(): void
+    {
+        $this->planetAddUnit('light_fighter', 1);
+        $planet = $this->createForeignAdminPlanet();
+        $units = new UnitCollection();
+        $units->addUnit(ObjectService::getShipObjectByMachineName('light_fighter'), 1);
+
+        foreach ([1, 2] as $missionType) {
+            foreach ([false, true] as $normalPlayers) {
+                $this->setAdminsPlayAsNormalPlayers($normalPlayers);
+                $status = GameMissionFactory::getMissionById($missionType, [])
+                    ->isMissionPossible($this->planetService, $planet->getPlanetCoordinates(), PlanetType::Planet, $units);
+                $this->assertSame($normalPlayers, $status->possible, "Mission type $missionType");
+            }
         }
     }
 }
