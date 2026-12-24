@@ -27,6 +27,7 @@ class AuctionService
         private ItemService $itemService,
         private SettingsService $settingsService,
         private TraderPaymentService $paymentService,
+        private ItemActivationService $activationService,
         Randomizer|null $randomizer = null,
     ) {
         $this->randomizer = $randomizer ?? new Randomizer();
@@ -148,6 +149,7 @@ class AuctionService
         }
 
         return DB::transaction(function () use ($player, $perBody, $honour, $value, $now): Auction {
+            $this->paymentService->lockBodies($player, $perBody);
             $auction = Auction::query()->whereNull('finished_at')->where('starts_at', '<=', $now)->where('ends_at', '>', $now)
                 ->lockForUpdate()->first();
             if ($auction === null) {
@@ -243,7 +245,7 @@ class AuctionService
 
     private function pickItem(): string|null
     {
-        $pool = $this->settingsService->auctionItemPool();
+        $pool = $this->activationService->usable($this->settingsService->auctionItemPool());
         if ($pool === []) {
             return null;
         }

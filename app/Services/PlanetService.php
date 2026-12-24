@@ -1755,6 +1755,14 @@ class PlanetService
     }
 
     /**
+     * The moment up to which the planet's resources are counted.
+     */
+    public function getLastUpdateTime(): int
+    {
+        return (int)$this->planet->time_last_update;
+    }
+
+    /**
      * Whether the planet could pay for an order at a moment in the past. An order that waited for one that ended then
      * is canceled if not. The planet can already be further, for example because another player's fleet arrived: what
      * it produced since does not count. A full storage doesn't tell when it got full, so it counts as full then.
@@ -1857,16 +1865,29 @@ class PlanetService
         if ($player !== null && $this->planet->time_last_update > 0) {
             foreach ($player->getOfficerExpiriesBetween($this->planet->time_last_update, $until_time) as $expiry) {
                 $this->accrueResourcesUntil($expiry, $save_planet);
-                $player->setOfficerReferenceTime($expiry);
-                try {
-                    $this->updateResourceProductionStats(false);
-                } finally {
-                    $player->setOfficerReferenceTime(null);
-                }
+                $this->updateResourceProductionStatsAt($expiry);
             }
         }
 
         $this->accrueResourcesUntil($until_time, $save_planet);
+    }
+
+    /**
+     * Recalculate production with the officers and items (boosters) active at a moment, for resources that are still to
+     * be counted from then on. The caller saves the planet.
+     *
+     * @param int $time
+     * @return void
+     */
+    public function updateResourceProductionStatsAt(int $time): void
+    {
+        $player = $this->getPlayer();
+        $player?->setOfficerReferenceTime($time);
+        try {
+            $this->updateResourceProductionStats(false);
+        } finally {
+            $player?->setOfficerReferenceTime(null);
+        }
     }
 
     /**
@@ -2246,8 +2267,9 @@ class PlanetService
                     resolve(DirectiveService::class)->recordEvent($this->player->getId(), 'teardown', ObjectService::getObjectById($item->object_id)->machine_name);
                 }
 
-                // Update production/storage stats for subsequent resource calculations
-                $this->updateResourceProductionStats(false);
+                // Update production/storage stats for subsequent resource calculations. They go on from the last update,
+                // which is the end of the building, or later when the planet was already further.
+                $this->updateResourceProductionStatsAt($this->getLastUpdateTime());
                 $this->updateResourceStorageStats(false);
 
                 // Start next item in queue (if any). It is paid in the database, so what was produced until now has
@@ -2631,10 +2653,14 @@ class PlanetService
      * This prevents race conditions by ensuring the deduction only succeeds if sufficient resources exist.
      *
      * @param Resources $resources The resources to deduct.
-     * @return bool True if deduction succeeded, false if insufficient resources.
+     * @return bool True if deduction succeeded, false if insufficient resources or a cost below zero.
      */
     public function deductResourcesAtomic(Resources $resources): bool
     {
+        if (min($resources->metal->get(), $resources->crystal->get(), $resources->deuterium->get()) < 0) {
+            return false;
+        }
+
         $metalCost = (int)$resources->metal->get();
         $crystalCost = (int)$resources->crystal->get();
         $deuteriumCost = (int)$resources->deuterium->get();

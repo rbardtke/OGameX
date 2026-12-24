@@ -44,6 +44,11 @@ class ItemActivationService
     /** Categories without an effect here: they cannot be activated, so they are not sold either. */
     private const array NOT_BUILT = ['moons', 'expedition_computer', 'alliance_class', 'lifeform_experience', 'robotics_factory_plus'];
 
+    /**
+     * The queues that only exist with lifeforms.
+     */
+    private const array LIFEFORM_QUEUES = ['lifeform_building', 'lifeform_research', 'mecha_shipyard'];
+
     public function __construct(
         private ItemService $itemService,
         private HalvingService $halvingService,
@@ -67,8 +72,7 @@ class ItemActivationService
         }
 
         $message = DB::transaction(function () use ($player, $body, $ref): string {
-            // Resources and units an item gives are added to what the planet or moon has now.
-            resolve(PlanetLockService::class)->lock($body);
+            $this->lockBodies($player, $body, $ref);
             // Before the item row, as when an item is bought and activated.
             User::query()->whereKey($player->getId())->lockForUpdate()->firstOrFail();
             $body->updateResources();
@@ -89,13 +93,38 @@ class ItemActivationService
     }
 
     /**
+     * Lock what activating the item changes, before the player and the item are locked. Call inside a transaction.
+     */
+    public function lockBodies(PlayerService $player, PlanetService $body, string $ref): void
+    {
+        if (ItemService::types()[ItemService::items()[$ref]['type']]['category'] === 'character_class') {
+            // A class counts on every planet.
+            $this->characterClassService->settlePlanets($player->getId());
+        }
+        // Resources and units an item gives are added to what the planet or moon has now.
+        resolve(PlanetLockService::class)->lock($body);
+    }
+
+    /**
+     * The items of a list that can be activated in this universe: what may be handed out at random.
+     *
+     * @param array<int, string> $refs
+     * @return array<int, string>
+     */
+    public function usable(array $refs): array
+    {
+        return array_values(array_filter($refs, fn (string $ref): bool => $this->universeRefusal($ref) === null));
+    }
+
+    /**
      * Why the item cannot be activated anywhere in this universe (null: it can). Such items must not be sold.
      */
     public function universeRefusal(string $ref): string|null
     {
-        $category = ItemService::types()[ItemService::items()[$ref]['type']]['category'];
-        $refused = in_array($category, self::NOT_BUILT, true)
-            || ($category === 'artefact_package' && !resolve(Lifeforms::class)->enabled());
+        $type = ItemService::types()[ItemService::items()[$ref]['type']];
+        $needsLifeforms = $type['category'] === 'artefact_package'
+            || ($type['category'] === 'time_reduction' && in_array($type['resource'], self::LIFEFORM_QUEUES, true));
+        $refused = in_array($type['category'], self::NOT_BUILT, true) || ($needsLifeforms && !resolve(Lifeforms::class)->enabled());
 
         return $refused ? (string)__('t_items.activation.error_not_built') : null;
     }
@@ -284,6 +313,9 @@ class ItemActivationService
             case 'scrap_merchant_offer':
                 $key = 'scrap_merchant_' . $body->getPlanetId();
                 $session = cache()->get($key, ['offer_percentage' => 35, 'bargain_count' => 0]);
+                if ($session['offer_percentage'] >= (int)$type['value']) {
+                    throw new RuntimeException(__('t_items.activation.error_offer_not_better'));
+                }
                 $session['offer_percentage'] = (int)$type['value'];
                 cache()->forever($key, $session);
 

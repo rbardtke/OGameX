@@ -208,6 +208,12 @@
         @endforeach
     };
 
+    // Amounts are written as on the rest of this page and as the input fields accept them: some browser languages
+    // separate thousands with a space or an apostrophe.
+    function formatAmount(amount) {
+        return amount.toLocaleString('en-US');
+    }
+
     $(document).ready(function() {
         // Function to update bargain button state (visual only, button remains clickable)
         function updateBargainButton() {
@@ -278,7 +284,7 @@
             var $input = $(ref);
             var amount = parseInt($input.closest('.item').find('.amount').text().replace(/,/g, ''));
             if (amount > 0) {
-                $input.val(amount.toLocaleString());
+                $input.val(formatAmount(amount));
                 updateScrapOffer();
                 // Validate after a short delay so user can see the max amount first
                 setTimeout(function() {
@@ -297,7 +303,7 @@
             // Only select from active (non-cloned) panels in the visible slider
             $visibleSlider.find('.panel:not(.cloned) .item.on input.ship_amount').each(function() {
                 var amount = parseInt($(this).closest('.item').find('.amount').text().replace(/,/g, ''));
-                $(this).val(amount.toLocaleString());
+                $(this).val(formatAmount(amount));
                 $inputsToValidate.push($(this));
             });
             updateScrapOffer();
@@ -369,9 +375,9 @@
             returnCrystal = Math.min(returnCrystal, freeCrystalStorage);
             returnDeuterium = Math.min(returnDeuterium, freeDeuteriumStorage);
 
-            $('#js_scrapAmountMetal').text(returnMetal.toLocaleString());
-            $('#js_scrapAmountCrystal').text(returnCrystal.toLocaleString());
-            $('#js_scrapAmountDeuterium').text(returnDeuterium.toLocaleString());
+            $('#js_scrapAmountMetal').text(formatAmount(returnMetal));
+            $('#js_scrapAmountCrystal').text(formatAmount(returnCrystal));
+            $('#js_scrapAmountDeuterium').text(formatAmount(returnDeuterium));
 
             // Enable/disable scrap button
             if (hasSelection) {
@@ -443,10 +449,10 @@
                     if (maxAmount < val) {
                         // Need to reduce the amount
                         var itemName = itemNames[itemId] || @json(__('t_merchant.unknown_item'));
-                        targetInput.val(maxAmount.toLocaleString());
+                        targetInput.val(formatAmount(maxAmount));
 
                         var storageInsufficientTpl = @json(__('t_merchant.error.scrap.storage_insufficient'));
-                        var message = storageInsufficientTpl.replace(':item', itemName).replace(':amount', maxAmount === 0 ? '0' : maxAmount.toLocaleString());
+                        var message = storageInsufficientTpl.replace(':item', itemName).replace(':amount', formatAmount(maxAmount));
                         fadeBox(message, true);
 
                         // Refresh the offer calculation with new value
@@ -496,7 +502,7 @@
                     var barHeight = (offerPercentage / maxPercentage) * maxHeight;
                     $('.js_scrap_offer_amount').css('height', barHeight + 'px');
 
-                    $('.js_bargainCost').text(response.newCost.toLocaleString());
+                    $('.js_bargainCost').text(formatAmount(response.newCost));
 
                     updateScrapOffer();
                     updateBargainButton();

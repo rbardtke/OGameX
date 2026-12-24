@@ -10,6 +10,7 @@ use OGame\Models\User;
 use OGame\Services\ImportExportService;
 use OGame\Services\ItemService;
 use OGame\Services\PlayerService;
+use OGame\Services\SettingsService;
 use RuntimeException;
 use Tests\IsolatedAccountTestCase;
 
@@ -141,5 +142,25 @@ class ImportExportTest extends IsolatedAccountTestCase
             ->assertStatus(200)->assertJsonPath('error', false)->assertJsonPath('offer.bought', true);
         $this->post('/merchant/import-export', ['action' => 'takeItem'])->assertStatus(200)->assertJsonPath('offer.taken', true);
         $this->post('/merchant/import-export', ['action' => 'takeItem'])->assertJsonPath('error', true);
+    }
+
+    /**
+     * A container never holds an item without an effect in this universe, whatever its quality.
+     */
+    public function testItemsWithoutEffectAreNotInContainers(): void
+    {
+        // An Expedition Computer (rare) and an Energy Booster Silver.
+        $booster = 'c2bad58fcec374d709099d11d0549e59ea7e233e';
+        resolve(SettingsService::class)->set('auction_items', (string)json_encode(['221f38f81c21e36e67cd8ebbcc7562ef78da7a06', $booster]));
+        $service = resolve(ImportExportService::class);
+        $this->planetAddResources(new Resources(20_000_000, 0, 0, 0));
+        $bid = [$this->planetService->getPlanetId() => ['metal' => 2_000_000]];
+
+        $offer = $service->offer($this->currentUserId);
+        $this->assertSame(ItemService::items()[$booster]['rarity'], $offer->rarity);
+        // Also when the container of the day was made before the item was left out.
+        $offer->rarity = 'rare';
+        $offer->save();
+        $this->assertSame($booster, $service->buy($this->player(), $bid)->item_ref);
     }
 }

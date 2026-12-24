@@ -901,7 +901,9 @@ class ObjectService
 
         // Objects only be able to be built once
         if ($machine_name === 'small_shield_dome' || $machine_name === 'large_shield_dome') {
-            return $planet->getObjectAmount($machine_name) ? 0 : 1;
+            $queued = resolve(UnitQueueService::class)->activeBuildingQueueItemCount($planet, self::getObjectByMachineName($machine_name)->id);
+
+            return $planet->getObjectAmount($machine_name) + $queued > 0 ? 0 : 1;
         }
 
         // Check missile silo capacity for IPM and ABM

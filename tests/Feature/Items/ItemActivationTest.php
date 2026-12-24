@@ -35,6 +35,8 @@ class ItemActivationTest extends IsolatedAccountTestCase
     private const string EXPEDITION_BOOSTER_40_1W = '505fa6275e34b816d5059e26632dcaa8c18bde9a';
     private const string PLATINUM_METAL_30D = 'c690f492cffe5f9f2952337e8eed307a8a62d6cf';
     private const string SCRAP_OFFER_81 = 'c33a18b50a1e80049a42569ffcfffe86e99b2c64';
+    private const string SCRAP_OFFER_77 = '3c3a8157d09e45bcb5c335ffe6630bb3ffd44aec';
+    private const string SCRAP_OFFER_85 = '4586d8b85a73a5897fdb5545a78cb668eadabc06';
 
     protected function setUp(): void
     {
@@ -157,12 +159,29 @@ class ItemActivationTest extends IsolatedAccountTestCase
      */
     public function testScrapMerchantOffer(): void
     {
+        cache()->forget('scrap_merchant_' . $this->planetService->getPlanetId());
         $this->give(self::SCRAP_OFFER_81);
         $this->activate(self::SCRAP_OFFER_81);
         $this->assertSame(81, cache()->get('scrap_merchant_' . $this->planetService->getPlanetId())['offer_percentage']);
         $this->get('/merchant/scrap')->assertStatus(200)->assertSee('81%');
         $this->post('/merchant/scrap/bargain')->assertStatus(400);
         $this->assertSame(81, cache()->get('scrap_merchant_' . $this->planetService->getPlanetId())['offer_percentage']);
+
+        // An offer that is not better is refused and kept; a better one replaces it.
+        foreach ([self::SCRAP_OFFER_77, self::SCRAP_OFFER_81] as $ref) {
+            $this->give($ref);
+            try {
+                $this->activate($ref);
+                $this->fail('The running offer is at least as good.');
+            } catch (RuntimeException $e) {
+                $this->assertSame(__('t_items.activation.error_offer_not_better'), $e->getMessage());
+            }
+            $this->assertSame(1, $this->held($ref));
+        }
+        $this->assertSame(81, cache()->get('scrap_merchant_' . $this->planetService->getPlanetId())['offer_percentage']);
+        $this->give(self::SCRAP_OFFER_85);
+        $this->activate(self::SCRAP_OFFER_85);
+        $this->assertSame(85, cache()->get('scrap_merchant_' . $this->planetService->getPlanetId())['offer_percentage']);
         // The cache is shared by parallel test processes whose planet ids overlap.
         cache()->forget('scrap_merchant_' . $this->planetService->getPlanetId());
     }

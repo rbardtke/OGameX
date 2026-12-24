@@ -2,8 +2,11 @@
 
 namespace Tests\Feature;
 
+use Exception;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Mockery;
+use Mockery\MockInterface;
 use OGame\Facades\AppUtil;
 use OGame\Models\BuildingQueue;
 use OGame\Models\ResearchQueue;
@@ -11,6 +14,7 @@ use OGame\Models\Resources;
 use OGame\Models\UserTech;
 use OGame\Services\BuildingQueueService;
 use OGame\Services\ObjectService;
+use OGame\Services\PlanetService;
 use OGame\Services\ResearchQueueService;
 use Tests\IsolatedAccountTestCase;
 
@@ -265,5 +269,85 @@ class MultiLevelBuildTest extends IsolatedAccountTestCase
 
         $this->assertSame(1, (int)$mine->refresh()->canceled);
         $this->assertSame(0, (int)$waiting->refresh()->canceled);
+    }
+
+    /**
+     * The levels start at once, so a requirement that is still being researched is not enough.
+     */
+    public function testFiveLevelsNeedFinishedResearch(): void
+    {
+        $this->planetSetObjectLevel('robot_factory', 10);
+        $this->planetSetObjectLevel('research_lab', 1);
+        $this->playerSetResearchLevel('computer_technology', 9);
+        $this->planetAddResources(new Resources(100000000, 100000000, 100000000, 0));
+        $player = $this->planetService->getPlayer();
+        $this->assertNotNull($player);
+        resolve(ResearchQueueService::class)->add($player, $this->planetService, ObjectService::getObjectByMachineName('computer_technology')->id);
+        $this->assertSame(1, ResearchQueue::where('planet_id', $this->planetService->getPlanetId())->where('building', 1)->where('processed', 0)->count());
+
+        $queue = resolve(BuildingQueueService::class);
+        $factory = ObjectService::getObjectByMachineName('nano_factory')->id;
+        try {
+            $queue->addLevels($this->planetService, $factory, 5);
+            $this->fail('Computer Technology 10 is not finished.');
+        } catch (Exception $e) {
+            $this->assertSame('Requirements not met to build this object.', $e->getMessage());
+        }
+        $this->playerSetResearchLevel('computer_technology', 10);
+        $queue->addLevels($this->planetService, $factory, 5);
+        $this->assertSame(1, BuildingQueue::where('planet_id', $this->planetService->getPlanetId())->where('object_id', $factory)->where('building', 1)->count());
+    }
+
+    /**
+     * Energy is needed, not spent: the energy production has to reach what the highest level asks for.
+     */
+    public function testFiveLevelsNeedTheEnergyOfTheHighestOne(): void
+    {
+        $this->planetSetObjectLevel('nano_factory', 1);
+        $this->playerSetResearchLevel('energy_technology', 12);
+        $this->planetAddResources(new Resources(100000000, 100000000, 100000000, 0));
+        // Levels 1 to 4 need 1,000, 2,000, 4,000 and 8,000 energy.
+        DB::table('planets')->where('id', $this->planetService->getPlanetId())->update(['energy_max' => 5000, 'energy_used' => 4900]);
+        $this->planetService->reloadPlanet();
+
+        $queue = resolve(BuildingQueueService::class);
+        $this->assertSame(3, $queue->affordableLevels($this->planetService, 'terraformer', 5));
+        $queue->addLevels($this->planetService, ObjectService::getObjectByMachineName('terraformer')->id, 5);
+        $this->assertSame(3, (int)BuildingQueue::where('planet_id', $this->planetService->getPlanetId())->firstOrFail()->object_level_target);
+    }
+
+    /**
+     * Energy is only needed for a research, not spent, so the levels do not add it up.
+     */
+    public function testSeveralLevelsOfAResearchNeedTheEnergyOfTheLastOne(): void
+    {
+        $player = $this->planetService->getPlayer();
+        $this->assertNotNull($player);
+        $second = ObjectService::getObjectPriceForLevel('graviton_technology', $this->planetService, $player->getResearchLevel('graviton_technology') + 2);
+        /** @var PlanetService&MockInterface $planet */
+        $planet = Mockery::mock($this->planetService)->makePartial();
+        $planet->shouldReceive('hasResources')->andReturnUsing(fn (Resources $price): bool => $price->energy->get() <= $second->energy->get());
+
+        $this->assertSame(2, resolve(ResearchQueueService::class)->affordableLevels($player, $planet, 'graviton_technology', 5));
+    }
+
+    /**
+     * An order held for a building that does not exist now (its module is off) does not fill the queue.
+     */
+    public function testHeldOrderDoesNotBlockFiveLevels(): void
+    {
+        $this->planetAddResources(new Resources(10000000, 10000000, 10000000, 0));
+        $held = new BuildingQueue();
+        $held->planet_id = $this->planetService->getPlanetId();
+        $held->object_id = 999999;
+        $held->object_level_target = 1;
+        $held->is_downgrade = false;
+        $held->save();
+
+        $this->get('/resources')->assertStatus(200)->assertSee('data-levels="5"', false);
+        $this->post('/resources/add-buildrequest', ['_token' => csrf_token(), 'technologyId' => 1, 'mode' => 4])->assertJsonPath('status', 'success');
+        $this->assertSame(5, (int)BuildingQueue::where('planet_id', $this->planetService->getPlanetId())->where('object_id', 1)->firstOrFail()->object_level_target);
+        $held->refresh();
+        $this->assertSame([0, 0, 0], [(int)$held->building, (int)$held->processed, (int)$held->canceled]);
     }
 }

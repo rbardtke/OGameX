@@ -2,8 +2,10 @@
 
 namespace Tests\Feature;
 
+use OGame\Models\BuildingQueue;
 use OGame\Models\Planet;
 use OGame\Models\Resources;
+use OGame\Services\BuildingQueueService;
 use OGame\Services\ObjectService;
 use Tests\IsolatedAccountTestCase;
 
@@ -361,19 +363,34 @@ class PlanetFieldRestrictionTest extends IsolatedAccountTestCase
         // The current building count is still 3, but after queue completes it will be 5
         $this->assertEquals(3, $this->planetService->getBuildingCount());
 
-        // deuterium_store should show as unavailable (would use 6th field but only 5 exist)
-        // We can't easily test the UI state directly, but we can verify the queue accepts the item
-        // The UI state is tested by checking the ViewModel properties in the controller
+        // deuterium_store would use the 6th field but only 5 exist: the queue counts too.
         $object = ObjectService::getObjectByMachineName('deuterium_store');
         $response = $this->post('/facilities/add-buildrequest', [
             '_token' => csrf_token(),
             'technologyId' => $object->id,
         ]);
 
-        // Queue should accept the item (not throw an exception)
-        $response->assertStatus(200);
-        $json = $response->json();
-        $this->assertArrayHasKey('status', $json);
-        $this->assertEquals('success', $json['status']);
+        $response->assertStatus(200)->assertJsonPath('success', false);
+        $this->assertSame(2, BuildingQueue::where('planet_id', $this->planetService->getPlanetId())->where('canceled', 0)->count());
+    }
+
+    /**
+     * A building that waits for the field of a teardown is not built when the teardown is canceled.
+     */
+    public function testCanceledTeardownGivesNoField(): void
+    {
+        Planet::where('id', $this->planetService->getPlanetId())->update(['field_max' => 5, 'robot_factory' => 2, 'metal_store' => 3]);
+        $this->planetService->reloadPlanet();
+        $this->planetAddResources(new Resources(100000, 100000, 100000));
+
+        $queue = resolve(BuildingQueueService::class);
+        $queue->addDowngrade($this->planetService, ObjectService::getObjectByMachineName('metal_store')->id);
+        $queue->add($this->planetService, ObjectService::getObjectByMachineName('crystal_store')->id);
+        [$teardown, $building] = BuildingQueue::where('planet_id', $this->planetService->getPlanetId())->orderBy('id')->get()->all();
+        $this->assertSame([1, 0], [(int)$teardown->building, (int)$building->building]);
+
+        $queue->cancel($this->planetService, $teardown->id, $teardown->object_id);
+        $building->refresh();
+        $this->assertSame([1, 0], [(int)$building->canceled, (int)$building->building]);
     }
 }

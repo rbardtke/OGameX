@@ -26,6 +26,7 @@ class ImportExportService
         private SettingsService $settingsService,
         private TraderPaymentService $paymentService,
         private DarkMatterService $darkMatterService,
+        private ItemActivationService $activationService,
         Randomizer|null $randomizer = null,
     ) {
         $this->randomizer = $randomizer ?? new Randomizer();
@@ -82,6 +83,7 @@ class ImportExportService
         $honour = $this->paymentService->honour($sources);
 
         return DB::transaction(function () use ($player, $offer, $perBody, $honour, $now): ImportExportOffer {
+            $this->paymentService->lockBodies($player, $perBody);
             $offer = ImportExportOffer::query()->whereKey($offer->id)->lockForUpdate()->firstOrFail();
             if ($offer->bought_at !== null) {
                 throw new RuntimeException(__('t_merchant.import.no_offer'));
@@ -158,13 +160,13 @@ class ImportExportService
     }
 
     /**
-     * Items a container can hold: the Auctioneer's pool.
+     * Items a container can hold: those of the Auctioneer's pool that have an effect in this universe.
      *
      * @return array<int, string>
      */
     private function pool(): array
     {
-        return $this->settingsService->auctionItemPool();
+        return $this->activationService->usable($this->settingsService->auctionItemPool());
     }
 
     private function pickRarity(): string

@@ -3,9 +3,11 @@
 namespace OGame\Services;
 
 use Exception;
+use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use OGame\Enums\CharacterClass;
 use OGame\Enums\DarkMatterTransactionType;
+use OGame\Factories\PlayerServiceFactory;
 use OGame\Models\FleetMission;
 use OGame\Models\Planet;
 use OGame\Models\User;
@@ -171,9 +173,9 @@ class CharacterClassService
     public function selectClass(User $user, CharacterClass $newClass): void
     {
         DB::transaction(function () use ($user, $newClass): void {
-            // The planets (crawler overload) are locked before the player, as everywhere else. The checks need what the
-            // player has now: another request may have changed the class or spent the Dark Matter.
-            Planet::where('user_id', $user->id)->orderBy('id')->lockForUpdate()->get(['id']);
+            // The planets are locked before the player, as everywhere else. The checks need what the player has now:
+            // another request may have changed the class or spent the Dark Matter.
+            $this->settlePlanets($user->id);
             $lockedUser = User::query()->whereKey($user->id)->lockForUpdate()->firstOrFail();
 
             $cost = $this->getChangeCost($lockedUser);
@@ -214,12 +216,34 @@ class CharacterClassService
             if ($newClass !== CharacterClass::COLLECTOR) {
                 $this->resetCrawlerOverload($lockedUser);
             }
+            $this->refreshProduction($lockedUser);
         });
         $user->refresh();
     }
 
     /**
-     * Change to a class with a class item: no Dark Matter is paid and the free first selection is kept.
+     * Lock all planets and moons of a player and bring them up to now with the present class. Call inside the
+     * transaction that changes the class, before the player is locked.
+     */
+    public function settlePlanets(int $userId): void
+    {
+        Planet::where('user_id', $userId)->orderBy('id')->lockForUpdate()->get(['id']);
+        foreach (resolve(PlayerServiceFactory::class)->make($userId, true)->planets->all() as $planet) {
+            $planet->update();
+        }
+    }
+
+    /**
+     * Let all planets and moons of a player produce with the new class, once the change is committed.
+     */
+    private function refreshProduction(User $user): void
+    {
+        resolve(AllianceClassService::class)->refreshMemberProduction([$user->id], (int)Date::now()->timestamp);
+    }
+
+    /**
+     * Change to a class with a class item: no Dark Matter is paid and the free first selection is kept. The caller
+     * settled the planets (settlePlanets()) and locked the player.
      *
      * @throws RuntimeException When the class is already active or fleets are on their way.
      */
@@ -237,6 +261,7 @@ class CharacterClassService
         if ($newClass !== CharacterClass::COLLECTOR) {
             $this->resetCrawlerOverload($user);
         }
+        $this->refreshProduction($user);
     }
 
     /**
@@ -248,21 +273,28 @@ class CharacterClassService
      */
     public function deselectClass(User $user): void
     {
-        if ($user->character_class === null) {
-            throw new Exception('No character class selected');
-        }
+        DB::transaction(function () use ($user): void {
+            $this->settlePlanets($user->id);
+            $lockedUser = User::query()->whereKey($user->id)->lockForUpdate()->firstOrFail();
 
-        // Check if user has active fleet missions
-        if ($this->hasActiveFleetMissions($user)) {
-            throw new Exception('Cannot deactivate character class while fleet missions are active. Please wait for all fleets to return.');
-        }
+            if ($lockedUser->character_class === null) {
+                throw new Exception('No character class selected');
+            }
 
-        $user->character_class = null;
-        $user->character_class_changed_at = now();
-        $user->save();
+            // Check if user has active fleet missions
+            if ($this->hasActiveFleetMissions($lockedUser)) {
+                throw new Exception('Cannot deactivate character class while fleet missions are active. Please wait for all fleets to return.');
+            }
 
-        // Reset crawler overload when deactivating class
-        $this->resetCrawlerOverload($user);
+            $lockedUser->character_class = null;
+            $lockedUser->character_class_changed_at = now();
+            $lockedUser->save();
+
+            // Reset crawler overload when deactivating class
+            $this->resetCrawlerOverload($lockedUser);
+            $this->refreshProduction($lockedUser);
+        });
+        $user->refresh();
     }
 
     /**

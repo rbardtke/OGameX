@@ -13,9 +13,13 @@ use RuntimeException;
  */
 class TraderPaymentService
 {
+    public function __construct(private PlanetLockService $planetLockService)
+    {
+    }
+
     /**
      * Turn submitted amounts (planet or moon id => metal/crystal/deuterium) into whole, non-negative amounts per body
-     * the player owns. Bodies with nothing to pay are left out.
+     * the player owns. Bodies with nothing to pay are left out; throws when a body has less than the amounts.
      *
      * @param array<mixed> $sources
      * @return array<int, Resources>
@@ -24,23 +28,35 @@ class TraderPaymentService
     {
         $result = [];
         foreach ($sources as $id => $amounts) {
-            if (!is_array($amounts) || !is_numeric($id)) {
+            if (!is_array($amounts) || !is_int($id)) {
                 continue;
             }
             try {
-                $player->planets->getById((int)$id);
+                $body = $player->planets->getById($id);
             } catch (Exception) {
                 throw new RuntimeException(__('t_merchant.trader.error_unknown_planet'));
             }
-            $metal = max(0, (int)($amounts['metal'] ?? 0));
-            $crystal = max(0, (int)($amounts['crystal'] ?? 0));
-            $deuterium = max(0, (int)($amounts['deuterium'] ?? 0));
+            $metal = $this->amount($amounts['metal'] ?? 0);
+            $crystal = $this->amount($amounts['crystal'] ?? 0);
+            $deuterium = $this->amount($amounts['deuterium'] ?? 0);
+            if ($metal > $body->metal()->get() || $crystal > $body->crystal()->get() || $deuterium > $body->deuterium()->get()) {
+                throw new RuntimeException(__('t_merchant.trader.error_not_enough_resources'));
+            }
             if ($metal + $crystal + $deuterium > 0) {
-                $result[(int)$id] = new Resources($metal, $crystal, $deuterium, 0);
+                $result[$id] = new Resources($metal, $crystal, $deuterium, 0);
             }
         }
 
         return $result;
+    }
+
+    /**
+     * A submitted amount as a whole, non-negative number. Capped far above what anyone can own: larger numbers do not
+     * fit an integer once they are multiplied by their value.
+     */
+    private function amount(mixed $value): int
+    {
+        return is_numeric($value) ? (int)max(0, min(1e15, (float)$value)) : 0;
     }
 
     /**
@@ -50,7 +66,21 @@ class TraderPaymentService
      */
     public function honour(array $sources): int
     {
-        return max(0, (int)($sources['honor'] ?? 0));
+        return $this->amount($sources['honor'] ?? 0);
+    }
+
+    /**
+     * Lock the bodies that pay, in the order used everywhere else. Call at the start of the payment's transaction,
+     * before the auction or offer is locked.
+     *
+     * @param array<int, Resources> $perBody
+     */
+    public function lockBodies(PlayerService $player, array $perBody): void
+    {
+        ksort($perBody);
+        foreach (array_keys($perBody) as $id) {
+            $this->planetLockService->lock($player->planets->getById($id));
+        }
     }
 
     /**

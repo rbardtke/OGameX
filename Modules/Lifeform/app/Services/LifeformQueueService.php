@@ -410,8 +410,9 @@ class LifeformQueueService
             $planet->setLifeformLevel($item->object_id, $item->object_level_target);
 
             // Production and energy from the new level count from its end time on: on this planet (lifeform
-            // buildings, and research, which also acts here) and, for empire-wide effects, on the other planets.
-            $planet->updateResourceProductionStats(false);
+            // buildings, and research, which also acts here) and, for empire-wide effects, on the other planets. An
+            // officer or booster that ended since then still counts, unless the planet was already further.
+            $planet->updateResourceProductionStatsAt(max((int)$item->time_end, $planet->getLastUpdateTime()));
             $player = $planet->getPlayer();
             if ($player !== null && $this->lifeformService->affectsEmpireProduction(ObjectService::getLifeformObjectById($item->object_id))) {
                 $this->lifeformService->refreshEmpireProduction($player, $item->time_end, $planet->getPlanetId());

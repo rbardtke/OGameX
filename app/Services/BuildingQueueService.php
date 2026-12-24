@@ -199,11 +199,8 @@ class BuildingQueueService
         // Check if planet has enough fields for this building (only for buildings that consume fields)
         // Ships, defense units, and certain other objects don't consume planet fields
         if ($building->consumesPlanetField) {
-            $currentBuildingCount = $planet->getBuildingCount();
-            $maxFields = $planet->getPlanetFieldMax();
-
-            // The new building would add 1 to the building count
-            if ($currentBuildingCount >= $maxFields) {
+            // The orders before this one use their fields first, and the new building would add 1.
+            if ($this->usedFieldsAfterQueue($planet) >= $planet->getPlanetFieldMax()) {
                 if ($planet->isMoon()) {
                     throw new Exception('Not enough fields on this moon. Upgrade your Moon Base or use a moon field item to get more fields.');
                 } else {
@@ -257,8 +254,11 @@ class BuildingQueueService
         $level = $planet->getObjectLevel($machine_name);
         $price = new Resources(0, 0, 0, 0);
         for ($levels = 1; $levels <= $max; $levels++) {
-            $price->add(ObjectService::getObjectPriceForLevel($machine_name, $planet, $level + $levels));
-            if (!$planet->hasResources($price)) {
+            $level_price = ObjectService::getObjectPriceForLevel($machine_name, $planet, $level + $levels);
+            $price->add($level_price);
+            // Energy is needed, not spent, so it does not add up.
+            $price->energy->set($level_price->energy->get());
+            if (!$planet->hasResources($price, in_array($machine_name, PlanetService::PRODUCTION_ENERGY_OBJECTS, true))) {
                 return $levels - 1;
             }
         }
@@ -295,11 +295,12 @@ class BuildingQueueService
 
         DB::transaction(function () use ($planet, $building, $levels): void {
             resolve(PlanetLockService::class)->lock($planet);
-            if (BuildingQueue::where('planet_id', $planet->getPlanetId())->where('processed', 0)->where('canceled', 0)->exists()) {
+            if ($this->retrieveQueueItems($planet)->isNotEmpty()) {
                 throw new Exception('Maximum number of items already in queue.');
             }
             $level = $planet->getObjectLevel($building->machine_name);
-            if (!ObjectService::objectRequirementsMetWithQueue($building->machine_name, $level + 1, $planet)) {
+            // The construction starts at once, so what is still being researched does not count.
+            if (!ObjectService::objectRequirementsWithLevelsMet($building->machine_name, $level + 1, $planet)) {
                 throw new Exception('Requirements not met to build this object.');
             }
             if ($building->consumesPlanetField) {
@@ -611,6 +612,12 @@ class BuildingQueueService
                 // Sanity check: check if the building requirements are still met. If not,
                 // then cancel build request.
                 if (!ObjectService::objectRequirementsWithLevelsMet($object->machine_name, $queue_item->object_level_target, $planet)) {
+                    $this->cancelItem($planet, $queue_item->id, $queue_item->object_id);
+                    continue;
+                }
+
+                // The field can be missing now: a teardown queued before this order may have been canceled.
+                if ($object->consumesPlanetField && $planet->getBuildingCount() >= $planet->getPlanetFieldMax()) {
                     $this->cancelItem($planet, $queue_item->id, $queue_item->object_id);
                     continue;
                 }

@@ -230,7 +230,10 @@ class ResearchQueueService
         $level = $player->getResearchLevel($machine_name);
         $price = new Resources(0, 0, 0, 0);
         for ($levels = 1; $levels <= $max; $levels++) {
-            $price->add(ObjectService::getObjectPriceForLevel($machine_name, $planet, $level + $levels));
+            $level_price = ObjectService::getObjectPriceForLevel($machine_name, $planet, $level + $levels);
+            $price->add($level_price);
+            // Energy is needed, not spent, so it does not add up.
+            $price->energy->set($level_price->energy->get());
             if (!$planet->hasResources($price)) {
                 return $levels - 1;
             }

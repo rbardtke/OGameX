@@ -249,4 +249,64 @@ class AuctioneerTest extends IsolatedAccountTestCase
         $stored = json_decode((string)DB::table('settings')->where('key', 'auction_items')->value('value'), true);
         $this->assertEqualsCanonicalizing($allowed, $stored);
     }
+
+    /**
+     * Amounts no planet can hold are refused like any other bid beyond the planet's resources.
+     */
+    public function testHugeBidsAreRefused(): void
+    {
+        resolve(AuctionService::class)->sync();
+        $planetId = $this->planetService->getPlanetId();
+        $this->planetService->update();
+        $before = DB::table('planets')->where('id', $planetId)->first(['metal', 'crystal', 'deuterium']);
+        $max = (string)PHP_INT_MAX;
+        $bids = [
+            [$planetId => ['metal' => $max, 'crystal' => $max]],
+            [$planetId => ['metal' => '1e30']],
+            [$planetId => ['deuterium' => '1e999']],
+        ];
+        foreach ($bids as $bid) {
+            $this->post('/merchant/auctioneer/bid', ['bid' => $bid])->assertStatus(200)
+                ->assertJsonPath('error', true)->assertJsonPath('message', __('t_merchant.trader.error_not_enough_resources'));
+        }
+        foreach ([$max, '1e30', '1e999'] as $honour) {
+            $this->post('/merchant/auctioneer/bid', ['bid' => ['honor' => $honour]])->assertStatus(200)
+                ->assertJsonPath('error', true)->assertJsonPath('message', __('t_merchant.trader.error_not_enough_honour'));
+        }
+        $this->assertSame(0, AuctionBid::query()->count());
+        $this->assertEquals($before, DB::table('planets')->where('id', $planetId)->first(['metal', 'crystal', 'deuterium']));
+    }
+
+    /**
+     * A price below zero is never paid.
+     */
+    public function testNegativeCostsAreRefused(): void
+    {
+        $metal = $this->planetService->metal()->get();
+        $this->assertFalse($this->planetService->deductResourcesAtomic(new Resources(-5, 0, 0, 0)));
+        $this->assertFalse($this->planetService->deductResourcesAtomic(new Resources(5, -5, 0, 0)));
+        $this->planetService->reloadPlanet();
+        $this->assertEqualsWithDelta($metal, $this->planetService->metal()->get(), 0.001);
+    }
+
+    /**
+     * Items without an effect in this universe never come up, and the admin's list keeps them.
+     */
+    public function testItemsWithoutEffectAreNotAuctioned(): void
+    {
+        $expeditionComputer = '221f38f81c21e36e67cd8ebbcc7562ef78da7a06';
+        $settings = resolve(SettingsService::class);
+        $service = resolve(AuctionService::class);
+        $settings->set('auction_items', (string)json_encode([$expeditionComputer]));
+        $service->sync($this->at(6, 10));
+        $this->assertSame(0, Auction::query()->count());
+
+        $booster = 'c2bad58fcec374d709099d11d0549e59ea7e233e';
+        $settings->set('auction_items', (string)json_encode([$expeditionComputer, $booster]));
+        for ($hour = 6; $hour <= 23; $hour++) {
+            $service->sync($this->at($hour, 10));
+        }
+        $this->assertSame([$booster], Auction::query()->distinct()->pluck('item_ref')->all());
+        $this->assertEqualsCanonicalizing([$expeditionComputer, $booster], $settings->auctionItemPool());
+    }
 }

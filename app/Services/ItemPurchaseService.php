@@ -53,7 +53,7 @@ class ItemPurchaseService
 
         return DB::transaction(function () use ($player, $body, $ref): string {
             // The planet is locked before the player, as everywhere else.
-            resolve(PlanetLockService::class)->lock($body);
+            $this->activationService->lockBodies($player, $body, $ref);
             $this->buy($player->getId(), $ref);
 
             return $this->activationService->activate($player, $body, $ref);

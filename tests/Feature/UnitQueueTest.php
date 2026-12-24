@@ -610,4 +610,26 @@ class UnitQueueTest extends IsolatedAccountTestCase
             }
         }
     }
+
+    /**
+     * A planet holds one shield dome of each size; one in the queue counts.
+     */
+    public function testSecondShieldDomeIsRefusedWhileOneIsQueued(): void
+    {
+        $this->basicSetup();
+        $this->playerSetResearchLevel('shielding_technology', 2);
+        $this->planetAddResources(new Resources(100000, 100000, 0, 0));
+        $dome = ObjectService::getObjectByMachineName('small_shield_dome');
+        $this->assertStringContainsString('name="build_amount"', (string)$this->get('/ajax/defense?technology=' . $dome->id)->json('content.technologydetails'));
+
+        $this->addDefenseBuildRequest('small_shield_dome', 1);
+        $this->assertStringNotContainsString('name="build_amount"', (string)$this->get('/ajax/defense?technology=' . $dome->id)->json('content.technologydetails'));
+        $this->addDefenseBuildRequest('small_shield_dome', 1);
+        $this->assertSame(1, UnitQueue::where('planet_id', $this->planetService->getPlanetId())->where('object_id', $dome->id)->count());
+
+        $this->travel(10)->hours();
+        $this->get('/defense')->assertStatus(200);
+        $this->planetService->reloadPlanet();
+        $this->assertSame(1, $this->planetService->getObjectAmount('small_shield_dome'));
+    }
 }

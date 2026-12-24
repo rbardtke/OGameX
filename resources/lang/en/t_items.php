@@ -154,6 +154,8 @@ return [
         'error_no_research' => 'There is no research in progress at the moment.',
         // AI-TRANSLATED: verify against original OGame text
         'error_artefact_cap' => 'You cannot hold any more artefacts.',
+        // AI-TRANSLATED: verify against original OGame text
+        'error_offer_not_better' => 'The scrap merchant already makes you an offer that is at least as good.',
         'error_class_active' => 'This class is already selected.',
         'error_class_fleets' => 'Cannot change character class while fleet missions are active. Please wait for all fleets to return.',
         'inventory_empty' => 'Your inventory is empty.',
