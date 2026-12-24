@@ -45,7 +45,7 @@ class AttackLifeformLootTest extends FleetDispatchTestCase
         return $target;
     }
 
-    private function attack(PlanetService $target, bool $lootFood): FleetMission
+    private function attack(PlanetService $target, bool $lootFood, bool $retreatToo = false): FleetMission
     {
         $this->planetService->addUnit('large_cargo', 20);
         $this->planetService->addResources(new Resources(0, 0, 100000, 0));
@@ -55,7 +55,8 @@ class AttackLifeformLootTest extends FleetDispatchTestCase
         $this->post('/ajax/fleet/dispatch/send-fleet', [
             'galaxy' => $coordinates->galaxy, 'system' => $coordinates->system, 'position' => $coordinates->position,
             'type' => PlanetType::Planet->value, 'mission' => 1, 'metal' => 0, 'crystal' => 0, 'deuterium' => 0,
-            'holdingtime' => 0, 'speed' => 10, 'am203' => 20, 'lootFoodOnAttack' => $lootFood ? 1 : 0, '_token' => csrf_token(),
+            'holdingtime' => 0, 'speed' => 10, 'am203' => 20, 'lootFoodOnAttack' => $lootFood ? 1 : 0,
+            'retreatAfterDefenderRetreat' => $retreatToo ? 1 : 0, '_token' => csrf_token(),
         ])->assertJson(['success' => true]);
 
         $mission = resolve(FleetMissionService::class)->getActiveFleetMissionsForCurrentPlayer()->first();
@@ -128,5 +129,42 @@ class AttackLifeformLootTest extends FleetDispatchTestCase
         $report = BattleReport::orderByDesc('id')->firstOrFail();
         $this->assertSame(0, ($report->loot['food'] ?? 0));
         $this->assertGreaterThan(0, ($report->defender['population_lost'] ?? 0), 'Population is lost either way');
+    }
+
+    public function testPlunderedFoodArrivesWhenTheReturnIsAlreadyDue(): void
+    {
+        $target = $this->target();
+        $this->planetService->setLifeformPopulationAndFood($this->planetService->getLifeformPopulation(), 0.0);
+        $mission = $this->attack($target, true);
+
+        // Nobody opens a page until the fleet is home again.
+        $this->travelTo(Date::createFromTimestamp($mission->time_arrival + ($mission->time_arrival - $mission->time_departure) + 60));
+        $this->get('/overview');
+
+        $food = (int)(BattleReport::orderByDesc('id')->firstOrFail()->loot['food'] ?? 0);
+        $this->assertGreaterThan(0, $food);
+        $this->assertSame(1, (int)FleetMission::where('parent_id', $mission->id)->sole()->processed);
+        $this->assertGreaterThanOrEqual($food - 0.01, (float)$this->reload($this->planetService)->getLifeformFood());
+    }
+
+    public function testNothingIsPlunderedWhenBothSidesRetreat(): void
+    {
+        $target = $this->target();
+        $target->addUnit('light_fighter', 1);
+        $target->addResources(new Resources(0, 0, 100000, 0));
+        $user = $target->getPlayer()?->getUser() ?? $this->fail('The target has no owner.');
+        $user->tactical_retreat_ratio = 5;
+        $user->time = (string)now()->timestamp;
+        $user->save();
+        $mission = $this->attack($target, true, true);
+
+        $this->travelTo(Date::createFromTimestamp($mission->time_arrival + 1));
+        $this->get('/overview');
+
+        $report = BattleReport::orderByDesc('id')->firstOrFail();
+        $this->assertSame('both', $report->general['tactical_retreat']['by'] ?? null);
+        $this->assertSame(0, (int)($report->loot['food'] ?? 0));
+        $this->assertSame(0, (int)($report->defender['population_lost'] ?? 0));
+        $this->assertSame(0.0, (float)FleetMission::where('parent_id', $mission->id)->sole()->food);
     }
 }

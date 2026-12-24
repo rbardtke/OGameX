@@ -8,6 +8,7 @@ use Illuminate\Testing\TestResponse;
 use OGame\Factories\PlanetServiceFactory;
 use OGame\Models\FleetMission;
 use OGame\Models\Planet;
+use PHPUnit\Framework\Attributes\TestWith;
 use Route;
 use Tests\IsolatedAccountTestCase;
 
@@ -106,5 +107,34 @@ class MissileAttackFeatureTest extends IsolatedAccountTestCase
         $response->assertStatus(200)->assertJson(['success' => true]);
         $this->assertSame(2, (int)FleetMission::where('user_id', $this->currentUserId)->sole()->interplanetary_missile);
         $this->assertSame(0, (int)Planet::findOrFail($this->planetService->getPlanetId())->interplanetary_missile);
+    }
+
+    /**
+     * Nobody attacks a player in vacation mode, and nobody attacks from it.
+     */
+    #[TestWith([true, 'This player is in vacation mode!'])]
+    #[TestWith([false, 'You cannot send missions while in vacation mode!'])]
+    public function testNoMissilesToOrFromVacationMode(bool $targetOnVacation, string $error): void
+    {
+        $this->playerSetResearchLevel('impulse_drive', 5);
+        $this->planetAddUnit('interplanetary_missile', 5);
+        $foreignPlanet = $this->createForeignPlanet();
+        $player = ($targetOnVacation ? $foreignPlanet : $this->planetService)->getPlayer();
+        $this->assertNotNull($player);
+        $player->activateVacationMode();
+        $target = $foreignPlanet->getPlanetCoordinates();
+
+        $response = $this->post(route('galaxy.missile-attack'), [
+            'galaxy' => $target->galaxy,
+            'system' => $target->system,
+            'position' => $target->position,
+            'type' => 1,
+            'missile_count' => 5,
+            'target_priority' => 0,
+        ]);
+
+        $response->assertStatus(403)->assertJson(['success' => false, 'error' => __($error)]);
+        $this->assertSame(0, FleetMission::where('user_id', $this->currentUserId)->count(), 'missiles were launched');
+        $this->assertSame(5, (int)Planet::findOrFail($this->planetService->getPlanetId())->interplanetary_missile);
     }
 }

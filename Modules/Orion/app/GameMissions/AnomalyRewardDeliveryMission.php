@@ -5,6 +5,7 @@ namespace Modules\Orion\GameMissions;
 use Modules\Orion\GameConstants\OrionConstants;
 use Modules\Orion\GameMessages\AnomalyRewardArrived;
 use Modules\Orion\Models\Anomaly;
+use Modules\Orion\Services\AnomalyRewardService;
 use OGame\Contracts\Lifeforms;
 use OGame\Enums\FleetMissionStatus;
 use OGame\Enums\FleetSpeedType;
@@ -48,6 +49,17 @@ class AnomalyRewardDeliveryMission extends GameMission
     public function isMissionPossible(PlanetService $planet, Coordinate $targetCoordinate, PlanetType $targetType, UnitCollection $units): MissionPossibleStatus
     {
         return new MissionPossibleStatus(false);
+    }
+
+    /**
+     * The planet or moon it flies to can be abandoned on the way: the rewards go to the player's main planet. Checked
+     * before anything else, because a fleet to a moon that is gone turns around, and a delivery has no way back.
+     */
+    public function process(FleetMission $mission): void
+    {
+        resolve(AnomalyRewardService::class)->redirectIfLost($mission);
+
+        parent::process($mission);
     }
 
     /**

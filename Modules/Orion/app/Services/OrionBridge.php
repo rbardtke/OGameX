@@ -108,6 +108,7 @@ class OrionBridge implements Orion
 
     public function processDueWavesForUser(int $userId): void
     {
+        resolve(AnomalyRewardService::class)->redirectLostDeliveries($userId);
         resolve(AnomalyWaveService::class)->processDueForUser($userId);
     }
 
@@ -181,6 +182,15 @@ class OrionBridge implements Orion
         }
 
         return resolve(AnomalyService::class)->findInSpaceAt($target)?->getTypeName();
+    }
+
+    /**
+     * Whether an attack that arrived at an anomaly waits until the anomaly is settled (the waves and attacks there in
+     * the order they arrived), instead of being fought with its owner's other fleets.
+     */
+    public function settlesAnomalyAttackLater(FleetMission $mission): bool
+    {
+        return resolve(AnomalyWaveService::class)->settlesAttackLater($mission);
     }
 
     public function resolveAnomalyAttack(FleetMission $mission): array

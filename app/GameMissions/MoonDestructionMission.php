@@ -16,6 +16,7 @@ use OGame\GameMissions\BattleEngine\Models\AttackerFleet;
 use OGame\GameMissions\BattleEngine\Models\BattleResult;
 use OGame\GameMissions\BattleEngine\PhpBattleEngine;
 use OGame\GameMissions\BattleEngine\RustBattleEngine;
+use OGame\GameMissions\BattleEngine\Services\LootService;
 use OGame\GameMissions\Models\MissionPossibleStatus;
 use OGame\GameObjects\Models\Units\UnitCollection;
 use OGame\Models\BattleReport;
@@ -148,7 +149,7 @@ class MoonDestructionMission extends GameMission
         $attackerFleet = AttackerFleet::fromFleetMission($mission, $this->fleetMissionService, $this->playerServiceFactory, true);
 
         // Collect all defending fleets (planet owner + ACS defend fleets)
-        $defenders = $this->collectDefendingFleets($targetMoon);
+        $defenders = $this->collectDefendingFleets($targetMoon, $mission->time_arrival);
 
         // Execute the battle logic using configured battle engine
         switch ($this->settings->battleEngine()) {
@@ -192,6 +193,15 @@ class MoonDestructionMission extends GameMission
         $debrisFieldService->appendResources($battleResult->debris);
         $debrisFieldService->save();
 
+        // What the surviving ships still carry, and the loot
+        $fleetResult = $battleResult->attackerFleetResults[0];
+        $cargo = new Resources(
+            $fleetResult->survivingCargo->metal->get() + $fleetResult->lootShare->metal->get(),
+            $fleetResult->survivingCargo->crystal->get() + $fleetResult->lootShare->crystal->get(),
+            $fleetResult->survivingCargo->deuterium->get() + $fleetResult->lootShare->deuterium->get(),
+            0
+        );
+
         // Create battle report
         $reportId = $this->createBattleReport($attackerPlayer, $targetMoon, $battleResult);
 
@@ -208,8 +218,7 @@ class MoonDestructionMission extends GameMission
 
             // If attacker ships survived (draw rather than total loss), send them home.
             if ($battleResult->attackerUnitsResult->getAmount() > 0) {
-                $totalResources = new Resources($mission->metal, $mission->crystal, $mission->deuterium, 0);
-                $this->startReturn($mission, $totalResources, $battleResult->attackerUnitsResult);
+                $this->startReturn($mission, $this->getReturnCargo($cargo, $battleResult->attackerUnitsResult, $attackerPlayer), $battleResult->attackerUnitsResult);
             }
             return;
         }
@@ -219,7 +228,15 @@ class MoonDestructionMission extends GameMission
         $this->messageService->sendBattleReportMessageToPlayer($targetMoonPlayer, $reportId);
 
         // Proceed to destruction attempt
-        $this->executeDestructionAttempt($mission, $targetMoon, $battleResult->attackerUnitsResult);
+        $this->executeDestructionAttempt($mission, $targetMoon, $battleResult->attackerUnitsResult, $cargo);
+    }
+
+    /**
+     * What the ships that fly home can hold: the Deathstars can be lost after the battle, with what they carried.
+     */
+    private function getReturnCargo(Resources $cargo, UnitCollection $units, PlayerService $owner): Resources
+    {
+        return LootService::distributeLoot($cargo, $units->getTotalCargoCapacity($owner));
     }
 
     private function didAttackerWinBattle(BattleResult $battleResult): bool
@@ -249,7 +266,7 @@ class MoonDestructionMission extends GameMission
         );
     }
 
-    private function executeDestructionAttempt(FleetMission $mission, PlanetService $targetMoon, UnitCollection $survivingUnits): void
+    private function executeDestructionAttempt(FleetMission $mission, PlanetService $targetMoon, UnitCollection $survivingUnits, Resources $cargo): void
     {
         $moonDiameter = $targetMoon->getPlanetDiameter();
         $deathstarCount = 0;
@@ -296,15 +313,15 @@ class MoonDestructionMission extends GameMission
         $mission->save();
 
         if ($moonDestroyed) {
-            $this->handleMoonDestructionSuccess($mission, $targetMoon, $survivingUnits, $destructionChance, $lossChance);
+            $this->handleMoonDestructionSuccess($mission, $targetMoon, $survivingUnits, $cargo, $destructionChance, $lossChance);
         } elseif ($allDeathstarsLost) {
             $this->handleCatastrophicFailure($mission, $targetMoon, $destructionChance, $lossChance);
         } else {
-            $this->handleMoonDestructionFailure($mission, $targetMoon, $survivingUnits, $destructionChance, $lossChance);
+            $this->handleMoonDestructionFailure($mission, $targetMoon, $survivingUnits, $cargo, $destructionChance, $lossChance);
         }
     }
 
-    private function handleMoonDestructionSuccess(FleetMission $mission, PlanetService $targetMoon, UnitCollection $survivingUnits, float $destructionChance, float $lossChance): void
+    private function handleMoonDestructionSuccess(FleetMission $mission, PlanetService $targetMoon, UnitCollection $survivingUnits, Resources $cargo, float $destructionChance, float $lossChance): void
     {
         $attackerPlayer = $this->playerServiceFactory->make($mission->user_id, true);
         $defenderPlayer = $targetMoon->getPlayer();
@@ -343,8 +360,7 @@ class MoonDestructionMission extends GameMission
         ]);
 
         // Create return mission with surviving units and resources
-        $totalResources = new Resources($mission->metal, $mission->crystal, $mission->deuterium, 0);
-        $this->startReturn($mission, $totalResources, $survivingUnits);
+        $this->startReturn($mission, $this->getReturnCargo($cargo, $survivingUnits, $attackerPlayer), $survivingUnits);
     }
 
     private function redirectFleetsFromMoon(PlanetService $moon): void
@@ -375,7 +391,7 @@ class MoonDestructionMission extends GameMission
         }
     }
 
-    private function handleMoonDestructionFailure(FleetMission $mission, PlanetService $targetMoon, UnitCollection $survivingUnits, float $destructionChance, float $lossChance): void
+    private function handleMoonDestructionFailure(FleetMission $mission, PlanetService $targetMoon, UnitCollection $survivingUnits, Resources $cargo, float $destructionChance, float $lossChance): void
     {
         $attackerPlayer = $this->playerServiceFactory->make($mission->user_id, true);
         $defenderPlayer = $targetMoon->getPlayer();
@@ -403,8 +419,7 @@ class MoonDestructionMission extends GameMission
         ]);
 
         // Create return mission with surviving units and resources
-        $totalResources = new Resources($mission->metal, $mission->crystal, $mission->deuterium, 0);
-        $this->startReturn($mission, $totalResources, $survivingUnits);
+        $this->startReturn($mission, $this->getReturnCargo($cargo, $survivingUnits, $attackerPlayer), $survivingUnits);
     }
 
     private function handleCatastrophicFailure(FleetMission $mission, PlanetService $targetMoon, float $destructionChance, float $lossChance): void

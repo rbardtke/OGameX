@@ -4,6 +4,7 @@ namespace Tests\Unit;
 
 use OGame\Contracts\Orion;
 use OGame\GameObjects\Models\StationObject;
+use OGame\Models\FleetMission;
 use OGame\Models\Resources;
 use OGame\Models\User;
 use OGame\Services\NullOrion;
@@ -51,6 +52,7 @@ class NullOrionTest extends UnitTestCase
         $orion->creditLithiumIgnoringCap(new User(), 1000);
 
         $orion->processDueWavesForUser(1);
+        $this->assertFalse($orion->settlesAnomalyAttackLater(new FleetMission()));
         $this->assertSame([], $orion->getGalaxyAnomalies(1, 1, $player));
         $this->assertNull($orion->getAnomalyLastWaveAt(1, 1, 16));
 

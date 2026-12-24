@@ -238,7 +238,7 @@ class AnomalyBattleService
     private function applyHolderLosses(Anomaly $anomaly, BattleResult $result): void
     {
         foreach ($result->defenderFleetResults as $fleetResult) {
-            $mission = FleetMission::find($fleetResult->fleetMissionId);
+            $mission = FleetMission::lockForUpdate()->find($fleetResult->fleetMissionId);
             if ($mission === null) {
                 continue;
             }
@@ -324,7 +324,7 @@ class AnomalyBattleService
             if ($reapers <= 0) {
                 continue;
             }
-            $mission = FleetMission::find($fleetResult->fleetMissionId);
+            $mission = FleetMission::lockForUpdate()->find($fleetResult->fleetMissionId);
             if ($mission === null || $mission->processed) {
                 continue;
             }

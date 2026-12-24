@@ -64,20 +64,26 @@ class AnomalyPvpService
         $owner = $this->playerServiceFactory->make($attack->user_id, true);
         $fleetMissionService = resolve(FleetMissionService::class, ['player' => $owner]);
         $unchanged = ['units' => $fleetMissionService->getFleetUnits($attack), 'cargo' => $fleetMissionService->getResources($attack)];
-        if ($attack->anomaly_id === null) {
+        // Removed, deleted or impossible to settle: the fleet flies home. Read without a lock, because the caller may
+        // already hold planets, which come after the anomaly.
+        $settling = $this->waveService->isSettling($attack);
+        if (!$settling && !$this->waveService->isSettledHere($attack->anomaly_id)) {
             return $unchanged;
         }
 
         /** @var array{units: UnitCollection, cargo: Resources} $outcome */
-        $outcome = DB::transaction(function () use ($attack, $unchanged) {
+        $outcome = DB::transaction(function () use ($attack, $unchanged, $settling) {
             $anomaly = Anomaly::where('id', $attack->anomaly_id)->lockForUpdate()->first();
             if ($anomaly === null || $anomaly->removed_at !== null || $attack->time_arrival > $anomaly->last_wave_at) {
                 return $unchanged;
             }
 
-            // What happened at the anomaly before the attack arrived (waves, earlier attacks) is settled first.
-            $this->waveService->processDueWaves($anomaly->id, $attack->time_arrival, $attack->id);
-            $anomaly->refresh();
+            // What happened at the anomaly before the attack arrived (waves, earlier attacks) is settled first;
+            // processDueWaves() already did that when it is what processes this attack.
+            if (!$settling) {
+                $this->waveService->processDueWaves($anomaly->id, $attack);
+                $this->waveService->reload($anomaly);
+            }
             if (!$anomaly->pvp || $anomaly->getHolderId() === $attack->user_id) {
                 return $unchanged;
             }

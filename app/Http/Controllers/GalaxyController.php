@@ -13,7 +13,9 @@ use OGame\Contracts\Lifeforms;
 use OGame\Contracts\Orion;
 use OGame\Enums\AllianceClass;
 use OGame\Facades\AppUtil;
+use OGame\Factories\GameMissionFactory;
 use OGame\Factories\PlanetServiceFactory;
+use OGame\GameObjects\Models\Units\UnitCollection;
 use OGame\Models\Alliance;
 use OGame\Models\Enums\PlanetType;
 use OGame\Models\FleetMission;
@@ -1087,6 +1089,15 @@ class GalaxyController extends OGameController
                 'success' => false,
                 'error' => __('Target is out of missile range'),
             ], 400);
+        }
+
+        // The rules every mission follows, e.g. vacation mode of either side.
+        $possible = GameMissionFactory::getMissionById(10, [])->isMissionPossible($currentPlanet, $targetCoordinate, $targetPlanetType, new UnitCollection());
+        if (!$possible->possible) {
+            return response()->json([
+                'success' => false,
+                'error' => $possible->error !== '' ? $possible->error : __('This mission is not possible.'),
+            ], 403);
         }
 
         $flightTime = resolve(CoordinateDistanceCalculator::class)->getMissileFlightDuration($currentPlanet->getPlanetCoordinates(), $targetCoordinate);

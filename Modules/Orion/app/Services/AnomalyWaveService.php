@@ -15,6 +15,7 @@ use OGame\Factories\PlanetServiceFactory;
 use OGame\Factories\PlayerServiceFactory;
 use OGame\GameObjects\Models\Units\UnitCollection;
 use OGame\Models\FleetMission;
+use OGame\Models\Planet;
 use OGame\Models\Resources;
 use OGame\Services\FleetMissionService;
 use OGame\Services\MessageService;
@@ -39,9 +40,9 @@ use Throwable;
  *
  * Concurrency: every wave is settled inside a transaction that holds the anomaly row lock, and a wave
  * is only settled while its processed flag is still false, so concurrent requests and the scheduler
- * settle each wave exactly once. Lock order: anomaly, then fleet missions (Remove only), then user.
- * Nothing here locks planets, so it never waits on the fleet mission processing of a request, which
- * locks planets first.
+ * settle each wave exactly once. Lock order: anomaly, then the planets of the players with an attack due,
+ * then fleet missions, then user. What is read under the anomaly lock is read with a lock too: a plain
+ * read can still see the state from before the wait.
  */
 class AnomalyWaveService
 {
@@ -49,6 +50,11 @@ class AnomalyWaveService
      * Tolerance when flooring shares, so float noise does not lose a unit.
      */
     private const float FLOAT_EPSILON = 1e-6;
+
+    /**
+     * The attack processAttacksBefore() is processing right now.
+     */
+    private static int|null $settlingAttackId = null;
 
     public function __construct(
         private ControlCentreService $controlCentreService,
@@ -93,7 +99,8 @@ class AnomalyWaveService
     }
 
     /**
-     * Settle the due waves of every anomaly of a user (called on the user's requests).
+     * Settle every anomaly of a user, and those a fleet of the user attacks, that has something due (called on the
+     * user's requests, before the fleet missions).
      *
      * @throws Throwable
      */
@@ -104,11 +111,20 @@ class AnomalyWaveService
         }
 
         $ids = $this->dueAnomalies()->where(function ($query) use ($userId) {
-            $query->where('user_id', $userId)->orWhere('holder_user_id', $userId);
+            $query->where('user_id', $userId)->orWhere('holder_user_id', $userId)
+                ->orWhereIn('id', $this->dueAttacks()->where('user_id', $userId)->select('anomaly_id'));
         })->pluck('id');
 
         foreach ($ids as $id) {
             $this->tryProcessDueWaves((int)$id);
+        }
+
+        // An attack can already be back home: the request goes on with the planets as they are now.
+        if ($ids->isNotEmpty() && app()->bound(PlayerService::class)) {
+            $player = resolve(PlayerService::class);
+            if ($player->getId() === $userId) {
+                $player->load($userId);
+            }
         }
     }
 
@@ -147,64 +163,138 @@ class AnomalyWaveService
 
     /**
      * Settle every wave of an anomaly whose arrival time has passed, in order, each one as of its own
-     * arrival time. When the last wave has passed, the anomaly dissipates. Idempotent.
+     * arrival time, and the attacks in between. When the last wave has passed, the anomaly dissipates. Idempotent.
      *
+     * @param FleetMission|null $before Settle only what happened before this attack arrived.
      * @throws Throwable
      */
-    public function processDueWaves(int $anomalyId, int|null $upTo = null, int|null $exceptAttackId = null): void
+    public function processDueWaves(int $anomalyId, FleetMission|null $before = null): void
     {
-        DB::transaction(function () use ($anomalyId, $upTo, $exceptAttackId) {
+        $attempt = 0;
+        DB::transaction(function () use ($anomalyId, $before, &$attempt) {
+            if (++$attempt > 1) {
+                // The database rolled back the previous attempt (deadlock): start again from what is stored.
+                resolve(PlanetServiceFactory::class)->flush();
+            }
+
             $anomaly = Anomaly::where('id', $anomalyId)->lockForUpdate()->first();
-            if ($anomaly === null || $anomaly->removed_at !== null) {
+            if ($anomaly === null) {
                 return;
             }
 
-            $now = $upTo ?? $this->now();
+            $now = $before !== null ? $before->time_arrival : $this->now();
+            $this->lockPlanetsOfAttackers($anomaly->id, $now);
+            if ($anomaly->removed_at !== null) {
+                // Nothing happens there any more: the attacks turn around.
+                $this->processAttacksBefore($anomaly, $now + 1, $before);
+                return;
+            }
+
             /** @var Collection<int, AnomalyWave> $waves */
             $waves = AnomalyWave::where('anomaly_id', $anomaly->id)
                 ->where('processed', false)
                 ->where('arrives_at', '<=', $now)
                 ->orderBy('wave')
+                ->lockForUpdate()
                 ->get();
 
             foreach ($waves as $wave) {
                 // A PvP attack that arrived before the wave fights the holding fleets first.
-                $this->processAttacksBefore($anomaly, $wave->arrives_at, $exceptAttackId);
-                $anomaly->refresh();
+                $this->processAttacksBefore($anomaly, $wave->arrives_at, $before);
+                $this->reload($anomaly);
                 $this->settleWave($anomaly, $wave);
             }
 
-            if ($upTo !== null) {
+            // Attacks that arrived after the last settled wave, up to now.
+            $this->processAttacksBefore($anomaly, $now + 1, $before);
+            if ($before !== null) {
                 return;
             }
-            // Attacks that arrived after the last settled wave, up to now.
-            $this->processAttacksBefore($anomaly, $now + 1, $exceptAttackId);
-            $anomaly->refresh();
+            $this->reload($anomaly);
 
             if (!$anomaly->dissipated && $anomaly->last_wave_at <= $now) {
                 $this->dissipate($anomaly);
             }
-        });
+        }, 3);
     }
 
     /**
-     * Process the Attack missions on the anomaly that arrived before $time and are not processed yet, in
-     * arrival order, so the waves and the attacks happen in the order they arrived. Each is processed as
-     * its owner's fleet mission (AttackMission → AnomalyPvpService::resolveAttack()). The caller holds the
-     * anomaly row lock.
+     * Read an anomaly again under its lock (refresh() could return its state from before the lock).
      */
-    private function processAttacksBefore(Anomaly $anomaly, int $time, int|null $exceptAttackId): void
+    public function reload(Anomaly $anomaly): void
     {
-        $attacks = $this->pendingAttacks($anomaly->id)
-            ->where('time_arrival', '<', $time)
-            ->when($exceptAttackId !== null, fn ($query) => $query->where('id', '!=', $exceptAttackId))
-            ->orderBy('time_arrival')
-            ->orderBy('id')
-            ->get();
+        $anomaly->setRawAttributes(Anomaly::where('id', $anomaly->id)->lockForUpdate()->firstOrFail()->getAttributes(), true);
+    }
 
-        foreach ($attacks as $attack) {
+    /**
+     * Whether the waves and attacks of an anomaly are settled here, so its fleets wait for that. Not when it was
+     * removed or deleted, and not when it ended so long ago that it should be deleted: then settling it keeps
+     * failing, and its fleets fly home.
+     */
+    public function isSettledHere(int|null $anomalyId): bool
+    {
+        $anomaly = $anomalyId === null ? null : Anomaly::find($anomalyId);
+
+        return $anomaly !== null
+            && $anomaly->removed_at === null
+            && $anomaly->expires_at >= $this->now() - AnomalyService::DELETE_AFTER_SECONDS;
+    }
+
+    /**
+     * Whether an attack that arrived is left to processDueWaves(), which locks the anomaly before the planets and the
+     * fleets. False while processDueWaves() is processing it.
+     */
+    public function settlesAttackLater(FleetMission $attack): bool
+    {
+        return !$this->isSettling($attack) && $this->isSettledHere($attack->anomaly_id);
+    }
+
+    /**
+     * Whether processDueWaves() is processing this attack right now.
+     */
+    public function isSettling(FleetMission $attack): bool
+    {
+        return self::$settlingAttackId === $attack->id;
+    }
+
+    /**
+     * Lock the planets of the players whose attacks are processed: their fleets can already be back home. All at
+     * once, before the fleet missions, as a request of these players does.
+     */
+    private function lockPlanetsOfAttackers(int $anomalyId, int $time): void
+    {
+        $attackers = $this->pendingAttacks($anomalyId)->where('time_arrival', '<=', $time)->distinct()->pluck('user_id');
+        if ($attackers->isEmpty()) {
+            return;
+        }
+        foreach (Planet::whereIn('user_id', $attackers)->orderBy('id')->pluck('id') as $planetId) {
+            Planet::where('id', $planetId)->lockForUpdate()->first(['id']);
+        }
+    }
+
+    /**
+     * Process the Attack missions on the anomaly that arrived before $time (and before the attack $before) and
+     * are not processed yet, in arrival order, so the waves and the attacks happen in the order they arrived.
+     * Each is processed as its owner's fleet mission (AttackMission → AnomalyPvpService::resolveAttack()). The
+     * caller holds the anomaly row lock and the locks on the attackers' planets.
+     */
+    private function processAttacksBefore(Anomaly $anomaly, int $time, FleetMission|null $before): void
+    {
+        $query = $this->pendingAttacks($anomaly->id)->where('time_arrival', '<', $time);
+        if ($before !== null) {
+            $query->where(fn ($query) => $query->where('time_arrival', '<', $before->time_arrival)
+                ->orWhere(fn ($query) => $query->where('time_arrival', $before->time_arrival)->where('id', '<', $before->id)));
+        }
+
+        foreach ($query->orderBy('time_arrival')->orderBy('id')->get() as $attack) {
             $owner = $this->playerServiceFactory->make($attack->user_id, true);
-            resolve(FleetMissionService::class, ['player' => $owner])->updateMission($attack);
+            $outer = self::$settlingAttackId;
+            self::$settlingAttackId = $attack->id;
+            try {
+                resolve(FleetMissionService::class, ['player' => $owner])->updateMission($attack);
+            } finally {
+                self::$settlingAttackId = $outer;
+            }
         }
     }
 
@@ -215,8 +305,25 @@ class AnomalyWaveService
      */
     public function pendingAttacks(int $anomalyId): Builder
     {
-        return FleetMission::where('anomaly_id', $anomalyId)
-            ->whereIn('mission_type', [OrionConstants::MISSION_ATTACK, OrionConstants::MISSION_ACS_ATTACK])
+        return $this->openAttacks()->where('anomaly_id', $anomalyId);
+    }
+
+    /**
+     * The Attack missions that arrived at any anomaly and are not processed yet.
+     *
+     * @return Builder<FleetMission>
+     */
+    private function dueAttacks(): Builder
+    {
+        return $this->openAttacks()->whereNotNull('anomaly_id')->where('time_arrival', '<=', $this->now());
+    }
+
+    /**
+     * @return Builder<FleetMission>
+     */
+    private function openAttacks(): Builder
+    {
+        return FleetMission::whereIn('mission_type', [OrionConstants::MISSION_ATTACK, OrionConstants::MISSION_ACS_ATTACK])
             ->whereNull('parent_id')
             ->where('processed', 0)
             ->where('canceled', 0);
@@ -274,7 +381,7 @@ class AnomalyWaveService
     /**
      * The Anomaly Encounter fleets of the holder (the owner, or after a PvP takeover the attacker) that hold
      * the anomaly at a moment: physically arrived and their holding time not over. A fleet that already started home
-     * keeps its ships on the finished flight, so finished flights do not count.
+     * keeps its ships on the finished flight, so finished flights do not count. Locks them: a battle changes them.
      *
      * @return Collection<int, FleetMission>
      */
@@ -287,11 +394,12 @@ class AnomalyWaveService
             ->where('processed', 0)
             ->whereRaw('time_arrival - COALESCE(time_holding, 0) <= ?', [$time])
             ->where('time_arrival', '>=', $time)
+            ->lockForUpdate()
             ->get();
     }
 
     /**
-     * Anomalies with a wave due or a dissipation due.
+     * Anomalies with a wave, a dissipation or an attack due (an attack also on a removed one: it turns around).
      *
      * @return Builder<Anomaly>
      */
@@ -299,20 +407,17 @@ class AnomalyWaveService
     {
         $now = $this->now();
 
-        return Anomaly::whereNull('removed_at')
-            ->where(function ($query) use ($now) {
-                $query->whereHas('waveRows', function ($query) use ($now) {
-                    $query->where('processed', false)->where('arrives_at', '<=', $now);
-                })->orWhere(function ($query) use ($now) {
-                    $query->where('dissipated', false)->where('last_wave_at', '<=', $now);
-                })->orWhereIn('id', FleetMission::select('anomaly_id')
-                    ->whereNotNull('anomaly_id')
-                    ->whereIn('mission_type', [OrionConstants::MISSION_ATTACK, OrionConstants::MISSION_ACS_ATTACK])
-                    ->whereNull('parent_id')
-                    ->where('processed', 0)
-                    ->where('canceled', 0)
-                    ->where('time_arrival', '<=', $now));
-            });
+        return Anomaly::where(function ($query) use ($now) {
+            $query->where(function ($query) use ($now) {
+                $query->whereNull('removed_at')->where(function ($query) use ($now) {
+                    $query->whereHas('waveRows', function ($query) use ($now) {
+                        $query->where('processed', false)->where('arrives_at', '<=', $now);
+                    })->orWhere(function ($query) use ($now) {
+                        $query->where('dissipated', false)->where('last_wave_at', '<=', $now);
+                    });
+                });
+            })->orWhereIn('id', $this->dueAttacks()->select('anomaly_id'));
+        });
     }
 
     /**

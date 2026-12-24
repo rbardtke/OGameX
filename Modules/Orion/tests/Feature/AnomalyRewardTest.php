@@ -11,6 +11,7 @@ use Modules\Orion\Models\AnomalyWave;
 use Modules\Orion\Services\AnomalyRewardService;
 use Modules\Orion\Services\AnomalyService;
 use Modules\Orion\Services\AnomalyWaveService;
+use OGame\Factories\PlayerServiceFactory;
 use OGame\Models\FleetMission;
 use OGame\Models\Message;
 use OGame\Models\Planet;
@@ -19,6 +20,7 @@ use OGame\Models\User;
 use OGame\Services\FleetMissionService;
 use OGame\Services\PlayerService;
 use OGame\Services\SettingsService;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\IsolatedAccountTestCase;
 use Tests\OverridesModuleStatuses;
 
@@ -242,5 +244,100 @@ class AnomalyRewardTest extends IsolatedAccountTestCase
         $player->getUser()->refresh();
 
         return $player;
+    }
+
+    /**
+     * The fleet's planet was abandoned before the rewards are collected: they go to a planet the player still has.
+     */
+    public function testRewardsDoNotGoToAnAbandonedPlanet(): void
+    {
+        $anomaly = $this->createEarnedAnomaly();
+        User::where('id', $this->currentUserId)->update(['lithium' => 2_000_000]);
+        $this->planetService->markAsDestroyed();
+
+        $player = $this->freshPlayer();
+        $home = $player->planets->first();
+        $this->assertNotNull($home);
+        $transport = $this->rewardService->collect($player, $anomaly->id, 1);
+
+        $this->assertNotSame($this->planetService->getPlanetId(), $home->getPlanetId());
+        $this->assertSame($home->getPlanetId(), $transport->planet_id_to);
+    }
+
+    /**
+     * The planet is abandoned while the rewards fly to it, or it is already deleted: they fly on to the main planet
+     * and arrive on time.
+     */
+    #[DataProvider('lostPlanetProvider')]
+    public function testDeliveryToAnAbandonedPlanetGoesToTheMainPlanet(bool $deleted): void
+    {
+        $anomaly = $this->createEarnedAnomaly();
+        User::where('id', $this->currentUserId)->update(['lithium' => 2_000_000]);
+        $transport = $this->rewardService->collect($this->player(), $anomaly->id, 1);
+        $this->assertSame($this->planetService->getPlanetId(), $transport->planet_id_to);
+        $this->planetService->markAsDestroyed();
+        if ($deleted) {
+            FleetMission::where('id', $transport->id)->update(['planet_id_to' => null]);
+        }
+        $home = $this->freshPlayer()->planets->first();
+        $this->assertNotNull($home);
+
+        $this->get('/overview')->assertStatus(200);
+        $transport->refresh();
+        $this->assertSame($home->getPlanetId(), $transport->planet_id_to);
+        $this->assertSame($home->getPlanetCoordinates()->position, $transport->position_to);
+        $this->assertSame(0, (int)$transport->processed);
+
+        $before = (float)Planet::where('id', $home->getPlanetId())->value('crystal');
+        $this->travelTo(Date::createFromTimestamp($transport->time_arrival + 1));
+        $this->get('/overview')->assertStatus(200);
+        $this->assertSame(1, (int)$transport->refresh()->processed);
+        $this->assertGreaterThanOrEqual($before + 2270546, (float)Planet::where('id', $home->getPlanetId())->value('crystal'));
+    }
+
+    /**
+     * @return array<string, array{bool}>
+     */
+    public static function lostPlanetProvider(): array
+    {
+        return ['abandoned' => [false], 'deleted' => [true]];
+    }
+
+    /**
+     * A delivery to a moon that is gone when it lands does not turn around, it has no way back.
+     */
+    #[DataProvider('bodyTypeProvider')]
+    public function testDeliveryLandsOnTheMainPlanetWhenItsTargetIsGone(int $type): void
+    {
+        $anomaly = $this->createEarnedAnomaly();
+        User::where('id', $this->currentUserId)->update(['lithium' => 2_000_000]);
+        $transport = $this->rewardService->collect($this->player(), $anomaly->id, 1);
+        FleetMission::where('id', $transport->id)->update(['type_to' => $type]);
+        Planet::where('id', $this->planetService->getPlanetId())->update(['destroyed' => self::START + 7100, 'planet_type' => $type]);
+        $player = $this->freshPlayer();
+        $home = $player->planets->first();
+        $this->assertNotNull($home);
+        $before = (float)Planet::where('id', $home->getPlanetId())->value('crystal');
+
+        $this->travelTo(Date::createFromTimestamp($transport->time_arrival + 1));
+        resolve(FleetMissionService::class, ['player' => $player])->updateMission($transport);
+
+        $this->assertSame(1, (int)$transport->refresh()->processed);
+        $this->assertSame($before + 2270546, (float)Planet::where('id', $home->getPlanetId())->value('crystal'));
+        $this->assertFalse(FleetMission::where('parent_id', $transport->id)->exists());
+        $this->assertSame(1, Message::where('user_id', $this->currentUserId)->where('key', 'anomaly_reward_arrived')->count());
+    }
+
+    /**
+     * @return array<string, array{int}>
+     */
+    public static function bodyTypeProvider(): array
+    {
+        return ['planet' => [1], 'moon' => [3]];
+    }
+
+    private function freshPlayer(): PlayerService
+    {
+        return resolve(PlayerServiceFactory::class)->make($this->currentUserId, true);
     }
 }

@@ -730,9 +730,10 @@ abstract class GameMission
      * @param UnitCollection $units The units that are to be returned.
      * @param int $additionalReturnTripTime Time in seconds to add to the return trip duration (optional, used by expeditions). Can be positive or negative.
      * @param int|null $overrideReturnDuration If set, use this duration (in seconds) for the return trip instead of calculating from parent mission times.
+     * @param float $plunderedFood Lifeform food to bring home on top of the food the fleet carried.
      * @return void
      */
-    protected function startReturn(FleetMission $parentMission, Resources $resources, UnitCollection $units, int $additionalReturnTripTime = 0, array|null $wreckFieldData = null, int|null $overrideReturnDuration = null): void
+    protected function startReturn(FleetMission $parentMission, Resources $resources, UnitCollection $units, int $additionalReturnTripTime = 0, array|null $wreckFieldData = null, int|null $overrideReturnDuration = null, float $plunderedFood = 0): void
     {
         if ($units->getAmount() === 0) {
             // No units to return, no need to create a return mission.
@@ -821,7 +822,7 @@ abstract class GameMission
         $mission->crystal = (int)$resources->crystal->get();
         $mission->deuterium = (int)$resources->deuterium->get();
         // Lifeform food still aboard comes back (Transport and Deployment unload it first).
-        $mission->food = (float)$parentMission->food;
+        $mission->food = (float)$parentMission->food + $plunderedFood;
 
         // Set wreck field data if provided (for General class attacks)
         if ($wreckFieldData !== null) {
@@ -890,25 +891,28 @@ abstract class GameMission
      * Collect all defending fleets at a planet (planet owner + ACS defend fleets).
      *
      * @param PlanetService $planet The planet being defended.
+     * @param int $battleTime When the attack arrived. It can be settled much later, on the next page load.
      * @return array<DefenderFleet> Array of all defending fleets.
      */
-    protected function collectDefendingFleets(PlanetService $planet): array
+    protected function collectDefendingFleets(PlanetService $planet, int $battleTime): array
     {
         $defenders = [];
 
         // Always add the planet owner's forces first
         $defenders[] = DefenderFleet::fromPlanet($planet);
 
-        // Find all ACS Defend fleets currently holding at this planet
+        // Find all ACS Defend fleets that were holding at this planet when the attack arrived
         // For ACS Defend, time_arrival includes hold time, so we need to check:
-        // - physical_arrival (time_arrival - time_holding) <= now (fleet has arrived)
-        // - time_arrival > now (still holding, hold hasn't expired)
+        // - physical_arrival (time_arrival - time_holding) <= battle time (fleet had arrived)
+        // - time_arrival > battle time (still holding, hold hadn't expired)
+        // A fleet whose hold ended or that was recalled since then settled the attack before it left
+        // (see FleetMissionService::settleBattlesOfHoldingFleet()), so only missions that are not processed can fight.
         $defendMissions = FleetMission::query()
             ->where('mission_type', 5)  // ACS Defend
             ->where('planet_id_to', $planet->getPlanetId())
             ->where('processed', 0)  // Still active
-            ->whereRaw('time_arrival - COALESCE(time_holding, 0) <= ?', [Date::now()->timestamp])  // Has physically arrived
-            ->where('time_arrival', '>', Date::now()->timestamp)  // Still holding (hold hasn't expired)
+            ->whereRaw('time_arrival - COALESCE(time_holding, 0) <= ?', [$battleTime])  // Had physically arrived
+            ->where('time_arrival', '>', $battleTime)  // Still holding (hold hadn't expired)
             ->lockForUpdate()  // A fleet recalled in the meantime does not fight
             ->get();
 

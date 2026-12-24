@@ -3,13 +3,16 @@
 namespace Modules\Orion\Tests\Feature;
 
 use Illuminate\Support\Facades\Date;
+use Illuminate\Support\Facades\DB;
 use Modules\Orion\GameConstants\OrionConstants;
 use Modules\Orion\Models\Anomaly;
 use Modules\Orion\Models\AnomalyOffer;
 use Modules\Orion\Models\AnomalyWave;
+use Modules\Orion\Services\AnomalyPvpService;
 use Modules\Orion\Services\AnomalyRewardService;
 use Modules\Orion\Services\AnomalyService;
 use Modules\Orion\Services\AnomalyWaveService;
+use Modules\Orion\Services\OrionBridge;
 use OGame\Factories\PlayerServiceFactory;
 use OGame\Models\BattleReport;
 use OGame\Models\DebrisField;
@@ -218,7 +221,7 @@ class AnomalyPvpTest extends IsolatedAccountTestCase
         $this->scheduleWaves($anomaly, $attack->time_arrival + 300, $attack->time_arrival + 600);
 
         $this->travelTo(Date::createFromTimestamp($attack->time_arrival + 1));
-        resolve(\OGame\Services\FleetMissionService::class, ['player' => $this->player()])->updateMission($attack);
+        resolve(AnomalyWaveService::class)->processAllDue();
 
         $this->assertSame(1, (int)$attack->refresh()->processed);
         $this->assertSame(5, (int)FleetMission::where('parent_id', $attack->id)->firstOrFail()->battle_ship);
@@ -454,5 +457,258 @@ class AnomalyPvpTest extends IsolatedAccountTestCase
             'max_fleets' => 16,
             'max_players' => 5,
         ]);
+    }
+
+    /**
+     * @return array<string, array{int}>
+     */
+    public static function earlierByProvider(): array
+    {
+        return ['seconds earlier' => [35], 'the same second, sent first' => [0]];
+    }
+
+    /**
+     * The attack that arrived first fights first, also when the later one is processed before it and no wave lies
+     * between them.
+     */
+    #[DataProvider('earlierByProvider')]
+    public function testEarlierAttackOfAnotherPlayerIsFoughtFirst(int $earlier): void
+    {
+        $anomaly = $this->createOwnerAnomaly(true);
+        $arrival = self::START + 1000;
+        $rival = $this->createForeignPlanet();
+        $first = $this->attackFrom($rival, $anomaly, $arrival - $earlier, ['battle_ship' => 200]);
+        $second = $this->attackFrom($this->planetService, $anomaly, $arrival, ['battle_ship' => 200]);
+        $this->scheduleWaves($anomaly, $arrival + 600, $arrival + 1200);
+        $holder = $this->hold($anomaly, ['cruiser' => 3]);
+
+        $this->travelTo(Date::createFromTimestamp($arrival + 1));
+        $outcome = resolve(AnomalyPvpService::class)->resolveAttack($second);
+
+        $this->assertSame(1, (int)$first->refresh()->processed);
+        $this->assertSame(1, (int)$holder->refresh()->processed);
+        $this->assertSame($rival->getPlayer()?->getId(), $anomaly->refresh()->holder_user_id);
+        $this->assertSame(200, $outcome['units']->getAmountByMachineName('battle_ship'));
+    }
+
+    /**
+     * What decides a fight is read with a lock: a plain read can still see the anomaly, its waves and the holding
+     * fleets as they were before the wait for the anomaly.
+     */
+    public function testAnomalyWavesAndHoldersAreReadWithALock(): void
+    {
+        $anomaly = $this->createOwnerAnomaly(true);
+        $arrival = self::START + 1000;
+        $attack = $this->attackFrom($this->planetService, $anomaly, $arrival, ['battle_ship' => 200]);
+        $this->scheduleWaves($anomaly, $arrival - 100, $arrival + 600);
+        $this->hold($anomaly, ['cruiser' => 3]);
+        $this->travelTo(Date::createFromTimestamp($arrival + 1));
+
+        $queries = $this->queriesOf(fn () => resolve(AnomalyPvpService::class)->resolveAttack($attack));
+
+        $this->assertSame($this->currentUserId, $anomaly->refresh()->holder_user_id);
+        $locked = $this->positionOf($queries, '/^select .* from `anomalies` .* for update$/');
+        $reads = array_filter(array_slice($queries, $locked), fn (string $sql): bool => preg_match('/^select \* from `anomalies` /', $sql) === 1
+            || preg_match('/^select \* from `anomaly_waves` .*`processed` = /', $sql) === 1
+            || preg_match('/^select \* from `fleet_missions` .*(COALESCE|`id` = )/', $sql) === 1);
+        $this->assertGreaterThan(4, count($reads));
+        foreach ($reads as $sql) {
+            $this->assertStringEndsWith('for update', $sql);
+        }
+    }
+
+    /**
+     * Everyone locks in one order: the anomaly, the planets of the attackers, then the fleets. A page load of the
+     * attacker settles the attack that way too, before the fleets of the attacker's planets are processed.
+     */
+    #[DataProvider('settlerProvider')]
+    public function testAttackLocksAnomalyThenPlanetsThenFleets(string $settler): void
+    {
+        $anomaly = $this->createOwnerAnomaly(true);
+        $arrival = self::START + 1000;
+        $attack = $this->attackFrom($this->planetService, $anomaly, $arrival, ['battle_ship' => 200]);
+        $this->scheduleWaves($anomaly, $arrival + 600, $arrival + 1200);
+        $holder = $this->hold($anomaly, ['cruiser' => 3]);
+        $this->travelTo(Date::createFromTimestamp($arrival + 1));
+
+        $queries = $this->queriesOf(fn () => match ($settler) {
+            'scheduler' => resolve(AnomalyWaveService::class)->processDueWaves($anomaly->id),
+            'holder' => resolve(OrionBridge::class)->processDueWavesForUser($this->ownerId()),
+            default => $this->get('/overview')->assertStatus(200),
+        });
+
+        $this->assertSame(1, (int)$attack->refresh()->processed);
+        $this->assertSame(1, (int)$holder->refresh()->processed);
+        $this->assertSame($this->currentUserId, $anomaly->refresh()->holder_user_id);
+
+        $fleets = $this->positionOf($queries, '/^select .* from `fleet_missions` .* for update$/');
+        $before = array_slice($queries, 0, $fleets);
+        $anomalyLock = $this->positionOf($before, '/^select .* from `anomalies` .* for update$/');
+        $planets = count(preg_grep('/^select .* from `planets` where `id` = .* for update$/', array_slice($before, $anomalyLock)) ?: []);
+        $this->assertSame($this->player()->planets->allCount(), $planets);
+    }
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function settlerProvider(): array
+    {
+        return ['scheduler' => ['scheduler'], 'holder' => ['holder'], 'attacker' => ['attacker']];
+    }
+
+    /**
+     * An attack settled long after it came home: the page shows, and the request works with, the ships that landed.
+     */
+    public function testAttackerSeesTheFleetThatIsAlreadyBack(): void
+    {
+        $anomaly = $this->createOwnerAnomaly(true);
+        $arrival = self::START + 1000;
+        $attack = $this->attackFrom($this->planetService, $anomaly, $arrival, ['battle_ship' => 200]);
+        $this->scheduleWaves($anomaly, $arrival + 6000, $arrival + 9000);
+        $this->travelTo(Date::createFromTimestamp($arrival + 2000));
+
+        $this->get('/overview')->assertStatus(200);
+
+        $this->assertSame(1, (int)FleetMission::where('parent_id', $attack->id)->firstOrFail()->processed);
+        $this->assertSame(200, resolve(PlayerService::class)->planets->getById($this->planetService->getPlanetId())->getObjectAmount('battle_ship'));
+    }
+
+    /**
+     * The anomaly was removed before the attack was settled: the attacker's fleet flies home unharmed, also when only
+     * the scheduler runs, and the holder's fleet does not wait for the attacker.
+     */
+    public function testAttackOnARemovedAnomalyFliesHome(): void
+    {
+        $anomaly = $this->createOwnerAnomaly(true);
+        $arrival = self::START + 1000;
+        $attack = $this->attackFrom($this->planetService, $anomaly, $arrival, ['battle_ship' => 5]);
+        $this->scheduleWaves($anomaly, $arrival + 600, $arrival + 1200);
+        $holder = $this->hold($anomaly, ['cruiser' => 3]);
+        // The owner's fleet is still on its way when the owner removes the anomaly, and arrives after the attack.
+        $holder->time_holding = 100;
+        $holder->save();
+        resolve(AnomalyService::class)->remove($this->owner(), $anomaly->id);
+        $this->assertSame($arrival + 1100, $holder->refresh()->time_arrival);
+
+        $this->travelTo(Date::createFromTimestamp($arrival + 1101));
+        resolve(FleetMissionService::class, ['player' => $this->owner()])->updateMission($holder);
+        $this->assertSame(1, (int)$holder->refresh()->processed);
+        $this->assertSame(3, (int)FleetMission::where('parent_id', $holder->id)->firstOrFail()->cruiser);
+
+        resolve(AnomalyWaveService::class)->processAllDue();
+        $this->assertSame(1, (int)$attack->refresh()->processed);
+        $this->assertSame(5, (int)FleetMission::where('parent_id', $attack->id)->firstOrFail()->battle_ship);
+    }
+
+    /**
+     * Fleets wait for an anomaly only while it can still be settled. Once it is removed, deleted or ended more than a
+     * day ago (when the scheduler would have deleted it), they fly home with their owner's other fleets.
+     */
+    public function testFleetsDoNotWaitForAnAnomalyThatIsNotSettledAnyMore(): void
+    {
+        $anomaly = $this->createOwnerAnomaly(true);
+        $arrival = self::START + 1000;
+        $attack = $this->attackFrom($this->planetService, $anomaly, $arrival, ['battle_ship' => 200]);
+        $this->scheduleWaves($anomaly, $arrival + 600, $arrival + 1200);
+        $holder = $this->hold($anomaly, ['cruiser' => 3]);
+        $bridge = resolve(OrionBridge::class);
+
+        $this->travelTo(Date::createFromTimestamp($arrival + 1));
+        $this->assertTrue($bridge->settlesAnomalyAttackLater($attack));
+        Anomaly::where('id', $anomaly->id)->update(['removed_at' => $arrival]);
+        $this->assertFalse($bridge->settlesAnomalyAttackLater($attack));
+        Anomaly::where('id', $anomaly->id)->update(['removed_at' => null]);
+
+        $this->travelTo(Date::createFromTimestamp($anomaly->expires_at + AnomalyService::DELETE_AFTER_SECONDS));
+        $this->assertTrue($bridge->settlesAnomalyAttackLater($attack));
+        $this->travel(1)->seconds();
+        $this->assertFalse($bridge->settlesAnomalyAttackLater($attack));
+
+        // Nothing settled the anomaly: both fleets still come home.
+        resolve(FleetMissionService::class, ['player' => $this->player()])->updateMission($attack);
+        resolve(FleetMissionService::class, ['player' => $this->owner()])->updateMission($holder);
+        $this->assertSame([1, 1], [(int)$attack->refresh()->processed, (int)$holder->refresh()->processed]);
+        $this->assertSame(200, (int)FleetMission::where('parent_id', $attack->id)->firstOrFail()->battle_ship);
+        $this->assertSame(3, (int)FleetMission::where('parent_id', $holder->id)->firstOrFail()->cruiser);
+
+        $attack->anomaly_id = null;
+        $this->assertFalse($bridge->settlesAnomalyAttackLater($attack));
+    }
+
+    /**
+     * With the attacker's other fleets the attack is left alone: Orion settles it, in the order things happened at the
+     * anomaly.
+     */
+    public function testAttackWaitsUntilTheAnomalyIsSettled(): void
+    {
+        $anomaly = $this->createOwnerAnomaly(true);
+        $arrival = self::START + 1000;
+        $attack = $this->attackFrom($this->planetService, $anomaly, $arrival, ['battle_ship' => 200]);
+        $this->scheduleWaves($anomaly, $arrival + 600, $arrival + 1200);
+        $this->hold($anomaly, ['cruiser' => 3]);
+        $this->travelTo(Date::createFromTimestamp($arrival + 1));
+
+        $this->player()->updateFleetMissions();
+        $this->assertSame(0, (int)$attack->refresh()->processed);
+        $this->assertNull($anomaly->refresh()->holder_user_id);
+
+        $this->get('/overview')->assertStatus(200);
+        $this->assertSame(1, (int)$attack->refresh()->processed);
+        $this->assertSame($this->currentUserId, $anomaly->refresh()->holder_user_id);
+    }
+
+    /**
+     * An Attack from a planet on the anomaly, under way since START.
+     *
+     * @param array<string, int> $ships
+     */
+    private function attackFrom(PlanetService $planet, Anomaly $anomaly, int $arrival, array $ships): FleetMission
+    {
+        $coordinate = $planet->getPlanetCoordinates();
+        $mission = new FleetMission();
+        $mission->user_id = (int)$planet->getPlayer()?->getId();
+        $mission->planet_id_from = $planet->getPlanetId();
+        $mission->galaxy_from = $coordinate->galaxy;
+        $mission->system_from = $coordinate->system;
+        $mission->position_from = $coordinate->position;
+        $mission->type_from = 1;
+        $mission->type_to = 4;
+        $mission->galaxy_to = $anomaly->galaxy;
+        $mission->system_to = $anomaly->system;
+        $mission->position_to = $anomaly->position;
+        $mission->mission_type = OrionConstants::MISSION_ATTACK;
+        $mission->anomaly_id = $anomaly->id;
+        $mission->time_departure = self::START;
+        $mission->time_arrival = $arrival;
+        foreach ($ships as $machineName => $amount) {
+            $mission->{$machineName} = $amount;
+        }
+        $mission->save();
+
+        return $mission->refresh();
+    }
+
+    /**
+     * @return array<int, string> The statements $action runs.
+     */
+    private function queriesOf(callable $action): array
+    {
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        $action();
+        DB::disableQueryLog();
+
+        return array_column(DB::getQueryLog(), 'query');
+    }
+
+    /**
+     * @param array<int, string> $queries
+     */
+    private function positionOf(array $queries, string $pattern): int
+    {
+        $found = preg_grep($pattern, $queries) ?: [];
+        $this->assertNotEmpty($found, 'No statement like ' . $pattern);
+
+        return (int)array_key_first($found);
     }
 }

@@ -207,8 +207,15 @@ abstract class BattleEngine
                 $fleetResult->completelyDestroyed = false;
             }
         } else {
-            // Execute the battle rounds, this will handle the actual combat logic.
-            $result->rounds = $this->fightBattleRounds($result);
+            // Hamill Manoeuvre: the destroyed Deathstar takes no part in the rounds, but counts as present at the
+            // start and as lost.
+            $hamillFleetKey = $this->rollHamillManoeuvre($result);
+            if ($hamillFleetKey === null) {
+                // Execute the battle rounds, this will handle the actual combat logic.
+                $result->rounds = $this->fightBattleRounds($result);
+            } else {
+                $result->rounds = $this->fightWithoutHamillDeathstar($result, $hamillFleetKey);
+            }
 
             // Sanitize the round array to make sure that the remaining attacker and defender units
             // for every round contain the starting unit types, even if there are no units of that type left.
@@ -226,6 +233,10 @@ abstract class BattleEngine
                 // If no rounds were fought, the result is the same as the start.
                 $result->attackerUnitsResult = $result->attackerUnitsStart;
                 $result->defenderUnitsResult = $result->defenderUnitsStart;
+                if ($hamillFleetKey !== null) {
+                    $result->defenderUnitsResult = clone $result->defenderUnitsStart;
+                    $result->defenderUnitsResult->removeUnit(ObjectService::getShipObjectByMachineName('deathstar'), 1, true);
+                }
             }
         }
 
@@ -246,12 +257,6 @@ abstract class BattleEngine
             if ($result->defenderUnitsLost->hasUnit($entry->unitObject)) {
                 $result->defenderUnitsLost->removeUnit($entry->unitObject, $entry->amount);
             }
-        }
-
-        // Add Hamill Manoeuvre Deathstar loss if it was triggered
-        if ($result->hamillManoeuvreTriggered) {
-            $deathstarObject = ObjectService::getShipObjectByMachineName('deathstar');
-            $result->defenderUnitsLost->addUnit($deathstarObject, 1);
         }
 
         $result->defenderResourceLoss = $result->defenderUnitsLost->toResources();
@@ -371,6 +376,70 @@ abstract class BattleEngine
                 }
             }
         }
+    }
+
+    /**
+     * Hamill Manoeuvre: a General's Light Fighters have a small chance to destroy one Deathstar before the battle.
+     *
+     * @param BattleResult $result
+     * @return int|null The key of the defending fleet that loses a Deathstar, null when it did not happen.
+     */
+    private function rollHamillManoeuvre(BattleResult $result): int|null
+    {
+        if (!app(CharacterClassService::class)->isGeneral($this->getAttackerPlayer()->getUser())) {
+            return null;
+        }
+
+        if ($result->attackerUnitsStart->getAmountByMachineName('light_fighter') <= 0) {
+            return null;
+        }
+
+        foreach (array_values($this->defenders) as $key => $defenderFleet) {
+            if ($defenderFleet->units->getAmountByMachineName('deathstar') <= 0) {
+                continue;
+            }
+
+            $result->hamillManoeuvreTriggered = random_int(1, $this->settings->hamillManoeuvreChance()) === 1;
+
+            return $result->hamillManoeuvreTriggered ? $key : null;
+        }
+
+        return null;
+    }
+
+    /**
+     * Fight the rounds without the Deathstar that the Hamill Manoeuvre destroyed.
+     *
+     * @param BattleResult $result
+     * @param int $fleetKey The key of the defending fleet that loses it.
+     * @return array<BattleResultRound>
+     */
+    private function fightWithoutHamillDeathstar(BattleResult $result, int $fleetKey): array
+    {
+        $deathstar = ObjectService::getShipObjectByMachineName('deathstar');
+        $defenderFleet = array_values($this->defenders)[$fleetKey];
+        $fleetResult = $result->defenderFleetResults[$fleetKey];
+
+        $unitsStart = $result->defenderUnitsStart;
+        $fleetUnits = $defenderFleet->units;
+        $fleetUnitsStart = $fleetResult->unitsStart;
+
+        $result->defenderUnitsStart = clone $unitsStart;
+        $result->defenderUnitsStart->removeUnit($deathstar, 1, true);
+        $defenderFleet->units = clone $fleetUnits;
+        $defenderFleet->units->removeUnit($deathstar, 1, true);
+        $fleetResult->unitsStart = clone $fleetUnitsStart;
+        $fleetResult->unitsStart->removeUnit($deathstar, 1, true);
+
+        $rounds = $this->fightBattleRounds($result);
+
+        $result->defenderUnitsStart = $unitsStart;
+        $defenderFleet->units = $fleetUnits;
+        $fleetResult->unitsStart = $fleetUnitsStart;
+        $fleetResult->unitsLost->addUnit($deathstar, 1);
+        $fleetResult->completelyDestroyed = $fleetResult->unitsResult->getAmount() === 0;
+
+        return $rounds;
     }
 
     /**

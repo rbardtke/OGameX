@@ -128,6 +128,11 @@ class AttackMission extends GameMission
         // An attack on the fleets holding an anomaly (Orion): Orion fights it; the survivors fly home. There are no
         // joint attacks there, so a fleet of a union (from before unions were refused there) is settled alone.
         if ($mission->type_to === PlanetType::DeepSpace->value) {
+            // Until Orion settles the anomaly the fleet waits, as an Anomaly Encounter fleet does: Orion locks the
+            // anomaly first, and here the planets and the mission are locked already.
+            if (resolve(Orion::class)->settlesAnomalyAttackLater($mission)) {
+                return;
+            }
             $outcome = resolve(Orion::class)->resolveAnomalyAttack($mission);
             $mission->refresh();
             if ($mission->processed) {
@@ -179,7 +184,7 @@ class AttackMission extends GameMission
         $attackerPlayer = $initiatorFleet->player;
 
         // Collect all defending fleets (planet owner + ACS defend fleets)
-        $defenders = $this->collectDefendingFleets($defenderPlanet);
+        $defenders = $this->collectDefendingFleets($defenderPlanet, $mission->time_arrival);
 
         // Execute the battle logic using configured battle engine
         switch ($this->settings->battleEngine()) {
@@ -397,15 +402,12 @@ class AttackMission extends GameMission
                     // Mark outbound mission as processed and create return mission with survivors
                     $fleetMission->processed = 1;
                     $fleetMission->save();
-                    $this->startReturn($fleetMission, $totalResources, $fleetResult->unitsResult, 0, $attackerWreckFieldData, $naturalReturnDuration);
-                    $this->loadFoodOnReturn($fleetMission, $foodLootByFleet[$fleetMission->id] ?? 0);
+                    $this->startReturn($fleetMission, $totalResources, $fleetResult->unitsResult, 0, $attackerWreckFieldData, $naturalReturnDuration, $foodLootByFleet[$fleetMission->id] ?? 0);
                 }
             }
         }
 
         // Create or append debris field.
-        // TODO: we could change this debris field append logic to do everything in a single query to
-        // prevent race conditions. Check this later when looking into reducing chance of race conditions occurring.
         $debrisFieldService = resolve(DebrisFieldService::class);
         $debrisFieldService->loadOrCreateForCoordinates($defenderPlanet->getPlanetCoordinates());
 
@@ -637,8 +639,7 @@ class AttackMission extends GameMission
                 $attackerWreckFieldData = $this->calculateAttackerWreckField($attackerUnitsLost, $battleResult->attackerUnitsStart, $originPlanet);
             }
 
-            $this->startReturn($mission, $totalResources, $battleResult->attackerUnitsResult, 0, $attackerWreckFieldData);
-            $this->loadFoodOnReturn($mission, $foodLootByFleet[$mission->id] ?? 0);
+            $this->startReturn($mission, $totalResources, $battleResult->attackerUnitsResult, 0, $attackerWreckFieldData, null, $foodLootByFleet[$mission->id] ?? 0);
         }
         // End of single-attacker return processing
         // Note: For multi-attacker battles, each fleet is already processed above with its own return mission
@@ -1039,7 +1040,8 @@ class AttackMission extends GameMission
             $lastRound?->attackerShips->getAmount() ?? 0,
             $lastRound?->defenderShips->getAmount() ?? 0
         ) === 'attacker';
-        if (!$attackerWon || !$lifeforms->enabled() || !$defenderPlanet->isPlanet()) {
+        // Without a fight (both sides withdrew) there are no rounds either, but nobody won.
+        if (!$attackerWon || $battleResult->tacticalRetreatAttackerAlsoRetreated || !$lifeforms->enabled() || !$defenderPlanet->isPlanet()) {
             return [[], 0];
         }
 
@@ -1075,21 +1077,6 @@ class AttackMission extends GameMission
         $this->reportPopulationLost = $populationLost;
 
         return [$foodByFleet, $populationLost];
-    }
-
-    /**
-     * Put plundered food on the return flight of an attacking fleet.
-     *
-     * @param FleetMission $outbound
-     * @param float $food
-     */
-    private function loadFoodOnReturn(FleetMission $outbound, float $food): void
-    {
-        if ($food <= 0) {
-            return;
-        }
-        // Added to the food the fleet carried (GameMission::process() unloads it at home).
-        FleetMission::where('parent_id', $outbound->id)->where('processed', 0)->increment('food', $food);
     }
 
     /**

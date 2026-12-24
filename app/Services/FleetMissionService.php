@@ -598,6 +598,11 @@ class FleetMissionService
      */
     private function processMission(FleetMission $mission): void
     {
+        // The attacks come before the lock on this fleet: they lock it themselves, and can change or destroy it.
+        if ($mission->mission_type === 5 && $mission->parent_id === null && $mission->time_arrival <= Date::now()->timestamp) {
+            $this->settleBattlesOfHoldingFleet($mission);
+        }
+
         // Load the mission object again from database to ensure we have the latest data. The locking read also sees
         // what another request committed after this transaction began.
         $mission = $this->model->where('id', $mission->id)->lockForUpdate()->first();
@@ -659,6 +664,45 @@ class FleetMissionService
             'messageService' => $this->messageService,
         ]);
         $missionObject->process($mission);
+    }
+
+    /**
+     * Settle the attacks that arrived at the target of an ACS Defend fleet while it held there, in the order they
+     * arrived. The owner of the fleet is no part of these missions, so nobody may have settled them yet when the fleet
+     * is about to leave (hold ended or recalled); after that it could not fight in them any more.
+     *
+     * @param FleetMission $mission The ACS Defend mission, not locked yet.
+     * @return void
+     */
+    public function settleBattlesOfHoldingFleet(FleetMission $mission): void
+    {
+        if ($mission->parent_id !== null || $mission->planet_id_to === null || $mission->processed) {
+            return;
+        }
+
+        DB::transaction(function () use ($mission): void {
+            // The missions that fight the fleets at their target, see GameMission::collectDefendingFleets().
+            $attacks = $this->model
+                ->whereIn('mission_type', [1, 2, 6, 9])
+                ->where('planet_id_to', $mission->planet_id_to)
+                ->whereNull('parent_id')
+                ->where('processed', 0)
+                ->where('time_arrival', '>=', $mission->time_arrival - (int)$mission->time_holding)
+                ->where('time_arrival', '<', $mission->time_arrival)
+                ->where('time_arrival', '<=', Date::now()->timestamp)
+                ->orderBy('time_arrival')
+                ->orderBy('id')
+                ->get();
+            if ($attacks->isEmpty()) {
+                return;
+            }
+
+            // The planet before its missions, like the owner of the planet does.
+            Planet::where('id', $mission->planet_id_to)->lockForUpdate()->first(['id']);
+            foreach ($attacks as $attack) {
+                $this->updateMission($attack);
+            }
+        });
     }
 
     /**

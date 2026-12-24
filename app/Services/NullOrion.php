@@ -103,6 +103,11 @@ class NullOrion implements Orion
         return null;
     }
 
+    public function settlesAnomalyAttackLater(FleetMission $mission): bool
+    {
+        return false;
+    }
+
     public function resolveAnomalyAttack(FleetMission $mission): array
     {
         $owner = resolve(PlayerServiceFactory::class)->make($mission->user_id, true);

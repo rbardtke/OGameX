@@ -79,6 +79,11 @@ class MissileMission extends GameMission
             return $ownPlanetCheck;
         }
 
+        // If target player is in vacation mode, the mission is not possible.
+        if ($vacationCheck = $this->checkTargetVacationMode($targetPlanet)) {
+            return $vacationCheck;
+        }
+
         if ($adminCheck = $this->checkAdminProtection($targetPlanet, __('This planet belongs to an administrator and cannot be attacked.'))) {
             return $adminCheck;
         }

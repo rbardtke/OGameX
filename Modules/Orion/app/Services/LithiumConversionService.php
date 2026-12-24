@@ -15,6 +15,7 @@ use OGame\Services\PlanetService;
 use OGame\Services\PlayerService;
 use OGame\Services\SettingsService;
 use Throwable;
+use WeakMap;
 
 /**
  * Class LithiumConversionService.
@@ -46,6 +47,14 @@ class LithiumConversionService
      * Tolerance when flooring converted Lithium to whole units.
      */
     private const float FLOAT_EPSILON = 1e-9;
+
+    /**
+     * The Lithium Production factor of the time span settle() was called for last, per planet that converts food: its
+     * food is credited right after that, without the time span.
+     *
+     * @var WeakMap<PlanetService, float>|null
+     */
+    private static WeakMap|null $foodFactors = null;
 
     /**
      * LithiumConversionService constructor.
@@ -182,7 +191,8 @@ class LithiumConversionService
         $feeFactor = $this->controlCentreService->getConversionFeeFactor($user->id);
         $foodPerLithium = OrionConstants::CONVERSION_COST_PER_LITHIUM[OrionConstants::CONVERSION_FOOD] * $feeFactor;
         // A Lithium Production item multiplies the Lithium; the food it costs stays the same (live).
-        $lithium = ($foodPerLithium > 0 ? $converted / $foodPerLithium : 0.0) * resolve(OrionBoosterService::class)->getLithiumProductionFactor($user->id);
+        $factor = self::$foodFactors[$planet] ?? resolve(OrionBoosterService::class)->getLithiumProductionFactor($user->id);
+        $lithium = ($foodPerLithium > 0 ? $converted / $foodPerLithium : 0.0) * $factor;
 
         $capacity = $this->lithiumService->getStorageCapacity($user->id);
         $remainder = $planet->getLithiumConversionRemainder();
@@ -292,8 +302,7 @@ class LithiumConversionService
      */
     public function settle(PlanetService $planet, float $hours, Resources $add_resources): void
     {
-        // Food conversion is settled with the lifeform population (LifeformPopulationService).
-        if ($hours <= 0 || !$this->isConverting($planet) || $planet->isLithiumConversionFood()) {
+        if ($hours <= 0 || !$this->isConverting($planet)) {
             return;
         }
 
@@ -302,6 +311,19 @@ class LithiumConversionService
             return;
         }
         $user = $player->getUser();
+
+        // A Lithium Production item counts for the time it ran, not for the whole span.
+        $from = (int)$planet->getUpdatedAt()->timestamp;
+        $spans = resolve(LithiumProductionSpans::class)->split($user->id, $from, $from + (int)round($hours * 3600));
+
+        // Food conversion is settled with the lifeform population (LifeformPopulationService), evenly over the span.
+        if ($planet->isLithiumConversionFood()) {
+            $boosted = array_sum(array_map(fn (array $span): float => $span['hours'] * $span['factor'], $spans));
+            self::$foodFactors ??= new WeakMap();
+            self::$foodFactors[$planet] = $boosted / $hours;
+
+            return;
+        }
 
         // A full storage switches the conversion off until the player switches it on again.
         $capacity = $this->lithiumService->getStorageCapacity($user->id);
@@ -319,24 +341,30 @@ class LithiumConversionService
         $drainPerHour = $lithiumPerHour * $this->getCostPerLithium($resource, $feeFactor);
 
         $stock = $this->getStock($planet, $resource);
-        if ($drainPerHour > 0) {
-            [$stockAfter, $converted] = $this->simulate(
-                $stock,
-                $this->getStorage($planet, $resource),
-                $this->getProductionPerHour($planet, $resource),
-                $drainPerHour,
-                $hours
-            );
-            // Lithium made in this span: what the converted resource pays for.
-            $lithium = $converted / $this->getCostPerLithium($resource, $feeFactor);
-        } else {
-            // A Catalytic Convertor cut of 100% makes the conversion free: production is untouched.
-            $stockAfter = $stock + $add_resources->{$resource->value}->get();
-            $converted = 0.0;
-            $lithium = $lithiumPerHour * $hours;
+        // A Catalytic Convertor cut of 100% makes the conversion free: production is untouched.
+        $stockAfter = $drainPerHour > 0 ? $stock : $stock + $add_resources->{$resource->value}->get();
+        $lithium = 0.0;
+        $parts = [];
+        foreach ($spans as $span) {
+            if ($drainPerHour > 0) {
+                [$stockAfter, $converted] = $this->simulate(
+                    $stockAfter,
+                    $this->getStorage($planet, $resource),
+                    $this->getProductionPerHour($planet, $resource),
+                    $drainPerHour,
+                    $span['hours']
+                );
+                // Lithium made in this span: what the converted resource pays for.
+                $made = $converted / $this->getCostPerLithium($resource, $feeFactor);
+            } else {
+                $converted = 0.0;
+                $made = $lithiumPerHour * $span['hours'];
+            }
+            // A Lithium Production item multiplies the Lithium; the resources it costs stay the same (live).
+            $made *= $span['factor'];
+            $lithium += $made;
+            $parts[] = ['converted' => $converted, 'lithium' => $made];
         }
-        // A Lithium Production item multiplies the Lithium; the resources it costs stay the same (live).
-        $lithium *= resolve(OrionBoosterService::class)->getLithiumProductionFactor($user->id);
 
         $remainder = $planet->getLithiumConversionRemainder();
         $total = $remainder + $lithium;
@@ -348,8 +376,12 @@ class LithiumConversionService
         if ($credited < $toCredit) {
             // The storage filled up during this span: only the Lithium that fitted was converted.
             // The resource for the rest stays on the planet and the conversion switches off.
-            $usedShare = $lithium > 0 ? max(0.0, min(1.0, ($credited - $remainder) / $lithium)) : 0.0;
-            $stockAfter += $converted * (1 - $usedShare);
+            $room = max(0.0, $credited - $remainder);
+            foreach ($parts as $part) {
+                $usedShare = $part['lithium'] > 0 ? min(1.0, $room / $part['lithium']) : 0.0;
+                $room -= $part['lithium'] * $usedShare;
+                $stockAfter += $part['converted'] * (1 - $usedShare);
+            }
             $planet->setLithiumConversionActive(false, false);
             $planet->setLithiumConversionRemainder(0);
         } else {

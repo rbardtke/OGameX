@@ -148,15 +148,12 @@ class EspionageMission extends GameMission
 
         if ($counterEspionageTriggered) {
             // Execute counter-espionage battle
-            $battleResult = $this->executeCounterEspionageBattle($origin_planet, $target_planet, $units, $counterEspionageService, $mission->id, $mission->user_id);
+            $battleResult = $this->executeCounterEspionageBattle($origin_planet, $target_planet, $units, $counterEspionageService, $mission->time_arrival, $mission->user_id);
 
             // Set the attacker's origin planet ID on the battle result for the battle report.
             $battleResult->attackerPlanetId = $mission->planet_id_from;
 
             // Create or append debris field.
-            // TODO: we could change this debris field append logic to do everything in a single query to
-            // prevent race conditions. Check this later when looking into reducing chance of race conditions occurring.
-            // (This TODO is copied from AttackMission.php for consistency)
             $debrisFieldService = resolve(DebrisFieldService::class);
             $debrisFieldService->loadOrCreateForCoordinates($target_planet->getPlanetCoordinates());
 
@@ -237,7 +234,7 @@ class EspionageMission extends GameMission
      * @param PlanetService $targetPlanet
      * @param UnitCollection $attackerUnits
      * @param CounterEspionageService $counterEspionageService
-     * @param int $fleetMissionId
+     * @param int $battleTime When the probes arrived.
      * @param int $ownerId
      * @return BattleResult
      */
@@ -246,7 +243,7 @@ class EspionageMission extends GameMission
         PlanetService $targetPlanet,
         UnitCollection $attackerUnits,
         CounterEspionageService $counterEspionageService,
-        int $fleetMissionId,
+        int $battleTime,
         int $ownerId
     ): BattleResult {
         $attackerPlayer = $originPlanet->getPlayer();
@@ -264,7 +261,7 @@ class EspionageMission extends GameMission
         }
 
         // Collect all defending fleets (planet owner + ACS defend fleets)
-        $defenders = $this->collectDefendingFleets($targetPlanet);
+        $defenders = $this->collectDefendingFleets($targetPlanet, $battleTime);
 
         // Create AttackerFleet for counter-espionage probes (no FleetMission, use temporary ID)
         $attackerFleet = new AttackerFleet();
@@ -479,9 +476,9 @@ class EspionageMission extends GameMission
 
         // Debris field (if any).
         $debrisField = resolve(DebrisFieldService::class);
-        $debrisField->loadOrCreateForCoordinates($targetPlanet->getPlanetCoordinates());
-        $debrisFieldResources = $debrisField->getResources();
-        if ($debrisFieldResources->any()) {
+        $debrisFieldExists = $debrisField->loadForCoordinates($targetPlanet->getPlanetCoordinates());
+        if ($debrisFieldExists && $debrisField->getResources()->any()) {
+            $debrisFieldResources = $debrisField->getResources();
             $report->debris = [
                 'metal' => (int)$debrisFieldResources->metal->get(),
                 'crystal' => (int)$debrisFieldResources->crystal->get(),

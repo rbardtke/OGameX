@@ -7,6 +7,7 @@ use OGame\Factories\PlanetServiceFactory;
 use OGame\GameMissions\BattleEngine\Models\AttackerFleet;
 use OGame\GameMissions\BattleEngine\Models\DefenderFleet;
 use OGame\GameMissions\BattleEngine\PhpBattleEngine;
+use OGame\GameMissions\BattleEngine\RustBattleEngine;
 use OGame\GameObjects\Models\Units\UnitCollection;
 use OGame\Models\Resources;
 use OGame\Services\ObjectService;
@@ -294,5 +295,95 @@ class HamillManoeuvreTest extends IsolatedAccountTestCase
         // Verify exactly ONE Deathstar was lost due to Hamill Manoeuvre
         // (The test ensures only 1 is destroyed by Hamill Manoeuvre, not by battle)
         $this->assertEquals(1, $result->defenderUnitsLost->getAmountByMachineName('deathstar'), 'Exactly 1 Deathstar should be lost due to Hamill Manoeuvre');
+    }
+
+    /**
+     * Both engines: the destroyed Deathstar does not fight, was there at the start and is lost. With nothing else to
+     * defend the planet the attacker wins and takes loot.
+     */
+    public function testAttackerWinsWhenTheOnlyDefenderIsDestroyed(): void
+    {
+        foreach ([PhpBattleEngine::class, RustBattleEngine::class] as $engine) {
+            [$settings, $attacker, $defenderPlanet] = $this->generalAgainst(['deathstar' => 1]);
+            $defenderPlanet->addResources(new Resources(10000, 10000, 10000, 0));
+
+            $result = (new $engine([$attacker], $defenderPlanet, [DefenderFleet::fromPlanet($defenderPlanet)], $settings))->simulateBattle();
+
+            $this->assertTrue($result->hamillManoeuvreTriggered, $engine);
+            $this->assertCount(0, $result->rounds, $engine);
+            $this->assertSame(1, $result->defenderUnitsStart->getAmountByMachineName('deathstar'), $engine);
+            $this->assertSame(0, $result->defenderUnitsResult->getAmount(), $engine);
+            $this->assertSame(1, $result->defenderUnitsLost->getAmountByMachineName('deathstar'), $engine);
+            $this->assertSame(0, $result->attackerUnitsLost->getAmount(), $engine);
+            $this->assertGreaterThan(0, $result->loot->sum(), $engine);
+
+            $fleet = $result->defenderFleetResults[0];
+            $this->assertSame(1, $fleet->unitsStart->getAmountByMachineName('deathstar'), $engine);
+            $this->assertSame(1, $fleet->unitsLost->getAmountByMachineName('deathstar'), $engine);
+            $this->assertTrue($fleet->completelyDestroyed, $engine);
+            $defenderPlanet->removeUnit('deathstar', 1);
+        }
+    }
+
+    /**
+     * Both engines: the totals and the results per fleet agree, and the rounds are fought by the other units.
+     */
+    public function testTotalsAndFleetResultsAgree(): void
+    {
+        foreach ([PhpBattleEngine::class, RustBattleEngine::class] as $engine) {
+            [$settings, $attacker, $defenderPlanet] = $this->generalAgainst(['deathstar' => 2, 'rocket_launcher' => 5]);
+
+            $result = (new $engine([$attacker], $defenderPlanet, [DefenderFleet::fromPlanet($defenderPlanet)], $settings))->simulateBattle();
+
+            $this->assertTrue($result->hamillManoeuvreTriggered, $engine);
+            $this->assertNotEmpty($result->rounds, $engine);
+            $fleet = $result->defenderFleetResults[0];
+            foreach (['deathstar' => 2, 'rocket_launcher' => 5] as $unit => $amount) {
+                $lost = $result->defenderUnitsLost->getAmountByMachineName($unit);
+                $this->assertSame($amount, $result->defenderUnitsStart->getAmountByMachineName($unit), $engine . ' ' . $unit);
+                $this->assertSame($amount - $lost, $result->defenderUnitsResult->getAmountByMachineName($unit), $engine . ' ' . $unit);
+                $this->assertSame($amount, $fleet->unitsStart->getAmountByMachineName($unit), $engine . ' ' . $unit);
+                $this->assertSame($lost, $fleet->unitsLost->getAmountByMachineName($unit), $engine . ' ' . $unit);
+                $this->assertSame($amount - $lost, $fleet->unitsResult->getAmountByMachineName($unit), $engine . ' ' . $unit);
+            }
+            // Light Fighters cannot scratch the other Deathstar.
+            $this->assertSame(1, $result->defenderUnitsLost->getAmountByMachineName('deathstar'), $engine);
+            $defenderPlanet->removeUnit('deathstar', 2);
+            $defenderPlanet->removeUnit('rocket_launcher', 5);
+        }
+    }
+
+    /**
+     * A General with 100 Light Fighters against a planet with these units; the manoeuvre always succeeds.
+     *
+     * @param array<string, int> $units
+     * @return array{SettingsService, AttackerFleet, PlanetService}
+     */
+    private function generalAgainst(array $units): array
+    {
+        $player = $this->planetService->getPlayer();
+        $defenderPlanet = $this->secondPlanetService;
+        if ($player === null || $defenderPlanet === null) {
+            $this->fail('Player or second planet not found.');
+        }
+        $player->getUser()->character_class = 2;
+        $player->getUser()->save();
+        $settings = app(SettingsService::class);
+        $settings->set('hamill_manoeuvre_chance', 1);
+        foreach ($units as $unit => $amount) {
+            $defenderPlanet->addUnit($unit, $amount);
+        }
+
+        $attacker = new AttackerFleet();
+        $attacker->units = new UnitCollection();
+        $attacker->units->addUnit(ObjectService::getShipObjectByMachineName('light_fighter'), 100);
+        $attacker->player = $player;
+        $attacker->fleetMissionId = 0;
+        $attacker->ownerId = $player->getId();
+        $attacker->cargoResources = new Resources(0, 0, 0, 0);
+        $attacker->isInitiator = true;
+        $attacker->fleetMission = null;
+
+        return [$settings, $attacker, $defenderPlanet];
     }
 }

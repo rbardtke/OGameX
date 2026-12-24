@@ -1126,4 +1126,136 @@ class FleetDispatchMultiDefenderBattleTest extends FleetDispatchTestCase
             'A normal ACS Defend mission must still be shown in the fleet widget while it is holding.'
         );
     }
+
+    /**
+     * A fleet that holds at the buddy's planet from minute 10 to minute 70, and an attack on that planet.
+     *
+     * @param int $attackMinute When the attack arrives, in minutes from now.
+     * @return array{FleetMission, FleetMission} The holding fleet and the attack.
+     */
+    private function holdingFleetAndAttack(int $attackMinute): array
+    {
+        $this->basicSetup();
+        $this->createBuddyPlayer();
+        $holder = $this->createAcsDefender();
+        $holder['planet']->addUnit('light_fighter', 100);
+        $holder['planet']->addResources(new Resources(0, 0, 1000000, 0));
+        $fighter = ObjectService::getUnitObjectByMachineName('light_fighter');
+
+        $holding = new UnitCollection();
+        $holding->addUnit($fighter, 100);
+        $holdingFleet = resolve(FleetMissionService::class, ['player' => $holder['planet']->getPlayer()])->createNewFromPlanet(
+            $holder['planet'],
+            $this->buddyPlanet()->getPlanetCoordinates(),
+            PlanetType::Planet,
+            5,
+            $holding,
+            new Resources(0, 0, 0, 0),
+            10,
+            1
+        );
+        $attacking = new UnitCollection();
+        $attacking->addUnit($fighter, 20);
+        $this->dispatchFleet($this->buddyPlanet()->getPlanetCoordinates(), $attacking, new Resources(0, 0, 0, 0), PlanetType::Planet);
+        $attack = FleetMission::where('user_id', $this->currentUserId)->where('mission_type', 1)->sole();
+
+        $now = (int)Date::now()->timestamp;
+        $holdingFleet->time_arrival = $now + 70 * 60;
+        $holdingFleet->time_holding = 3600;
+        $holdingFleet->save();
+        $attack->time_arrival = $now + $attackMinute * 60;
+        $attack->save();
+
+        return [$holdingFleet, $attack];
+    }
+
+    /**
+     * What the owner of a holding fleet sees when a page is opened: only the fleet, not the attack on the other planet.
+     */
+    private function openPageOf(FleetMission $holdingFleet): void
+    {
+        resolve(PlayerService::class, ['player_id' => $holdingFleet->user_id])->updateFleetMissions();
+    }
+
+    /**
+     * The holding fleet fought in the attack, and came home once with the ships that were left.
+     */
+    private function assertFoughtAndCameHomeOnce(FleetMission $holdingFleet, FleetMission $attack): void
+    {
+        $this->assertSame(1, (int)$attack->refresh()->processed, 'The attack was not settled.');
+        $fleets = array_column(BattleReport::latest('id')->firstOrFail()->defender['fleets'] ?? [], null, 'fleet_mission_id');
+        $this->assertArrayHasKey($holdingFleet->id, $fleets, 'The holding fleet did not fight.');
+        $survivors = $fleets[$holdingFleet->id]['units_result']['light_fighter'] ?? 0;
+        $this->assertGreaterThan(0, $survivors);
+        $this->assertSame($survivors, (int)FleetMission::where('parent_id', $holdingFleet->id)->sole()->light_fighter);
+    }
+
+    /**
+     * An attack is settled when a page is opened, often late: the fleets that held when it arrived fight.
+     */
+    public function testFleetThatHeldWhenTheAttackArrivedFightsWhenTheAttackIsSettledLate(): void
+    {
+        [$holdingFleet, $attack] = $this->holdingFleetAndAttack(30);
+        $this->travel(2)->hours();
+
+        $this->get('/overview')->assertStatus(200);
+        $this->openPageOf($holdingFleet);
+
+        $this->assertFoughtAndCameHomeOnce($holdingFleet, $attack);
+    }
+
+    public function testFleetThatArrivedAfterTheAttackDoesNotFight(): void
+    {
+        [$holdingFleet, $attack] = $this->holdingFleetAndAttack(5);
+        $this->travel(20)->minutes();
+
+        $this->get('/overview')->assertStatus(200);
+
+        $this->assertSame(1, (int)$attack->refresh()->processed);
+        $this->assertSame([0], array_column(BattleReport::latest('id')->firstOrFail()->defender['fleets'] ?? [], 'fleet_mission_id'));
+        $this->assertSame(100, (int)$holdingFleet->refresh()->light_fighter);
+    }
+
+    /**
+     * The fleet does not leave before the attacks that arrived while it held are settled.
+     */
+    public function testAttackIsSettledBeforeTheHoldingFleetGoesHome(): void
+    {
+        [$holdingFleet, $attack] = $this->holdingFleetAndAttack(30);
+        $this->travel(2)->hours();
+
+        $this->openPageOf($holdingFleet);
+        $this->get('/overview')->assertStatus(200);
+
+        $this->assertFoughtAndCameHomeOnce($holdingFleet, $attack);
+    }
+
+    public function testAttackIsSettledBeforeTheHoldingFleetIsRecalled(): void
+    {
+        [$holdingFleet, $attack] = $this->holdingFleetAndAttack(30);
+        $this->travel(40)->minutes();
+
+        $owner = resolve(PlayerService::class, ['player_id' => $holdingFleet->user_id]);
+        resolve(FleetMissionService::class, ['player' => $owner])->cancelMission($holdingFleet);
+        $this->get('/overview')->assertStatus(200);
+
+        $this->assertSame(1, (int)$holdingFleet->refresh()->canceled);
+        $this->assertFoughtAndCameHomeOnce($holdingFleet, $attack);
+    }
+
+    /**
+     * An attack that arrives after the fleet left does not hold it back.
+     */
+    public function testLaterAttackDoesNotKeepTheHoldingFleet(): void
+    {
+        [$holdingFleet, $attack] = $this->holdingFleetAndAttack(80);
+        $this->travel(2)->hours();
+
+        $this->openPageOf($holdingFleet);
+        $this->assertSame(0, (int)$attack->refresh()->processed);
+        $this->assertSame(100, (int)FleetMission::where('parent_id', $holdingFleet->id)->sole()->light_fighter);
+
+        $this->get('/overview')->assertStatus(200);
+        $this->assertSame([0], array_column(BattleReport::latest('id')->firstOrFail()->defender['fleets'] ?? [], 'fleet_mission_id'));
+    }
 }

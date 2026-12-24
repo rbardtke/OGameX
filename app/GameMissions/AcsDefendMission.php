@@ -91,6 +91,14 @@ class AcsDefendMission extends GameMission
     }
 
     /**
+     * Recall: the attacks that arrived while the fleet held are settled first, because it fights in them.
+     */
+    public function beforeCancel(FleetMission $mission): void
+    {
+        $this->fleetMissionService->settleBattlesOfHoldingFleet($mission);
+    }
+
+    /**
      * @inheritdoc
      */
     protected function processArrival(FleetMission $mission): void

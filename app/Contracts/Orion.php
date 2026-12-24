@@ -274,6 +274,18 @@ interface Orion
     public function getAnomalyNameAt(Coordinate $target): string|null;
 
     /**
+     * Whether an Attack that arrived at an anomaly waits until Orion settles the anomaly (its waves and attacks in the
+     * order they arrived; see processDueWavesForUser()), instead of being resolved with its owner's other fleets. False
+     * while Orion is settling it, and when the anomaly is gone, removed or could not be settled: then it flies home.
+     *
+     * Neutral: false.
+     *
+     * @param FleetMission $mission The Attack mission (deep-space target).
+     * @return bool
+     */
+    public function settlesAnomalyAttackLater(FleetMission $mission): bool;
+
+    /**
      * An Attack on an anomaly has arrived: settle what happened at the anomaly before it, fight the fleets holding it
      * and, when they are all destroyed, let the attacker take over its remaining waves. Returns what flies home: the
      * surviving ships (none when the fleet was destroyed) and their cargo. AttackMission starts the return.

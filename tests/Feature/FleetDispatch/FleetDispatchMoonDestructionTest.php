@@ -2,8 +2,10 @@
 
 namespace Tests\Feature\FleetDispatch;
 
+use Illuminate\Support\Facades\Date;
 use OGame\GameMissions\MoonDestructionMission;
 use OGame\GameObjects\Models\Units\UnitCollection;
+use OGame\Models\BattleReport;
 use OGame\Models\Enums\PlanetType;
 use OGame\Models\FleetMission;
 use OGame\Models\Message;
@@ -338,5 +340,82 @@ class FleetDispatchMoonDestructionTest extends FleetDispatchTestCase
             $attacker->getShipUnits()->getAmountByMachineName('deathstar'),
             'Surviving death stars should return home after a drawn battle.'
         );
+    }
+
+    /**
+     * Send a moon destruction fleet and open a page right after it arrived.
+     *
+     * @param array<string, int> $ships
+     * @param array<string, int> $defenders
+     * @return array{FleetMission, FleetMission, BattleReport} The outbound mission, its return and the report.
+     */
+    private function destroyMoon(array $ships, Resources $cargo, array $defenders, Resources $moonResources): array
+    {
+        $this->basicSetup();
+        $this->planetAddResources(new Resources(1_000_000, 1_000_000, 10_000_000, 0));
+        $units = new UnitCollection();
+        foreach ($ships as $ship => $amount) {
+            $this->planetAddUnit($ship, $amount);
+            $units->addUnit(ObjectService::getUnitObjectByMachineName($ship), $amount);
+        }
+        $moon = $this->sendMissionToOtherPlayerMoon($units, $cargo);
+        $moon->removeUnits($moon->getShipUnits(), false);
+        $moon->removeUnits($moon->getDefenseUnits(), false);
+        foreach ($defenders as $unit => $amount) {
+            $moon->addUnit($unit, $amount, false);
+        }
+        $moon->save();
+        // Diameter 1: the Deathstars always destroy the moon and are never lost.
+        Planet::where('id', $moon->getPlanetId())->update([
+            'diameter' => 1,
+            'metal' => $moonResources->metal->get(),
+            'crystal' => $moonResources->crystal->get(),
+            'deuterium' => $moonResources->deuterium->get(),
+        ]);
+        $outbound = FleetMission::where('user_id', $this->currentUserId)->where('mission_type', 9)->whereNull('parent_id')->latest('id')->firstOrFail();
+
+        $this->travelTo(Date::createFromTimestamp($outbound->time_arrival + 1));
+        $this->get('/overview')->assertStatus(200);
+
+        return [$outbound, FleetMission::where('parent_id', $outbound->id)->sole(), BattleReport::latest('id')->firstOrFail()];
+    }
+
+    /**
+     * The fleet brings the loot home together with what it carried.
+     */
+    public function testLootOfTheMoonComesHome(): void
+    {
+        [, $return, $report] = $this->destroyMoon(['deathstar' => 10], new Resources(100, 200, 300, 0), [], new Resources(60_000, 40_000, 20_000, 0));
+
+        $loot = $report->loot;
+        $this->assertGreaterThan(0, $loot['metal'] ?? 0);
+        $this->assertGreaterThan(0, $loot['crystal'] ?? 0);
+        $this->assertGreaterThan(0, $loot['deuterium'] ?? 0);
+        $this->assertSame(
+            [100 + ($loot['metal'] ?? 0), 200 + ($loot['crystal'] ?? 0), 300 + ($loot['deuterium'] ?? 0)],
+            [(int)$return->metal, (int)$return->crystal, (int)$return->deuterium]
+        );
+    }
+
+    /**
+     * Cargo goes down with the ships that carried it, as in an attack.
+     */
+    public function testCargoOfLostShipsDoesNotComeHome(): void
+    {
+        // The cargo ships draw most of the fire of the defenders, which the Deathstars shoot down in the end.
+        [$outbound, $return, $report] = $this->destroyMoon(
+            ['deathstar' => 10, 'large_cargo' => 400],
+            new Resources(900_000, 0, 0, 0),
+            ['heavy_laser' => 1000],
+            new Resources(0, 0, 0, 0)
+        );
+
+        $this->assertGreaterThan(0, (int)$return->large_cargo);
+        $this->assertLessThan(400, (int)$return->large_cargo, 'No cargo ship was lost.');
+        $player = $this->planetService->getPlayer() ?? $this->fail('Planet has no player.');
+        $service = resolve(FleetMissionService::class, ['player' => $player]);
+        $survived = $service->getFleetUnits($return)->getTotalCargoCapacity($player) / $service->getFleetUnits($outbound)->getTotalCargoCapacity($player);
+        $this->assertSame(0, $report->loot['metal'] ?? 0);
+        $this->assertEqualsWithDelta(900_000 * $survived, (int)$return->metal, 1);
     }
 }

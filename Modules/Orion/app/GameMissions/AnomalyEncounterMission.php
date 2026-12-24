@@ -116,14 +116,15 @@ class AnomalyEncounterMission extends GameMission
         // The waves this fleet held decide what comes back (a combat wave destroys ships), so they are
         // settled first. They are settled outside this lock (on the owner's requests before the fleets,
         // and by the scheduler); until then the fleet waits, which avoids locking the anomaly here.
-        if ($mission->anomaly_id !== null && AnomalyWave::where('anomaly_id', $mission->anomaly_id)
+        $waits = resolve(AnomalyWaveService::class)->isSettledHere($mission->anomaly_id);
+        if ($waits && AnomalyWave::where('anomaly_id', $mission->anomaly_id)
             ->where('processed', false)
             ->where('arrives_at', '<=', $mission->time_arrival)
             ->exists()) {
             return;
         }
         // So are PvP attacks on the holders that arrived before the hold ended.
-        if ($mission->anomaly_id !== null && resolve(AnomalyWaveService::class)->pendingAttacks($mission->anomaly_id)
+        if ($waits && resolve(AnomalyWaveService::class)->pendingAttacks((int)$mission->anomaly_id)
             ->where('time_arrival', '<=', $mission->time_arrival)
             ->exists()) {
             return;

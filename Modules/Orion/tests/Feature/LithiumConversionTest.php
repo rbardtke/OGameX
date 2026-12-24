@@ -2,14 +2,18 @@
 
 namespace Modules\Orion\Tests\Feature;
 
+use Illuminate\Support\Facades\Date;
 use Modules\Orion\GameConstants\OrionConstants;
+use Modules\Orion\Models\OrionBooster;
 use Modules\Orion\Services\LithiumConversionService;
 use Modules\Orion\Services\OrionBoosterService;
+use OGame\Contracts\Orion;
 use OGame\Models\Enums\ResourceType;
 use OGame\Models\Planet;
 use OGame\Models\Resources;
 use OGame\Models\User;
 use OGame\Services\SettingsService;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\IsolatedAccountTestCase;
 use Tests\OverridesModuleStatuses;
 
@@ -70,6 +74,8 @@ class LithiumConversionTest extends IsolatedAccountTestCase
      */
     public function test_lithium_production_booster_doubles_without_extra_cost(): void
     {
+        $this->freezeSecond();
+        $this->planetService->update();
         resolve(OrionBoosterService::class)->activate($this->currentUserId, 'lithium_production_epic_x2', 7);
         $this->planetSetObjectLevel(OrionConstants::IAS_MACHINE_NAME, 10);
         $this->planetAddResources(new Resources(0, 0, 5000, 0));
@@ -300,5 +306,95 @@ class LithiumConversionTest extends IsolatedAccountTestCase
     private function setLithium(int $amount): void
     {
         User::where('id', $this->currentUserId)->update(['lithium' => $amount]);
+    }
+
+    /**
+     * A Lithium Production item counts for the hours it ran, however late the planet is settled.
+     *
+     * @param array<int, array{int, int}> $items Hours after the last update an item starts and ends.
+     */
+    #[DataProvider('boosterHoursProvider')]
+    public function test_lithium_production_booster_counts_while_it_ran(array $items, int $boostedHours): void
+    {
+        $this->convertDeuteriumFrozen();
+        foreach ($items as [$start, $end]) {
+            $this->boost($start, $end);
+        }
+
+        $this->travel(5)->hours();
+        $this->planetService->update();
+
+        $this->assertSame((5 + $boostedHours) * 398, $this->getLithium());
+        $this->assertEqualsWithDelta(5000 - 5 * 398, $this->planetService->deuterium()->get(), 1e-6);
+    }
+
+    /**
+     * @return array<string, array{array<int, array{int, int}>, int}>
+     */
+    public static function boosterHoursProvider(): array
+    {
+        return [
+            'activated just now' => [[[5, 200]], 0],
+            'activated on the way' => [[[4, 200]], 1],
+            'ended on the way' => [[[-10, 2]], 2],
+            'started and ended on the way' => [[[1, 3]], 2],
+            'two, one after the other' => [[[-10, 1], [3, 4]], 2],
+            'ended before' => [[[-10, 0]], 0],
+        ];
+    }
+
+    /**
+     * The storage fills up in the boosted hour: the deuterium for the Lithium that did not fit stays.
+     */
+    public function test_storage_fills_up_while_the_booster_runs(): void
+    {
+        $this->convertDeuteriumFrozen();
+        $this->boost(1, 200);
+        // Room for the first hour and half of the doubled second one.
+        $this->setLithium(66864 - 2 * 398);
+
+        $this->travel(2)->hours();
+        $this->planetService->update();
+
+        $this->assertSame(66864, $this->getLithium());
+        $this->assertEqualsWithDelta(5000 - 398 - 199, $this->planetService->deuterium()->get(), 1e-6);
+    }
+
+    /**
+     * Food: 100 per Lithium, and the item counts for the hours it ran.
+     */
+    public function test_food_conversion_counts_the_booster_while_it_ran(): void
+    {
+        $this->convertDeuteriumFrozen();
+        $this->planetService->setLithiumConversionFood(10, true);
+        $this->boost(3, 200);
+        $orion = resolve(Orion::class);
+
+        $this->travel(4)->hours();
+        $orion->settleConversion($this->planetService, 4, new Resources(0, 0, 0, 0));
+        $orion->creditFoodConversion($this->planetService, 4 * 398 * 100);
+
+        $this->assertSame(5 * 398, $this->getLithium());
+    }
+
+    private function convertDeuteriumFrozen(): void
+    {
+        $this->freezeSecond();
+        $this->planetService->update();
+        $this->planetSetObjectLevel(OrionConstants::IAS_MACHINE_NAME, 10);
+        $this->planetAddResources(new Resources(0, 0, 5000, 0));
+        $this->planetService->setLithiumConversion(ResourceType::Deuterium, 10, true);
+    }
+
+    private function boost(int $startHour, int $endHour): void
+    {
+        $now = (int)Date::now()->timestamp;
+        OrionBooster::create([
+            'user_id' => $this->currentUserId,
+            'item' => 'lithium_production_epic_x2',
+            'kind' => 'lithium_production',
+            'activated_at' => $now + $startHour * 3600,
+            'expires_at' => $now + $endHour * 3600,
+        ]);
     }
 }

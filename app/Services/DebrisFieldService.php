@@ -34,7 +34,11 @@ class DebrisFieldService
     }
 
     /**
-     * Load an existing debris field or create a new empty one in memory for the given coordinates.
+     * Load an existing debris field or create a new empty one in memory for the given coordinates, to change it.
+     *
+     * The row stays locked for the rest of the current transaction, and is read as it is now: fleets of different
+     * players use the same field at the same time. Two that create a field at the same place (or next to it) at once
+     * can end in a deadlock, of which the database rolls back one: PlayerService::updateFleetMissions() tries again.
      *
      * @param Coordinate $coordinates
      */
@@ -43,6 +47,7 @@ class DebrisFieldService
         $debrisField = DebrisField::where('galaxy', $coordinates->galaxy)
             ->where('system', $coordinates->system)
             ->where('planet', $coordinates->position)
+            ->lockForUpdate()
             ->first();
 
         if (!$debrisField) {
@@ -59,7 +64,7 @@ class DebrisFieldService
     }
 
     /**
-     * Load debris field by coordinate only if it exists.
+     * Load debris field by coordinate only if it exists. Without a lock: for reading only.
      *
      * @param Coordinate $coordinate
      * The coordinate of the debris field.
