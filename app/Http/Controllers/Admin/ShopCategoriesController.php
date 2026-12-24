@@ -99,8 +99,9 @@ class ShopCategoriesController extends OGameController
 
         $items = [];
         foreach ((array)$request->input('items', []) as $ref => $key) {
-            if (is_string($ref) && is_string($key)) {
-                $items[$ref] = $key;
+            // "Only under all" is an empty value, which arrives as null.
+            if (is_string($ref) && ($key === null || is_string($key))) {
+                $items[$ref] = (string)$key;
             }
         }
         $categories->save($rows, $items, $itemService);

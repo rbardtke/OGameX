@@ -98,7 +98,9 @@ class ShopCategoryService
             if (!$itemService->exists($ref) || ($key !== '' && !in_array($key, $keys, true))) {
                 continue;
             }
-            if ($key !== ($this->defaultCategoryOf($itemService->get($ref)) ?? '')) {
+            // Without its default category an item sits only under "all" anyway.
+            $default = $this->defaultCategoryOf($itemService->get($ref));
+            if ($key !== (in_array($default, $keys, true) ? $default : '')) {
                 $overrides[$ref] = $key;
             }
         }

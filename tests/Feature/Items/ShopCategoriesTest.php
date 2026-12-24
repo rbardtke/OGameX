@@ -67,4 +67,37 @@ class ShopCategoriesTest extends IsolatedAccountTestCase
         $response->assertSee('js_shopSlider_mine_boosters', false);
         $response->assertDontSee('Special offers', false);
     }
+
+    /**
+     * "Only under all" is kept for an item that has a default category; an item whose default category was deleted
+     * is not pinned there by the next save.
+     */
+    public function testItemOnlyUnderAllIsSaved(): void
+    {
+        User::findOrFail($this->currentUserId)->assignRole('admin');
+        $save = function (array $keys, array $items): void {
+            $categories = [];
+            foreach ($keys as $i => $key) {
+                $categories[] = ['order' => $i, 'key' => $key, 'label' => '', 'shop' => '1', 'inventory' => '1'];
+            }
+            $this->post('/admin/shop-categories', ['_token' => csrf_token(), 'categories' => $categories, 'items' => $items])
+                ->assertRedirect(route('admin.shopcategories.index'));
+        };
+        $keys = array_keys(ShopCategoryService::DEFAULT_CATEGORIES);
+        $metal = ['ref' => self::PLATINUM_METAL_1W, 'category' => 'production_booster', 'duration' => 7 * 86400];
+        $booster = ['ref' => self::RESOURCE_BOOSTER_15_30D, 'category' => 'production_booster', 'duration' => 30 * 86400];
+        // Each request has its own service, so read the stored setup anew.
+        $service = fn (): ShopCategoryService => resolve(ShopCategoryService::class);
+
+        $save($keys, [self::PLATINUM_METAL_1W => '', self::RESOURCE_BOOSTER_15_30D => 'booster_30']);
+        $this->assertNull($service()->categoryOf($metal));
+        $this->assertSame('booster_30', $service()->categoryOf($booster));
+
+        $save(array_values(array_diff($keys, ['booster_30'])), [self::PLATINUM_METAL_1W => '', self::RESOURCE_BOOSTER_15_30D => '']);
+        $this->assertNull($service()->categoryOf($booster));
+        $save($keys, [self::PLATINUM_METAL_1W => 'resources']);
+        $this->assertSame('resources', $service()->categoryOf($metal));
+        $this->assertSame('booster_30', $service()->categoryOf($booster));
+        $this->assertSame([], $service()->config()['items']);
+    }
 }

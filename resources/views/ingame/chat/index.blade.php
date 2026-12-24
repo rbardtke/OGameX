@@ -83,7 +83,14 @@
             var $container = $chatList.closest('.largeChatContainer');
             $container.mCustomScrollbar({theme: "ogame"});
 
+            function isShown(id) {
+                return $chatList.find('li[data-chat-id="' + id + '"]').length > 0;
+            }
+
             function appendMessage(id, senderName, text, date, isOwn) {
+                if (isShown(id)) {
+                    return;
+                }
                 var $msg = $('<li class="chat_msg' + (isOwn ? ' odd' : '') + '" data-chat-id="' + id + '">' +
                     '<div class="msg_head">' +
                         '<span class="msg_title blue_txt">' + $('<span>').text(senderName).html() + '</span>' +
@@ -95,7 +102,15 @@
 
                 // Remove "No messages yet" placeholder
                 $chatList.find('.chat_msg:not([data-chat-id])').remove();
-                $chatList.append($msg);
+                // A partner's message can arrive after a newer own one: keep the order of sending.
+                var $newer = $chatList.find('li[data-chat-id]').filter(function() {
+                    return parseInt($(this).data('chat-id'), 10) > id;
+                }).first();
+                if ($newer.length) {
+                    $newer.before($msg);
+                } else {
+                    $chatList.append($msg);
+                }
 
                 // Scroll to bottom
                 $container.mCustomScrollbar("update");
@@ -147,13 +162,6 @@
                 }
             });
 
-            function getLatestChatId() {
-                var ids = $chatList.find('li[data-chat-id]').map(function() {
-                    return parseInt($(this).data('chat-id'), 10);
-                }).get();
-                return ids.length ? Math.max.apply(null, ids) : 0;
-            }
-
             // Add the messages that are not shown yet and mark the conversation as read.
             function loadNewMessages() {
                 $.ajax({
@@ -167,14 +175,10 @@
                     },
                     success: function(response) {
                         if (response.chatItemsByDateAsc && response.chatItems) {
-                            var latestId = getLatestChatId();
                             $.each(response.chatItemsByDateAsc, function(i, chatId) {
-                                var id = parseInt(chatId, 10);
-                                if (id > latestId) {
-                                    var item = response.chatItems[chatId];
-                                    var isOwn = item.altClass === 'odd';
-                                    appendMessage(id, item.playerName, item.chatContent, item.date, isOwn);
-                                }
+                                var item = response.chatItems[chatId];
+                                var isOwn = item.altClass === 'odd';
+                                appendMessage(parseInt(chatId, 10), item.playerName, item.chatContent, item.date, isOwn);
                             });
                         }
                     }
@@ -268,7 +272,14 @@
             var $container = $chatList.closest('.largeChatContainer');
             $container.mCustomScrollbar({theme: "ogame"});
 
+            function isShown(id) {
+                return $chatList.find('li[data-chat-id="' + id + '"]').length > 0;
+            }
+
             function appendMessage(id, senderName, text, date, isOwn) {
+                if (isShown(id)) {
+                    return;
+                }
                 var $msg = $('<li class="chat_msg' + (isOwn ? ' odd' : '') + '" data-chat-id="' + id + '">' +
                     '<div class="msg_head">' +
                         '<span class="msg_title blue_txt">' + $('<span>').text(senderName).html() + '</span>' +
@@ -279,7 +290,15 @@
                 '</li>');
 
                 $chatList.find('.chat_msg:not([data-chat-id])').remove();
-                $chatList.append($msg);
+                // A partner's message can arrive after a newer own one: keep the order of sending.
+                var $newer = $chatList.find('li[data-chat-id]').filter(function() {
+                    return parseInt($(this).data('chat-id'), 10) > id;
+                }).first();
+                if ($newer.length) {
+                    $newer.before($msg);
+                } else {
+                    $chatList.append($msg);
+                }
 
                 // Scroll to bottom
                 $container.mCustomScrollbar("update");
@@ -330,13 +349,6 @@
                 }
             });
 
-            function getLatestChatId() {
-                var ids = $chatList.find('li[data-chat-id]').map(function() {
-                    return parseInt($(this).data('chat-id'), 10);
-                }).get();
-                return ids.length ? Math.max.apply(null, ids) : 0;
-            }
-
             // Add the messages that are not shown yet and mark the conversation as read.
             function loadNewMessages() {
                 $.ajax({
@@ -349,14 +361,10 @@
                     },
                     success: function(response) {
                         if (response.chatItemsByDateAsc && response.chatItems) {
-                            var latestId = getLatestChatId();
                             $.each(response.chatItemsByDateAsc, function(i, chatId) {
-                                var id = parseInt(chatId, 10);
-                                if (id > latestId) {
-                                    var item = response.chatItems[chatId];
-                                    var isOwn = item.altClass === 'odd';
-                                    appendMessage(id, item.playerName, item.chatContent, item.date, isOwn);
-                                }
+                                var item = response.chatItems[chatId];
+                                var isOwn = item.altClass === 'odd';
+                                appendMessage(parseInt(chatId, 10), item.playerName, item.chatContent, item.date, isOwn);
                             });
                         }
                     }

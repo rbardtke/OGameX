@@ -260,27 +260,31 @@ class AllianceService
             throw new Exception('You do not have permission to accept applications');
         }
 
-        // Verify applicant is not already in an alliance
-        $applicant = User::findOrFail($application->user_id);
-        if ($applicant->alliance_id !== null) {
-            throw new Exception('Applicant is already in an alliance');
-        }
-
         DB::beginTransaction();
         try {
+            // Read both again under a lock: the applicant may just have joined, the application may just be answered.
+            $applicant = User::query()->lockForUpdate()->findOrFail($application->user_id);
+            $application = AllianceApplication::query()->lockForUpdate()->findOrFail($applicationId);
+
+            // An answered application stays stored, but the player only agreed to join once.
+            if (!$application->isPending()) {
+                throw new Exception(__('t_ingame.alliance.no_applications'));
+            }
+
+            // Verify applicant is not already in an alliance
+            if ($applicant->alliance_id !== null) {
+                throw new Exception('Applicant is already in an alliance');
+            }
+
             // Accept the application
             $application->accept();
             $application->save();
 
-            // Add user to alliance as member with newcomer rank (if exists)
-            $newcomerRank = AllianceRank::where('alliance_id', $application->alliance_id)
-                ->orderBy('sort_order', 'desc')
-                ->first();
-
+            // Add user to alliance as a newcomer, which is a member without a rank
             AllianceMember::create([
                 'alliance_id' => $application->alliance_id,
                 'user_id' => $application->user_id,
-                'rank_id' => $newcomerRank?->id,
+                'rank_id' => null,
                 'joined_at' => now(),
             ]);
 

@@ -11,6 +11,7 @@ use OGame\Models\User;
 use OGame\Services\HalvingService;
 use OGame\Services\ItemPurchaseService;
 use OGame\Services\ItemService;
+use OGame\Services\SettingsService;
 use OGame\Services\UniverseRewardsService;
 use Tests\IsolatedAccountTestCase;
 
@@ -122,6 +123,28 @@ class UniverseRewardsTest extends IsolatedAccountTestCase
     }
 
     /**
+     * An event started after a reset is a new one: nobody keeps Tritium, tasks or ranks of an earlier event. That also
+     * holds when the stored setup, and the event number with it, is gone.
+     */
+    public function testEventAfterResetStartsWithFreshProgress(): void
+    {
+        $start = (int)Date::now()->timestamp - 3600;
+        $events = [];
+        foreach ([fn () => $this->service()->reset(), fn () => resolve(SettingsService::class)->set('universe_rewards', ''), fn () => null] as $i => $clear) {
+            $progress = $this->service()->progress($this->currentUserId);
+            $this->assertSame(0, $progress->tritium);
+            $progress->update(['tritium' => 2500, 'claimed' => [1 => ['reward' => 0, 'staff' => false]]]);
+            $events[] = $progress->event_id;
+
+            $clear();
+            $this->app->forgetInstance(UniverseRewardsService::class);
+            $this->service()->saveConfig(['start' => $start + $i + 1, 'tiers' => UniverseRewardsService::DEFAULT_TIERS]);
+        }
+        $events[] = $this->service()->config()['event_id'];
+        $this->assertSame($events, array_values(array_unique($events)));
+    }
+
+    /**
      * Time-limited items count until they expire and are used before permanent ones.
      */
     public function testTimeLimitedItems(): void
@@ -198,6 +221,8 @@ class UniverseRewardsTest extends IsolatedAccountTestCase
         $user->save();
         $this->addShipyardBuildRequest('light_fighter', 20);
         $order = UnitQueue::where('planet_id', $this->currentPlanetId)->latest('id')->firstOrFail();
+        // Only an order that was halved before can be finished.
+        UnitQueue::whereKey($order->id)->update(['dm_halved' => 1]);
         $this->travel(2)->minutes();
         resolve(HalvingService::class)->completeUnit($user->fresh() ?? $user, $order->id, $this->planetService);
         $this->assertSame(700, $this->service()->progress($this->currentUserId)->tritium);

@@ -194,6 +194,50 @@ class AllianceTest extends IsolatedAccountTestCase
     }
 
     /**
+     * A new member starts as a newcomer (no rank, no rights), whatever ranks the alliance has.
+     */
+    public function testAcceptedApplicantStartsAsNewcomer(): void
+    {
+        $allianceService = resolve(AllianceService::class);
+        $alliance = $allianceService->createAlliance($this->currentUserId, $this->uniqueTag(), $this->uniqueName());
+        $allianceService->createRank($alliance->id, 'Member', [], $this->currentUserId);
+        $allianceService->createRank($alliance->id, 'Officer', [AllianceRank::PERMISSION_DELETE_ALLY], $this->currentUserId);
+
+        $applicant = User::factory()->create();
+        $application = $allianceService->applyToAlliance($applicant->id, $alliance->id);
+        $allianceService->acceptApplication($application->id, $this->currentUserId);
+
+        $member = AllianceMember::where('user_id', $applicant->id)->firstOrFail();
+        $this->assertNull($member->rank_id);
+        $this->assertFalse($member->hasPermission(AllianceRank::PERMISSION_DELETE_ALLY));
+    }
+
+    /**
+     * An application is answered once: it does not bring back a member who left, nor a rejected applicant.
+     */
+    public function testAnsweredApplicationCannotBeAcceptedAgain(): void
+    {
+        $allianceService = resolve(AllianceService::class);
+        $alliance = $allianceService->createAlliance($this->currentUserId, $this->uniqueTag(), $this->uniqueName());
+
+        $left = User::factory()->create();
+        $accepted = $allianceService->applyToAlliance($left->id, $alliance->id);
+        $allianceService->acceptApplication($accepted->id, $this->currentUserId);
+        $allianceService->leaveAlliance($left->id);
+
+        $refused = User::factory()->create();
+        $rejected = $allianceService->applyToAlliance($refused->id, $alliance->id);
+        $allianceService->rejectApplication($rejected->id, $this->currentUserId);
+
+        foreach ([$accepted, $rejected] as $application) {
+            $this->post('/alliance/action?asJson=1', ['action' => 'acceptApplication', 'application_id' => $application->id]);
+            $this->assertNull(User::findOrFail($application->user_id)->alliance_id);
+            $this->assertFalse(AllianceMember::where('user_id', $application->user_id)->exists());
+        }
+        $this->assertNotNull(User::findOrFail($left->id)->alliance_left_at);
+    }
+
+    /**
      * Test rejecting an alliance application.
      */
     public function testRejectApplication(): void

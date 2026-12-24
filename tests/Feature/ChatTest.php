@@ -486,6 +486,23 @@ class ChatTest extends IsolatedAccountTestCase
     }
 
     /**
+     * Both chat threads add every fetched message they do not show yet: a partner's message can have a lower id than
+     * the player's own last one. This only checks the page's script, it does not run it.
+     */
+    public function testChatThreadsDoNotSkipMessagesOlderThanTheNewestShown(): void
+    {
+        $partner = User::factory()->create();
+        $alliance = $this->createAllianceForCurrentUser();
+        $this->be(User::findOrFail($this->currentUserId));
+
+        foreach (['playerId=' . $partner->id, 'allianceId=' . $alliance->id] as $thread) {
+            $this->get('/chat?' . $thread)->assertStatus(200)
+                ->assertSee('if (isShown(id)) {', false)
+                ->assertDontSee('id > latestId', false);
+        }
+    }
+
+    /**
      * Test that visiting a player chat thread marks messages as read.
      */
     public function testVisitingChatThreadMarksAsRead(): void

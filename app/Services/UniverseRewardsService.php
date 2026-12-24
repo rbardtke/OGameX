@@ -238,7 +238,7 @@ class UniverseRewardsService
             }
         }
         $this->settingsService->set(self::SETTING, (string)json_encode([
-            'event_id' => $start !== $current['start'] ? $current['event_id'] + 1 : $current['event_id'],
+            'event_id' => $start !== $current['start'] ? $this->nextEventId() : $current['event_id'],
             'start' => $start,
             'end' => isset($setup['end']) ? (int)$setup['end'] : null,
             'staff_bonus' => max(0, (int)($setup['staff_bonus'] ?? $current['staff_bonus'])),
@@ -250,12 +250,20 @@ class UniverseRewardsService
     }
 
     /**
-     * Back to live's defaults (no event running).
+     * Back to live's defaults (no event running). The event number stays, so that the next event gets a new one.
      */
     public function reset(): void
     {
-        $this->settingsService->set(self::SETTING, '');
+        $this->settingsService->set(self::SETTING, (string)json_encode(['event_id' => $this->config()['event_id']]));
         $this->cache = null;
+    }
+
+    /**
+     * A number no event had before. The players' rows count too: they outlive a setup that was emptied.
+     */
+    private function nextEventId(): int
+    {
+        return max($this->config()['event_id'], (int)UniverseRewardProgress::query()->max('event_id')) + 1;
     }
 
     public function isActive(int|null $time = null): bool

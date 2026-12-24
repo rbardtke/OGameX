@@ -5,127 +5,106 @@ namespace OGame\Console\Commands\Migration;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
+use OGame\GameObjects\Models\Units\UnitCollection;
 use OGame\Models\BattleReport;
+use OGame\Models\Enums\PlanetType;
 use OGame\Models\User;
+use OGame\Services\MilitaryStatisticsService;
+use OGame\Services\ObjectService;
 
+/**
+ * Fills the military points destroyed and lost from the battle reports, for servers whose reports are older than the
+ * counting of these points. The game counts more than the reports know, so totals it already counted are only
+ * replaced when asked for.
+ */
 #[Description('Migrates military statistics from existing battle reports (one-time migration)')]
-#[Signature('ogamex:migrate:military-statistics {--dry-run : Run without saving changes}')]
+#[Signature('ogamex:migrate:military-statistics
+    {--dry-run : Run without saving changes}
+    {--overwrite : Replace the totals of all players, also those the game already counted}')]
 class MigrateMilitaryStatistics extends Command
 {
     /**
+     * Reports read at once; each holds all its rounds.
+     */
+    private const int CHUNK_SIZE = 100;
+
+    /**
      * Execute the console command.
      */
-    public function handle(): void
+    public function handle(MilitaryStatisticsService $statistics): int
     {
-        $dryRun = $this->option('dry-run');
+        $dryRun = (bool)$this->option('dry-run');
+        $overwrite = (bool)$this->option('overwrite');
 
         if ($dryRun) {
             $this->warn('Running in DRY RUN mode - no changes will be saved');
         }
 
-        $this->info('Starting military statistics migration...');
-        $this->info('This will calculate destroyed/lost points from all existing battle reports.');
-        $this->newLine();
-
-        // Reset all user statistics to 0 before recalculating
-        if (!$dryRun) {
-            $this->info('Resetting all user military statistics to 0...');
-            User::query()->update([
-                'military_units_destroyed_points' => 0,
-                'military_units_lost_points' => 0,
-            ]);
+        $playersWithTotals = $this->usersWithTotals()->count();
+        if ($playersWithTotals > 0) {
+            $this->warn("{$playersWithTotals} players already have military statistics.");
+            if (!$overwrite && !$dryRun) {
+                return $this->refuse();
+            }
         }
 
-        // Get all battle reports
-        $battleReports = BattleReport::all();
-        $totalReports = $battleReports->count();
-
+        $totalReports = BattleReport::query()->count();
         if ($totalReports === 0) {
             $this->warn('No battle reports found. Nothing to migrate.');
-            return;
+            return self::SUCCESS;
         }
 
         $this->info("Found {$totalReports} battle reports to process.");
         $bar = $this->output->createProgressBar($totalReports);
         $bar->start();
 
+        /** @var array<int, array{destroyed: int, lost: int}> $userStats */
         $userStats = [];
-        $processedReports = 0;
+        $skippedReports = 0;
         $reportsWithoutLossData = 0;
 
-        foreach ($battleReports as $report) {
-            $attackerLoss = $report->attacker['resource_loss'] ?? null;
-            $defenderLoss = $report->defender['resource_loss'] ?? null;
+        foreach (BattleReport::query()->select(['id', 'planet_type', 'general', 'attacker', 'defender', 'rounds', 'loot'])->lazyById(self::CHUNK_SIZE) as $report) {
+            $bar->advance();
 
-            if ($attackerLoss === null && $defenderLoss === null) {
-                // Report predates resource loss tracking, so there is nothing to derive.
+            if ($this->givesNoPoints($report)) {
+                $skippedReports++;
+                continue;
+            }
+            if (!isset($report->attacker['resource_loss']) && !isset($report->defender['resource_loss'])) {
+                // Report predates resource loss tracking, so there is little or nothing to derive.
                 $reportsWithoutLossData++;
             }
 
-            // Calculate attacker losses
-            $attackerPlayerId = $report->attacker['player_id'] ?? null;
-            $attackerLostPoints = $this->calculatePointsFromResourceLoss($attackerLoss);
-
-            // Calculate defender losses
-            $defenderPlayerId = $report->defender['player_id'] ?? null;
-            $defenderLostPoints = $this->calculatePointsFromResourceLoss($defenderLoss);
-
-            // Accumulate statistics
-            if ($attackerPlayerId) {
-                if (!isset($userStats[$attackerPlayerId])) {
-                    $userStats[$attackerPlayerId] = ['destroyed' => 0, 'lost' => 0];
-                }
-                $userStats[$attackerPlayerId]['destroyed'] += $defenderLostPoints;
-                $userStats[$attackerPlayerId]['lost'] += $attackerLostPoints;
-            }
-
-            if ($defenderPlayerId) {
-                if (!isset($userStats[$defenderPlayerId])) {
-                    $userStats[$defenderPlayerId] = ['destroyed' => 0, 'lost' => 0];
-                }
-                $userStats[$defenderPlayerId]['destroyed'] += $attackerLostPoints;
-                $userStats[$defenderPlayerId]['lost'] += $defenderLostPoints;
-            }
-
-            $processedReports++;
-            $bar->advance();
+            $attackers = $this->side($report, 'attacker', $statistics);
+            $defenders = $this->side($report, 'defender', $statistics);
+            $this->addSide($userStats, $attackers, array_sum(array_column($defenders, 'lost')));
+            // Pirates and aliens are the attacker of an expedition report; destroying them gives no points.
+            $isExpedition = (bool)($report->general['expedition_battle'] ?? false);
+            $this->addSide($userStats, $defenders, $isExpedition ? 0 : array_sum(array_column($attackers, 'lost')));
         }
 
         $bar->finish();
         $this->newLine(2);
 
-        // Update user statistics
-        $this->info('Updating user statistics...');
-        $userBar = $this->output->createProgressBar(count($userStats));
-        $userBar->start();
-
-        foreach ($userStats as $userId => $stats) {
-            if (!$dryRun) {
-                User::where('id', $userId)->update([
-                    'military_units_destroyed_points' => $stats['destroyed'],
-                    'military_units_lost_points' => $stats['lost'],
-                ]);
-            }
-            $userBar->advance();
+        if (!$dryRun && !$this->store($userStats, $overwrite)) {
+            $this->warn('Military statistics were counted while this command ran.');
+            return $this->refuse();
         }
-
-        $userBar->finish();
-        $this->newLine(2);
 
         // Display summary
         $this->info('Migration Summary:');
         $this->table(
             ['Metric', 'Value'],
             [
-                ['Battle reports processed', number_format($processedReports)],
+                ['Battle reports processed', number_format($totalReports)],
+                ['Reports of fights that give no military points', number_format($skippedReports)],
                 ['Reports without loss data', number_format($reportsWithoutLossData)],
                 ['Players with statistics', number_format(count($userStats))],
             ]
         );
-
-        if ($reportsWithoutLossData > 0) {
-            $this->warn("{$reportsWithoutLossData} battle reports have no resource loss data and were counted as zero.");
-        }
+        $this->showLimits();
 
         if ($dryRun) {
             $this->warn('DRY RUN complete - no changes were saved');
@@ -136,35 +115,161 @@ class MigrateMilitaryStatistics extends Command
             $this->info('1. Run: php artisan ogamex:scheduler:generate-highscores');
             $this->info('2. Run: php artisan ogamex:scheduler:generate-highscore-ranks');
         }
+
+        return self::SUCCESS;
     }
 
     /**
-     * Calculate military points from the resource loss recorded on a battle report.
-     *
-     * Battle reports store the fleet as it stood at the start of the battle, so the unit
-     * lists cannot be used to derive losses. The 'resource_loss' value is the summed
-     * resource value of the units that actually died, which is what we credit here.
-     *
-     * Note this weighs every lost unit at 100%, whereas live tracking counts civil ships
-     * at 50%. Reports do not record which units were lost, so a one-time backfill cannot
-     * reproduce that split; going forward the live tracking applies the correct weighting.
-     *
-     * @param mixed $resourceLoss The 'resource_loss' value from the report, if present
-     * @return int The military points value
+     * @return Builder<User>
      */
-    private function calculatePointsFromResourceLoss(mixed $resourceLoss): int
+    private function usersWithTotals(): Builder
     {
-        if (!is_numeric($resourceLoss)) {
-            return 0;
+        return User::query()->where(function (Builder $query): void {
+            $query->where('military_units_destroyed_points', '!=', 0)->orWhere('military_units_lost_points', '!=', 0);
+        });
+    }
+
+    private function refuse(): int
+    {
+        $this->error('Nothing was changed. --overwrite replaces the totals of all players with what the reports give.');
+        $this->showLimits();
+        $this->line('With --overwrite, stop the game first (php artisan down): a fight that ends meanwhile would be lost.');
+
+        return self::FAILURE;
+    }
+
+    /**
+     * What the game counts and no report tells.
+     */
+    private function showLimits(): void
+    {
+        $this->line('Battle reports cannot tell, so these are not in the rebuilt totals:');
+        $this->line('- Scrapped units, and fleets lost on an expedition without a fight');
+        $this->line('- Deathstars lost while trying to destroy a moon');
+        $this->line('Only estimated, from older reports:');
+        $this->line('- Fights of several players: without a list of fleets, the lead attacker and the planet owner get everything');
+        $this->line('- Reports without rounds: civil ships count in full instead of half');
+        $this->line('- Attacks on moons with Deathstars look like moon destructions, which give no points, and are left out');
+    }
+
+    /**
+     * Whether the game counts no military points for a fight of this kind: spied fleets, moon destructions and
+     * anomalies.
+     */
+    private function givesNoPoints(BattleReport $report): bool
+    {
+        if ($report->general['expedition_battle'] ?? false) {
+            return false;
+        }
+        if ($report->general['anomaly_battle'] ?? false) {
+            return true;
+        }
+        // Only the reports of destroyed spy probes have no loot percentage.
+        if ((int)($report->loot['percentage'] ?? 50) === 0) {
+            return true;
         }
 
-        $resourceLoss = (float)$resourceLoss;
+        // Reports of attacks say whether the Hamill Manoeuvre happened, those of moon destructions do not.
+        return $report->planet_type === PlanetType::Moon->value
+            && ($report->attacker['units']['deathstar'] ?? 0) > 0
+            && !array_key_exists('hamill_manoeuvre_triggered', $report->general ?? []);
+    }
 
-        if ($resourceLoss <= 0) {
-            return 0;
+    /**
+     * Military points each player of one side brought into the fight and lost.
+     *
+     * @param 'attacker'|'defender' $name
+     * @return array<int, array{start: int, lost: int}> player id => points
+     */
+    private function side(BattleReport $report, string $name, MilitaryStatisticsService $statistics): array
+    {
+        $data = ($name === 'attacker' ? $report->attacker : $report->defender) ?? [];
+        $side = [];
+        foreach ($data['fleets'] ?? [] as $fleet) {
+            $start = $fleet['units_start'] ?? [];
+            $lost = [];
+            foreach ($start as $unit => $amount) {
+                $lost[$unit] = $amount - ($fleet['units_result'][$unit] ?? 0);
+            }
+            $playerId = (int)$fleet['player_id'];
+            $side[$playerId]['start'] = ($side[$playerId]['start'] ?? 0) + $statistics->calculateMilitaryPoints($this->units($start));
+            $side[$playerId]['lost'] = ($side[$playerId]['lost'] ?? 0) + $statistics->calculateMilitaryPoints($this->units($lost));
+        }
+        if ($side !== []) {
+            return $side;
         }
 
-        // Convert to points (divide by 1000, same as regular highscore calculation)
-        return (int)floor($resourceLoss / 1000);
+        // Older reports: the losses up to the last round, and what the total loss holds beyond them (all of it without
+        // rounds, else a Deathstar destroyed before the first round).
+        $rounds = $report->rounds ?? [];
+        $lastRound = end($rounds);
+        $units = $this->units(is_array($lastRound) ? ($lastRound[$name . '_losses'] ?? []) : []);
+        $unlisted = max(0, (float)($data['resource_loss'] ?? 0) - $units->toResources()->sum());
+
+        return [(int)($data['player_id'] ?? 0) => [
+            'start' => 0,
+            'lost' => $statistics->calculateMilitaryPoints($units) + (int)floor($unlisted / 1000),
+        ]];
+    }
+
+    /**
+     * @param array<string, int> $amounts machine name => amount
+     */
+    private function units(array $amounts): UnitCollection
+    {
+        $units = new UnitCollection();
+        foreach ($amounts as $machineName => $amount) {
+            if ($amount > 0) {
+                $units->addUnit(ObjectService::getUnitObjectByMachineName($machineName), (int)$amount);
+            }
+        }
+
+        return $units;
+    }
+
+    /**
+     * Adds one side of a fight: each player's own losses, and what the other side lost shared by what each brought
+     * (the same way AttackMission counts a fight).
+     *
+     * @param array<int, array{destroyed: int, lost: int}> $userStats
+     * @param array<int, array{start: int, lost: int}> $side
+     */
+    private function addSide(array &$userStats, array $side, int $destroyed): void
+    {
+        $sideStart = array_sum(array_column($side, 'start'));
+        foreach ($side as $playerId => $points) {
+            // Not a player: pirates, aliens.
+            if ($playerId <= 0) {
+                continue;
+            }
+            $share = $sideStart > 0 ? $points['start'] / $sideStart : 1 / count($side);
+            $userStats[$playerId] ??= ['destroyed' => 0, 'lost' => 0];
+            $userStats[$playerId]['destroyed'] += (int)floor($destroyed * $share);
+            $userStats[$playerId]['lost'] += $points['lost'];
+        }
+    }
+
+    /**
+     * Writes all totals or none.
+     *
+     * @param array<int, array{destroyed: int, lost: int}> $userStats
+     * @return bool False when the game counted points since the start and they may not be replaced.
+     */
+    private function store(array $userStats, bool $overwrite): bool
+    {
+        return DB::transaction(function () use ($userStats, $overwrite): bool {
+            if (!$overwrite && $this->usersWithTotals()->lockForUpdate()->exists()) {
+                return false;
+            }
+            $this->usersWithTotals()->toBase()->update(['military_units_destroyed_points' => 0, 'military_units_lost_points' => 0]);
+            foreach ($userStats as $userId => $stats) {
+                User::query()->whereKey($userId)->toBase()->update([
+                    'military_units_destroyed_points' => $stats['destroyed'],
+                    'military_units_lost_points' => $stats['lost'],
+                ]);
+            }
+
+            return true;
+        });
     }
 }
