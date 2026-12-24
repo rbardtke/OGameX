@@ -4,13 +4,19 @@ namespace Modules\MultiUniverse\Services;
 
 use Exception;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\ValidationException;
 use Modules\MultiUniverse\Models\LobbyAccount;
 use Modules\MultiUniverse\Models\LobbyLoginToken;
 use Modules\MultiUniverse\Models\LobbyPlayer;
 use Modules\MultiUniverse\Models\LobbyUniverse;
 use OGame\Actions\Fortify\CreateNewUser;
+use OGame\Models\Planet;
 use OGame\Models\User;
+use OGame\Models\UserTech;
+use OGame\Services\InitialUserDataService;
 
 /**
  * Lobby accounts and their players in the universes.
@@ -52,33 +58,116 @@ class LobbyService
      *
      * Switches the process to that universe.
      *
+     * @param string|null $password The password just typed in, when there is one: finds a player without a link.
+     * @throws ValidationException When the account has no player there and cannot get one.
      * @throws Exception
      */
-    public function playerFor(LobbyAccount $account, LobbyUniverse $universe): User
+    public function playerFor(LobbyAccount $account, LobbyUniverse $universe, string|null $password = null): User
     {
         $this->context->switchTo($universe);
 
-        $link = LobbyPlayer::query()->where('account_id', $account->id)->where('universe_id', $universe->id)->first();
-        if ($link !== null) {
-            $user = User::query()->find($link->user_id);
-            if ($user !== null) {
-                return $user;
+        return DB::connection(UniverseContext::LOBBY_CONNECTION)->transaction(function () use ($account, $universe, $password): User {
+            // One login of an account at a time, so two first logins do not both make a player.
+            $account = LobbyAccount::query()->lockForUpdate()->findOrFail($account->id);
+
+            $link = LobbyPlayer::query()->where('account_id', $account->id)->where('universe_id', $universe->id)->first();
+            $user = $link === null ? null : User::query()->find($link->user_id);
+            if ($user === null) {
+                // The player was deleted in the universe: start a new one.
+                $link?->delete();
+                $user = $this->newPlayer($account, $universe, $password);
             }
-            // The player was deleted in the universe: start a new one.
-            $link->delete();
+
+            // The account's password counts, also for a player that missed an earlier change.
+            if ($user->password !== $account->password) {
+                $user->forceFill(['password' => $account->password])->saveQuietly();
+            }
+
+            return $user;
+        });
+    }
+
+    /**
+     * Make the account's player in the current universe and link it: both, or neither.
+     *
+     * @throws ValidationException
+     * @throws Exception
+     */
+    private function newPlayer(LobbyAccount $account, LobbyUniverse $universe, string|null $password): User
+    {
+        if (!$universe->is_open) {
+            throw ValidationException::withMessages(['email' => [__('multiuniverse::t_multiuniverse.universe_closed')]]);
         }
 
-        // Players are linked to their account when they are made or imported, never by email alone:
-        // a player of the universe could have changed to the email of somebody else's account.
-        $user = resolve(CreateNewUser::class)->createPlayer($account->email, $account->password, $account->lang, $account->is_admin);
+        // The planets' own lock ends before the transaction does: without this one, new players made at the same time
+        // would not see each other's planets yet, and fail on the same position or on a deadlock.
+        return Cache::lock('multiuniverse-new-player', 60)->block(10, fn (): User => DB::transaction(function () use ($account, $universe, $password): User {
+            $user = $this->unlinkedPlayer($account, $universe, $password)
+                ?? resolve(CreateNewUser::class)->createPlayer($account->email, $account->password, $account->lang, $account->is_admin);
 
-        LobbyPlayer::query()->create([
-            'account_id' => $account->id,
-            'universe_id' => $universe->id,
-            'user_id' => $user->id,
-        ]);
+            LobbyPlayer::query()->create([
+                'account_id' => $account->id,
+                'universe_id' => $universe->id,
+                'user_id' => $user->id,
+            ]);
+
+            return $user;
+        }));
+    }
+
+    /**
+     * The account's player that was left without a link when its creation was interrupted, finished now.
+     *
+     * The email alone does not prove whose player it is, because a player could have changed to the email of
+     * somebody else's account: the password must be the player's too.
+     *
+     * @throws ValidationException When the email belongs to another player.
+     */
+    private function unlinkedPlayer(LobbyAccount $account, LobbyUniverse $universe, string|null $password): User|null
+    {
+        $user = User::query()->where('email', $account->email)->first();
+        if ($user === null) {
+            return null;
+        }
+        if ($password === null || !Hash::check($password, $user->password) || $this->accountFor($universe, $user->id) !== null) {
+            throw ValidationException::withMessages(['email' => [__('multiuniverse::t_multiuniverse.email_taken')]]);
+        }
+
+        if ($account->is_admin) {
+            $user->assignRole('admin');
+        }
+        if (!Planet::query()->where('user_id', $user->id)->exists()) {
+            // The model makes a universe's first player its admin.
+            if (!$account->is_admin) {
+                $user->removeRole('admin');
+            }
+            UserTech::query()->where('user_id', $user->id)->delete();
+            resolve(InitialUserDataService::class)->createFor($user);
+        }
 
         return $user;
+    }
+
+    /**
+     * Set the account's password, for the account and its player in every universe. Every password change ends here:
+     * a player's (options, admin command) through the User model, a reset directly.
+     *
+     * @param LobbyUniverse|null $changedIn The universe whose player already has it.
+     */
+    public function changePassword(LobbyAccount $account, string $passwordHash, LobbyUniverse|null $changedIn = null): void
+    {
+        $lobby = DB::connection(UniverseContext::LOBBY_CONNECTION);
+        $lobby->transaction(static function () use ($lobby, $account, $passwordHash, $changedIn): void {
+            $account->password = $passwordHash;
+            $account->save();
+
+            $userIds = LobbyPlayer::query()->where('account_id', $account->id)->pluck('user_id', 'universe_id');
+            foreach (LobbyUniverse::query()->whereKey($userIds->keys())->get() as $universe) {
+                if ($universe->id !== $changedIn?->id) {
+                    $lobby->table($universe->database . '.users')->where('id', $userIds[$universe->id])->update(['password' => $passwordHash]);
+                }
+            }
+        });
     }
 
     /**

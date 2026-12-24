@@ -53,7 +53,10 @@ its universe.
 
 ## Things to know
 
-- Changing the password or email in a universe's options changes the lobby account.
+- There is one password: changing it in any universe, or resetting it, changes it for the lobby account and
+  its players in every universe. A forgotten password can be reset on any address.
+- A closed universe accepts no new players; those who already play there can still log in. A new universe
+  is closed until its database is ready.
 - The install makes the existing universe's admins **lobby admins**. A lobby admin's player is an admin in
   every universe added later; nobody else becomes admin by being the first player of a new universe.
 - A universe can have its own admins (`ogamex:admin:assign-role`). They manage that universe only: the

@@ -54,7 +54,8 @@ class CreateUniverseCommand extends Command
             'name' => $name,
             'database' => $database,
             'host' => $host,
-            'is_open' => true,
+            // Opened when its tables are complete: a login before that could not make a whole player.
+            'is_open' => false,
             'sort' => (int)LobbyUniverse::query()->max('sort') + 1,
         ]);
         $context->refresh();
@@ -70,8 +71,9 @@ class CreateUniverseCommand extends Command
             }
         }
         if ($code !== self::SUCCESS) {
-            $this->error('Migrating the new universe failed; it stays in the list so the migration can be run again with: '
-                . 'php artisan ogamex:universe:run --universe=' . $slug . ' -- migrate --force');
+            $this->error('Migrating the new universe failed; it stays in the list, closed, so the migration can be run again with: '
+                . 'php artisan ogamex:universe:run --universe=' . $slug . ' -- migrate --force'
+                . ' Then open it on the admin page.');
             return self::FAILURE;
         }
 
@@ -79,6 +81,8 @@ class CreateUniverseCommand extends Command
             ['key' => 'universe_name'],
             ['value' => $name, 'created_at' => now(), 'updated_at' => now()],
         );
+        $universe->update(['is_open' => true]);
+        $context->refresh();
 
         $this->info('Universe ' . $slug . ' (' . $name . ') is ready.');
 

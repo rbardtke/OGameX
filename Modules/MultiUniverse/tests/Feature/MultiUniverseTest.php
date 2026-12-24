@@ -2,10 +2,18 @@
 
 namespace Modules\MultiUniverse\Tests\Feature;
 
+use Illuminate\Auth\Notifications\ResetPassword;
+use Illuminate\Database\Events\MigrationStarted;
+use Illuminate\Notifications\Messages\MailMessage;
+use Illuminate\Queue\Events\JobProcessing;
+use Illuminate\Queue\Jobs\SyncJob;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
 use Modules\MultiUniverse\Models\LobbyAccount;
@@ -14,6 +22,8 @@ use Modules\MultiUniverse\Models\LobbyUniverse;
 use Modules\MultiUniverse\Services\LobbyService;
 use Modules\MultiUniverse\Services\UniverseContext;
 use OGame\Models\User;
+use OGame\Services\InitialUserDataService;
+use RuntimeException;
 use Tests\OverridesModuleStatuses;
 use Tests\TestCase;
 
@@ -174,7 +184,8 @@ class MultiUniverseTest extends TestCase
     public function testPasswordChangeInGameChangesLobbyPassword(): void
     {
         [$email, $user] = $this->register();
-        $user->forceFill(['password' => Hash::make('changed-password')])->save();
+        // Loaded anew, like a later request does: the model of the registration itself is not synced.
+        User::query()->findOrFail($user->id)->forceFill(['password' => Hash::make('changed-password')])->save();
 
         $account = LobbyAccount::query()->where('email', $email)->firstOrFail();
         $this->assertTrue(Hash::check('changed-password', $account->password));
@@ -370,5 +381,407 @@ class MultiUniverseTest extends TestCase
 
         LobbyAccount::query()->where('email', $email)->update(['is_admin' => true]);
         $this->get('/admin-panel/modules')->assertOk();
+    }
+
+    /**
+     * Player ids repeat across universes: the channels without a universe in front are the first universe's only.
+     */
+    public function testChatChannelsOfAnotherUniverseAreClosed(): void
+    {
+        config([
+            'broadcasting.default' => 'pusher',
+            'broadcasting.connections.pusher.key' => 'key',
+            'broadcasting.connections.pusher.secret' => 'secret',
+            'broadcasting.connections.pusher.app_id' => 'app',
+        ]);
+        require base_path('routes/channels.php');
+        $this->loginWithoutOwnAddress();
+        $listen = fn (string $channel): int => $this->post('/broadcasting/auth', ['socket_id' => '1.1', 'channel_name' => 'private-' . $channel])->status();
+
+        $player = $this->currentPlayer();
+        $player->forceFill(['alliance_id' => $this->makeAlliance($player)])->save();
+        $this->assertSame(200, $listen('u.' . self::SECOND . '.chat.user.' . $player->id));
+        $this->assertSame(200, $listen('u.' . self::SECOND . '.chat.alliance.' . $player->alliance_id));
+        $this->assertSame(403, $listen('chat.user.' . $player->id));
+        $this->assertSame(403, $listen('chat.alliance.' . $player->alliance_id));
+
+        $this->logout();
+        [, $player] = $this->register();
+        $this->assertSame(200, $listen('chat.user.' . $player->id));
+        $this->assertSame(403, $listen('u.' . self::SECOND . '.chat.user.' . $player->id));
+    }
+
+    private function makeAlliance(User $founder): int
+    {
+        return (int)DB::table('alliances')->insertGetId([
+            'alliance_tag' => Str::random(6),
+            'alliance_name' => Str::random(12),
+            'founder_user_id' => $founder->id,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+    }
+
+    /**
+     * Log out and forget the guards: here one process answers every request, and they would keep the player.
+     */
+    private function logout(): void
+    {
+        $this->post('/logout');
+        resolve('auth')->forgetGuards();
+    }
+
+    private function currentPlayer(): User
+    {
+        $user = Auth::user();
+        $this->assertInstanceOf(User::class, $user);
+
+        return $user;
+    }
+
+    /**
+     * Register in the first universe, then log in to the second one, which has no own address here.
+     *
+     * @return array{0: string, 1: int} The email and the id of the player in the first universe.
+     */
+    private function loginWithoutOwnAddress(): array
+    {
+        LobbyUniverse::query()->where('slug', self::SECOND)->update(['host' => null]);
+        $this->context()->refresh();
+        [$email, $user] = $this->register();
+        $this->logout();
+        $this->post('/login', ['email' => $email, 'password' => 'password', 'uni' => self::SECOND])->assertRedirect();
+        $this->assertSame(self::SECOND, $this->context()->currentSlug());
+        $this->assertAuthenticated();
+
+        return [$email, $user->id];
+    }
+
+    /**
+     * The password hash of the account's player in a universe.
+     */
+    private function playerPassword(string $email, LobbyUniverse|null $universe): string
+    {
+        $this->assertNotNull($universe);
+        $account = LobbyAccount::query()->where('email', $email)->firstOrFail();
+        $link = LobbyPlayer::query()->where('account_id', $account->id)->where('universe_id', $universe->id)->firstOrFail();
+
+        return (string)DB::connection(UniverseContext::LOBBY_CONNECTION)->table($universe->database . '.users')->where('id', $link->user_id)->value('password');
+    }
+
+    private function assertPasswordEverywhere(string $password, string $email): void
+    {
+        $this->assertTrue(Hash::check($password, LobbyAccount::query()->where('email', $email)->firstOrFail()->password), 'account');
+        $this->assertTrue(Hash::check($password, $this->playerPassword($email, $this->context()->defaultUniverse())), 'first universe');
+        $this->assertTrue(Hash::check($password, $this->playerPassword($email, $this->context()->findBySlug(self::SECOND))), 'second universe');
+    }
+
+    public function testPasswordChangeReachesEveryUniverse(): void
+    {
+        [$email] = $this->loginWithoutOwnAddress();
+        $this->post('/options', ['db_password' => 'password', 'newpass1' => 'from-second', 'newpass2' => 'from-second'])->assertSessionHas('success');
+        $this->assertPasswordEverywhere('from-second', $email);
+
+        // The old password is refused in the first universe too.
+        $this->logout();
+        $this->post('/login', ['email' => $email, 'password' => 'from-second'])->assertRedirect();
+        $this->assertSame($this->context()->defaultUniverse()?->slug, $this->context()->currentSlug());
+        $this->post('/options', ['db_password' => 'password', 'newpass1' => 'old-again', 'newpass2' => 'old-again'])->assertSessionHas('error');
+        $this->post('/options', ['db_password' => 'from-second', 'newpass1' => 'from-first', 'newpass2' => 'from-first'])->assertSessionHas('success');
+        $this->assertPasswordEverywhere('from-first', $email);
+
+        $this->assertSame(0, Artisan::call('ogamex:admin:reset-password', ['username-or-email' => $email]));
+        $this->assertPasswordEverywhere('12345678', $email);
+    }
+
+    /**
+     * Another account's player with the same id, or of the same universe, keeps its password.
+     */
+    public function testPasswordChangeLeavesOtherAccountsAlone(): void
+    {
+        [$otherEmail] = $this->loginWithoutOwnAddress();
+        $this->logout();
+        $this->loginWithoutOwnAddress();
+
+        $this->post('/options', ['db_password' => 'password', 'newpass1' => 'changed-1', 'newpass2' => 'changed-1'])->assertSessionHas('success');
+        $this->assertPasswordEverywhere('password', $otherEmail);
+    }
+
+    /**
+     * A player whose password differs from the account's (changed before universes shared it) gets it at the next login.
+     */
+    public function testLoginBringsThePlayersPasswordUpToDate(): void
+    {
+        [$email, $user] = $this->register();
+        $this->logout();
+        DB::table('users')->where('id', $user->id)->update(['password' => Hash::make('outdated')]);
+
+        $this->post('/login', ['email' => $email, 'password' => 'password'])->assertRedirect();
+        $this->assertAuthenticated();
+        $this->assertTrue(Hash::check('password', $this->playerPassword($email, $this->context()->defaultUniverse())));
+        $this->logout();
+
+        // Changed by another request after this login read the account.
+        $first = $this->context()->defaultUniverse();
+        $this->assertNotNull($first);
+        $account = LobbyAccount::query()->where('email', $email)->firstOrFail();
+        LobbyAccount::query()->whereKey($account->id)->update(['password' => Hash::make('changed-meanwhile')]);
+        resolve(LobbyService::class)->playerFor($account, $first);
+        $this->assertTrue(Hash::check('changed-meanwhile', $this->playerPassword($email, $first)));
+    }
+
+    /**
+     * A forgotten password is the account's: it can be reset on the lobby address by somebody who only plays elsewhere.
+     */
+    public function testPasswordResetWithoutPlayerInTheFirstUniverse(): void
+    {
+        Notification::fake();
+        LobbyUniverse::query()->where('slug', self::SECOND)->update(['host' => null]);
+        $this->context()->refresh();
+        [$email] = $this->register(self::SECOND);
+        $this->logout();
+        $account = LobbyAccount::query()->where('email', $email)->firstOrFail();
+        $first = $this->context()->defaultUniverse();
+        $this->assertNotNull($first);
+
+        $this->post('/forgot-password', ['email' => $email])->assertSessionHas('status');
+        $token = '';
+        Notification::assertSentTo($account, ResetPassword::class, function (ResetPassword $notification) use ($account, $email, &$token): bool {
+            $token = $notification->token;
+            $mail = $notification->toMail($account);
+            $this->assertInstanceOf(MailMessage::class, $mail);
+
+            return str_contains((string)$mail->actionUrl, '/reset-password/' . $token . '?email=' . urlencode(Str::lower($email)));
+        });
+
+        $this->post('/reset-password', ['token' => 'wrong', 'email' => $email, 'password' => 'reset-password-1'])->assertSessionHasErrors('email');
+        $this->post('/reset-password', ['token' => $token, 'email' => $email, 'password' => 'reset-password-1'])->assertRedirect('/login');
+        $this->assertTrue(Hash::check('reset-password-1', $account->refresh()->password));
+        $this->assertTrue(Hash::check('reset-password-1', $this->playerPassword($email, $this->context()->findBySlug(self::SECOND))));
+        // The link works once.
+        $this->post('/reset-password', ['token' => $token, 'email' => $email, 'password' => 'reset-password-2'])->assertSessionHasErrors('email');
+
+        $this->post('/login', ['email' => $email, 'password' => 'password', 'uni' => self::SECOND]);
+        $this->assertGuest();
+        $this->post('/login', ['email' => $email, 'password' => 'reset-password-1', 'uni' => self::SECOND])->assertRedirect();
+        $this->assertAuthenticated();
+        // Nobody was made in the first universe on the way.
+        $this->assertFalse(LobbyPlayer::query()->where('account_id', $account->id)->where('universe_id', $first->id)->exists());
+    }
+
+    /**
+     * Only the account's email counts: a player may still carry the one the account had before.
+     */
+    public function testPasswordResetIgnoresAnOutdatedPlayerEmail(): void
+    {
+        Notification::fake();
+        [$email] = $this->register();
+        $this->logout();
+        LobbyAccount::query()->where('email', $email)->update(['email' => 'new-' . $email]);
+
+        $this->post('/forgot-password', ['email' => $email])->assertSessionHasErrors('email');
+        Notification::assertNothingSent();
+    }
+
+    /**
+     * The queue worker keeps its list of universes; one made after it started must be found all the same.
+     */
+    public function testWorkerFindsUniverseMadeWhileItRuns(): void
+    {
+        $first = $this->context()->defaultUniverse();
+        $this->assertNotNull($first);
+        $slug = 'zw' . Str::lower(Str::random(6));
+        $made = LobbyUniverse::query()->create(['slug' => $slug, 'name' => 'Worker', 'database' => 'ogx_' . $slug, 'is_open' => false]);
+
+        try {
+            $payload = (string)json_encode(['job' => 'none', 'ogamex_universe' => $slug]);
+            Event::dispatch(new JobProcessing('sync', new SyncJob($this->app, $payload, 'sync', 'default')));
+            $this->assertSame($slug, $this->context()->currentSlug());
+
+            $this->expectExceptionMessage('Unknown universe "none".');
+            $this->context()->switchToSlug('none');
+        } finally {
+            $this->context()->switchTo($first);
+            LobbyUniverse::query()->whereKey($made->id)->delete();
+        }
+    }
+
+    /**
+     * The queue worker looks for the restart in the cache it started with, the first universe's.
+     */
+    public function testModuleSwitchedInAnotherUniverseRestartsTheWorker(): void
+    {
+        $first = $this->context()->defaultUniverse();
+        $second = $this->context()->findBySlug(self::SECOND);
+        $this->assertNotNull($first);
+        $this->assertNotNull($second);
+        // The tests' own cache forgets everything when the universe changes.
+        config(['cache.default' => 'file']);
+        $this->context()->switchTo($first);
+        Cache::forget('illuminate:queue:restart');
+
+        try {
+            $this->context()->switchTo($second);
+            Event::dispatch('modules.helloworld.enabled', [null]);
+            Cache::put('universe-of-this-cache', 'second');
+
+            $this->context()->switchTo($first);
+            $this->assertNotNull(Cache::get('illuminate:queue:restart'));
+            $this->assertNull(Cache::get('universe-of-this-cache'));
+        } finally {
+            $this->context()->switchTo($second);
+            Cache::forget('universe-of-this-cache');
+            Cache::forget('illuminate:queue:restart');
+            $this->context()->switchTo($first);
+            Cache::forget('illuminate:queue:restart');
+        }
+    }
+
+    /**
+     * Nobody can join a universe before its tables are complete.
+     */
+    public function testNewUniverseOpensAfterItsMigrations(): void
+    {
+        $open = [];
+        Event::listen(MigrationStarted::class, static function () use (&$open): void {
+            $open[] = LobbyUniverse::query()->orderByDesc('id')->firstOrFail()->is_open;
+        });
+
+        $this->withNewUniverse(function (LobbyUniverse $universe) use (&$open): void {
+            $this->assertNotSame([], $open);
+            $this->assertNotContains(true, $open);
+            $this->assertTrue($universe->is_open);
+        });
+    }
+
+    public function testClosedUniverseTakesOnlyItsOwnPlayers(): void
+    {
+        [$playerEmail] = $this->loginWithoutOwnAddress();
+        $this->logout();
+        [$newEmail] = $this->register();
+        $this->logout();
+        LobbyUniverse::query()->where('slug', self::SECOND)->update(['is_open' => false]);
+        $this->context()->refresh();
+
+        $this->post('/login', ['email' => $newEmail, 'password' => 'password', 'uni' => self::SECOND])->assertSessionHasErrors('email');
+        $this->assertGuest();
+        $this->assertFalse(DB::connection(UniverseContext::LOBBY_CONNECTION)->table($this->second()->database . '.users')->where('email', $newEmail)->exists());
+
+        $this->post('/login', ['email' => $playerEmail, 'password' => 'password', 'uni' => self::SECOND])->assertRedirect();
+        $this->assertAuthenticated();
+    }
+
+    private function second(): LobbyUniverse
+    {
+        $second = $this->context()->findBySlug(self::SECOND);
+        $this->assertNotNull($second);
+
+        return $second;
+    }
+
+    /**
+     * A player that could not be finished is not kept: the next login makes it anew.
+     */
+    public function testFailedPlayerCreationLeavesNothingBehind(): void
+    {
+        [$email] = $this->register();
+        $this->logout();
+        LobbyUniverse::query()->where('slug', self::SECOND)->update(['host' => null]);
+        $this->context()->refresh();
+        $login = ['email' => $email, 'password' => 'password', 'uni' => self::SECOND];
+        $users = DB::connection(UniverseContext::LOBBY_CONNECTION)->table($this->second()->database . '.users')->where('email', $email);
+
+        // The planets cannot be made. Until the player is complete, no other new player may pick a position.
+        $this->app->bind(InitialUserDataService::class, static fn () => new class () extends InitialUserDataService {
+            public function __construct()
+            {
+            }
+
+            public function createFor(User $user): void
+            {
+                throw new RuntimeException(Cache::lock('multiuniverse-new-player')->get() ? 'Not locked.' : 'No planets today.');
+            }
+        });
+        $response = $this->post('/login', $login)->assertStatus(500);
+        $this->assertSame('No planets today.', $response->exception?->getMessage());
+        $this->assertFalse($users->exists());
+        $this->app->offsetUnset(InitialUserDataService::class);
+
+        // The link to the account cannot be made.
+        LobbyPlayer::creating(static fn () => throw new RuntimeException('No link today.'));
+        $this->post('/login', $login)->assertStatus(500);
+        $this->assertFalse($users->exists());
+        LobbyPlayer::flushEventListeners();
+
+        $this->post('/login', $login)->assertRedirect();
+        $this->assertAuthenticated();
+        $this->get('/overview')->assertOk();
+    }
+
+    /**
+     * A player without planets and without a link to its account, as an interrupted first login used to leave it.
+     */
+    private function unfinishedPlayer(string $email, string $password): int
+    {
+        return (int)DB::connection(UniverseContext::LOBBY_CONNECTION)->table($this->second()->database . '.users')->insertGetId([
+            'username' => 'Stuck' . Str::random(8),
+            'email' => $email,
+            'password' => Hash::make($password),
+            'lang' => 'en',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+    }
+
+    public function testUnfinishedPlayerIsFinishedAtTheNextLogin(): void
+    {
+        [$email] = $this->register();
+        $this->logout();
+        LobbyUniverse::query()->where('slug', self::SECOND)->update(['host' => null]);
+        $this->context()->refresh();
+        $id = $this->unfinishedPlayer($email, 'password');
+        // The first player of a universe is made its admin; one left unfinished must not stay it.
+        $first = $this->context()->defaultUniverse();
+        $this->assertNotNull($first);
+        $this->context()->switchTo($this->second());
+        User::query()->findOrFail($id)->assignRole('admin');
+        $this->context()->switchTo($first);
+
+        $this->post('/login', ['email' => $email, 'password' => 'password', 'uni' => self::SECOND])->assertRedirect();
+        $this->assertSame($id, Auth::id());
+        $this->assertFalse($this->currentPlayer()->hasRole('admin'));
+        $this->get('/overview')->assertOk()->assertSee('<meta name="ogame-universe" content="' . self::SECOND . '"/>', false);
+        $account = LobbyAccount::query()->where('email', $email)->firstOrFail();
+        $this->assertSame($id, LobbyPlayer::query()->where('account_id', $account->id)->where('universe_id', $this->second()->id)->value('user_id'));
+        $this->assertSame(1, DB::table('users_tech')->where('user_id', $id)->count());
+
+        // The second login finds the link.
+        $this->logout();
+        $this->post('/login', ['email' => $email, 'password' => 'password', 'uni' => self::SECOND])->assertRedirect();
+        $this->assertSame($id, Auth::id());
+    }
+
+    /**
+     * An email alone does not prove that the player is this account's: a player can change to any free email.
+     */
+    public function testPlayerWithAnotherPasswordOrAccountIsNotTakenOver(): void
+    {
+        [$email] = $this->register();
+        $this->logout();
+        LobbyUniverse::query()->where('slug', self::SECOND)->update(['host' => null]);
+        $this->context()->refresh();
+        $id = $this->unfinishedPlayer($email, 'another-password');
+        $login = ['email' => $email, 'password' => 'password', 'uni' => self::SECOND];
+
+        $this->post('/login', $login)->assertSessionHasErrors('email');
+        $this->assertGuest();
+        $this->assertFalse(LobbyPlayer::query()->where('universe_id', $this->second()->id)->where('user_id', $id)->exists());
+
+        // The same password does not help when the player has an account.
+        $other = LobbyAccount::query()->create(['email' => 'other-' . $email, 'password' => Hash::make('password')]);
+        LobbyPlayer::query()->create(['account_id' => $other->id, 'universe_id' => $this->second()->id, 'user_id' => $id]);
+        DB::connection(UniverseContext::LOBBY_CONNECTION)->table($this->second()->database . '.users')->where('id', $id)->update(['password' => Hash::make('password')]);
+        $this->post('/login', $login)->assertSessionHasErrors('email');
+        $this->assertGuest();
     }
 }

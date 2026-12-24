@@ -22,4 +22,6 @@ return [
     'create_hint' => 'Creates the database and runs every migration; this takes up to a minute.',
     'created' => 'Universe :name is ready.',
     'universe_closed' => 'This universe accepts no new players.',
+    // AI-TRANSLATED: verify against original OGame text
+    'email_taken' => 'Another player of this universe already uses this email address.',
 ];

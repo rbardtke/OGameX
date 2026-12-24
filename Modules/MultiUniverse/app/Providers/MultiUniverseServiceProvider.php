@@ -9,12 +9,14 @@ use Illuminate\Queue\Events\JobProcessing;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Laravel\Fortify\Contracts\LoginResponse;
 use Laravel\Fortify\Contracts\RegisterResponse;
 use Laravel\Fortify\Fortify;
 use Modules\MultiUniverse\Actions\CreateLobbyAccount;
 use Modules\MultiUniverse\Actions\LoginHandoff;
+use Modules\MultiUniverse\Actions\ResetLobbyPassword;
 use Modules\MultiUniverse\Console\CreateUniverseCommand;
 use Modules\MultiUniverse\Console\InstallLobbyCommand;
 use Modules\MultiUniverse\Console\RunInUniversesCommand;
@@ -23,6 +25,7 @@ use Modules\MultiUniverse\Http\Middleware\ResolveUniverse;
 use Modules\MultiUniverse\Http\Middleware\UseLobbyConnections;
 use Modules\MultiUniverse\Http\Responses\LobbyLoginResponse;
 use Modules\MultiUniverse\Http\Responses\LobbyRegisterResponse;
+use Modules\MultiUniverse\Models\LobbyAccount;
 use Modules\MultiUniverse\Services\LobbyLoginUniverses;
 use Modules\MultiUniverse\Services\LobbyService;
 use Modules\MultiUniverse\Services\UniverseContext;
@@ -89,7 +92,7 @@ class MultiUniverseServiceProvider extends ModuleServiceProvider
     }
 
     /**
-     * Sessions and queued jobs are shared by every universe, so they live in the lobby.
+     * Sessions, queued jobs and password resets are shared by every universe, so they live in the lobby.
      */
     public static function useLobbyConnections(): void
     {
@@ -97,6 +100,17 @@ class MultiUniverseServiceProvider extends ModuleServiceProvider
             'session.connection' => UniverseContext::LOBBY_CONNECTION,
             'queue.connections.database.connection' => UniverseContext::LOBBY_CONNECTION,
             'queue.failed.database' => UniverseContext::LOBBY_CONNECTION,
+        ]);
+
+        // A forgotten password is the lobby account's, whatever universes it plays in. The reset links are kept in the
+        // first universe's table.
+        $broker = 'auth.passwords.' . config('fortify.passwords');
+        $table = Str::afterLast((string)config($broker . '.table'), '.');
+        config([
+            'auth.providers.lobby_accounts' => ['driver' => 'eloquent', 'model' => LobbyAccount::class],
+            $broker . '.provider' => 'lobby_accounts',
+            $broker . '.connection' => UniverseContext::LOBBY_CONNECTION,
+            $broker . '.table' => resolve(UniverseContext::class)->defaultDatabase() . '.' . $table,
         ]);
     }
 
@@ -151,6 +165,11 @@ class MultiUniverseServiceProvider extends ModuleServiceProvider
     {
         Queue::createPayloadUsing(static fn (): array => $context->isReady() ? ['ogamex_universe' => $context->currentSlug()] : []);
 
+        // The worker serves every universe: a module switched on or off in any of them restarts it.
+        Event::listen(['modules.*.enabled', 'modules.*.disabled'], static function () use ($context): void {
+            $context->restartWorkers();
+        });
+
         Event::listen(JobProcessing::class, static function (JobProcessing $event) use ($context): void {
             if (!$context->isReady()) {
                 return;
@@ -163,7 +182,7 @@ class MultiUniverseServiceProvider extends ModuleServiceProvider
     }
 
     /**
-     * Logins and registrations go through the lobby account.
+     * Logins, registrations and password resets go through the lobby account.
      */
     private function bootAuthentication(UniverseContext $context): void
     {
@@ -173,6 +192,7 @@ class MultiUniverseServiceProvider extends ModuleServiceProvider
         // After every provider has booted, so these replace the core's handlers.
         $this->app->booted(function () use ($context): void {
             Fortify::createUsersUsing(CreateLobbyAccount::class);
+            Fortify::resetUserPasswordsUsing(ResetLobbyPassword::class);
 
             $coreAuthentication = Fortify::$authenticateUsingCallback;
             Fortify::authenticateUsing(function (Request $request) use ($context, $coreAuthentication): mixed {
@@ -180,7 +200,8 @@ class MultiUniverseServiceProvider extends ModuleServiceProvider
                     return $coreAuthentication === null ? null : $coreAuthentication($request);
                 }
                 $lobby = $this->app->make(LobbyService::class);
-                $account = $lobby->authenticate((string)$request->input('email'), (string)$request->input('password'));
+                $password = (string)$request->input('password');
+                $account = $lobby->authenticate((string)$request->input('email'), $password);
                 if ($account === null) {
                     return null;
                 }
@@ -189,7 +210,7 @@ class MultiUniverseServiceProvider extends ModuleServiceProvider
                 if ($universe === null) {
                     return null;
                 }
-                $user = $lobby->playerFor($account, $universe);
+                $user = $lobby->playerFor($account, $universe, $password);
 
                 if ($user->isBanned()) {
                     $ban = $user->currentBan();
@@ -211,7 +232,8 @@ class MultiUniverseServiceProvider extends ModuleServiceProvider
     }
 
     /**
-     * A new password or email set in a universe is the lobby account's new password or email.
+     * A new password or email set in a universe is the lobby account's new password or email. The password is also
+     * that of the account's players in the other universes.
      */
     private function bootAccountSync(UniverseContext $context): void
     {
@@ -224,17 +246,18 @@ class MultiUniverseServiceProvider extends ModuleServiceProvider
             if ($universe === null) {
                 return;
             }
-            $account = $this->app->make(LobbyService::class)->accountFor($universe, $user->id);
+            $lobby = $this->app->make(LobbyService::class);
+            $account = $lobby->accountFor($universe, $user->id);
             if ($account === null) {
                 return;
             }
-            if ($user->wasChanged('password')) {
-                $account->password = $user->password;
-            }
             if ($user->wasChanged('email')) {
                 $account->email = $user->email;
+                $account->save();
             }
-            $account->save();
+            if ($user->wasChanged('password')) {
+                $lobby->changePassword($account, $user->password, $universe);
+            }
         });
     }
 

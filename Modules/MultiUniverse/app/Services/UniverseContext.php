@@ -3,6 +3,7 @@
 namespace Modules\MultiUniverse\Services;
 
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Modules\MultiUniverse\Models\LobbyUniverse;
@@ -188,18 +189,12 @@ class UniverseContext
         DB::purge($this->connectionName);
 
         // Each universe has its own cache, so cached game data and scheduler locks stay apart.
-        config([
-            'cache.stores.file.path' => $isDefault ? $this->baseCachePath : $this->baseCachePath . '/universe-' . $universe->slug,
-            'cache.prefix' => $isDefault ? $this->baseCachePrefix : $this->baseCachePrefix . $universe->slug . '-',
-        ]);
+        $this->useCache(
+            $isDefault ? $this->baseCachePath : $this->baseCachePath . '/universe-' . $universe->slug,
+            $isDefault ? $this->baseCachePrefix : $this->baseCachePrefix . $universe->slug . '-',
+        );
         // Chat channels carry the universe, because player and alliance ids repeat across universes.
         config(['broadcasting.channel_prefix' => $isDefault ? '' : 'u.' . $universe->slug . '.']);
-
-        $cache = app('cache');
-        if (method_exists($cache, 'forgetDriver')) {
-            $cache->forgetDriver();
-        }
-        app()->forgetInstance('cache.store');
 
         // Services that keep game data in memory start over in the new universe.
         app()->forgetInstance(SettingsService::class);
@@ -210,9 +205,41 @@ class UniverseContext
         $this->current = $universe;
     }
 
+    /**
+     * Tell the queue workers to start over. They look for that in the first universe's cache, the one they started with.
+     */
+    public function restartWorkers(): void
+    {
+        $path = (string)config('cache.stores.file.path');
+        $prefix = (string)config('cache.prefix');
+        if ($this->baseDatabase !== null) {
+            $this->useCache($this->baseCachePath, $this->baseCachePrefix);
+        }
+        // What "queue:restart" does. The command itself keeps the cache of the universe it first ran in.
+        Cache::forever('illuminate:queue:restart', now()->getTimestamp());
+        $this->useCache($path, $prefix);
+    }
+
+    private function useCache(string $path, string $prefix): void
+    {
+        config(['cache.stores.file.path' => $path, 'cache.prefix' => $prefix]);
+
+        $cache = app('cache');
+        if (method_exists($cache, 'forgetDriver')) {
+            $cache->forgetDriver();
+        }
+        app()->forgetInstance('cache.store');
+    }
+
     public function switchToSlug(string $slug): void
     {
         $universe = $this->findBySlug($slug);
+        if ($universe === null) {
+            // A queue worker keeps its list: the universe may have been made after the worker started. Only the list
+            // is read again, because the worker's queue uses the lobby connection.
+            $this->universes = null;
+            $universe = $this->findBySlug($slug);
+        }
         if ($universe === null) {
             throw new RuntimeException('Unknown universe "' . $slug . '".');
         }

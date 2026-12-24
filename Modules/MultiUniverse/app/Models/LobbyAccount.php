@@ -2,11 +2,13 @@
 
 namespace Modules\MultiUniverse\Models;
 
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Notifications\Notifiable;
 
 /**
- * A lobby account: one login (email and password) for every universe.
+ * A lobby account: one login (email and password) for every universe. Forgotten passwords are reset on it, by
+ * Laravel's password broker; players log in as their universe's User.
  *
  * @property int $id
  * @property string $email
@@ -14,11 +16,16 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string $lang
  * @property bool $is_admin
  */
-class LobbyAccount extends Model
+class LobbyAccount extends Authenticatable
 {
+    use Notifiable;
+
     protected $connection = 'lobby';
 
     protected $table = 'lobby_accounts';
+
+    /** Accounts have no "remember me" token. */
+    protected $rememberTokenName = '';
 
     protected $fillable = ['email', 'password', 'lang', 'is_admin'];
 

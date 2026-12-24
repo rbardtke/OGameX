@@ -48,7 +48,7 @@ class CreateLobbyAccount implements CreatesNewUsers
         }
 
         $account = $this->lobby->createAccount($input['email'], Hash::make($input['password']));
-        $user = $this->lobby->playerFor($account, $universe);
+        $user = $this->lobby->playerFor($account, $universe, $input['password']);
 
         session()->put(ResolveUniverse::SESSION_KEY, $universe->slug);
         LoginHandoff::remember($account->id, $universe);
