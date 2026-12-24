@@ -6,6 +6,7 @@ use Exception;
 use Illuminate\Http\JsonResponse;
 use Illuminate\View\View;
 use OGame\Services\DirectiveService;
+use OGame\Services\PlanetService;
 use OGame\Services\PlayerService;
 
 class PlanetAbandonController extends OGameController
@@ -83,7 +84,7 @@ class PlanetAbandonController extends OGameController
     public function abandonConfirm(PlayerService $player): JsonResponse
     {
         // Get form data
-        $password = request('password');
+        $password = (string)request('password');
 
         // Validate password
         if (!$player->isPasswordValid($password)) {
@@ -98,11 +99,7 @@ class PlanetAbandonController extends OGameController
             ]);
         }
 
-        $planetToDelete = $player->planets->current();
-
-        // NOTE: We are abandoning the current planet. If the user has switched to another planet while this popup
-        // is shown or deletion is being processed it is possible that the wrong planet will be deleted.
-        // TODO: pass along planet ID explicitly to avoid this issue.
+        $planetToDelete = $this->planetToAbandon($player);
         $isMoon = $planetToDelete->isMoon();
 
         // Return JSON response to ask user to confirm.
@@ -128,7 +125,26 @@ class PlanetAbandonController extends OGameController
     }
 
     /**
-     * Actually abandon the current planet.
+     * The planet or moon the abandon window was opened for. The window sends it along, so switching to another planet
+     * in the meantime does not change what is abandoned.
+     *
+     * @param PlayerService $player
+     * @return PlanetService
+     */
+    private function planetToAbandon(PlayerService $player): PlanetService
+    {
+        if (!request()->has('planetId')) {
+            return $player->planets->current();
+        }
+
+        $planetId = (int)request('planetId');
+        abort_unless($player->planets->planetExistsAndOwnedByPlayer($planetId), 404);
+
+        return $player->planets->getById($planetId);
+    }
+
+    /**
+     * Actually abandon the planet.
      *
      * @param PlayerService $player
      * @return JsonResponse
@@ -137,9 +153,9 @@ class PlanetAbandonController extends OGameController
     public function abandon(PlayerService $player): JsonResponse
     {
         // Get form data
-        $password = request('password');
+        $password = (string)request('password');
 
-        $planetToDelete = $player->planets->current();
+        $planetToDelete = $this->planetToAbandon($player);
         $isMoon = $planetToDelete->isMoon();
 
         // Validate password

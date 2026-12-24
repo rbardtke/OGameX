@@ -2,15 +2,16 @@
 
 namespace OGame\Services;
 
+use Closure;
 use Exception;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Database\DeadlockException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use OGame\Contracts\Lifeforms;
 use OGame\Enums\LifeformSpecies;
 use OGame\Enums\Officer;
@@ -261,7 +262,8 @@ class PlayerService
      */
     public function isPasswordValid(string $password): bool
     {
-        return Auth::attempt(['email' => $this->getEmail(), 'password' => $password]);
+        // Only compare: Auth::attempt() would log the player in again, which selects the homeworld.
+        return Hash::check($password, $this->user->password);
     }
 
     /**
@@ -555,11 +557,7 @@ class PlayerService
      */
     public function validatePassword(string $password): bool
     {
-        if (Auth::attempt(['email' => $this->getEmail(), 'password' => $password])) {
-            return true;
-        }
-
-        return false;
+        return $this->isPasswordValid($password);
     }
 
     /**
@@ -1386,6 +1384,36 @@ class PlayerService
     }
 
     /**
+     * When the running vacation mode started, or null when the player is not in vacation mode (or it is not known).
+     *
+     * @return int|null
+     */
+    public function getVacationModeStart(): int|null
+    {
+        if (!$this->isInVacationMode() || $this->user->vacation_mode_activated_at === null) {
+            return null;
+        }
+
+        return (int)$this->user->vacation_mode_activated_at->timestamp;
+    }
+
+    /**
+     * Run a change on every planet and moon of the player, each locked and read fresh.
+     *
+     * @param Closure(PlanetService): void $change
+     * @return void
+     */
+    private function forEachLockedPlanet(Closure $change): void
+    {
+        foreach ($this->planets->all() as $planet) {
+            DB::transaction(function () use ($planet, $change): void {
+                resolve(PlanetLockService::class)->lock($planet);
+                $change($planet);
+            });
+        }
+    }
+
+    /**
      * Activates vacation mode for the player.
      * Sets all mine production percentages to 0 across all planets.
      *
@@ -1393,6 +1421,9 @@ class PlayerService
      */
     public function activateVacationMode(): void
     {
+        // What was produced until now is paid at the production before vacation mode.
+        $this->forEachLockedPlanet(fn (PlanetService $planet) => $planet->updateResources());
+
         $this->user->vacation_mode = true;
         $this->user->vacation_mode_activated_at = now();
         // Minimum duration: 48 hours
@@ -1401,12 +1432,15 @@ class PlayerService
 
         // Set all production percentages to 0 for all player's planets
         $productionBuildings = ['metal_mine', 'crystal_mine', 'deuterium_synthesizer', 'solar_plant', 'fusion_plant', 'solar_satellite'];
-        foreach ($this->planets->allPlanets() as $planet) {
-            foreach ($productionBuildings as $buildingName) {
-                $building = ObjectService::getObjectByMachineName($buildingName);
-                $planet->setBuildingPercent($building->id, 0);
+        $this->forEachLockedPlanet(function (PlanetService $planet) use ($productionBuildings): void {
+            if ($planet->isPlanet()) {
+                foreach ($productionBuildings as $buildingName) {
+                    $building = ObjectService::getObjectByMachineName($buildingName);
+                    $planet->setBuildingPercent($building->id, 0);
+                }
             }
-        }
+            $planet->updateResourceProductionStats();
+        });
     }
 
     /**
@@ -1417,12 +1451,16 @@ class PlayerService
      */
     public function deactivateVacationMode(): void
     {
+        // Close the time in vacation mode on every planet while it still counts as such: nothing was produced.
+        $this->forEachLockedPlanet(fn (PlanetService $planet) => $planet->updateResources());
+
         $this->user->vacation_mode = false;
         $this->user->vacation_mode_activated_at = null;
         $this->user->vacation_mode_until = null;
         $this->save();
 
-        // Note: Production percentages are intentionally left at 0.
-        // Players must manually reset mine production to 100% after vacation mode ends.
+        // The basic income is back from now on. Production percentages are intentionally left at 0:
+        // players must manually reset mine production to 100% after vacation mode ends.
+        $this->forEachLockedPlanet(fn (PlanetService $planet) => $planet->updateResourceProductionStats());
     }
 }

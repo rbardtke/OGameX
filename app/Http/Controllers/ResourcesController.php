@@ -271,6 +271,11 @@ class ResourcesController extends AbstractBuildingsController
      */
     public function settingsUpdate(Request $request, PlayerService $player): RedirectResponse
     {
+        // Nothing is produced in vacation mode, so there is nothing to set either.
+        if ($player->isInVacationMode()) {
+            return redirect()->route('resources.settings')->with('error', __('t_ingame.buildings.vacation_mode_error'));
+        }
+
         $this->planet = $player->planets->current();
 
         foreach ($request->input() as $key => $value) {
