@@ -34,6 +34,15 @@ function ajaxFormSubmit(form, url, okFunction, additionalParams) {
   });
 }
 
+/**
+ * Text written by a player, for use in HTML built as a string (also inside a quoted attribute).
+ */
+function escapeHtml(text) {
+  const entities = {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;'};
+
+  return String(text ?? '').replace(/[&<>"']/g, character => entities[character]);
+}
+
 function initConnectionErrorFunction() {
   if (isMobile) {
     document.addEventListener("deviceready", function () {

@@ -204,9 +204,10 @@ class ChatController extends OGameController
                 'date' => $createdAt !== null ? (int) $createdAt->timestamp : 0,
             ];
 
-            if ($message->replyTo) {
-                $response['refAuthor'] = $message->replyTo->sender->username ?? 'Unknown';
-                $response['refContent'] = e($message->replyTo->message);
+            $quoted = $message->quotedMessage();
+            if ($quoted !== null) {
+                $response['refAuthor'] = $quoted->sender->username ?? 'Unknown';
+                $response['refContent'] = e($quoted->message);
             }
             resolve(UniverseRewardsService::class)->track($userId, 'send_message');
 
@@ -234,9 +235,10 @@ class ChatController extends OGameController
                 'date' => $createdAt !== null ? (int) $createdAt->timestamp : 0,
             ];
 
-            if ($message->replyTo) {
-                $response['refAuthor'] = $message->replyTo->sender->username ?? 'Unknown';
-                $response['refContent'] = e($message->replyTo->message);
+            $quoted = $message->quotedMessage();
+            if ($quoted !== null) {
+                $response['refAuthor'] = $quoted->sender->username ?? 'Unknown';
+                $response['refContent'] = e($quoted->message);
             }
             resolve(UniverseRewardsService::class)->track($userId, 'send_message');
 

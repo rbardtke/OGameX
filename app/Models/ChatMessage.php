@@ -90,6 +90,26 @@ class ChatMessage extends Model
     }
 
     /**
+     * The message this is a reply to, if it is part of the same conversation (the same two players or the same
+     * alliance chat). Nothing of any other message may be shown to the readers of this one.
+     */
+    public function quotedMessage(): ChatMessage|null
+    {
+        $quoted = $this->replyTo;
+        if ($quoted === null) {
+            return null;
+        }
+
+        if ($this->alliance_id !== null || $quoted->alliance_id !== null) {
+            return $this->alliance_id === $quoted->alliance_id ? $quoted : null;
+        }
+
+        $players = [$this->sender_id, $this->recipient_id];
+
+        return in_array($quoted->sender_id, $players, true) && in_array($quoted->recipient_id, $players, true) ? $quoted : null;
+    }
+
+    /**
      * The message as the chat script expects a new message, both when it is broadcast and when it is fetched.
      *
      * @return array<string, mixed>
@@ -110,9 +130,10 @@ class ChatMessage extends Model
             $data['associationId'] = $this->alliance_id;
         }
 
-        if ($this->replyTo) {
-            $data['refAuthor'] = $this->replyTo->sender->username ?? 'Unknown';
-            $data['refText'] = e($this->replyTo->message);
+        $quoted = $this->quotedMessage();
+        if ($quoted !== null) {
+            $data['refAuthor'] = $quoted->sender->username ?? 'Unknown';
+            $data['refText'] = e($quoted->message);
         }
 
         return $data;

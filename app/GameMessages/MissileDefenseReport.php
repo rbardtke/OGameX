@@ -34,13 +34,13 @@ class MissileDefenseReport extends GameMessage
     {
         $params = $this->message->params ?? [];
 
-        $attackerName = $params['attacker_name'] ?? 'Unknown';
+        $attackerName = $this->playerNameHtml($params['attacker_name'] ?? 'Unknown');
         $planetId = $params['planet_id'] ?? 0;
-        $planetName = $params['planet_name'] ?? 'Unknown';
-        $planetCoords = $params['planet_coords'] ?? '';
-        $missilesIncoming = $params['missiles_incoming'] ?? 0;
-        $missilesIntercepted = $params['missiles_intercepted'] ?? 0;
-        $missilesHit = $params['missiles_hit'] ?? 0;
+        $planetName = e($params['planet_name'] ?? 'Unknown');
+        $planetCoords = e($params['planet_coords'] ?? '');
+        $missilesIncoming = e($params['missiles_incoming'] ?? 0);
+        $missilesIntercepted = e($params['missiles_intercepted'] ?? 0);
+        $missilesHit = e($params['missiles_hit'] ?? 0);
 
         // Handle both old (array) and new (JSON string) format
         $defensesDataRaw = $params['defenses_data'] ?? '[]';
@@ -77,9 +77,9 @@ class MissileDefenseReport extends GameMessage
 
         if (!empty($defensesData)) {
             foreach ($defensesData as $defenseInfo) {
-                $name = $defenseInfo['name'];
-                $after = $defenseInfo['after'];
-                $destroyed = $defenseInfo['destroyed'];
+                $name = e($defenseInfo['name']);
+                $after = e($defenseInfo['after']);
+                $destroyed = e($defenseInfo['destroyed']);
 
                 // Format: Defense Name [spaces] Remaining(-Destroyed)
                 $body .= '<span style="display:inline-block;min-width:200px;">' . $name . '</span>';

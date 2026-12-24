@@ -1,4 +1,4 @@
-@include('ingame.shared.buddy.bbcode-parser')
+@inject('bbCode', 'OGame\Services\BbCodeParserService')
 
 <div class="section">
     <h3>
@@ -46,7 +46,12 @@
                 <td class="desc">{{ __('t_ingame.alliance.homepage') }}:</td>
                 <td class="value">
                     <span>
-                        <a href="{{ $alliance->homepage_url }}" target="_blank" rel="noopener noreferrer">{{ $alliance->homepage_url }}</a>
+                        {{-- Only web addresses become a link --}}
+                        @if(preg_match('/^https?:\/\//i', $alliance->homepage_url))
+                            <a href="{{ $alliance->homepage_url }}" target="_blank" rel="noopener noreferrer">{{ $alliance->homepage_url }}</a>
+                        @else
+                            {{ $alliance->homepage_url }}
+                        @endif
                     </span>
                 </td>
             </tr>
@@ -193,7 +198,9 @@
 <div class="sectioncontent" id="allyInternText" style="display:none;">
     <div class="contentz">
         <div id="allyInternTextBB" class="bborder">
-            {{ $alliance->internal_text ?? '' }}
+            @if($alliance->internal_text)
+                <div style="color:#fff;padding:5px">{!! $bbCode->parse(trim($alliance->internal_text)) !!}</div>
+            @endif
         </div>
         <div class="h10"></div>
     </div>
@@ -210,7 +217,9 @@
 <div class="sectioncontent" id="allyExternText" style="display:none;">
     <div class="contentz">
         <div id="allyExternTextBB" class="bborder">
-            {{ $alliance->external_text ?? '' }}
+            @if($alliance->external_text)
+                <div style="color:#fff;padding:5px">{!! $bbCode->parse(trim($alliance->external_text)) !!}</div>
+            @endif
         </div>
         <div class="h10"></div>
     </div>
@@ -280,33 +289,6 @@
         // Prevent default on header links
         $('table#member-list th a').bind('click', function (e) {
             e.preventDefault();
-        });
-
-        // Parse BBCode when Internal/External text sections are opened
-        $('a[rel="allyInternText"]').on('click', function() {
-            setTimeout(function() {
-                var $element = $('#allyInternTextBB');
-                if ($element.length && !$element.data('bbcode-parsed')) {
-                    var bbcodeText = $element.text().trim();
-                    if (bbcodeText && typeof window.buddyBBCodeParser === 'function') {
-                        $element.html(window.buddyBBCodeParser(bbcodeText));
-                        $element.data('bbcode-parsed', true);
-                    }
-                }
-            }, 10);
-        });
-
-        $('a[rel="allyExternText"]').on('click', function() {
-            setTimeout(function() {
-                var $element = $('#allyExternTextBB');
-                if ($element.length && !$element.data('bbcode-parsed')) {
-                    var bbcodeText = $element.text().trim();
-                    if (bbcodeText && typeof window.buddyBBCodeParser === 'function') {
-                        $element.html(window.buddyBBCodeParser(bbcodeText));
-                        $element.data('bbcode-parsed', true);
-                    }
-                }
-            }, 10);
         });
 
         // Leave alliance handler

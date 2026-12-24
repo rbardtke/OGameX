@@ -334,7 +334,7 @@ function renderAlliance(galaxyContentObject, systemData) {
                 <span
                 class="${player.isAllianceMember ? "status_abbr_ally_own" : ""} tooltipRel tooltipClose tooltipRight js_hideTipOnMobile"
                 rel="alliance${player.allianceId}">
-                    ${player.allianceTag} ${getAllianceTooltip(galaxyContentObject, systemData)}
+                    ${escapeHtml(player.allianceTag)} ${getAllianceTooltip(galaxyContentObject, systemData)}
                 </span>
             `);
   }
@@ -1192,7 +1192,7 @@ function getAllianceTooltip(galaxyContentObject) {
         <div id="alliance${player.allianceId}" style="display: none;"  class="htmlTooltip galaxyTooltip">
             <h1>
                 ${getAllianceSelectedLanguage(player)}
-                ${player.allianceName}
+                ${escapeHtml(player.allianceName)}
             </h1>
             <div class="splitLine"></div>
             <ul class="ListLinks">

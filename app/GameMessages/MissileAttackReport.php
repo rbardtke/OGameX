@@ -38,14 +38,14 @@ class MissileAttackReport extends GameMessage
         $params = $this->message->params ?? [];
 
         $originPlanetId = $params['origin_planet_id'] ?? 0;
-        $originPlanetName = $params['origin_planet_name'] ?? 'Unknown';
-        $originPlanetCoords = $params['origin_planet_coords'] ?? '';
+        $originPlanetName = e($params['origin_planet_name'] ?? 'Unknown');
+        $originPlanetCoords = e($params['origin_planet_coords'] ?? '');
 
         $targetPlanetId = $params['target_planet_id'] ?? 0;
-        $targetPlanetName = $params['target_planet_name'] ?? 'Unknown';
-        $targetCoords = $params['target_coords'] ?? '';
+        $targetPlanetName = e($params['target_planet_name'] ?? 'Unknown');
+        $targetCoords = e($params['target_coords'] ?? '');
 
-        $missilesSent = $params['missiles_sent'] ?? 0;
+        $missilesSent = e($params['missiles_sent'] ?? 0);
 
         // Handle both old (array) and new (JSON string) format
         $defensesDataRaw = $params['defenses_data'] ?? '[]';
@@ -84,7 +84,7 @@ class MissileAttackReport extends GameMessage
         $body .= '<br><br>';
 
         // Add missile interception info (only if missiles were intercepted)
-        $missilesIntercepted = $params['missiles_intercepted'] ?? 0;
+        $missilesIntercepted = e($params['missiles_intercepted'] ?? 0);
 
         if ($missilesIntercepted > 0) {
             $body .= '<b>Missiles Intercepted:</b> ' . $missilesIntercepted . '<br><br>';
@@ -95,9 +95,9 @@ class MissileAttackReport extends GameMessage
 
         if (!empty($defensesData)) {
             foreach ($defensesData as $defenseInfo) {
-                $name = $defenseInfo['name'];
-                $after = $defenseInfo['after'];
-                $destroyed = $defenseInfo['destroyed'];
+                $name = e($defenseInfo['name']);
+                $after = e($defenseInfo['after']);
+                $destroyed = e($defenseInfo['destroyed']);
 
                 // Format: Defense Name [spaces] Remaining(-Destroyed)
                 $body .= '<span style="display:inline-block;min-width:200px;">' . $name . '</span>';

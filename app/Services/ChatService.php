@@ -23,18 +23,12 @@ class ChatService
      */
     public function sendDirectMessage(int $senderId, int $recipientId, string $message, int|null $replyToId = null): ChatMessage
     {
-        $chatMessage = ChatMessage::create([
+        return $this->send(new ChatMessage([
             'sender_id' => $senderId,
             'recipient_id' => $recipientId,
             'message' => $message,
             'reply_to_id' => $replyToId,
-        ]);
-
-        $chatMessage->load(['sender', 'replyTo.sender']);
-
-        broadcast(new ChatMessageSent($chatMessage))->toOthers();
-
-        return $chatMessage;
+        ]));
     }
 
     /**
@@ -42,12 +36,22 @@ class ChatService
      */
     public function sendAllianceMessage(int $senderId, int $allianceId, string $message, int|null $replyToId = null): ChatMessage
     {
-        $chatMessage = ChatMessage::create([
+        return $this->send(new ChatMessage([
             'sender_id' => $senderId,
             'alliance_id' => $allianceId,
             'message' => $message,
             'reply_to_id' => $replyToId,
-        ]);
+        ]));
+    }
+
+    private function send(ChatMessage $chatMessage): ChatMessage
+    {
+        // Only a message of the same conversation can be quoted; any other id is dropped.
+        if ($chatMessage->quotedMessage() === null) {
+            $chatMessage->reply_to_id = null;
+            $chatMessage->unsetRelation('replyTo');
+        }
+        $chatMessage->save();
 
         $chatMessage->load(['sender', 'replyTo.sender']);
 
@@ -268,10 +272,11 @@ class ChatService
             ];
 
             // Add reply reference data if present
-            if ($message->replyTo) {
+            $quoted = $message->quotedMessage();
+            if ($quoted !== null) {
                 $item['refData'] = [
-                    'author' => $message->replyTo->sender->username ?? 'Unknown',
-                    'text' => e($message->replyTo->message),
+                    'author' => $quoted->sender->username ?? 'Unknown',
+                    'text' => e($quoted->message),
                 ];
             }
 

@@ -557,7 +557,8 @@ class MessageService
             $name = trim($recipient);
             $userId = User::where('username', $name)->value('id');
             if ($userId === null) {
-                throw new RuntimeException(__('t_ingame.messages.share_unknown_player', ['name' => $name]));
+                // The page shows the message as HTML.
+                throw new RuntimeException(__('t_ingame.messages.share_unknown_player', ['name' => e($name)]));
             }
 
             $userIds[(int)$userId] = true;

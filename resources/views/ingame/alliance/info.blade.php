@@ -1,4 +1,4 @@
-@include('ingame.shared.buddy.bbcode-parser')
+@inject('bbCode', 'OGame\Services\BbCodeParserService')
 
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
@@ -110,7 +110,7 @@
                     @if($alliance->external_text)
                         <tr>
                             <td colspan="2" height="100" class="textLeft allyText" id="allianceTextContent">
-                                {{ $alliance->external_text }}
+                                <div style="color:#fff;padding:5px">{!! $bbCode->parse(trim($alliance->external_text)) !!}</div>
                             </td>
                         </tr>
                     @endif
@@ -188,21 +188,12 @@
             'ok'              => 'Ok',
             'redirectMessage' => __('t_ingame.alliance.redirect_confirm'),
         ]) !!};
-        var allyHome = '{{ $alliance->homepage_url ?? '' }}';
+        var allyHome = @json($alliance->homepage_url ?? '');
 
         initAllianceInfo();
         initBBCodes();
 
-        // Parse BBCode in alliance text on page load
         $(document).ready(function() {
-            var allianceTextElement = document.getElementById('allianceTextContent');
-            if (allianceTextElement && typeof window.buddyBBCodeParser === 'function') {
-                var rawText = allianceTextElement.textContent.trim();
-                if (rawText) {
-                    allianceTextElement.innerHTML = window.buddyBBCodeParser(rawText);
-                }
-            }
-
             // Handle apply to alliance button
             $('#applyToAllianceBtn').on('click', function() {
                 errorBoxDecision(

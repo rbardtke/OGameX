@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use OGame\Models\Alliance;
+use OGame\Models\ChatMessage;
 use OGame\Models\User;
 use OGame\Services\AllianceService;
 use OGame\Services\BuddyService;
@@ -670,6 +671,54 @@ class ChatTest extends IsolatedAccountTestCase
         User::whereKey($this->currentUserId)->update(['alliance_id' => null]);
         $this->be(User::findOrFail($this->currentUserId));
         $this->get('/chat/new?since=' . $since)->assertOk()->assertJsonCount(0, 'messages');
+    }
+
+    /**
+     * A reply can only quote a message of its own conversation: any other id is dropped, also one that doesn't exist.
+     */
+    public function testReplyQuotesOnlyTheOwnConversation(): void
+    {
+        $chatService = resolve(ChatService::class);
+        $alliance = $this->createAllianceForCurrentUser();
+        $partner = User::factory()->create();
+        $third = User::factory()->create();
+        $own = $chatService->sendDirectMessage($partner->id, $this->currentUserId, 'own secret');
+        $allianceMessage = $chatService->sendAllianceMessage($this->currentUserId, $alliance->id, 'alliance secret');
+        $foreign = $chatService->sendDirectMessage($partner->id, $third->id, 'foreign secret');
+        $otherAlliance = resolve(AllianceService::class)->createAlliance($third->id, 'O' . substr(md5(uniqid('', true)), 0, 6), 'Other ' . uniqid());
+        $foreignAlliance = $chatService->sendAllianceMessage($third->id, $otherAlliance->id, 'foreign alliance secret');
+
+        $direct = ['mode' => 1, 'playerId' => $partner->id, 'text' => 'reply'];
+        $toAlliance = ['mode' => 3, 'associationId' => $alliance->id, 'text' => 'reply'];
+
+        $this->post('/chat/send', $direct + ['msg2reply' => $own->id])->assertJsonPath('refContent', 'own secret');
+        $this->post('/chat/send', $toAlliance + ['msg2reply' => $allianceMessage->id])->assertJsonPath('refContent', 'alliance secret');
+
+        foreach ([$foreign->id, $foreignAlliance->id, $allianceMessage->id, $foreignAlliance->id + 1000000] as $id) {
+            $response = $this->post('/chat/send', $direct + ['msg2reply' => $id]);
+            $response->assertJsonPath('status', 'OK')->assertJsonMissingPath('refContent')->assertJsonMissingPath('refAuthor');
+            $this->assertNull(ChatMessage::whereKey($response->json('id'))->firstOrFail()->reply_to_id);
+        }
+        foreach ([$foreign->id, $foreignAlliance->id, $own->id] as $id) {
+            $this->post('/chat/send', $toAlliance + ['msg2reply' => $id])
+                ->assertJsonPath('status', 'OK')->assertJsonMissingPath('refContent')->assertJsonMissingPath('refAuthor');
+        }
+    }
+
+    /**
+     * A stored reply to a message of another conversation doesn't show that message.
+     */
+    public function testStoredReplyToAnotherConversationIsNotShown(): void
+    {
+        $chatService = resolve(ChatService::class);
+        $partner = User::factory()->create();
+        $third = User::factory()->create();
+        $foreign = $chatService->sendDirectMessage($partner->id, $third->id, 'foreign secret');
+        $stored = $chatService->sendDirectMessage($partner->id, $this->currentUserId, 'reply');
+        $stored->update(['reply_to_id' => $foreign->id]);
+
+        $this->post('/chat/history', ['mode' => 2, 'playerId' => $partner->id])->assertOk()->assertSee('reply')->assertDontSee('foreign secret');
+        $this->get('/chat/new?since=' . $foreign->id)->assertOk()->assertJsonCount(1, 'messages')->assertDontSee('foreign secret');
     }
 
     /**

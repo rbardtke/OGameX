@@ -1051,7 +1051,8 @@ class AllianceController extends OGameController
 
             return response()->json([
                 'status' => 'success',
-                'message' => __('t_ingame.alliance.msg_rank_assigned_to', ['name' => $rankName]),
+                // The page shows the message as HTML.
+                'message' => __('t_ingame.alliance.msg_rank_assigned_to', ['name' => e($rankName)]),
                 'newAjaxToken' => csrf_token(),
             ]);
         } catch (Exception $e) {

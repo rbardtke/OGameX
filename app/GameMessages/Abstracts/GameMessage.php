@@ -9,6 +9,7 @@ use OGame\Factories\PlayerServiceFactory;
 use OGame\Models\Enums\PlanetType;
 use OGame\Models\Message;
 use OGame\Models\Planet\Coordinate;
+use OGame\Services\BbCodeParserService;
 
 /**
  * GameMessage class which contains unique parsing logic for a specific message type.
@@ -24,6 +25,16 @@ abstract class GameMessage
      * @var array<string> The params that the message requires to be filled.
      */
     protected array $params;
+
+    /**
+     * @var array<string> The params written by a player in the BBCode editor. All other params are printed as plain text.
+     */
+    protected array $bbCodeParams = [];
+
+    /**
+     * Params that hold a player name as PlayerService::getUsername() returns it: an admin's name comes in a span.
+     */
+    private const array PLAYER_NAME_PARAMS = ['sender_name', 'attacker_name'];
 
     /**
      * @var string The tab of the message. This is used to group messages in the game messages page.
@@ -149,6 +160,7 @@ abstract class GameMessage
         }
 
         $params = $this->checkParams($this->message->params);
+        $params = $this->hasHtmlSubject() ? $this->htmlParams($params) : $this->plainParams($params);
 
         // Get the message subject from the language files.
         $translatedSubject = __('t_messages.' . $this->key . '.subject', $params);
@@ -173,6 +185,7 @@ abstract class GameMessage
 
         // Certain reserved params such as resources should be formatted with number_format.
         $params = $this->formatReservedParams($params);
+        $params = $this->htmlParams($params);
 
         // Get the message body from the language files.
         $translatedBody = nl2br(__('t_messages.' . $this->key . '.body', $params));
@@ -305,6 +318,64 @@ abstract class GameMessage
     }
 
     /**
+     * The params as HTML: text is escaped, whoever wrote it. The game's own [planet], [player] and [coordinates]
+     * placeholders have no special characters, so they still become links afterwards.
+     *
+     * @param array<string, mixed> $params
+     * @return array<string, string>
+     */
+    protected function htmlParams(array $params): array
+    {
+        foreach ($params as $key => $value) {
+            $value = is_scalar($value) ? (string)$value : '';
+            if (in_array($key, $this->bbCodeParams, true)) {
+                // The parser's line breaks are complete; without the newlines the body does not get them twice.
+                $params[$key] = str_replace(["\r", "\n"], '', resolve(BbCodeParserService::class)->parse($value));
+            } elseif (in_array($key, self::PLAYER_NAME_PARAMS, true)) {
+                $params[$key] = $this->playerNameHtml($value);
+            } else {
+                $params[$key] = e($value);
+            }
+        }
+
+        return $params;
+    }
+
+    /**
+     * The params as plain text, for texts the views escape.
+     *
+     * @param array<string, mixed> $params
+     * @return array<string, string>
+     */
+    protected function plainParams(array $params): array
+    {
+        foreach ($params as $key => $value) {
+            $value = is_scalar($value) ? (string)$value : '';
+            $params[$key] = in_array($key, self::PLAYER_NAME_PARAMS, true) ? ($this->adminName($value) ?? $value) : $value;
+        }
+
+        return $params;
+    }
+
+    /**
+     * A player name as HTML; the span around an admin's name is kept.
+     */
+    protected function playerNameHtml(string $name): string
+    {
+        $adminName = $this->adminName($name);
+
+        return $adminName === null ? e($name) : '<span class="status_abbr_admin">' . e($adminName) . '</span>';
+    }
+
+    /**
+     * The name inside the span PlayerService::getUsername() puts around an admin's name, or null without that span.
+     */
+    private function adminName(string $name): string|null
+    {
+        return preg_match('/^<span class="status_abbr_admin">([^<>]*)<\/span>$/', $name, $matches) === 1 ? $matches[1] : null;
+    }
+
+    /**
      * Replace placeholders in the message body with actual values.
      *
      * @param string $body
@@ -327,7 +398,7 @@ abstract class GameMessage
             }
 
             if ($playerService !== null && $playerService->getId() > 0) {
-                $playerName = $playerService->getUsername();
+                $playerName = $this->playerNameHtml($playerService->getUsername());
             } else {
                 $playerName = 'Unknown Player';
             }
@@ -366,7 +437,7 @@ abstract class GameMessage
                 }
                 $planetName = '<a href="' . route('galaxy.index', ['galaxy' => $planetService->getPlanetCoordinates()->galaxy, 'system' => $planetService->getPlanetCoordinates()->system, 'position' => $planetService->getPlanetCoordinates()->position]) . '" class="txt_link">'
                                 . $planetIconHtml . ' '
-                                . $planetService->getPlanetName() . ' [' . $planetService->getPlanetCoordinates()->asString() . ']</a>';
+                                . e($planetService->getPlanetName()) . ' [' . $planetService->getPlanetCoordinates()->asString() . ']</a>';
             } else {
                 $planetName = 'Unknown Planet';
             }

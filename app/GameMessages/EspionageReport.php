@@ -260,7 +260,7 @@ class EspionageReport extends GameMessage
             'alliance_class' => AllianceClass::tryFrom((int)($espionageReportModel->player_info['alliance_class'] ?? 0)),
             'subject' => $this->getSubject(),
             'from' => $this->getFrom(),
-            'playername' => $player->getUsername(),
+            'playername' => $this->playerNameHtml($player->getUsername()),
             'date' => $this->getDateFormatted(),
             'resources' => $resources,
             'debris' => $debris,

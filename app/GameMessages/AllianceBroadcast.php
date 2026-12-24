@@ -10,6 +10,7 @@ class AllianceBroadcast extends GameMessage
     {
         $this->key = 'alliance_broadcast';
         $this->params = ['sender_name', 'alliance_tag', 'message'];
+        $this->bbCodeParams = ['message'];
         $this->tab = 'communication';
         $this->subtab = 'messages';
     }
@@ -26,7 +27,7 @@ class AllianceBroadcast extends GameMessage
             $this->message->params = [];
         }
 
-        $params = $this->checkParams($this->message->params);
+        $params = $this->plainParams($this->checkParams($this->message->params));
 
         // Get the "from" field from the language files and replace params
         return __('t_messages.' . $this->key . '.from', $params);

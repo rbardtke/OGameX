@@ -215,7 +215,7 @@ if (typeof KeyEvent == "undefined") {
         }
 
         var href = getIEVersion() < 999 ? '#' : 'javascript:void(0);';
-        var $currentItem = $('<a class="' + selected.attr('class') + '" data-value="' + selected.val() + '" rel="' + randomId + '" href="' + href + '">' + selected.text() + '</a>');
+        var $currentItem = $('<a class="' + selected.attr('class') + '" data-value="' + escapeHtml(selected.val()) + '" rel="' + randomId + '" href="' + href + '">' + escapeHtml(selected.text()) + '</a>');
         var $dropdown = $('<span class="dropdown currentlySelected ' + $this.attr('class') + '" rel="' + randomId + '"></span>').append($currentItem).width($this.css('width').length ? $this.css('width') : $this.width()).data('selectElement', $this);
 
         if ($this.is('[readonly]') || $this.is(':disabled')) {
@@ -263,14 +263,14 @@ if (typeof KeyEvent == "undefined") {
               }
 
               if (typeof $(this).attr('title') != 'undefined') {
-                title = 'title="' + $(this).attr('title') + '" ';
+                title = 'title="' + escapeHtml($(this).attr('title')) + '" ';
               }
 
               if (typeof $(this).attr('disabled') != 'undefined') {
                 disabled = 'disabled="' + $(this).attr('disabled') + '" ';
               }
 
-              $li = $('<li><a ' + 'class="' + $(this).attr('class') + '" ' + disabled + title + 'data-value="' + $(this).val() + '">' + html + '</a></li>');
+              $li = $('<li><a ' + 'class="' + $(this).attr('class') + '" ' + disabled + title + 'data-value="' + escapeHtml($(this).val()) + '">' + html + '</a></li>');
               $ul.append($li);
 
               if ($(this).is(':selected')) {

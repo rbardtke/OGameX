@@ -69,6 +69,7 @@ abstract class ExpeditionGameMessage extends GameMessage
         // Change the body key to the correct random outcome message based on the params.
         $params = parent::checkParams($this->message->params);
         $params = parent::formatReservedParams($params);
+        $params = $this->htmlParams($params);
 
         // Get the message body from the language files with the correct variation number.
         $translatedBody = nl2br(__('t_messages.' . static::$baseKey . '.body.' . $params['message_variation_id'], $params));

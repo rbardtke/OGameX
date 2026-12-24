@@ -10,6 +10,7 @@ class AllianceApplicationReceived extends GameMessage
     {
         $this->key = 'alliance_application_received';
         $this->params = ['applicant_name', 'application_message'];
+        $this->bbCodeParams = ['application_message'];
         $this->tab = 'communication';
         $this->subtab = 'information';
     }
