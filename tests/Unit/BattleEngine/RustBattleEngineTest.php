@@ -63,4 +63,30 @@ class RustBattleEngineTest extends BattleEngineTestAbstract
         $this->expectExceptionMessage('4294967295');
         $this->createBattleEngineForAttackers([$attacker])->simulateBattle();
     }
+
+    /**
+     * A battle larger than the server's memory is refused before the library allocates it.
+     */
+    public function testRefusesABattleThatDoesNotFitInMemory(): void
+    {
+        $units = new UnitCollection();
+        $units->addUnit(ObjectService::getUnitObjectByMachineName('light_fighter'), 1000);
+
+        $attacker = new AttackerFleet();
+        $attacker->units = $units;
+        $attacker->player = $this->playerService;
+        $attacker->fleetMissionId = 1;
+        $attacker->ownerId = 1;
+        $attacker->isInitiator = true;
+
+        $engine = new class ([$attacker], $this->planetService, [DefenderFleet::fromPlanet($this->planetService)], $this->settingsService) extends RustBattleEngine {
+            protected function availableMemory(): int
+            {
+                return 1000 * 12 - 1;
+            }
+        };
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('Not enough memory');
+        $engine->simulateBattle();
+    }
 }

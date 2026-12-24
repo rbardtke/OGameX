@@ -27,6 +27,9 @@ class RustBattleEngine extends BattleEngine
 {
     private const int MAX_UNIT_AMOUNT = 4_294_967_295;
 
+    /** Memory the library needs for every single unit of both sides. */
+    private const int BYTES_PER_UNIT = 12;
+
     /**
      * @var FFI The FFI instance used to call the Rust battle engine.
      */
@@ -61,6 +64,7 @@ class RustBattleEngine extends BattleEngine
     {
         // Convert PHP battle units to format expected by Rust
         $input = $this->prepareBattleInput($result);
+        $this->checkMemory($input);
 
         // Convert to JSON
         $inputJson = json_encode($input);
@@ -113,10 +117,52 @@ class RustBattleEngine extends BattleEngine
     }
 
     /**
+     * The library fights with every unit on its own. A battle that doesn't fit in the server's memory would end the
+     * PHP process, so refuse it here as well.
+     *
+     * @param array{attacker_fleets: array<stdClass>, defender_fleets: array<stdClass>} $input
+     * @return void
+     */
+    private function checkMemory(array $input): void
+    {
+        $units = 0;
+        foreach ([...$input['attacker_fleets'], ...$input['defender_fleets']] as $fleet) {
+            $units += array_sum(array_column((array)$fleet->units, 'amount'));
+        }
+        $available = $this->availableMemory();
+        if ($available !== null && $units * self::BYTES_PER_UNIT > $available) {
+            throw new RuntimeException('Not enough memory on the server for a battle of ' . $units . ' units.');
+        }
+    }
+
+    /**
+     * Free memory in bytes, or null when the system doesn't tell.
+     *
+     * @return int|null
+     */
+    protected function availableMemory(): int|null
+    {
+        $info = @file_get_contents('/proc/meminfo');
+        if ($info === false || !preg_match('/^MemAvailable:\s+(\d+) kB/m', $info, $matches)) {
+            return null;
+        }
+        $available = (int)$matches[1] * 1024;
+
+        // A container can have a lower limit of its own.
+        $limit = trim((string)@file_get_contents('/sys/fs/cgroup/memory.max'));
+        $used = trim((string)@file_get_contents('/sys/fs/cgroup/memory.current'));
+        if (ctype_digit($limit) && ctype_digit($used)) {
+            $available = min($available, max(0, (int)$limit - (int)$used));
+        }
+
+        return $available;
+    }
+
+    /**
      * Prepare the battle input for the Rust battle engine.
      *
      * @param BattleResult $result
-     * @return array Array structure for JSON serialization to Rust battle engine
+     * @return array{attacker_fleets: array<stdClass>, defender_fleets: array<stdClass>} Structure for JSON serialization to Rust battle engine
      */
     private function prepareBattleInput(BattleResult $result): array
     {
