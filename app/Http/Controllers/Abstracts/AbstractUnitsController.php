@@ -6,6 +6,7 @@ use Exception;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Date;
+use OGame\Exceptions\PlayerMessage;
 use OGame\Http\Controllers\OGameController;
 use OGame\Http\Traits\ObjectAjaxTrait;
 use OGame\Services\ObjectService;
@@ -167,7 +168,7 @@ abstract class AbstractUnitsController extends OGameController
         } catch (Exception $e) {
             return response()->json([
                 'success' => false,
-                'message' => $e->getMessage(),
+                'message' => PlayerMessage::from($e),
             ]);
         }
 

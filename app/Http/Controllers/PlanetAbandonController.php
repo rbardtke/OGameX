@@ -5,6 +5,7 @@ namespace OGame\Http\Controllers;
 use Exception;
 use Illuminate\Http\JsonResponse;
 use Illuminate\View\View;
+use OGame\Exceptions\PlayerMessage;
 use OGame\Services\DirectiveService;
 use OGame\Services\PlanetService;
 use OGame\Services\PlayerService;
@@ -180,7 +181,7 @@ class PlanetAbandonController extends OGameController
                 'status' => 'error',
                 'errorbox' => [
                     'type' => 'fadeBox',
-                    'text' => $e->getMessage(),
+                    'text' => PlayerMessage::from($e),
                     'failed' => true,
                 ],
                 'newAjaxToken' => csrf_token(),

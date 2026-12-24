@@ -6,6 +6,7 @@ use Exception;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
+use OGame\Exceptions\PlayerMessage;
 use OGame\Http\Controllers\Abstracts\AbstractUnitsController;
 use OGame\Services\HalvingService;
 use OGame\Services\PlayerService;
@@ -140,7 +141,7 @@ class ShipyardController extends AbstractUnitsController
             return response()->json([
                 'success' => false,
                 'error' => true,
-                'message' => $e->getMessage(),
+                'message' => PlayerMessage::from($e),
                 'newAjaxToken' => csrf_token(),
             ]);
         }
@@ -187,7 +188,7 @@ class ShipyardController extends AbstractUnitsController
             return response()->json([
                 'success' => false,
                 'error' => true,
-                'message' => $e->getMessage(),
+                'message' => PlayerMessage::from($e),
                 'newAjaxToken' => csrf_token(),
             ]);
         }

@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Date;
 use Illuminate\View\View;
 use OGame\Enums\Officer;
+use OGame\Exceptions\PlayerMessage;
 use OGame\Services\OfficerHireService;
 use OGame\Services\PlayerService;
 use OGame\Services\UniverseRewardsService;
@@ -73,7 +74,7 @@ class PremiumController extends OGameController
         try {
             $hireService->hire($player, $key, (string)$request->input('duration', ''));
         } catch (Exception $e) {
-            return redirect()->route('premium.index', ['openDetail' => $detail])->with('error', $e->getMessage());
+            return redirect()->route('premium.index', ['openDetail' => $detail])->with('error', PlayerMessage::from($e));
         }
 
         return redirect()->route('premium.index', ['openDetail' => $detail])->with('status', __('t_ingame.premium.hire_done'));

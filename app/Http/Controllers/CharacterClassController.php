@@ -8,6 +8,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
 use OGame\Enums\CharacterClass;
+use OGame\Exceptions\PlayerMessage;
 use OGame\Services\CharacterClassService;
 
 class CharacterClassController extends OGameController
@@ -102,7 +103,7 @@ class CharacterClassController extends OGameController
         } catch (Exception $e) {
             return response()->json([
                 'status' => 'error',
-                'message' => $e->getMessage(),
+                'message' => PlayerMessage::from($e),
             ], 400);
         }
     }
@@ -135,7 +136,7 @@ class CharacterClassController extends OGameController
         } catch (Exception $e) {
             return response()->json([
                 'status' => 'error',
-                'message' => $e->getMessage(),
+                'message' => PlayerMessage::from($e),
             ], 400);
         }
     }

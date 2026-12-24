@@ -8,6 +8,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
+use OGame\Exceptions\PlayerMessage;
 use OGame\Models\Alliance;
 use OGame\Models\AllianceMember;
 use OGame\Models\ChatMessage;
@@ -104,10 +105,10 @@ class BuddiesController extends OGameController
             return redirect()->route('buddies.index')->with('status', $message);
         } catch (Exception $e) {
             if ($request->input('ajax') == 1) {
-                return response()->json(['success' => false, 'message' => $e->getMessage()], 400);
+                return response()->json(['success' => false, 'message' => PlayerMessage::from($e)], 400);
             }
 
-            return redirect()->route('buddies.index')->with('error', $e->getMessage());
+            return redirect()->route('buddies.index')->with('error', PlayerMessage::from($e));
         }
     }
 
@@ -192,7 +193,7 @@ class BuddiesController extends OGameController
         } catch (Exception $e) {
             return response()->json([
                 'success' => false,
-                'message' => $e->getMessage(),
+                'message' => PlayerMessage::from($e),
             ], 400);
         }
     }
@@ -216,7 +217,7 @@ class BuddiesController extends OGameController
             $buddyService->ignorePlayer($userId, $request->input('ignored_user_id'));
             return redirect()->route('buddies.index')->with('status', __('t_buddies.success.player_ignored'));
         } catch (Exception $e) {
-            return redirect()->route('buddies.index')->with('error', $e->getMessage());
+            return redirect()->route('buddies.index')->with('error', PlayerMessage::from($e));
         }
     }
 
@@ -239,7 +240,7 @@ class BuddiesController extends OGameController
             $buddyService->unignorePlayer($userId, $request->input('ignored_user_id'));
             return redirect()->route('buddies.index')->with('status', __('t_buddies.success.player_unignored'));
         } catch (Exception $e) {
-            return redirect()->route('buddies.index')->with('error', $e->getMessage());
+            return redirect()->route('buddies.index')->with('error', PlayerMessage::from($e));
         }
     }
 

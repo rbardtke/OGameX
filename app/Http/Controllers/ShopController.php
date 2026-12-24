@@ -8,6 +8,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Date;
 use Illuminate\View\View;
 use OGame\Contracts\Orion;
+use OGame\Exceptions\PlayerMessage;
 use OGame\Facades\AppUtil;
 use OGame\Services\ItemActivationService;
 use OGame\Services\ItemPurchaseService;
@@ -111,7 +112,7 @@ class ShopController extends OGameController
                 $message = __('t_items.shop.bought', ['item' => __('t_items.' . ItemService::items()[$ref]['type'] . '.title')]);
             }
         } catch (RuntimeException $e) {
-            return response()->json(['error' => true, 'message' => $e->getMessage()]);
+            return response()->json(['error' => true, 'message' => PlayerMessage::from($e)]);
         }
 
         return response()->json(['error' => false, 'message' => $message]);
@@ -166,7 +167,7 @@ class ShopController extends OGameController
         try {
             $message = $activationService->activate($player, $player->planets->current(), (string)$request->input('ref'));
         } catch (RuntimeException $e) {
-            return response()->json(['error' => true, 'message' => $e->getMessage()]);
+            return response()->json(['error' => true, 'message' => PlayerMessage::from($e)]);
         }
 
         return response()->json(['error' => false, 'message' => $message]);

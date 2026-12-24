@@ -7,6 +7,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 use OGame\Contracts\Orion;
+use OGame\Exceptions\PlayerMessage;
 use OGame\Http\Controllers\Abstracts\AbstractBuildingsController;
 use OGame\Services\BuildingQueueService;
 use OGame\Services\HalvingService;
@@ -145,7 +146,7 @@ class FacilitiesController extends AbstractBuildingsController
             return response()->json([
                 'success' => false,
                 'error' => true,
-                'message' => $e->getMessage(),
+                'message' => PlayerMessage::from($e),
                 'newAjaxToken' => csrf_token(),
             ]);
         }
@@ -192,7 +193,7 @@ class FacilitiesController extends AbstractBuildingsController
             return response()->json([
                 'success' => false,
                 'error' => true,
-                'message' => $e->getMessage(),
+                'message' => PlayerMessage::from($e),
                 'newAjaxToken' => csrf_token(),
             ]);
         }
@@ -253,7 +254,7 @@ class FacilitiesController extends AbstractBuildingsController
             return response()->json([
                 'success' => false,
                 'error' => true,
-                'message' => $e->getMessage(),
+                'message' => PlayerMessage::from($e),
                 'newAjaxToken' => csrf_token(),
             ])->setStatusCode(400)->header('Content-Type', 'application/json');
         }
@@ -287,7 +288,7 @@ class FacilitiesController extends AbstractBuildingsController
             return response()->json([
                 'success' => false,
                 'error' => true,
-                'message' => $e->getMessage(),
+                'message' => PlayerMessage::from($e),
                 'newAjaxToken' => csrf_token(),
             ])->setStatusCode(400)->header('Content-Type', 'application/json');
         }
@@ -342,7 +343,7 @@ class FacilitiesController extends AbstractBuildingsController
             return response()->json([
                 'success' => false,
                 'error' => true,
-                'message' => $e->getMessage(),
+                'message' => PlayerMessage::from($e),
                 'newAjaxToken' => csrf_token(),
             ]);
         }
@@ -377,7 +378,7 @@ class FacilitiesController extends AbstractBuildingsController
             return response()->json([
                 'success' => false,
                 'error' => true,
-                'message' => $e->getMessage(),
+                'message' => PlayerMessage::from($e),
                 'newAjaxToken' => csrf_token(),
             ]);
         }
@@ -483,7 +484,7 @@ class FacilitiesController extends AbstractBuildingsController
         } catch (Exception $e) {
             return response()->json([
                 'success' => false,
-                'error' => $e->getMessage(),
+                'error' => PlayerMessage::from($e),
                 'newAjaxToken' => csrf_token(),
             ]);
         }

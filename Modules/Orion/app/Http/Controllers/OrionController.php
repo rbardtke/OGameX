@@ -17,6 +17,7 @@ use Modules\Orion\Services\ControlCentreService;
 use Modules\Orion\Services\LithiumConversionService;
 use Modules\Orion\Services\LithiumService;
 use OGame\Contracts\Lifeforms;
+use OGame\Exceptions\PlayerMessage;
 use OGame\Facades\AppUtil;
 use OGame\Http\Controllers\FacilitiesController;
 use OGame\Http\Controllers\OGameController;
@@ -172,7 +173,7 @@ class OrionController extends OGameController
         try {
             $bought = $this->lithiumService->buyWithDarkMatter($player->getUser(), (int)$request->input('dark_matter', 0));
         } catch (Exception $e) {
-            return redirect()->route('orion.index', ['tab' => 'production'])->with('error', $e->getMessage());
+            return redirect()->route('orion.index', ['tab' => 'production'])->with('error', PlayerMessage::from($e));
         }
 
         return redirect()->route('orion.index', ['tab' => 'production'])->with('status', __('t_orion.lithium_bought', ['amount' => AppUtil::formatNumber($bought)]));
@@ -203,7 +204,7 @@ class OrionController extends OGameController
                 $queue->add($player->planets->current(), $object->id);
             }
         } catch (Exception $e) {
-            return redirect()->route('orion.index', ['tab' => 'controlcentre'])->with('error', $e->getMessage());
+            return redirect()->route('orion.index', ['tab' => 'controlcentre'])->with('error', PlayerMessage::from($e));
         }
 
         return redirect()->route('orion.index', ['tab' => 'controlcentre'])->with('status', __('t_ingame.buildings.building_started'));
@@ -256,7 +257,7 @@ class OrionController extends OGameController
             }
             $queue->add($player->planets->current(), $object->id);
         } catch (Exception $e) {
-            return $fail($e->getMessage());
+            return $fail(PlayerMessage::from($e));
         }
 
         return response()->json([

@@ -6,6 +6,7 @@ use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\View\View;
+use OGame\Exceptions\PlayerMessage;
 use OGame\Facades\AppUtil;
 use OGame\GameObjects\Models\Enums\GameObjectType;
 use OGame\Services\DirectiveRegistry;
@@ -81,7 +82,7 @@ class DirectivesController extends OGameController
         try {
             $this->directives->toggleTrack($player->getUser(), (int)$request->query('taskId'));
         } catch (Exception $e) {
-            return $this->answer(['success' => false, 'error' => $e->getMessage()]);
+            return $this->answer(['success' => false, 'error' => PlayerMessage::from($e)]);
         }
 
         return $this->answer([
@@ -99,7 +100,7 @@ class DirectivesController extends OGameController
         try {
             $reward = $this->directives->collectTask($player, $taskId);
         } catch (Exception $e) {
-            return $this->answer(['success' => false, 'error' => $e->getMessage()]);
+            return $this->answer(['success' => false, 'error' => PlayerMessage::from($e)]);
         }
         $chapterId = $this->registry->chapterOf($taskId);
 
@@ -118,7 +119,7 @@ class DirectivesController extends OGameController
         try {
             $reward = $this->directives->collectChapter($player, (int)$request->query('chapterId'));
         } catch (Exception $e) {
-            return $this->answer(['success' => false, 'error' => $e->getMessage()]);
+            return $this->answer(['success' => false, 'error' => PlayerMessage::from($e)]);
         }
 
         return $this->answer(['success' => true, 'claimedRewardsRendered' => $this->rewardText($reward)]);

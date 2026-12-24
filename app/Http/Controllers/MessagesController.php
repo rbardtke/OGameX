@@ -5,6 +5,7 @@ namespace OGame\Http\Controllers;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
+use OGame\Exceptions\PlayerMessage;
 use OGame\Factories\GameMessageFactory;
 use OGame\Services\MessageService;
 use RuntimeException;
@@ -300,7 +301,7 @@ class MessagesController extends OGameController
                 (string)$request->input('text', '')
             );
         } catch (RuntimeException $e) {
-            return response()->json(['error' => true, 'message' => $e->getMessage()]);
+            return response()->json(['error' => true, 'message' => PlayerMessage::from($e)]);
         }
 
         return response()->json(['error' => false, 'message' => __('t_ingame.messages.share_sent')]);

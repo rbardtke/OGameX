@@ -6,6 +6,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
+use OGame\Exceptions\PlayerMessage;
 use OGame\GameConstants\AuctionConstants;
 use OGame\Models\ImportExportOffer;
 use OGame\Services\AuctionService;
@@ -47,7 +48,7 @@ class TraderController extends OGameController
         try {
             $auctionService->bid($player, (array)$request->input('bid', []));
         } catch (RuntimeException $e) {
-            return response()->json(['error' => true, 'message' => $e->getMessage(), 'state' => $auctionService->state($player->getId()), 'bodies' => $this->bodies($player), 'honour' => $this->honour($player)]);
+            return response()->json(['error' => true, 'message' => PlayerMessage::from($e), 'state' => $auctionService->state($player->getId()), 'bodies' => $this->bodies($player), 'honour' => $this->honour($player)]);
         }
 
         return response()->json(['error' => false, 'message' => __('t_merchant.auction.bid_accepted'), 'state' => $auctionService->state($player->getId()), 'bodies' => $this->bodies($player), 'honour' => $this->honour($player)]);
@@ -86,7 +87,7 @@ class TraderController extends OGameController
                     throw new RuntimeException(__('t_merchant.error_retry'));
             }
         } catch (RuntimeException $e) {
-            return response()->json(['error' => true, 'message' => $e->getMessage()]);
+            return response()->json(['error' => true, 'message' => PlayerMessage::from($e)]);
         }
 
         return response()->json([

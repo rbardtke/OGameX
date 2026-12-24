@@ -15,6 +15,7 @@ use Modules\Lifeform\Services\LifeformQueueService;
 use Modules\Lifeform\Services\LifeformService;
 use OGame\Enums\LifeformQueueKind;
 use OGame\Enums\LifeformSpecies;
+use OGame\Exceptions\PlayerMessage;
 use OGame\GameObjects\Models\Abstracts\LifeformObject;
 use OGame\GameObjects\Models\LifeformBuildingObject;
 use OGame\Http\Controllers\OGameController;
@@ -448,7 +449,7 @@ class LifeformController extends OGameController
         try {
             $action();
         } catch (Exception $e) {
-            return redirect()->route($route)->with('error', $e->getMessage());
+            return redirect()->route($route)->with('error', PlayerMessage::from($e));
         }
 
         return redirect()->route($route);
@@ -503,7 +504,7 @@ class LifeformController extends OGameController
             return response()->json([
                 'success' => false,
                 'error' => true,
-                'message' => $e->getMessage(),
+                'message' => PlayerMessage::from($e),
                 'newAjaxToken' => csrf_token(),
             ]);
         }
@@ -589,7 +590,7 @@ class LifeformController extends OGameController
         } catch (Exception $e) {
             return response()->json([
                 'status' => 'failure',
-                'errors' => [['message' => $e->getMessage()]],
+                'errors' => [['message' => PlayerMessage::from($e)]],
                 'newAjaxToken' => csrf_token(),
             ]);
         }

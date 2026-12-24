@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use Modules\Orion\Services\AnomalyRewardService;
 use Modules\Orion\Services\AnomalyScannerService;
 use Modules\Orion\Services\AnomalyService;
+use OGame\Exceptions\PlayerMessage;
 use OGame\Facades\AppUtil;
 use OGame\Http\Controllers\OGameController;
 use OGame\Services\DirectiveService;
@@ -45,7 +46,7 @@ class OrionAnomalyController extends OGameController
                 resolve(DirectiveService::class)->recordEvent($player->getId(), 'orion_discover');
             }
         } catch (Throwable $e) {
-            return $this->back('scanner')->with('error', $e->getMessage());
+            return $this->back('scanner')->with('error', PlayerMessage::from($e));
         }
 
         return $this->back('scanner')->with('status', __('t_orion.scan_done', ['count' => $offers->count()]));
@@ -63,7 +64,7 @@ class OrionAnomalyController extends OGameController
         try {
             $this->anomalyService->investigate($player, (int)$request->input('offer_id'), $player->planets->current());
         } catch (Throwable $e) {
-            return $this->back('scanner')->with('error', $e->getMessage());
+            return $this->back('scanner')->with('error', PlayerMessage::from($e));
         }
 
         return $this->back('missions')->with('status', __('t_orion.investigate_done'));
@@ -81,7 +82,7 @@ class OrionAnomalyController extends OGameController
         try {
             $this->scannerService->buySlot($player, $player->planets->current(), (string)$request->input('kind'));
         } catch (Throwable $e) {
-            return $this->back('scanner')->with('error', $e->getMessage());
+            return $this->back('scanner')->with('error', PlayerMessage::from($e));
         }
 
         return $this->back('scanner')->with('status', __('t_orion.slot_bought'));
@@ -101,7 +102,7 @@ class OrionAnomalyController extends OGameController
             // Directives: a mission reward collected.
             resolve(DirectiveService::class)->recordEvent($player->getId(), 'orion_collect');
         } catch (Throwable $e) {
-            return $this->back('missions')->with('error', $e->getMessage());
+            return $this->back('missions')->with('error', PlayerMessage::from($e));
         }
 
         return $this->back('missions')->with('status', __('t_orion.collect_done', [
@@ -121,7 +122,7 @@ class OrionAnomalyController extends OGameController
         try {
             $this->anomalyService->remove($player, (int)$request->input('anomaly_id'));
         } catch (Throwable $e) {
-            return $this->back('missions')->with('error', $e->getMessage());
+            return $this->back('missions')->with('error', PlayerMessage::from($e));
         }
 
         return $this->back('missions')->with('status', __('t_orion.remove_done'));

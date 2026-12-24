@@ -5,6 +5,7 @@ namespace Modules\Lifeform\Http\Controllers;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Modules\Lifeform\Services\DiscoveryService;
+use OGame\Exceptions\PlayerMessage;
 use OGame\Http\Controllers\OGameController;
 use OGame\Models\Planet\Coordinate;
 use OGame\Services\PlanetService;
@@ -29,7 +30,7 @@ class DiscoveryController extends OGameController
             $message = __('t_ingame.galaxy.discovery_success');
         } catch (RuntimeException $e) {
             $success = false;
-            $message = $e->getMessage();
+            $message = PlayerMessage::from($e);
         }
 
         return response()->json([

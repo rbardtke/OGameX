@@ -7,6 +7,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
+use OGame\Exceptions\PlayerMessage;
 use OGame\Models\Resources;
 use OGame\Models\User;
 use OGame\Services\DarkMatterService;
@@ -132,7 +133,7 @@ class MerchantController extends OGameController
         } catch (Exception $e) {
             return response()->json([
                 'success' => false,
-                'message' => $e->getMessage(),
+                'message' => PlayerMessage::from($e),
             ], 400);
         }
     }
@@ -212,7 +213,7 @@ class MerchantController extends OGameController
         } catch (Exception $e) {
             return response()->json([
                 'success' => false,
-                'message' => $e->getMessage(),
+                'message' => PlayerMessage::from($e),
             ], 400);
         }
     }

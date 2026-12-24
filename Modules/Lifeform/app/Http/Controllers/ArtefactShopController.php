@@ -6,6 +6,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 use Modules\Lifeform\Services\ArtefactShopService;
+use OGame\Exceptions\PlayerMessage;
 use OGame\Http\Controllers\OGameController;
 use OGame\Services\PlayerService;
 use RuntimeException;
@@ -35,7 +36,7 @@ class ArtefactShopController extends OGameController
                 $shop->buy($player, $tier, (int)$request->input('index'));
             }
         } catch (RuntimeException $e) {
-            return response()->json(['error' => true, 'message' => $e->getMessage()]);
+            return response()->json(['error' => true, 'message' => PlayerMessage::from($e)]);
         }
 
         return response()->json(['error' => false, 'message' => __('t_items.artefact_shop.claimed')]);

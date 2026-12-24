@@ -7,6 +7,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\View\View;
+use OGame\Exceptions\PlayerMessage;
 use OGame\Facades\AppUtil;
 use OGame\Services\DarkMatterService;
 use OGame\Services\ItemService;
@@ -117,7 +118,7 @@ class UniverseRewardsController extends OGameController
                 'allOfficers' => $result['staff'],
             ];
         } catch (RuntimeException $e) {
-            $data = ['status' => 'failure', 'errors' => [['message' => $e->getMessage()]]];
+            $data = ['status' => 'failure', 'errors' => [['message' => PlayerMessage::from($e)]]];
         }
         $data['newAjaxToken'] = csrf_token();
 

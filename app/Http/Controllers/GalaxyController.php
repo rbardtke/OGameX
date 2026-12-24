@@ -12,6 +12,7 @@ use Log;
 use OGame\Contracts\Lifeforms;
 use OGame\Contracts\Orion;
 use OGame\Enums\AllianceClass;
+use OGame\Exceptions\PlayerMessage;
 use OGame\Facades\AppUtil;
 use OGame\Factories\GameMissionFactory;
 use OGame\Factories\PlanetServiceFactory;
@@ -1195,7 +1196,7 @@ class GalaxyController extends OGameController
             $success = $sent !== [];
         } catch (RuntimeException $e) {
             $sent = [];
-            $message = $e->getMessage();
+            $message = PlayerMessage::from($e);
             $success = false;
         }
 

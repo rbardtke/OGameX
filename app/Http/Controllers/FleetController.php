@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\Date;
 use Illuminate\View\View;
 use OGame\Contracts\Lifeforms;
 use OGame\Contracts\Orion;
+use OGame\Exceptions\PlayerMessage;
 use OGame\Factories\GameMissionFactory;
 use OGame\Factories\PlanetServiceFactory;
 use OGame\GameConstants\UniverseConstants;
@@ -747,7 +748,7 @@ class FleetController extends OGameController
                 'success' => false,
                 'errors' => [
                     [
-                        'message' => $e->getMessage(),
+                        'message' => PlayerMessage::from($e),
                         'error' => 140020
                     ]
                 ],
@@ -936,7 +937,7 @@ class FleetController extends OGameController
         } catch (Exception $e) {
             return response()->json([
                 'response' => [
-                    'message' => $e->getMessage(),
+                    'message' => PlayerMessage::from($e),
                     'coordinates' => [
                         'galaxy' => $galaxy,
                         'system' => $system,
@@ -1087,7 +1088,7 @@ class FleetController extends OGameController
             ])->header('Content-Type', 'text/plain');
         } catch (Exception $e) {
             return response()->json([
-                'errorbox' => [$e->getMessage()],
+                'errorbox' => [PlayerMessage::from($e)],
                 'token' => csrf_token(),
             ], 400)->header('Content-Type', 'text/plain');
         }
@@ -1248,7 +1249,7 @@ class FleetController extends OGameController
             ]);
         } catch (Exception $e) {
             return response()->json([
-                'error' => $e->getMessage(),
+                'error' => PlayerMessage::from($e),
                 'newAjaxToken' => csrf_token(),
             ], 400);
         }

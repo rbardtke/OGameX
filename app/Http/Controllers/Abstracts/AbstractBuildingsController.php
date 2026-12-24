@@ -5,6 +5,7 @@ namespace OGame\Http\Controllers\Abstracts;
 use Exception;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use OGame\Exceptions\PlayerMessage;
 use OGame\GameObjects\Models\Enums\GameObjectType;
 use OGame\Http\Controllers\OGameController;
 use OGame\Http\Controllers\ShipyardController;
@@ -262,7 +263,7 @@ abstract class AbstractBuildingsController extends OGameController
         } catch (Exception $e) {
             return response()->json([
                 'success' => false,
-                'message' => $e->getMessage(),
+                'message' => PlayerMessage::from($e),
             ]);
         }
 
@@ -310,7 +311,7 @@ abstract class AbstractBuildingsController extends OGameController
         } catch (Exception $e) {
             return response()->json([
                 'success' => false,
-                'errors' => [['message' => $e->getMessage()]],
+                'errors' => [['message' => PlayerMessage::from($e)]],
             ]);
         }
     }

@@ -7,6 +7,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 use OGame\Contracts\Lifeforms;
+use OGame\Exceptions\PlayerMessage;
 use OGame\Http\Traits\ObjectAjaxTrait;
 use OGame\Services\AllianceClassService;
 use OGame\Services\CharacterClassService;
@@ -197,7 +198,7 @@ class ResearchController extends OGameController
         } catch (Exception $e) {
             return response()->json([
                 'success' => false,
-                'message' => $e->getMessage(),
+                'message' => PlayerMessage::from($e),
             ]);
         }
 
@@ -269,7 +270,7 @@ class ResearchController extends OGameController
             return response()->json([
                 'success' => false,
                 'error' => true,
-                'message' => $e->getMessage(),
+                'message' => PlayerMessage::from($e),
                 'newAjaxToken' => csrf_token(),
             ]);
         }
@@ -312,7 +313,7 @@ class ResearchController extends OGameController
             return response()->json([
                 'success' => false,
                 'error' => true,
-                'message' => $e->getMessage(),
+                'message' => PlayerMessage::from($e),
                 'newAjaxToken' => csrf_token(),
             ]);
         }

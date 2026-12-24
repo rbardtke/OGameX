@@ -9,6 +9,7 @@ use Illuminate\Http\Request;
 use Illuminate\View\View;
 use Log;
 use OGame\Enums\AllianceClass;
+use OGame\Exceptions\PlayerMessage;
 use OGame\Models\AllianceRank;
 use OGame\Services\AllianceClassService;
 use OGame\Services\AllianceService;
@@ -298,7 +299,7 @@ class AllianceController extends OGameController
             ]);
             return response()->json([
                 'status' => 'failure',
-                'message' => 'Error loading broadcast: ' . $e->getMessage(),
+                'message' => 'Error loading broadcast: ' . PlayerMessage::from($e),
                 'newAjaxToken' => csrf_token(),
             ], 500);
         }
@@ -448,7 +449,7 @@ class AllianceController extends OGameController
         } catch (Exception $e) {
             return response()->json([
                 'status' => 'failure',
-                'message' => $e->getMessage(),
+                'message' => PlayerMessage::from($e),
                 'newAjaxToken' => csrf_token(),
             ], 400);
         }
@@ -626,13 +627,13 @@ class AllianceController extends OGameController
             if ($request->expectsJson()) {
                 return response()->json([
                     'status' => 'failure',
-                    'message' => $e->getMessage(),
-                    'errors' => [['message' => $e->getMessage()]],
+                    'message' => PlayerMessage::from($e),
+                    'errors' => [['message' => PlayerMessage::from($e)]],
                     'newAjaxToken' => csrf_token(),
                 ], 400);
             }
 
-            return redirect()->back()->withErrors(['error' => $e->getMessage()]);
+            return redirect()->back()->withErrors(['error' => PlayerMessage::from($e)]);
         }
     }
 
@@ -673,12 +674,12 @@ class AllianceController extends OGameController
             if ($request->expectsJson()) {
                 return response()->json([
                     'success' => false,
-                    'message' => $e->getMessage(),
+                    'message' => PlayerMessage::from($e),
                     'newAjaxToken' => csrf_token(),
                 ], 400);
             }
 
-            return redirect()->back()->withErrors(['error' => $e->getMessage()]);
+            return redirect()->back()->withErrors(['error' => PlayerMessage::from($e)]);
         }
     }
 
@@ -913,12 +914,12 @@ class AllianceController extends OGameController
             if ($request->expectsJson()) {
                 return response()->json([
                     'status' => 'failure',
-                    'message' => $e->getMessage(),
+                    'message' => PlayerMessage::from($e),
                     'newAjaxToken' => csrf_token(),
                 ], 400);
             }
 
-            return redirect()->back()->withErrors(['error' => $e->getMessage()]);
+            return redirect()->back()->withErrors(['error' => PlayerMessage::from($e)]);
         }
     }
 
@@ -964,12 +965,12 @@ class AllianceController extends OGameController
             if ($request->expectsJson()) {
                 return response()->json([
                     'status' => 'failure',
-                    'message' => $e->getMessage(),
+                    'message' => PlayerMessage::from($e),
                     'newAjaxToken' => csrf_token(),
                 ], 400);
             }
 
-            return redirect()->back()->withErrors(['error' => $e->getMessage()]);
+            return redirect()->back()->withErrors(['error' => PlayerMessage::from($e)]);
         }
     }
 
@@ -1005,7 +1006,7 @@ class AllianceController extends OGameController
         } catch (Exception $e) {
             return response()->json([
                 'status' => 'failure',
-                'message' => $e->getMessage(),
+                'message' => PlayerMessage::from($e),
                 'newAjaxToken' => csrf_token(),
             ], 400);
         }
@@ -1058,7 +1059,7 @@ class AllianceController extends OGameController
         } catch (Exception $e) {
             return response()->json([
                 'status' => 'failure',
-                'message' => $e->getMessage(),
+                'message' => PlayerMessage::from($e),
                 'newAjaxToken' => csrf_token(),
             ], 400);
         }
@@ -1129,7 +1130,7 @@ class AllianceController extends OGameController
         } catch (Exception $e) {
             return response()->json([
                 'status' => 'failure',
-                'message' => $e->getMessage(),
+                'message' => PlayerMessage::from($e),
                 'newAjaxToken' => csrf_token(),
             ], 400);
         }
