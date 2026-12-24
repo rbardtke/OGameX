@@ -43,6 +43,8 @@ export const sendOrder = reactive({
   active: false,
   /** Variant being simulated, battles done of it, and the stage of the race. */
   progress: null as { key: VariantKey; done: number; total: number; stage: 'fast' | 'precise' } | null,
+  /** The wave the variants were planned for. */
+  wave: null as Wave | null,
   variants: [] as VariantResult[],
   /** The race ended with the leader told apart from every other variant. */
   decided: false,
@@ -69,7 +71,7 @@ export async function runSendOrder() {
   const controller = new AbortController()
   // Snapshot: edits while simulating must not change the attack being planned.
   const w: Wave = JSON.parse(JSON.stringify({ ...wave.value, results: null }))
-  Object.assign(sendOrder, { active: true, progress: null, variants: [], decided: false, names: playersOf(w).names, error: '', controller })
+  Object.assign(sendOrder, { active: true, progress: null, wave: wave.value, variants: [], decided: false, names: playersOf(w).names, error: '', controller })
   const server = { ...state.server }
   const settings = { ...state.settings }
   const seen = new Set<string>()

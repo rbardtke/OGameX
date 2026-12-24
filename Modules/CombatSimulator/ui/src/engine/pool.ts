@@ -37,10 +37,16 @@ let wasmBytes: Promise<ArrayBuffer> | null = null
 
 function loadWasm(): Promise<ArrayBuffer> {
   // The game's own battle engine (rust/battle_engine_ffi) compiled to WebAssembly.
-  wasmBytes ??= fetch(config.urls.wasm, { credentials: 'same-origin' }).then((r) => {
-    if (!r.ok) throw new Error(`failed to load the battle engine (${r.status})`)
-    return r.arrayBuffer()
-  })
+  wasmBytes ??= fetch(config.urls.wasm, { credentials: 'same-origin' })
+    .then((r) => {
+      if (!r.ok) throw new Error(`failed to load the battle engine (${r.status})`)
+      return r.arrayBuffer()
+    })
+    .catch((e) => {
+      // The next simulation tries again.
+      wasmBytes = null
+      throw e
+    })
   return wasmBytes
 }
 

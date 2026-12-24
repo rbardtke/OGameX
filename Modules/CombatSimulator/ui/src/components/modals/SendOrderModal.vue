@@ -19,16 +19,19 @@ const players = computed(() => playersOf(wave.value).names.length)
 const variants = computed(() => variantsFor(wave.value))
 const canRun = computed(() => attackingUnits(wave.value) > 0 && wave.value.defenders.some((f) => Object.values(f.ships).some((n) => n > 0)))
 
-const best = computed(() => bestVariant(sendOrder.variants))
+/** A plan is only shown on the wave it was made for. */
+const planned = computed(() => sendOrder.wave === wave.value)
+const results = computed(() => (planned.value ? sendOrder.variants : []))
+const best = computed(() => bestVariant(results.value))
 const chosen = ref<VariantKey | null>(null)
 watch(best, (b) => (chosen.value = b?.key ?? null))
-const shown = computed<VariantResult | null>(() => sendOrder.variants.find((v) => v.key === chosen.value) ?? best.value)
+const shown = computed<VariantResult | null>(() => results.value.find((v) => v.key === chosen.value) ?? best.value)
 const tab = ref<'all' | number>('all')
 
 const variantName = (k: VariantKey) => t(`send.variant.${k}`)
 const groupName = (v: VariantResult, p: PlannedFleet) => t(`send.group.${groupKeys(v.key)[p.group]}`)
 /** Player names of the shown results (of the wave before that). */
-const names = computed(() => (sendOrder.names.length ? sendOrder.names : playersOf(wave.value).names))
+const names = computed(() => (planned.value && sendOrder.names.length ? sendOrder.names : playersOf(wave.value).names))
 const player = (i: number) => names.value[i] ?? `A${i + 1}`
 const shipList = (ships: Record<number, number>) =>
   Object.entries(ships)
@@ -36,7 +39,7 @@ const shipList = (ships: Record<number, number>) =>
     .map(([id, n]) => `${fmt(n)} ${unitName(Number(id))}`)
     .join(', ')
 const pct1 = (x: number) => `${Math.round(100 * x)}%`
-const gain = (v: VariantResult) => (sendOrder.variants[0] && v.key !== 'entered' ? v.losses - sendOrder.variants[0].losses : null)
+const gain = (v: VariantResult) => (results.value[0] && v.key !== 'entered' ? v.losses - results.value[0].losses : null)
 
 /** A player's fleets of the shown plan, with their slot numbers. */
 const fleetsOf = (v: VariantResult, i: number) => v.plan.map((p, slot) => ({ p, slot: slot + 1 })).filter((x) => x.p.player === i)
@@ -95,10 +98,10 @@ function apply(v: VariantResult) {
           <button class="btn" @click="cancelSendOrder"><Icon name="stop" :size="14" />{{ t('sim.cancel') }}</button>
         </template>
       </div>
-      <p v-if="sendOrder.error" class="text-bad">{{ t('common.error') }}: {{ sendOrder.error }}</p>
+      <p v-if="planned && sendOrder.error" class="text-bad">{{ t('common.error') }}: {{ sendOrder.error }}</p>
 
       <!-- Comparison -->
-      <div v-if="sendOrder.variants.length" class="overflow-x-auto">
+      <div v-if="results.length" class="overflow-x-auto">
         <div role="table" class="data-grid w-full text-xs" :style="{ gridTemplateColumns: `minmax(max-content, 2fr) repeat(${5 + names.length}, minmax(max-content, 1fr))` }" data-test="send-variants">
           <div role="row" class="data-row text-left text-faint">
             <span role="columnheader" class="py-1 pr-2 font-medium">{{ t('send.col.variant') }}</span>
@@ -110,7 +113,7 @@ function apply(v: VariantResult) {
             <span role="columnheader" class="px-2 text-right font-medium">{{ t('send.col.profit') }}</span>
           </div>
           <div
-            v-for="v in sendOrder.variants"
+            v-for="v in results"
             :key="v.key"
             role="row"
             class="data-row cursor-pointer border-t border-line"

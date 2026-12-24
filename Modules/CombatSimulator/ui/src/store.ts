@@ -102,6 +102,8 @@ function signatureOf(w: Wave): string {
 
 export const inputSignature = computed(() => signatureOf(wave.value))
 
+const isStale = (w: Wave) => !!w.results && w.results.signature !== signatureOf(w)
+
 /** Results exist but the inputs changed since they were computed. */
 export const stale = computed(() => !!wave.value.results && wave.value.results.signature !== inputSignature.value)
 
@@ -203,8 +205,8 @@ export function useOwnFleet(side: 'atk' | 'def', index: number) {
 
 export const running = reactive({ active: false, done: 0, total: 0, auto: false, precision: null as Precision | null, controller: null as AbortController | null, fullCheck: false })
 
-export const plan = computed(() => {
-  const full = engineInput(wave.value, state.server)
+function planOf(w: Wave) {
+  const full = engineInput(w, state.server)
   const units = unitCount(full)
   // A big fight runs as a scaled-down copy: workers, memory and run count follow the copy.
   const scale = state.settings.bigFights === 'full' ? null : scalePlan(full)
@@ -219,13 +221,18 @@ export const plan = computed(() => {
     // A target without ships or defence is fine: no rounds, the attackers win and plunder (as the game fights it).
     ready: input.attacker_fleets.some((f) => Object.keys(f.units).length),
   }
-})
+}
 
-export async function simulate() {
+export const plan = computed(() => planOf(wave.value))
+
+export const simulate = () => simulateWave(wave.value)
+
+/** Simulate one wave of the board; another one can be shown meanwhile. */
+async function simulateWave(w: Wave) {
   if (running.active) return
-  const w = wave.value
   const full = engineInput(w, state.server)
-  if (!plan.value.ready) {
+  const { ready, auto } = planOf(w)
+  if (!ready) {
     notify(t('sim.empty'), 'info')
     return
   }
@@ -233,7 +240,6 @@ export async function simulate() {
   const scale = state.settings.bigFights === 'full' ? null : scalePlan(full)
   const input = scale?.input ?? full
   const controller = new AbortController()
-  const auto = plan.value.auto
   const runs = auto ? AUTO_MAX_RUNS : state.settings.simulations
   const tracker = new PrecisionTracker(state.settings.corrected)
   const started = performance.now()
@@ -260,8 +266,8 @@ export async function simulate() {
     // Scaled back with the full-size fight's spread, so best and worst runs are not too extreme.
     // (The precision tracker above keeps the copy's own spread: that is how sure its average is.)
     const runsAtFullSize = scale ? narrowSpread(res.runs.map((r) => scaleUp(r, scale)), scale) : res.runs
-    // Results belong to this wave; later waves are now stale.
-    state.waves.splice(state.activeWave + 1)
+    // Results belong to this wave; later waves are now stale. The wave is gone when the board changed meanwhile.
+    if (!dropWavesAfter(w)) return
     w.results = {
       ...aggregate(runsAtFullSize, w, state.server, state.settings, { millis: res.millis, workers: res.workers, remoteWorkers: res.remoteWorkers, remoteRuns: res.remoteRuns, auto, scale: scaleInfo }),
       signature,
@@ -285,6 +291,15 @@ export function goToWave(i: number) {
   if (i >= 0 && i < state.waves.length) state.activeWave = i
 }
 
+/** Remove the waves after this one; the last one left is shown instead of a removed one. False: it is not on the board. */
+function dropWavesAfter(w: Wave): boolean {
+  const i = state.waves.indexOf(w)
+  if (i < 0) return false
+  if (state.activeWave > i) state.activeWave = i
+  state.waves.splice(i + 1)
+  return true
+}
+
 /** An anomaly ends after its last NPC wave; other battles can always go on. */
 export const hasNextWave = (w: Wave) => !w.anomaly || nextIndex(w.anomaly) !== null
 
@@ -297,19 +312,20 @@ export const ownFleetLeft = (w: Wave) => (w.results?.[w.selected]?.remaining.def
 /**
  * An anomaly's remaining waves in one go, from the wave shown: each simulated (unless it already
  * is), then the next NPC wave against the survivors, until the last wave or until no own ship is
- * left. Cancelling stops it after the run in progress.
+ * left. Cancelling stops it after the run in progress. Looking at another wave does not change what is fought.
  */
 export async function simulateAllWaves() {
   if (running.active || chain.active || !wave.value.anomaly) return
   Object.assign(chain, { active: true, cancelled: false })
   try {
-    for (;;) {
-      if (!wave.value.results || stale.value) {
-        await simulate()
-        if (chain.cancelled || !wave.value.results || stale.value) return
+    let w: Wave | null = wave.value
+    while (w) {
+      if (!w.results || isStale(w)) {
+        await simulateWave(w)
+        if (chain.cancelled || !w.results || isStale(w)) return
       }
-      if (!hasNextWave(wave.value) || !ownFleetLeft(wave.value)) return
-      createNextWave()
+      if (!ownFleetLeft(w)) return
+      w = addWaveAfter(w)
     }
   } finally {
     chain.active = false
@@ -317,13 +333,20 @@ export async function simulateAllWaves() {
 }
 
 export function createNextWave() {
-  const w = wave.value
-  if (!w.results || stale.value || !hasNextWave(w)) return
-  state.waves.splice(state.activeWave + 1)
+  addWaveAfter(wave.value)
+}
+
+/** The wave after this one, fought with its survivors; shown if this one was. Null: there is none. */
+function addWaveAfter(w: Wave): Wave | null {
+  if (!w.results || isStale(w) || !hasNextWave(w)) return null
+  const shown = wave.value === w
+  if (!dropWavesAfter(w)) return null
   const next = nextWave(w, state.server)
   if (next.anomaly) next.attackers[0].importLabel = anomalyLabel(next.anomaly, t('wave.title'))
   state.waves.push(next)
-  state.activeWave = state.waves.length - 1
+  const last = state.waves.length - 1
+  if (shown) state.activeWave = last
+  return state.waves[last]
 }
 
 /** Clean board: no fleets, no waves, no results. Universe and simulator settings stay. */

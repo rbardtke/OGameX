@@ -528,31 +528,6 @@ ogame.chat = {
         ogame.chat.initMaximize();
         ogame.chat.getInMaxChat()
     },
-    getLastChatItemData: function () {
-        var l = ogame.chat;
-        var h = null;
-        $(".chat_box_ctn .mCustomScrollBox .mCSB_container").each(function () {
-            var a = $(this).children("ul.chat").children("li:last");
-            if (h === null || a.attr("data-chat-id") > h.attr("data-chat-id")) {
-                h = a
-            }
-        });
-        if (h === null) {
-            $("ul.largeChat").each(function () {
-                var a = $(this).children("li:last");
-                if (h === null || a.attr("data-chat-id") > h.attr("data-chat-id")) {
-                    h = a
-                }
-            })
-        }
-        if (h === null) {
-            return null
-        }
-        var k = h.children(".msg_head").find(".msg_date").html();
-        var f = h.find(".msg_content").html();
-        var g = {date: k, text: f};
-        return g
-    },
     addChatItem: function (F, x, B, D, v, A, r) {
         var u = ogame.chat;
         var q;
@@ -581,20 +556,21 @@ ogame.chat = {
             y.refData = A
         }
         if (!q.length) {
-            var E = u.createChatBarContainer(F);
+            var E = x > 0 ? u.createChatBarContainerForAssociations(x) : u.createChatBarContainer(F);
             u.updateChatBar(E);
-            q = $(".chat_bar_list").find("[data-playerid='" + F + "']")
+            q = $(".chat_bar_list").find(x > 0 ? "[data-associationid='" + x + "']" : "[data-playerid='" + F + "']")
         }
         var w = u.createChatItem(y);
-        var s = u.getLastChatItemData();
-        if (s !== null && (y.date != s.date || y.chatContent != s.text)) {
-            q.find(".chat").append(w);
-            u.updateCustomScrollbar(q.find(".chat_box_ctn"));
-            var C = $(".js_chatHistory");
-            if (C.length && (C.data("chatplayerid") == F || C.data("associationid") == x)) {
-                C.find(".chat.clearfix").append(w.clone());
-                u.updateCustomScrollbar($(".largeChatContainer"))
-            }
+        // A history loaded just before already holds the message.
+        var s = function () {
+            return $(this).find('.chat_msg[data-chat-id="' + D + '"]').length === 0
+        };
+        q.find(".chat").filter(s).append(w);
+        u.updateCustomScrollbar(q.find(".chat_box_ctn"));
+        var C = $(".js_chatHistory");
+        if (C.length && (C.data("chatplayerid") == F || C.data("associationid") == x)) {
+            C.find(".chat.clearfix").filter(s).append(w.clone());
+            u.updateCustomScrollbar($(".largeChatContainer"))
         }
     },
     addToMoreBox: function (m) {
@@ -834,7 +810,7 @@ ogame.chat = {
             return
         }
         var g = $('<div class="msg_head"></div>');
-        g.append('<span class="msg_date fright">' + getFormatedDate(m.date, "[d].[m].[Y] <span>[H]:[i]:[s]</span>") + "</span>");
+        g.append('<span class="msg_date fright">' + getFormatedDate(m.date * 1000, "[d].[m].[Y] <span>[H]:[i]:[s]</span>") + "</span>");
         g.append('<span class="msg_title blue_txt ' + m.newClass + '">' + ogame.chat.escapeHtml(m.playerName) + "</span>");
         var h = $('<li class="chat_msg ' + m.altClass + '" data-chat-id="' + m.chatID + '"></li>');
         h.append(g);

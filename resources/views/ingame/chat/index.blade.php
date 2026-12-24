@@ -123,10 +123,13 @@
             // Send message
             $('.send_new_msg').on('click', function(e) {
                 e.preventDefault();
+                var $btn = $(this);
+                // The text stays in the field until the answer arrives: do not send it again meanwhile.
+                if ($btn.hasClass('disabled')) return;
+
                 var text = $('.new_msg_textarea').val();
                 if (text.trim() === '') return;
 
-                var $btn = $(this);
                 $btn.addClass('disabled');
 
                 $.ajax({
@@ -311,10 +314,13 @@
             // Send message
             $('.send_new_msg').on('click', function(e) {
                 e.preventDefault();
+                var $btn = $(this);
+                // The text stays in the field until the answer arrives: do not send it again meanwhile.
+                if ($btn.hasClass('disabled')) return;
+
                 var text = $('.new_msg_textarea').val();
                 if (text.trim() === '') return;
 
-                var $btn = $(this);
                 $btn.addClass('disabled');
 
                 $.ajax({
