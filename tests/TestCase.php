@@ -8,6 +8,7 @@ use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\ParallelTesting;
+use Illuminate\Support\Facades\Queue;
 use OGame\Factories\GameMessageFactory;
 use OGame\Factories\GameMissionFactory;
 use OGame\Models\Planet\Coordinate;
@@ -94,6 +95,11 @@ abstract class TestCase extends BaseTestCase
 
         if (!self::$processDatabaseReady) {
             Artisan::call('migrate:fresh', ['--force' => true]);
+            // The migrations used the queue, which keeps the connection it started with. Using it after the test's
+            // own connection is open would replace that one and drop the test's transaction.
+            app()->forgetInstance('queue');
+            app()->forgetInstance('queue.connection');
+            Queue::clearResolvedInstance('queue');
             self::$processDatabaseReady = true;
         }
     }
