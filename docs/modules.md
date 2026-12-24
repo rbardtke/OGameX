@@ -30,7 +30,8 @@ php artisan module:list
 
 Replace `MyFeature` with a StudlyCase name. Disable it with
 `php artisan module:disable MyFeature`. The enabled state is stored in
-`modules_statuses.json`.
+`storage/app/modules_statuses.json`; `modules_statuses.json` in the repository has the
+defaults.
 
 ## Module layout
 

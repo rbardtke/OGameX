@@ -22,6 +22,7 @@ use OGame\Exceptions\Handler;
 use OGame\Factories\PlanetServiceFactory;
 use OGame\Factories\PlayerServiceFactory;
 use OGame\Models\User;
+use OGame\Modules\ModuleSwitchCaches;
 use OGame\Observers\UserObserver;
 use OGame\Services\ClassicOutgamePages;
 use OGame\Services\DirectiveRegistry;
@@ -61,6 +62,11 @@ class AppServiceProvider extends ServiceProvider
             if ($request->hasSession()) {
                 $request->session()->forget(PlayerService::CURRENT_PLANET_SESSION_KEY);
             }
+        });
+
+        // Admin page and `module:enable` / `module:disable` alike.
+        Event::listen(['modules.*.enabled', 'modules.*.disabled'], static function (): void {
+            resolve(ModuleSwitchCaches::class)->refresh();
         });
 
         // Register composer file for the main ingame layout.

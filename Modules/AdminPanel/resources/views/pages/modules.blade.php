@@ -71,7 +71,7 @@
         @endif
 
         <div class="body muted" style="font-size: 12px;">
-            {!! __('t_ingame.modules.state_help', ['file' => '<code>modules_statuses.json</code>', 'command' => '<code>php artisan module:enable|disable|list</code>']) !!}
+            {!! __('t_ingame.modules.state_help', ['file' => '<code>storage/app/modules_statuses.json</code>', 'command' => '<code>php artisan module:enable|disable|list</code>']) !!}
         </div>
     </div>
 @endsection

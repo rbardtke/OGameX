@@ -172,7 +172,7 @@ The instructions below are for Linux. OGameX should also work under Docker for W
   $ cp .env.example-prod .env
   ```
 
-  > Set `APP_URL` to the address players will open and change `REVERB_APP_SECRET`. Live chat refuses connections from pages of any other host, and new messages then only arrive every few seconds.
+  > Set `APP_URL` to the address players will open. Live chat refuses connections from pages of any other host, and new messages then only arrive every few seconds.
 
 3. Launch the project using Docker Compose:
   ```

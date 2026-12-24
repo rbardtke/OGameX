@@ -48,12 +48,15 @@ Every step is verified and failures are explicit. A step that fails stops the ru
 with the reason, an actionable next command and a pointer at
 `php artisan ogamex:module:doctor`, so an install never reports a false success.
 
-Refreshing caches matters: nWidart freezes the `modules_statuses.json` **path** in
-the config cache, so a module enabled after `php artisan config:cache` needs the
-compiled caches refreshed before its provider is registered.
+Refreshing caches matters: routes and settings cached with `php artisan route:cache` and
+`config:cache` are those of the modules that were enabled then. Switching a module on or
+off (admin page, `module:enable`, `module:disable`) clears both caches and restarts the
+queue workers. On a production server, cache them again afterwards, or restart the app
+container, which does it.
 
-Module activation is stored in `modules_statuses.json` at the project root. Commit
-it so a team shares the same activation state.
+Module states changed on a server are stored in `storage/app/modules_statuses.json`. A
+module without a state there has the one from `modules_statuses.json` at the project root:
+commit that file to share defaults.
 
 ## For module authors
 

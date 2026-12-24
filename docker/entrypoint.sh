@@ -117,6 +117,21 @@ elif [ "$role" = "app" ]; then
         echo "APP_KEY is set to: $app_key"
     fi
 
+    # Whoever knows the chat server's secret can read every chat, so a production server gets one of its own.
+    if [ "$is_production" = true ] && [ "$(setting BROADCAST_CONNECTION log)" = "reverb" ]; then
+        case "$(setting REVERB_APP_SECRET)" in
+            ""|ogamex-secret)
+                echo "REVERB_APP_SECRET is empty or the example value. Generating a new one..."
+                reverb_secret=$(php -r 'echo bin2hex(random_bytes(32));')
+                if grep -q "^REVERB_APP_SECRET=" .env; then
+                    sed -i "s/^REVERB_APP_SECRET=.*/REVERB_APP_SECRET=$reverb_secret/" .env
+                else
+                    printf '\nREVERB_APP_SECRET=%s\n' "$reverb_secret" >> .env
+                fi
+                ;;
+        esac
+    fi
+
     # Compile rust modules
     chmod +x ./rust/compile.sh
     ./rust/compile.sh

@@ -1,10 +1,9 @@
 <?php
 
-use Nwidart\Modules\Activators\FileActivator;
 use Nwidart\Modules\Providers\ConsoleServiceProvider;
+use OGame\Modules\StoredModuleStatuses;
 
 return [
-
     /*
     |--------------------------------------------------------------------------
     | Module Namespace
@@ -236,7 +235,6 @@ return [
         |
         */
         'translations' => false,
-
     ],
 
     /*
@@ -308,12 +306,14 @@ return [
     |
     | You can define new types of activators here, file, database, etc. The only
     | required parameter is 'class'.
-    | The file activator will store the activation status in storage/installed_modules
+    | States changed on this server go to the statuses file; a module without one there has the
+    | state of the defaults file. With MODULES_STATUSES_FILE set, only that file counts.
     */
     'activators' => [
         'file' => [
-            'class' => FileActivator::class,
-            'statuses-file' => env('MODULES_STATUSES_FILE', base_path('modules_statuses.json')),
+            'class' => StoredModuleStatuses::class,
+            'statuses-file' => env('MODULES_STATUSES_FILE') ?: storage_path('app/modules_statuses.json'),
+            'defaults-file' => env('MODULES_STATUSES_FILE') ? null : base_path('modules_statuses.json'),
         ],
     ],
 
