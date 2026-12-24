@@ -1755,29 +1755,33 @@ class PlanetService
     }
 
     /**
-     * When an order can start that waited for one that ended at $time: at that moment, if the planet could pay for it
-     * then. The planet can already be further, for example because another player's fleet arrived. What it produced
-     * since does not pay for an earlier start, so the order starts at the planet's last update then.
+     * Whether the planet could pay for an order at a moment in the past. An order that waited for one that ended then
+     * is canceled if not. The planet can already be further, for example because another player's fleet arrived: what
+     * it produced since does not count. A full storage doesn't tell when it got full, so it counts as full then.
      *
      * @param Resources $price
      * @param int $time
-     * @return int
+     * @return bool
      */
-    public function getOrderStart(Resources $price, int $time): int
+    public function couldPayAt(Resources $price, int $time): bool
     {
         $hours = ($this->planet->time_last_update - $time) / 3600;
         if ($hours <= 0) {
-            return $time;
+            // The planet is at that moment: whether it can pay shows when it does.
+            return true;
         }
 
-        foreach (['metal', 'crystal', 'deuterium'] as $resource) {
-            $produced = max(0, $this->planet->{$resource . '_production'}) * $hours;
-            if ($price->{$resource}->get() > 0 && $this->planet->{$resource} - $produced < $price->{$resource}->get()) {
-                return (int)$this->planet->time_last_update;
+        $storages = ['metal' => $this->metalStorage(), 'crystal' => $this->crystalStorage(), 'deuterium' => $this->deuteriumStorage()];
+        foreach ($storages as $resource => $storage) {
+            $cost = $price->{$resource}->get();
+            $stock = $this->planet->{$resource};
+            $produced = $stock >= $storage->get() ? 0 : max(0, $this->planet->{$resource . '_production'}) * $hours;
+            if ($cost > 0 && $stock - $produced < $cost) {
+                return false;
             }
         }
 
-        return $time;
+        return true;
     }
 
     /**

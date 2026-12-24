@@ -616,12 +616,15 @@ class BuildingQueueService
                 }
             }
 
-            $order_start = $time_start ? $planet->getOrderStart($price, $time_start) : (int)Date::now()->timestamp;
+            $order_start = $time_start ?: (int)Date::now()->timestamp;
 
             // Deduct resources
             try {
                 if (!$planet->hasEnergyFor($price, $object->machine_name)) {
                     throw new RuntimeException('Planet does not have enough energy.');
+                }
+                if (!$planet->couldPayAt($price, $order_start)) {
+                    throw new RuntimeException('Planet did not have enough resources.');
                 }
                 $planet->deductResources($price);
             } catch (RuntimeException $e) {

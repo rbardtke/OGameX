@@ -196,6 +196,7 @@ class QueuedOrderPaymentTest extends IsolatedAccountTestCase
     {
         $this->endsAfter($this->research($this->planetService, 'energy_technology'), self::HOUR);
         $computer = $this->research($this->planetService, 'computer_technology');
+        $next = $this->research($this->planetService, 'energy_technology');
         $this->store($this->planetService, ['crystal_production' => 20000, 'deuterium_production' => 20000]);
         $this->travelTo(Date::createFromTimestamp($this->start + 6 * self::HOUR));
         resolve(PlanetServiceFactory::class)->make($this->planetService->getPlanetId(), true)?->update();
@@ -203,8 +204,26 @@ class QueuedOrderPaymentTest extends IsolatedAccountTestCase
         DB::table('planets')->where('id', $this->planetService->getPlanetId())->update(['crystal_production' => 20000, 'deuterium_production' => 20000]);
 
         $this->comeBackAfter(8 * self::HOUR);
-        // After one hour it was not enough, after six it was.
-        $this->assertStarted($computer, 6 * self::HOUR);
+        // After one hour it was not enough, after six it was: too late.
+        $this->assertSame(1, (int)$computer->refresh()->canceled);
+        $this->assertStarted($next, self::HOUR);
+    }
+
+    /**
+     * A full storage stopped the production, so what the mines would have made since says nothing about the past.
+     */
+    public function testFullStorageDoesNotCancelAnOrder(): void
+    {
+        $this->endsAfter($this->research($this->planetService, 'energy_technology'), self::HOUR);
+        $computer = $this->research($this->planetService, 'computer_technology');
+        $full = ['crystal' => 20000000, 'deuterium' => 20000000, 'crystal_production' => 10000000, 'deuterium_production' => 10000000];
+        $this->store($this->planetService, $full);
+        $this->travelTo(Date::createFromTimestamp($this->start + 6 * self::HOUR));
+        resolve(PlanetServiceFactory::class)->make($this->planetService->getPlanetId(), true)?->update();
+        DB::table('planets')->where('id', $this->planetService->getPlanetId())->update(['crystal_production' => 10000000, 'deuterium_production' => 10000000]);
+
+        $this->comeBackAfter(8 * self::HOUR);
+        $this->assertStarted($computer, self::HOUR);
     }
 
     public function testPlanetUpdatedInTheMeantimeDoesNotDelayWhatWasAffordable(): void

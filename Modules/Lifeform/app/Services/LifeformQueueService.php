@@ -287,9 +287,12 @@ class LifeformQueueService
                 ? $this->lifeformService->getBuildingConstructionTime($planet, $object->id, $item->object_level_target)
                 : $this->lifeformService->getResearchTime($planet, $object->id, $item->object_level_target);
 
-            $start = $time_start === 0 ? (int)Date::now()->timestamp : $planet->getOrderStart($price, $time_start);
+            $start = $time_start === 0 ? (int)Date::now()->timestamp : $time_start;
 
             try {
+                if (!$planet->couldPayAt($price, $start)) {
+                    throw new RuntimeException('Planet did not have enough resources.');
+                }
                 $planet->deductResources($price);
             } catch (RuntimeException $e) {
                 // Not enough resources: cancel, as the normal building queue does, and tell the player why.
