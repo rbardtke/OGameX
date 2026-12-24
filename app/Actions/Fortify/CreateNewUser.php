@@ -3,6 +3,7 @@
 namespace OGame\Actions\Fortify;
 
 use Exception;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
@@ -154,7 +155,8 @@ class CreateNewUser implements CreatesNewUsers
      * @param string $email
      * @param string $passwordHash Already hashed password.
      * @param string $lang
-     * @param bool|null $admin True or false to set the admin role; null gives it to the universe's first player.
+     * @param bool|null $admin True or false to set the admin role, also for the universe's first player; null gives it
+     *     to the universe's first player.
      * @throws Exception
      */
     public function createPlayer(string $email, string $passwordHash, string $lang = 'en', bool|null $admin = null): User
@@ -163,13 +165,25 @@ class CreateNewUser implements CreatesNewUsers
         // if the username is already taken.
         for ($attempt = 0; $attempt < 5; $attempt++) {
             try {
-                /** @var User $user */
-                $user = User::create([
-                    'lang' => $lang,
-                    'username' => $this->generateUniqueName(),
-                    'email' => $email,
-                    'password' => $passwordHash,
-                ]);
+                $user = DB::transaction(function () use ($email, $passwordHash, $lang, $admin): User {
+                    $username = $this->generateUniqueName();
+                    /** @var User $user */
+                    $user = User::create([
+                        'lang' => $lang,
+                        'username' => $username,
+                        'email' => $email,
+                        'password' => $passwordHash,
+                    ]);
+
+                    // The model makes the first player of a universe its Admin.
+                    if ($admin === false && $user->hasRole('admin')) {
+                        $user->removeRole('admin');
+                        $user->username = $username;
+                        $user->save();
+                    }
+
+                    return $user;
+                });
 
                 // Check if the user is the first registered user
                 if ($admin ?? User::count() === 1) {

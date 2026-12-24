@@ -18,6 +18,7 @@ use Modules\MultiUniverse\Actions\LoginHandoff;
 use Modules\MultiUniverse\Console\CreateUniverseCommand;
 use Modules\MultiUniverse\Console\InstallLobbyCommand;
 use Modules\MultiUniverse\Console\RunInUniversesCommand;
+use Modules\MultiUniverse\Http\Middleware\RequireLobbyAdmin;
 use Modules\MultiUniverse\Http\Middleware\ResolveUniverse;
 use Modules\MultiUniverse\Http\Middleware\UseLobbyConnections;
 use Modules\MultiUniverse\Http\Responses\LobbyLoginResponse;
@@ -133,7 +134,7 @@ class MultiUniverseServiceProvider extends ModuleServiceProvider
         if ($position === false) {
             throw new RuntimeException('The web middleware group has no StartSession.');
         }
-        array_splice($web, (int)$position + 1, 0, [ResolveUniverse::class]);
+        array_splice($web, (int)$position + 1, 0, [ResolveUniverse::class, RequireLobbyAdmin::class]);
         array_splice($web, (int)$position, 0, [UseLobbyConnections::class]);
         $groups['web'] = $web;
         // Also updates the router's copy of the groups.
@@ -240,7 +241,7 @@ class MultiUniverseServiceProvider extends ModuleServiceProvider
     private function bootViews(UniverseContext $context): void
     {
         ModuleSlotService::register('admin.menu', static function (array $data): string {
-            return view('multiuniverse::admin.menu-link')->render();
+            return resolve(LobbyService::class)->mayManageInstall() ? view('multiuniverse::admin.menu-link')->render() : '';
         });
     }
 

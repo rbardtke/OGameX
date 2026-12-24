@@ -6,10 +6,12 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
 use Modules\MultiUniverse\Models\LobbyAccount;
 use Modules\MultiUniverse\Models\LobbyPlayer;
 use Modules\MultiUniverse\Models\LobbyUniverse;
+use Modules\MultiUniverse\Services\LobbyService;
 use Modules\MultiUniverse\Services\UniverseContext;
 use OGame\Models\User;
 use Tests\OverridesModuleStatuses;
@@ -33,7 +35,7 @@ class MultiUniverseTest extends TestCase
      */
     protected function moduleStatuses(): array
     {
-        return ['MultiUniverse' => true];
+        return ['MultiUniverse' => true, 'AdminPanel' => true];
     }
 
     protected function setUp(): void
@@ -195,5 +197,178 @@ class MultiUniverseTest extends TestCase
             $response->assertSee('<option value="' . $universe->slug . '"', false);
         }
         $response->assertSee('Second');
+    }
+
+    /**
+     * Make a universe nobody has played in, and remove it again after the callback.
+     *
+     * @param callable(LobbyUniverse): void $callback
+     */
+    private function withNewUniverse(callable $callback): void
+    {
+        $slug = 'zn' . Str::lower(Str::random(6));
+        $this->assertSame(0, Artisan::call('ogamex:universe:create', ['slug' => $slug, 'name' => 'New']), Artisan::output());
+        $this->context()->refresh();
+        $universe = $this->context()->findBySlug($slug);
+        $this->assertNotNull($universe);
+
+        try {
+            $callback($universe);
+        } finally {
+            $first = $this->context()->defaultUniverse();
+            $this->assertNotNull($first);
+            $this->context()->switchTo($first);
+            LobbyPlayer::query()->where('universe_id', $universe->id)->delete();
+            LobbyUniverse::query()->whereKey($universe->id)->delete();
+            DB::connection(UniverseContext::LOBBY_CONNECTION)->statement('DROP DATABASE `' . $universe->database . '`');
+            $this->context()->refresh();
+        }
+    }
+
+    public function testFirstPlayerOfNewUniverseIsNotAdmin(): void
+    {
+        $this->withNewUniverse(function (LobbyUniverse $universe): void {
+            [, $first] = $this->register($universe->slug);
+            $this->assertSame($universe->database, DB::connection()->getDatabaseName());
+            $this->assertSame(1, User::query()->where('username', '!=', 'Legor')->count());
+            $this->assertFalse($first->hasRole('admin'));
+            $this->assertNotSame('Admin', User::query()->findOrFail($first->id)->username);
+            $this->get('/admin/universes')->assertRedirect('/overview');
+            $this->get('/admin/modules')->assertRedirect('/overview');
+        });
+    }
+
+    public function testLobbyAdminIsAdminInNewUniverse(): void
+    {
+        $this->withNewUniverse(function (LobbyUniverse $universe): void {
+            [$email] = $this->register();
+            $this->post('/logout');
+            LobbyAccount::query()->where('email', $email)->update(['is_admin' => true]);
+
+            $this->post('/login', ['email' => $email, 'password' => 'password', 'uni' => $universe->slug])->assertRedirect();
+            $user = Auth::user();
+            $this->assertInstanceOf(User::class, $user);
+            $this->assertTrue($user->hasRole('admin'));
+            $this->get('/admin/universes')->assertOk();
+            $this->get('/admin/modules')->assertOk();
+        });
+    }
+
+    /**
+     * An admin of one universe manages that universe, but not the universe list and the modules of the install.
+     */
+    public function testUniverseAdminCannotManageTheInstall(): void
+    {
+        [$email, $user] = $this->register();
+        $user->assignRole('admin');
+        $first = $this->context()->defaultUniverse();
+        $this->assertNotNull($first);
+
+        $this->get('/admin/server-settings')->assertOk();
+        $this->get('/admin/universes')->assertRedirect('/overview');
+        $this->post('/admin/universes', ['slug' => 'zt9', 'name' => 'Nine'])->assertRedirect('/overview');
+        $this->post('/admin/universes/' . $first->id, ['host' => 'other.example', 'is_open' => 1])->assertRedirect('/overview');
+        $this->get('/admin/modules')->assertRedirect('/overview');
+        $this->post('/admin/modules/toggle', ['module' => 'HelloWorld'])->assertRedirect('/overview');
+        $this->assertNull(LobbyUniverse::query()->whereKey($first->id)->value('host'));
+        $this->assertFalse(LobbyUniverse::query()->where('slug', 'zt9')->exists());
+
+        LobbyAccount::query()->where('email', $email)->update(['is_admin' => true]);
+        $this->get('/admin/universes')->assertOk();
+        $this->get('/admin/modules')->assertOk();
+
+        // Nor by becoming a lobby admin.
+        LobbyAccount::query()->where('email', $email)->update(['is_admin' => false]);
+        [$otherEmail, $other] = $this->anotherPlayer();
+        $other->assignRole('admin');
+        LobbyAccount::query()->where('email', $otherEmail)->update(['is_admin' => true]);
+        $this->post('/admin/developer-shortcuts/impersonate', ['username' => $other->username])->assertRedirect('/overview');
+        $this->assertSame($user->id, Auth::id());
+        $this->get('/impersonate/take/' . $other->id)->assertRedirect('/overview');
+        $this->assertSame($user->id, Auth::id());
+
+        // Other players can still be impersonated.
+        [, $player] = $this->anotherPlayer();
+        $this->post('/admin/developer-shortcuts/impersonate', ['username' => $player->username])->assertRedirect(route('overview.index'));
+        $this->assertSame($player->id, Auth::id());
+    }
+
+    /**
+     * While a lobby admin plays as another universe's admin, the install's pages are closed; afterwards they open again.
+     */
+    public function testLobbyAdminImpersonatesUniverseAdmin(): void
+    {
+        [$email, $user] = $this->register();
+        $user->assignRole('admin');
+        LobbyAccount::query()->where('email', $email)->update(['is_admin' => true]);
+        [, $other] = $this->anotherPlayer();
+        $other->assignRole('admin');
+
+        $this->post('/admin/developer-shortcuts/impersonate', ['username' => $other->username]);
+        $this->assertSame($other->id, Auth::id());
+        $this->get('/admin/universes')->assertRedirect('/overview');
+        $this->get('/impersonate/leave');
+        $this->assertSame($user->id, Auth::id());
+        $this->get('/admin/universes')->assertOk();
+    }
+
+    /**
+     * Another account with a player in the first universe, without logging in.
+     *
+     * @return array{0: string, 1: User}
+     */
+    private function anotherPlayer(): array
+    {
+        $email = Str::random(12) . '@example.com';
+        $lobby = resolve(LobbyService::class);
+        $first = $this->context()->defaultUniverse();
+        $this->assertNotNull($first);
+
+        return [$email, $lobby->playerFor($lobby->createAccount($email, Hash::make('password')), $first)];
+    }
+
+    /**
+     * Running the install again makes the first universe's new admins lobby admins.
+     */
+    public function testInstallAgainMakesAdminsLobbyAdmins(): void
+    {
+        [$email, $user] = $this->register();
+        [$playerEmail] = $this->anotherPlayer();
+        $user->assignRole('admin');
+
+        $this->assertSame(0, Artisan::call('ogamex:universe:install'));
+        $this->assertTrue(LobbyAccount::query()->where('email', $email)->firstOrFail()->is_admin);
+        $this->assertFalse(LobbyAccount::query()->where('email', $playerEmail)->firstOrFail()->is_admin);
+    }
+
+    /**
+     * An impersonation ends with the login it was started in: ids repeat, so another universe must not know it.
+     */
+    public function testImpersonationDoesNotReachAnotherUniverse(): void
+    {
+        $this->register();
+        $this->withSession(['impersonated_by' => 1, 'impersonator_guard' => 'web']);
+
+        $this->get('http://' . self::SECOND_HOST . '/overview')->assertRedirect();
+        $this->assertGuest();
+        $this->assertFalse(session()->has('impersonated_by'));
+    }
+
+    /**
+     * The admin panel shows the modules page too, on its own route.
+     */
+    public function testAdminPanelModulesPageIsForLobbyAdmins(): void
+    {
+        if (!Route::has('adminpanel.page')) {
+            $this->markTestSkipped('Needs the AdminPanel module.');
+        }
+        [$email, $user] = $this->register();
+        $user->assignRole('admin');
+
+        $this->get('/admin-panel/modules')->assertRedirect('/overview');
+        $this->get('/admin-panel/rules')->assertOk();
+
+        LobbyAccount::query()->where('email', $email)->update(['is_admin' => true]);
+        $this->get('/admin-panel/modules')->assertOk();
     }
 }

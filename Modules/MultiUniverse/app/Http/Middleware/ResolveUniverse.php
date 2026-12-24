@@ -44,8 +44,8 @@ class ResolveUniverse
         // so a login made in another universe must never open this universe's player of that id.
         $guard = Auth::guard('web');
         if ($guard instanceof SessionGuard && $session->has($guard->getName()) && $sessionSlug !== $universe->slug) {
-            $session->forget($guard->getName());
-            $session->forget(self::SESSION_KEY);
+            // Everything else in the session (such as who started an impersonation) belongs to that login too.
+            $session->invalidate();
         }
 
         View::share('universeSlug', $universe->slug);

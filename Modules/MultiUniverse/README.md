@@ -54,6 +54,10 @@ its universe.
 ## Things to know
 
 - Changing the password or email in a universe's options changes the lobby account.
-- Admin rights belong to a player in one universe. The first player of a new universe becomes its
-  Admin, as in a fresh install.
+- The install makes the existing universe's admins **lobby admins**. A lobby admin's player is an admin in
+  every universe added later; nobody else becomes admin by being the first player of a new universe.
+- A universe can have its own admins (`ogamex:admin:assign-role`). They manage that universe only: the
+  **Universes** and **Modules** pages change the whole install and are open to lobby admins only, and
+  only a lobby admin can impersonate another one. To make an admin of the first universe a lobby admin,
+  run `ogamex:universe:install` again.
 - Modules are switched on and off for the whole install, not per universe.

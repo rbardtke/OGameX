@@ -63,7 +63,12 @@ class InstallLobbyCommand extends Command
         User::query()->orderBy('id')->chunk(200, function ($users) use ($universe, &$imported, &$skipped): void {
             foreach ($users as $user) {
                 /** @var User $user */
-                if (LobbyPlayer::query()->where('universe_id', $universe->id)->where('user_id', $user->id)->exists()) {
+                $link = LobbyPlayer::query()->where('universe_id', $universe->id)->where('user_id', $user->id)->first();
+                if ($link !== null) {
+                    // Admins named since the last run (ogamex:admin:assign-role) become admins of the lobby.
+                    if ($user->hasRole('admin')) {
+                        LobbyAccount::query()->whereKey($link->account_id)->update(['is_admin' => true]);
+                    }
                     continue;
                 }
                 if (LobbyAccount::query()->where('email', $user->email)->exists()) {

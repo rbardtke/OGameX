@@ -3,6 +3,7 @@
 namespace Modules\MultiUniverse\Services;
 
 use Exception;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Modules\MultiUniverse\Models\LobbyAccount;
 use Modules\MultiUniverse\Models\LobbyLoginToken;
@@ -88,6 +89,38 @@ class LobbyService
         $link = LobbyPlayer::query()->where('universe_id', $universe->id)->where('user_id', $userId)->first();
 
         return $link === null ? null : LobbyAccount::query()->find($link->account_id);
+    }
+
+    /**
+     * Whether the logged in player may manage the whole install: its universes and its modules. A universe's own admin
+     * may not, only the admins of the lobby. Of an impersonation, both players must be.
+     */
+    public function mayManageInstall(): bool
+    {
+        $universe = $this->context->isReady() ? $this->context->current() : null;
+        if ($universe === null) {
+            // One universe without a lobby: its admins run the install.
+            return true;
+        }
+
+        $playerIds = array_filter([Auth::id(), app('impersonate')->getImpersonatorId()]);
+        foreach ($playerIds as $playerId) {
+            if ($this->accountFor($universe, (int)$playerId)?->is_admin !== true) {
+                return false;
+            }
+        }
+
+        return $playerIds !== [];
+    }
+
+    /**
+     * Whether the logged in player may log in as this one: only lobby admins may be another lobby admin.
+     */
+    public function mayImpersonate(int $userId): bool
+    {
+        $universe = $this->context->isReady() ? $this->context->current() : null;
+
+        return $universe === null || $this->accountFor($universe, $userId)?->is_admin !== true || $this->mayManageInstall();
     }
 
     /**
