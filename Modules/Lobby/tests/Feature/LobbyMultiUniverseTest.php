@@ -7,6 +7,8 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
 use Modules\MultiUniverse\Models\LobbyAccount;
+use Modules\MultiUniverse\Models\LobbyUniverse;
+use Modules\MultiUniverse\Services\UniverseContext;
 use Modules\MultiUniverse\Tests\Feature\MultiUniverseTest;
 use OGame\Models\User;
 
@@ -35,6 +37,21 @@ class LobbyMultiUniverseTest extends MultiUniverseTest
         $response->assertSee('class="card metal" data-tab="login"', false);
         $response->assertSee('<option value="zt2"', false);
         $response->assertSee('<b>Second</b>', false);
+    }
+
+    /**
+     * Its own players still log in there, so a closed universe stays in the list, marked as closed.
+     */
+    public function testLoginListMarksClosedUniverses(): void
+    {
+        LobbyUniverse::query()->where('slug', 'zt2')->update(['is_open' => false]);
+        resolve(UniverseContext::class)->refresh();
+
+        $content = (string)$this->get('/login')->assertOk()->getContent();
+        $this->assertSame(1, preg_match_all('/<option value="zt2"[^>]*>(.*?)<\/option>/s', $content, $closed));
+        $this->assertStringContainsString(__('lobby::t_lobby.universe_closed'), $closed[1][0]);
+        $this->assertSame(2, preg_match_all('/<option value="s1"[^>]*>(.*?)<\/option>/s', $content, $open));
+        $this->assertStringNotContainsString(__('lobby::t_lobby.universe_closed'), implode($open[1]));
     }
 
     public function testPasswordResetChangesLobbyPassword(): void

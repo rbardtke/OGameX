@@ -3,6 +3,7 @@
 namespace Modules\MultiUniverse\Services;
 
 use Illuminate\Contracts\Cache\Repository;
+use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -150,7 +151,15 @@ class UniverseContext
         return $this->universes()->firstWhere('id', $id);
     }
 
-    public function findByHost(string $host): LobbyUniverse|null
+    /**
+     * The universe whose own address was opened. An address with a port is that port's only.
+     */
+    public function findByAddress(Request $request): LobbyUniverse|null
+    {
+        return $this->findByHost($request->getHost() . ':' . $request->getPort()) ?? $this->findByHost($request->getHost());
+    }
+
+    private function findByHost(string $host): LobbyUniverse|null
     {
         $host = strtolower($host);
 

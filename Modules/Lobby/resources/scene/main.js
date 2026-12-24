@@ -344,6 +344,9 @@ void main(){
         setTimeout(doneWarm, 4000);
     };
 
+    // only one frame is ever waiting: a hidden tab keeps the one it had, and coming back asks for another
+    let frame = 0;
+    const nextFrame = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(loop); };
     const loop = (now) => {
         if (!running) return;
         info.quality = quality; info.pixelRatio = Math.round(pixelRatio * 100) / 100;
@@ -391,10 +394,10 @@ void main(){
         }
         if (!loop.fm || now - loop.fm > 1000) { if (loop.fm) info.frameMs = Math.round((now - loop.fm) / loop.fn * 10) / 10; loop.fm = now; loop.fn = 0; }
         loop.fn++;
-        if (!document.hidden) requestAnimationFrame(loop);
+        if (!document.hidden) nextFrame();
     };
     document.addEventListener('visibilitychange', () => {
-        if (!document.hidden && running) { loop.mark = 0; requestAnimationFrame(loop); }
+        if (!document.hidden && running) { loop.mark = 0; nextFrame(); }
     });
     // phones resize the page when the address bar shows or hides; only a new width needs a new layout
     let lastWidth = innerWidth, resizeTimer = 0;
@@ -408,7 +411,7 @@ void main(){
         }, 150);
     });
     canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); running = false; info.state = 'graphics context lost'; canvas.classList.remove('ready'); });
-    requestAnimationFrame(loop);
+    nextFrame();
 }
 
 // a rock: an icosphere pushed in and out by noise, stretched, with a few craters

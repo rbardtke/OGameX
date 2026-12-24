@@ -48,9 +48,7 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--link); outline-
 .card .intro { font-size: 13.5px; margin: 0 0 18px; }
 .card .small a, .card a.small-link { color: var(--link); text-decoration: none; font-weight: 700; }
 .card .back { text-align: center; margin: 18px 0 0; font-size: 13px; }
-.card .row { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin: -6px 0 22px; font-size: 13px; }
-.card .row label.check { display: inline-flex; align-items: center; font-weight: 400; margin: 0; font-size: 13px; color: #dfe8f0; cursor: pointer; }
-.card .row input { width: auto; margin: 0 6px 0 0; box-shadow: none; }
+.card .row { display: flex; justify-content: flex-end; align-items: center; gap: 10px; margin: -6px 0 22px; font-size: 13px; }
 .card .msg { margin: 0 0 16px; padding: 8px 10px; font-size: 13px; border-left: 3px solid; background: rgba(0,0,0,.25); }
 .card .msg.err { border-color: #e2533f; color: #ffd2c9; }
 .card .msg.ok { border-color: #6ee03c; color: #d7f8c6; }

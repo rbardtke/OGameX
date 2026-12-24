@@ -8,7 +8,7 @@ Runs several universes in one OGameX install, like live OGame:
 - **One database per universe**, each with its own server settings (speeds, name, Orion, …).
   The lobby has its own database for accounts, the universe list, login sessions and queued jobs.
 - Players pick the universe in the **login dropdown**. A universe can also have its **own address**
-  (such as `s2.example.com`). Logging in to that universe on the main address continues there with a
+  (such as `s2.example.com` or `s2.example.com:8080`). Logging in to that universe on the main address continues there with a
   one-time token.
 
 With the module enabled but not installed, nothing changes.
@@ -44,8 +44,10 @@ php artisan ogamex:universe:run -- migrate --force
 php artisan ogamex:universe:run --universe=s2 -- ogamex:some-command
 ```
 
-After an update, run `migrate` in every universe as shown above. The container start-up only
-migrates the first universe.
+With `OGAMEX_UNIVERSE` set, a command stops with an error when the lobby cannot be read.
+
+After an update the start-up of the app container runs `migrate` in every universe, and stops when it
+fails in one of them. Without the container, run it yourself as shown above.
 
 The first universe's scheduler also starts the scheduler of every other universe, each in its own
 process, so no extra scheduler is needed. One queue worker serves all universes: every job carries

@@ -45,6 +45,14 @@ class CreateUniverseCommand extends Command
         }
         $host = $this->option('host');
         $host = is_string($host) && $host !== '' ? strtolower($host) : null;
+        if ($host !== null && !LobbyUniverse::isAddress($host)) {
+            $this->error(__('multiuniverse::t_multiuniverse.host_invalid'));
+            return self::FAILURE;
+        }
+        if ($host !== null && LobbyUniverse::query()->where('host', $host)->exists()) {
+            $this->error(__('multiuniverse::t_multiuniverse.host_taken'));
+            return self::FAILURE;
+        }
 
         DB::connection(UniverseContext::LOBBY_CONNECTION)
             ->statement('CREATE DATABASE IF NOT EXISTS `' . $database . '` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci');

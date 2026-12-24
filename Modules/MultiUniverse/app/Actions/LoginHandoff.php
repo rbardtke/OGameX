@@ -21,8 +21,7 @@ class LoginHandoff
 
     public static function remember(int $accountId, LobbyUniverse $universe): void
     {
-        $request = request();
-        if ($universe->host !== null && strcasecmp($universe->host, $request->getHttpHost()) !== 0 && strcasecmp($universe->host, $request->getHost()) !== 0) {
+        if ($universe->host !== null && resolve(UniverseContext::class)->findByAddress(request())?->id !== $universe->id) {
             session()->put(self::SESSION_KEY, ['account' => $accountId, 'universe' => $universe->id]);
         }
     }

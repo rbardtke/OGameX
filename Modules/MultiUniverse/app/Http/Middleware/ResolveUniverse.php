@@ -30,7 +30,7 @@ class ResolveUniverse
 
         $session = $request->session();
         $sessionSlug = $session->get(self::SESSION_KEY);
-        $universe = $this->context->findByHost($request->getHost())
+        $universe = $this->context->findByAddress($request)
             ?? (is_string($sessionSlug) ? $this->context->findBySlug($sessionSlug) : null)
             ?? $this->context->defaultUniverse();
 

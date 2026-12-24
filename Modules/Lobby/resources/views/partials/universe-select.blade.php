@@ -6,6 +6,9 @@
             @else
                 {{ $universe['name'] }}
             @endif
+            @unless ($universe['open'])
+                ({{ __('lobby::t_lobby.universe_closed') }})
+            @endunless
         </option>
     @endforeach
 </select>

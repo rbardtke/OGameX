@@ -3,6 +3,7 @@
 namespace OGame\Actions\Fortify;
 
 use Exception;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
@@ -161,11 +162,31 @@ class CreateNewUser implements CreatesNewUsers
      */
     public function createPlayer(string $email, string $passwordHash, string $lang = 'en', bool|null $admin = null): User
     {
-        // Add try/catch to retry creating user 5 times because exception could be triggered
-        // if the username is already taken.
+        $user = $this->createUser($email, $passwordHash, $lang, $admin);
+
+        // Check if the user is the first registered user
+        if ($admin ?? User::count() === 1) {
+            $user->assignRole('admin');
+            if ($admin === null) {
+                $user->username = 'Admin';
+                $user->save();
+            }
+        }
+
+        $this->initialUserDataService->createFor($user);
+
+        return $user;
+    }
+
+    /**
+     * Create the user record. The generated username can be taken by another registration at the same moment: try again
+     * with a new one then. Only this step is repeated, once the user exists its email would be taken.
+     */
+    private function createUser(string $email, string $passwordHash, string $lang, bool|null $admin): User
+    {
         for ($attempt = 0; $attempt < 5; $attempt++) {
             try {
-                $user = DB::transaction(function () use ($email, $passwordHash, $lang, $admin): User {
+                return DB::transaction(function () use ($email, $passwordHash, $lang, $admin): User {
                     $username = $this->generateUniqueName();
                     /** @var User $user */
                     $user = User::create([
@@ -184,25 +205,10 @@ class CreateNewUser implements CreatesNewUsers
 
                     return $user;
                 });
-
-                // Check if the user is the first registered user
-                if ($admin ?? User::count() === 1) {
-                    $user->assignRole('admin');
-                    if ($admin === null) {
-                        $user->username = 'Admin';
-                        $user->save();
-                    }
+            } catch (UniqueConstraintViolationException $e) {
+                if ($e->index !== 'users_username_unique') {
+                    throw $e;
                 }
-
-                $this->initialUserDataService->createFor($user);
-
-                return $user;
-            } catch (Exception $e) {
-                if ($e->getCode() === 23000) {
-                    // If the username is already taken, retry creating the user.
-                    continue;
-                }
-                throw $e;
             }
         }
 

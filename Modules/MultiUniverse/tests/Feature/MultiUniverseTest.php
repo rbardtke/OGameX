@@ -28,6 +28,7 @@ use OGame\Services\InitialUserDataService;
 use PHPUnit\Framework\Attributes\TestWith;
 use ReflectionMethod;
 use RuntimeException;
+use Symfony\Component\Process\Process;
 use Tests\OverridesModuleStatuses;
 use Tests\TestCase;
 
@@ -791,5 +792,100 @@ class MultiUniverseTest extends TestCase
         DB::connection(UniverseContext::LOBBY_CONNECTION)->table($this->second()->database . '.users')->where('id', $id)->update(['password' => Hash::make('password')]);
         $this->post('/login', $login)->assertSessionHasErrors('email');
         $this->assertGuest();
+    }
+
+    private function loginAsLobbyAdmin(): void
+    {
+        [$email, $user] = $this->register();
+        $user->assignRole('admin');
+        LobbyAccount::query()->where('email', $email)->update(['is_admin' => true]);
+    }
+
+    #[TestWith(['https://zt2.example.com'])]
+    #[TestWith(['zt2.example.com/game'])]
+    #[TestWith(['zt2.example.com:99999'])]
+    #[TestWith(['zt2 example.com'])]
+    public function testUniverseAddressMustBeAHostName(string $host): void
+    {
+        $this->loginAsLobbyAdmin();
+        $second = $this->second();
+        $error = ['host' => __('multiuniverse::t_multiuniverse.host_invalid')];
+
+        $this->post('/admin/universes/' . $second->id, ['host' => $host, 'is_open' => 1])->assertSessionHasErrors($error);
+        $this->assertSame(self::SECOND_HOST, $second->refresh()->host);
+        $this->post('/admin/universes', ['slug' => 'zt9', 'name' => 'Nine', 'host' => $host])->assertSessionHasErrors($error);
+
+        $this->assertSame(1, Artisan::call('ogamex:universe:create', ['slug' => 'zt9', 'name' => 'Nine', '--host' => $host]));
+        $this->assertStringContainsString($error['host'], Artisan::output());
+        $this->assertFalse(LobbyUniverse::query()->where('slug', 'zt9')->exists());
+    }
+
+    public function testUniverseAddressIsUsedOnce(): void
+    {
+        $this->loginAsLobbyAdmin();
+        $first = $this->context()->defaultUniverse();
+        $this->assertNotNull($first);
+        $taken = strtoupper(self::SECOND_HOST);
+        $error = ['host' => __('multiuniverse::t_multiuniverse.host_taken')];
+
+        $this->post('/admin/universes/' . $first->id, ['host' => $taken, 'is_open' => 1])->assertSessionHasErrors($error);
+        $this->assertNull(LobbyUniverse::query()->whereKey($first->id)->value('host'));
+        $this->post('/admin/universes', ['slug' => 'zt9', 'name' => 'Nine', 'host' => $taken])->assertSessionHasErrors($error);
+        $this->assertSame(1, Artisan::call('ogamex:universe:create', ['slug' => 'zt9', 'name' => 'Nine', '--host' => $taken]));
+        $this->assertStringContainsString($error['host'], Artisan::output());
+
+        // Its own address stays allowed.
+        $this->post('/admin/universes/' . $this->second()->id, ['host' => $taken, 'is_open' => 1])->assertSessionHasNoErrors();
+        $this->assertSame(self::SECOND_HOST, LobbyUniverse::query()->where('slug', self::SECOND)->value('host'));
+    }
+
+    public function testLoginToAnAddressWithAPort(): void
+    {
+        $address = self::SECOND_HOST . ':8080';
+        LobbyUniverse::query()->where('slug', self::SECOND)->update(['host' => $address]);
+        $this->context()->refresh();
+        [$email] = $this->register();
+        $this->logout();
+
+        $location = (string)$this->post('/login', ['email' => $email, 'password' => 'password', 'uni' => self::SECOND])->headers->get('Location');
+        $this->assertStringStartsWith('http://' . $address . '/universe/enter?token=', $location);
+        $this->get($location)->assertRedirect(route('overview.index'));
+        $this->assertAuthenticated();
+        $this->assertSame(self::SECOND, $this->context()->currentSlug());
+
+        // A login on the address itself stays there.
+        $this->logout();
+        $location = (string)$this->post('http://' . $address . '/login', ['email' => $email, 'password' => 'password', 'uni' => self::SECOND])->headers->get('Location');
+        $this->assertStringNotContainsString('/universe/enter', $location);
+        $this->assertAuthenticated();
+
+        // Another port is not this universe's address.
+        $this->logout();
+        $this->get('http://' . self::SECOND_HOST . '/login')->assertOk();
+        $this->assertSame($this->context()->defaultUniverse()?->slug, $this->context()->currentSlug());
+    }
+
+    /**
+     * A process started for one universe must not play in the first one when it cannot find its own.
+     */
+    public function testProcessOfAUniverseStopsWithoutTheLobby(): void
+    {
+        $run = static function (string $universe): Process {
+            $process = new Process([PHP_BINARY, base_path('artisan'), 'list', '--raw'], base_path(), [
+                'APP_ENV' => 'local',
+                'MULTIUNIVERSE_LOBBY_DATABASE' => 'ogx_no_such_lobby',
+                'OGAMEX_UNIVERSE' => $universe,
+            ]);
+            $process->run();
+
+            return $process;
+        };
+
+        $stopped = $run(self::SECOND);
+        $this->assertFalse($stopped->isSuccessful());
+        $this->assertStringContainsString('ogx_no_such_lobby', $stopped->getOutput() . $stopped->getErrorOutput());
+
+        $free = $run('');
+        $this->assertTrue($free->isSuccessful(), $free->getOutput() . $free->getErrorOutput());
     }
 }

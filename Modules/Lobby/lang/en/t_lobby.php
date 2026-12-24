@@ -6,7 +6,6 @@ return [
     'title'             => ':universe - OGameX',
     'tab_login'         => 'Log in',
     'tab_register'      => 'Register',
-    'remember'          => 'Stay logged in',
     'terms_html'        => 'Our <a href=":terms" data-lobby-dialog>T&amp;Cs</a> and <a href=":privacy" data-lobby-dialog>Privacy Policy</a> apply in the game.',
     'no_open_universe'  => 'No universe is open for new players at the moment.',
     'universe_option'   => ':name — Economy x:economy · :players players',

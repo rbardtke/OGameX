@@ -2,9 +2,11 @@
 
 namespace Modules\MultiUniverse\Http\Controllers;
 
+use Closure;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Modules\MultiUniverse\Models\LobbyPlayer;
 use Modules\MultiUniverse\Models\LobbyUniverse;
@@ -39,8 +41,8 @@ class UniversesAdminController extends OGameController
         $data = $request->validate([
             'slug' => ['required', 'string', 'max:20', 'regex:/^[a-z0-9-]+$/'],
             'name' => ['required', 'string', 'max:20'],
-            'host' => ['nullable', 'string', 'max:255'],
-        ]);
+            'host' => $this->hostRules(),
+        ], $this->hostMessages());
 
         set_time_limit(1800);
         $arguments = ['slug' => $data['slug'], 'name' => $data['name']];
@@ -59,9 +61,9 @@ class UniversesAdminController extends OGameController
     {
         $model = LobbyUniverse::query()->findOrFail($universe);
         $data = $request->validate([
-            'host' => ['nullable', 'string', 'max:255'],
+            'host' => $this->hostRules($model->id),
             'sort' => ['nullable', 'integer'],
-        ]);
+        ], $this->hostMessages());
         $model->host = !empty($data['host']) ? strtolower((string)$data['host']) : null;
         $model->is_open = $request->boolean('is_open');
         $model->sort = (int)($data['sort'] ?? $model->sort);
@@ -69,5 +71,32 @@ class UniversesAdminController extends OGameController
         $context->refresh();
 
         return redirect()->route('multiuniverse.admin.index')->with('success', __('multiuniverse::t_multiuniverse.saved'));
+    }
+
+    /**
+     * @param int|null $universeId The universe that keeps its own address.
+     * @return array<int, mixed>
+     */
+    private function hostRules(int|null $universeId = null): array
+    {
+        return [
+            'nullable',
+            'string',
+            'max:255',
+            static function (string $attribute, mixed $value, Closure $fail): void {
+                if (!LobbyUniverse::isAddress((string)$value)) {
+                    $fail(__('multiuniverse::t_multiuniverse.host_invalid'));
+                }
+            },
+            Rule::unique(LobbyUniverse::class, 'host')->ignore($universeId),
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function hostMessages(): array
+    {
+        return ['host.unique' => __('multiuniverse::t_multiuniverse.host_taken')];
     }
 }

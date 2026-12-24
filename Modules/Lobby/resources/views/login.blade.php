@@ -21,7 +21,6 @@
                 <label for="loginUniverse">{{ rtrim(__('t_external.login.universe_label'), ':') }}</label>
                 @include('lobby::partials.universe-select', ['id' => 'loginUniverse', 'options' => $universes])
                 <div class="row">
-                    <label class="check"><input type="checkbox" name="remember" value="1">{{ __('lobby::t_lobby.remember') }}</label>
                     <a class="small-link" href="{{ route('password.request') }}">{{ __('t_external.login.forgot_password') }}</a>
                 </div>
                 <button type="submit" class="go">{{ __('t_external.login.submit') }}</button>

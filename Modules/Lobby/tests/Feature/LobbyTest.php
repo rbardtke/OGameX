@@ -62,6 +62,8 @@ class LobbyTest extends IsolatedAccountTestCase
         $response->assertSee(LobbyAssets::url('sky.webp'), false);
         $response->assertSee('<option value="s1"', false);
         $response->assertDontSee('id="loginForm"', false);
+        // players have no column to remember a login in
+        $response->assertDontSee('name="remember"', false);
         $response->assertDontSee('/mobile-layout/', false);
     }
 
@@ -83,7 +85,7 @@ class LobbyTest extends IsolatedAccountTestCase
         $user->password = Hash::make('lobby-password-1');
         $user->save();
 
-        $this->post('/login', ['email' => $user->email, 'password' => 'lobby-password-1', 'uni' => 's1', 'remember' => '1'])
+        $this->post('/login', ['email' => $user->email, 'password' => 'lobby-password-1', 'uni' => 's1'])
             ->assertRedirect('/overview');
         $this->assertAuthenticatedAs($user);
     }

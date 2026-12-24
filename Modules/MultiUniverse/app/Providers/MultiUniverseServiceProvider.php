@@ -121,12 +121,21 @@ class MultiUniverseServiceProvider extends ModuleServiceProvider
     private function bootConsoleUniverse(UniverseContext $context): void
     {
         // Tests set their database up only after booting; their web requests use the middleware.
-        if (!$this->app->runningInConsole() || $this->app->runningUnitTests() || !$context->isReady()) {
+        if (!$this->app->runningInConsole() || $this->app->runningUnitTests()) {
+            return;
+        }
+        $slug = (string)getenv(self::UNIVERSE_ENV);
+        if (!$context->isReady()) {
+            if ($slug !== '') {
+                // Going on would play in the first universe instead.
+                throw new RuntimeException(self::UNIVERSE_ENV . ' is "' . $slug . '", but the lobby database "' . $context->lobbyDatabase()
+                    . '" cannot be read. Check the database, or run the command without ' . self::UNIVERSE_ENV . ' if the lobby is not installed yet.');
+            }
+
             return;
         }
         self::useLobbyConnections();
-        $slug = getenv(self::UNIVERSE_ENV);
-        if (is_string($slug) && $slug !== '') {
+        if ($slug !== '') {
             $context->switchToSlug($slug);
         }
     }
