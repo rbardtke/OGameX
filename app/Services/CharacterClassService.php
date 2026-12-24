@@ -3,6 +3,7 @@
 namespace OGame\Services;
 
 use Exception;
+use Illuminate\Support\Facades\DB;
 use OGame\Enums\CharacterClass;
 use OGame\Enums\DarkMatterTransactionType;
 use OGame\Models\FleetMission;
@@ -169,44 +170,52 @@ class CharacterClassService
      */
     public function selectClass(User $user, CharacterClass $newClass): void
     {
-        $cost = $this->getChangeCost($user);
+        DB::transaction(function () use ($user, $newClass): void {
+            // The planets (crawler overload) are locked before the player, as everywhere else. The checks need what the
+            // player has now: another request may have changed the class or spent the Dark Matter.
+            Planet::where('user_id', $user->id)->orderBy('id')->lockForUpdate()->get(['id']);
+            $lockedUser = User::query()->whereKey($user->id)->lockForUpdate()->firstOrFail();
 
-        // Check if user can afford the change
-        if ($cost > 0 && !$this->darkMatterService->canAfford($user, $cost)) {
-            throw new Exception('Not enough Dark Matter to change class');
-        }
+            $cost = $this->getChangeCost($lockedUser);
 
-        // Check if trying to select the same class
-        if ($user->character_class === $newClass->value) {
-            throw new Exception('This class is already selected');
-        }
+            // Check if user can afford the change
+            if ($cost > 0 && !$this->darkMatterService->canAfford($lockedUser, $cost)) {
+                throw new Exception('Not enough Dark Matter to change class');
+            }
 
-        // Check if user has active fleet missions
-        if ($this->hasActiveFleetMissions($user)) {
-            throw new Exception('Cannot change character class while fleet missions are active. Please wait for all fleets to return.');
-        }
+            // Check if trying to select the same class
+            if ($lockedUser->character_class === $newClass->value) {
+                throw new Exception('This class is already selected');
+            }
 
-        // Deduct Dark Matter if not free
-        if ($cost > 0) {
-            $this->darkMatterService->debit(
-                $user,
-                $cost,
-                DarkMatterTransactionType::PLAYER_CLASS->value,
-                'Changed character class to ' . $newClass->getName()
-            );
-        }
+            // Check if user has active fleet missions
+            if ($this->hasActiveFleetMissions($lockedUser)) {
+                throw new Exception('Cannot change character class while fleet missions are active. Please wait for all fleets to return.');
+            }
 
-        // Update user's character class
-        $user->character_class = $newClass->value;
-        $user->character_class_free_used = true;
-        $user->character_class_changed_at = now();
-        $user->save();
+            // Deduct Dark Matter if not free
+            if ($cost > 0) {
+                $this->darkMatterService->debit(
+                    $lockedUser,
+                    $cost,
+                    DarkMatterTransactionType::PLAYER_CLASS->value,
+                    'Changed character class to ' . $newClass->getName()
+                );
+            }
 
-        // Reset crawler overload if switching away from Collector
-        // Non-Collector classes can only use up to 100% (value 10)
-        if ($newClass !== CharacterClass::COLLECTOR) {
-            $this->resetCrawlerOverload($user);
-        }
+            // Update user's character class
+            $lockedUser->character_class = $newClass->value;
+            $lockedUser->character_class_free_used = true;
+            $lockedUser->character_class_changed_at = now();
+            $lockedUser->save();
+
+            // Reset crawler overload if switching away from Collector
+            // Non-Collector classes can only use up to 100% (value 10)
+            if ($newClass !== CharacterClass::COLLECTOR) {
+                $this->resetCrawlerOverload($lockedUser);
+            }
+        });
+        $user->refresh();
     }
 
     /**

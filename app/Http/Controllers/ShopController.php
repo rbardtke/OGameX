@@ -143,6 +143,7 @@ class ShopController extends OGameController
                 'image_url' => isset($images[$ref]) ? '/img/icons/' . $images[$ref] . '-100x.png' : null,
                 'affordable' => $darkMatter >= $item['price'],
                 'refusal' => $activationService->refusal($ref, $body),
+                'buy_refusal' => $activationService->universeRefusal($ref),
                 'duration_label' => $this->durationLabel($item['duration']),
                 'tile_images' => $this->tileImages($item, $images),
                 'amount' => $amount,
@@ -195,6 +196,7 @@ class ShopController extends OGameController
                 'affordable' => $item['price'] !== null && $darkMatter >= $item['price'],
                 'duration_label' => $this->durationLabel($item['duration']),
                 'refusal' => $activationService->refusal($ref, $body),
+                'buy_refusal' => $activationService->universeRefusal($ref),
             ] + $this->packageInfo($player, $ref, $activationService);
             // Time-limited items get their own tile in Time-Limited Items; the rest stays in the item's category.
             $timeLimited = $limited[$ref]['amount'] ?? 0;

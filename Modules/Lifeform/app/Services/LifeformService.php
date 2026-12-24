@@ -707,7 +707,8 @@ class LifeformService
     }
 
     /**
-     * Restore a tier's picks from before its reset (within an hour, live). Artefacts paid since are not refunded.
+     * Restore a tier's picks from before its reset (within an hour, live). Artefacts paid since are not refunded, and
+     * once a slot was filled again the reset counts as used: its cooldown stays.
      *
      * @throws Exception
      */
@@ -726,6 +727,8 @@ class LifeformService
             if ($queued) {
                 throw new Exception(__('t_lifeforms.error.slot_busy'));
             }
+            // A reset empties every slot of the tier.
+            $refilled = $rows->contains(fn (PlanetLifeformResearchSlot $row): bool => (int)$row->object_id !== 0);
             foreach ($rows as $row) {
                 if ($row->previous_object_id !== null) {
                     $row->object_id = (int)$row->previous_object_id;
@@ -734,11 +737,13 @@ class LifeformService
                 $row->reset_at = null;
                 $row->save();
             }
-            // Undoing a free reset also undoes the cooldown it started (assumed).
+            // Undoing a free reset that was not used also undoes the cooldown it started (assumed).
             $cooldown = PlanetLifeformTierCooldown::query()->where('planet_id', $planet->getPlanetId())
                 ->where('species', $species->value)->where('tier', $tier)->first();
             if ($cooldown !== null && $cooldown->previous_free_reset_at !== null) {
-                $cooldown->free_reset_at = (int)$cooldown->previous_free_reset_at;
+                if (!$refilled) {
+                    $cooldown->free_reset_at = (int)$cooldown->previous_free_reset_at;
+                }
                 $cooldown->previous_free_reset_at = null;
                 $cooldown->save();
             }

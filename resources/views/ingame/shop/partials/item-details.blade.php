@@ -10,7 +10,7 @@
                 <div id="features">
                     @if ($item['price'] !== null)
                         <div class="build-it_wrap">
-                            <a href="javascript:void(0);" class="{{ $item['affordable'] ? 'build-it' : 'build-it_disabled tooltip' }} js_buyItem" data-ref="{{ $item['ref'] }}" data-activate="0" @unless ($item['affordable']) data-tooltip-title="{{ __('t_items.shop.not_enough_dark_matter') }}" @endunless>
+                            <a href="javascript:void(0);" class="{{ $item['affordable'] && $item['buy_refusal'] === null ? 'build-it' : 'build-it_disabled tooltip' }} js_buyItem" data-ref="{{ $item['ref'] }}" data-activate="0" @if (!$item['affordable'] || $item['buy_refusal'] !== null) data-tooltip-title="{{ $item['buy_refusal'] ?? __('t_items.shop.not_enough_dark_matter') }}" @endif>
                                 <span>{{ __('t_items.shop.buy_for') }}<br>{{ \OGame\Facades\AppUtil::formatNumber($item['price']) }} {{ __('t_ingame.shop.dm_abbreviation') }}</span>
                             </a>
                         </div>

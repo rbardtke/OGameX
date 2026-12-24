@@ -56,6 +56,8 @@
                             <div class="as_box r_{{ $item['rarity'] }} tooltipHTML js_hideTipOnMobile" data-tooltip-title="{{ $item['tooltip'] }}"><span class="as_amount">{{ $item['amount'] }}</span></div>
                             @if ($item['claimed'])
                                 <span class="as_claimed">✓</span>
+                            @elseif ($tier['buyable'] && $item['refusal'] !== null)
+                                <span class="as_btn tooltip" style="opacity: .4; cursor: default;" data-tooltip-title="{{ $item['refusal'] }}">{{ __('t_items.artefact_shop.buy') }}</span>
                             @elseif ($tier['buyable'])
                                 <a href="javascript:void(0);" class="as_btn js_claim" data-tier="{{ $tier['tier'] }}" data-slot="standard" data-index="{{ $item['index'] }}">{{ __('t_items.artefact_shop.buy') }}</a>
                             @elseif (!$tier['unlocked'])

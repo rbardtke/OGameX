@@ -82,4 +82,22 @@ class LifeformHalvingTest extends IsolatedAccountTestCase
             ->assertSee(route('lifeform.halve') . '?queue_id=' . $item->id, false)
             ->assertSee('var pricelfbuilding', false);
     }
+
+    /**
+     * Complete follows the halving: a building or research that was not halved is refused and nothing is paid.
+     */
+    public function testCompleteIsRefusedBeforeTheHalving(): void
+    {
+        $this->queue->add($this->planetService, LifeformSpecies::Rocktal->buildingId(1));
+        $this->queue->add($this->planetService, 12207);
+        foreach ([LifeformQueueKind::Building, LifeformQueueKind::Research] as $kind) {
+            $item = $this->queue->getCurrentItem($this->planetService, $kind);
+            $this->assertNotNull($item);
+            $response = $this->post('/ajax/lifeform/complete', ['_token' => csrf_token(), 'queue_id' => $item->id])->json();
+            $this->assertFalse($response['success'], $kind->name);
+            $this->assertStringContainsString('has not been halved', $response['message']);
+            $this->assertSame(0, (int)LifeformQueue::findOrFail($item->id)->dm_completed);
+        }
+        $this->assertSame(10000000, (int)User::findOrFail($this->currentUserId)->dark_matter);
+    }
 }

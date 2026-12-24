@@ -41,6 +41,9 @@ class ItemActivationService
     /** Categories activated on the account rather than the planet or moon. */
     private const array ACCOUNT = ['expedition_slots', 'fleet_slots', 'expedition_resource_booster', 'expedition_turbo'];
 
+    /** Categories without an effect here: they cannot be activated, so they are not sold either. */
+    private const array NOT_BUILT = ['moons', 'expedition_computer', 'alliance_class', 'lifeform_experience', 'robotics_factory_plus'];
+
     public function __construct(
         private ItemService $itemService,
         private HalvingService $halvingService,
@@ -66,6 +69,8 @@ class ItemActivationService
         $message = DB::transaction(function () use ($player, $body, $ref): string {
             // Resources and units an item gives are added to what the planet or moon has now.
             resolve(PlanetLockService::class)->lock($body);
+            // Before the item row, as when an item is bought and activated.
+            User::query()->whereKey($player->getId())->lockForUpdate()->firstOrFail();
             $body->updateResources();
 
             if (!$this->itemService->takeOne($player->getId(), $ref)) {
@@ -84,14 +89,29 @@ class ItemActivationService
     }
 
     /**
+     * Why the item cannot be activated anywhere in this universe (null: it can). Such items must not be sold.
+     */
+    public function universeRefusal(string $ref): string|null
+    {
+        $category = ItemService::types()[ItemService::items()[$ref]['type']]['category'];
+        $refused = in_array($category, self::NOT_BUILT, true)
+            || ($category === 'artefact_package' && !resolve(Lifeforms::class)->enabled());
+
+        return $refused ? (string)__('t_items.activation.error_not_built') : null;
+    }
+
+    /**
      * Why the item cannot be activated on this body (null: it can). Checks that need no lock.
      */
     public function refusal(string $ref, PlanetService $body): string|null
     {
+        $refusal = $this->universeRefusal($ref);
+        if ($refusal !== null) {
+            return $refusal;
+        }
         $category = ItemService::types()[ItemService::items()[$ref]['type']]['category'];
 
         $key = match ($category) {
-            'moons', 'expedition_computer', 'alliance_class', 'lifeform_experience', 'robotics_factory_plus' => 'error_not_built',
             'moon_fields' => $body->isMoon() ? null : 'error_planet',
             'planet_fields', 'production_booster', 'energy_booster', 'resource_package' => $body->isMoon() ? 'error_moon' : null,
             default => null,
@@ -255,7 +275,10 @@ class ItemActivationService
 
                 return $done;
             case 'artefact_package':
-                resolve(Lifeforms::class)->grantArtefacts($player->getId(), (int)$type['value']);
+                // Nothing is added at the artefact cap: the package is kept.
+                if (resolve(Lifeforms::class)->grantArtefacts($player->getId(), (int)$type['value']) === 0) {
+                    throw new RuntimeException(__('t_items.activation.error_artefact_cap'));
+                }
 
                 return $done;
             case 'scrap_merchant_offer':

@@ -135,6 +135,22 @@ class LifeformTierResetTest extends IsolatedAccountTestCase
     }
 
     /**
+     * Restoring after a slot was filled again brings the previous picks back, but the cooldown stays.
+     */
+    public function testRestoreAfterARefillKeepsTheCooldown(): void
+    {
+        $start = (int)Date::now()->timestamp;
+        $this->lifeforms->resetTier($this->planetService, 1);
+        $this->lifeforms->pickResearch($this->planetService, 1, null);
+        $this->lifeforms->restoreTier($this->planetService, 1);
+
+        $this->assertSame(12201, $this->lifeforms->getSlotPick($this->planetService, LifeformSpecies::Rocktal, 1));
+        $this->assertSame($start + 6 * 8 * 3600, $this->lifeforms->freeResetAt($this->planetService, 1));
+        $this->expectExceptionMessage(__('t_lifeforms.error.reset_cooldown'));
+        $this->lifeforms->resetTier($this->planetService, 1);
+    }
+
+    /**
      * A free reset blocks the next free one for 8 / 16 / 24 hours per selected technology; a Dark Matter reset (admin
      * price) works during the cooldown and starts none; restoring undoes the cooldown.
      */

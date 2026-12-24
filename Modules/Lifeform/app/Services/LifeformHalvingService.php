@@ -105,6 +105,10 @@ class LifeformHalvingService
         $result = DB::transaction(function () use ($user, $queueId, $planet) {
             [$lockedUser, $item] = $this->lock($user, $queueId, $planet);
 
+            if (!$item->dm_halved) {
+                throw new Exception('Queue item has not been halved yet. Halve it before completing it.');
+            }
+
             $cost = $this->price($item, $lockedUser);
             $this->charge($lockedUser, $cost, 'Completing', $item, $planet);
 

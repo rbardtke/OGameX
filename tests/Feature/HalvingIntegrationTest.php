@@ -463,4 +463,41 @@ class HalvingIntegrationTest extends IsolatedAccountTestCase
         $user->refresh();
         $this->assertEquals($initialBalance, $user->dark_matter, 'Dark Matter should not be deducted');
     }
+
+    /**
+     * Complete follows the halving: an order that was not halved is refused and nothing is paid.
+     */
+    public function testCompleteIsRefusedBeforeTheHalving(): void
+    {
+        $user = $this->findCurrentUser();
+        $user->dark_matter = 1000000;
+        $user->save();
+
+        $this->planetSetObjectLevel('robot_factory', 2);
+        $this->planetSetObjectLevel('shipyard', 2);
+        $this->planetSetObjectLevel('research_lab', 1);
+        $this->playerSetResearchLevel('combustion_drive', 1);
+        $this->planetAddResources(new Resources(10000000, 10000000, 10000000, 0));
+        $this->addResearchBuildRequest('energy_technology');
+        $this->addShipyardBuildRequest('light_fighter', 10);
+        $this->addResourceBuildRequest('metal_mine');
+
+        $planetId = $this->planetService->getPlanetId();
+        $orders = [
+            '/ajax/facilities/complete-building' => BuildingQueue::where('planet_id', $planetId)->where('building', 1)->where('processed', 0)->firstOrFail(),
+            '/ajax/research/complete-research' => ResearchQueue::where('planet_id', $planetId)->where('building', 1)->where('processed', 0)->firstOrFail(),
+            '/ajax/shipyard/complete-unit' => UnitQueue::where('planet_id', $planetId)->where('processed', 0)->firstOrFail(),
+        ];
+        $answers = [];
+        foreach ($orders as $url => $order) {
+            $response = $this->post($url, ['_token' => csrf_token(), 'queue_item_id' => $order->id])->assertStatus(200);
+            $answers[$url] = $response->json('message');
+        }
+        $this->assertSame(array_fill_keys(array_keys($orders), 'Queue item has not been halved yet. Halve it before completing it.'), $answers);
+        foreach ($orders as $url => $order) {
+            $this->assertSame((int)$order->time_end, (int)$order->refresh()->time_end, $url);
+            $this->assertSame(0, (int)$order->dm_completed, $url);
+        }
+        $this->assertSame(1000000, (int)$user->refresh()->dark_matter);
+    }
 }

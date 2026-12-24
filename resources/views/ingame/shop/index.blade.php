@@ -226,20 +226,26 @@
                                 $('.js_shopGroupList').hide().filter('[data-group="' + $(this).data('group') + '"]').show();
                                 initItemSlider('js_shopSlider_' + $(this).data('group'));
                             });
+                            // One request at a time: a double click must not buy or use a second item. After a success the
+                            // buttons stay off until the page has reloaded.
+                            var requestRunning = false;
+                            function sendItemRequest(url, data, hash) {
+                                if (requestRunning) { return; }
+                                requestRunning = true;
+                                $.post(url, $.extend({_token: '{{ csrf_token() }}'}, data), function (r) {
+                                    fadeBox(r.message, r.error);
+                                    if (r.error) { requestRunning = false; return; }
+                                    setTimeout(function () { location.hash = hash; location.reload(); }, 800);
+                                }, 'json').fail(function () { requestRunning = false; });
+                            }
                             $(document).on('click', '.js_buyItem', function () {
                                 if ($(this).hasClass('disabled') || $(this).hasClass('build-it_disabled')) { return; }
                                 var activate = $(this).data('activate');
-                                $.post('{{ route('shop.buy') }}', {_token: '{{ csrf_token() }}', ref: $(this).data('ref'), activate: activate}, function (r) {
-                                    fadeBox(r.message, r.error);
-                                    if (!r.error) { setTimeout(function () { location.hash = activate == 1 ? 'inventory' : ''; location.reload(); }, 800); }
-                                }, 'json');
+                                sendItemRequest('{{ route('shop.buy') }}', {ref: $(this).data('ref'), activate: activate}, activate == 1 ? 'inventory' : '');
                             });
                             $(document).on('click', '.js_activateItem', function () {
                                 if ($(this).hasClass('disabled') || $(this).hasClass('build-it_disabled')) { return; }
-                                $.post('{{ route('shop.activate') }}', {_token: '{{ csrf_token() }}', ref: $(this).data('ref')}, function (r) {
-                                    fadeBox(r.message, r.error);
-                                    if (!r.error) { setTimeout(function () { location.hash = 'inventory'; location.reload(); }, 800); }
-                                }, 'json');
+                                sendItemRequest('{{ route('shop.activate') }}', {ref: $(this).data('ref')}, 'inventory');
                             });
                         });
                     </script>

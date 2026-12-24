@@ -225,9 +225,15 @@
             $('.officerHireDetail .ohd-close').on('click', function () {
                 $('#detail').hide();
             });
+            // Sent once: a double click must not hire twice. The answer is a new page; the browser's back button can show
+            // this one again.
+            var hireSent = false;
             $('.officerHireDetail .js_hireOfficer').on('click', function () {
+                if (hireSent) { return; }
+                hireSent = true;
                 $(this).closest('form').trigger('submit');
             });
+            $(window).on('pageshow', function () { hireSent = false; });
             @if ($openDetail > 0)
                 showOfficerDetail({{ $openDetail }});
             @endif

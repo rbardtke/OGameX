@@ -113,16 +113,24 @@
             refresh();
         }
 
+        // One request at a time. After a success the buttons stay off a moment longer: the second click of a double click
+        // must not exchange the new item again.
+        var requestRunning = false;
         function send(action, extra) {
+            if (requestRunning) { return; }
+            requestRunning = true;
             $.post('{{ route('merchant.import-export.action') }}', $.extend({_token: '{{ csrf_token() }}', action: action}, extra || {}), function (r) {
                 if (r.message) { fadeBox(r.message, r.error); }
-                if (!r.error) {
-                    offer = r.offer;
-                    payment.setBodies(r.bodies, r.honour);
-                    show();
-                    if (typeof getAjaxResourcebox === 'function') { getAjaxResourcebox(); }
+                if (r.error) {
+                    requestRunning = false;
+                    return;
                 }
-            }, 'json');
+                setTimeout(function () { requestRunning = false; }, 800);
+                offer = r.offer;
+                payment.setBodies(r.bodies, r.honour);
+                show();
+                if (typeof getAjaxResourcebox === 'function') { getAjaxResourcebox(); }
+            }, 'json').fail(function () { requestRunning = false; });
         }
 
         $(function () {

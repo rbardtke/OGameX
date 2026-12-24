@@ -113,4 +113,72 @@ class ItemPurchaseTest extends IsolatedAccountTestCase
         $response->assertSee('js_shopSlider_all', false);
         $response->assertSee('30K DM', false);
     }
+
+    /**
+     * Items that cannot be activated in this universe stay in the shop but cannot be bought.
+     */
+    public function testItemsThatCannotBeActivatedAreNotSold(): void
+    {
+        $this->setDarkMatter(10_000_000);
+        $message = __('t_items.activation.error_not_built');
+        $refs = array_keys(array_filter(ItemService::items(), fn (array $item): bool => $item['price'] !== null
+            && in_array(ItemService::types()[$item['type']]['category'], ['moons', 'expedition_computer', 'alliance_class'], true)));
+        $this->assertCount(9, $refs);
+        foreach ($refs as $ref) {
+            foreach ([0, 1] as $activate) {
+                $this->post('/shop/buy', ['ref' => $ref, 'activate' => $activate])->assertStatus(200)
+                    ->assertJsonPath('error', true)->assertJsonPath('message', $message);
+            }
+            $this->assertSame(0, resolve(ItemService::class)->count($this->currentUserId, $ref));
+        }
+        $this->assertSame(10_000_000, $this->darkMatter());
+
+        // Shown with both buttons disabled; an item for the other kind of body can still be bought for later.
+        $html = (string)$this->get('/shop')->getContent();
+        foreach ($refs as $ref) {
+            $this->assertSame(['build-it_disabled', 'build-it_disabled'], $this->shopButtons($html, $ref));
+        }
+        $moonFields = (string)array_find_key(ItemService::items(), fn (array $item): bool => $item['type'] === 'bronze_moon_fields' && $item['price'] !== null);
+        $this->assertSame(['build-it', 'build-it_disabled'], $this->shopButtons($html, $moonFields));
+    }
+
+    /**
+     * The button classes of an item's "Buy" and "Buy & Activate" in the shop.
+     *
+     * @return array<int, string>
+     */
+    private function shopButtons(string $html, string $ref): array
+    {
+        preg_match_all('/class="(build-it(?:_disabled)?)[^"]*js_buyItem" data-ref="' . $ref . '"/', $html, $matches);
+
+        return $matches[1];
+    }
+
+    /**
+     * Buying locks the player before anything is read: what follows sees what a purchase at the same moment left.
+     */
+    public function testBuyLocksThePlayerFirst(): void
+    {
+        $this->setDarkMatter(50_000);
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        resolve(ItemPurchaseService::class)->buy($this->currentUserId, self::PLATINUM_METAL_1W);
+        $queries = array_column(DB::getQueryLog(), 'query');
+        DB::disableQueryLog();
+
+        $first = array_find($queries, fn (string $query): bool => str_contains($query, 'from `users`') || str_contains($query, 'from `user_items`'));
+        $this->assertNotNull($first);
+        $this->assertStringContainsString('from `users`', $first);
+        $this->assertStringContainsString('for update', $first);
+    }
+
+    /**
+     * The buying pages send one request at a time.
+     */
+    public function testBuyButtonsWaitForTheAnswer(): void
+    {
+        foreach (['/shop', '/overview/items', '/merchant/import-export'] as $page) {
+            $this->get($page)->assertStatus(200)->assertSee('if (requestRunning) { return; }', false);
+        }
+    }
 }

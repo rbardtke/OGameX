@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\DB;
 use Modules\Lifeform\GameConstants\ArtefactShopConstants;
 use Modules\Lifeform\Models\ArtefactShopClaim;
 use OGame\Models\User;
+use OGame\Services\ItemActivationService;
 use OGame\Services\ItemService;
 use OGame\Services\PlayerService;
 use OGame\Services\SettingsService;
@@ -21,6 +22,7 @@ class ArtefactShopService
     public function __construct(
         private SettingsService $settingsService,
         private ItemService $itemService,
+        private ItemActivationService $activationService,
     ) {
     }
 
@@ -162,6 +164,10 @@ class ArtefactShopService
         if ($reward === null) {
             throw new RuntimeException(__('t_items.artefact_shop.error_unknown'));
         }
+        $refusal = $this->activationService->universeRefusal($reward['ref']);
+        if ($refusal !== null) {
+            throw new RuntimeException($refusal);
+        }
         $this->checkOpen($tier, $now);
 
         DB::transaction(function () use ($player, $tier, $index, $reward, $config, $now): void {
@@ -298,6 +304,8 @@ class ArtefactShopService
             'amount' => $reward['amount'],
             'title' => $item['title'],
             'rarity' => $item['rarity'],
+            // Set: the item cannot be activated in this universe, so it cannot be bought.
+            'refusal' => $this->activationService->universeRefusal($reward['ref']),
             'tooltip' => $this->itemService->tooltip($reward['ref'], 0) . '<br />' . __('t_items.artefact_shop.tooltip', ['price' => number_format($price, 0, ',', ','), 'amount' => $reward['amount']]),
         ];
     }

@@ -3,6 +3,7 @@
 namespace Modules\Orion\Tests\Feature;
 
 use Illuminate\Support\Facades\Date;
+use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 use Modules\Orion\GameConstants\OrionConstants;
 use Modules\Orion\Services\AnomalyOfferGenerator;
@@ -10,6 +11,8 @@ use Modules\Orion\Services\AnomalyScannerService;
 use Modules\Orion\Services\AnomalyWaveService;
 use Modules\Orion\Services\OrionBoosterService;
 use OGame\Models\Resources;
+use OGame\Services\ItemActivationService;
+use OGame\Services\ItemService;
 use Random\Engine\Mt19937;
 use Random\Randomizer;
 use RuntimeException;
@@ -34,6 +37,8 @@ class OrionBoosterTest extends IsolatedAccountTestCase
     }
 
     private const int START = 1_800_000_000;
+
+    private const string ORION_RESOURCE_40_1W = '41400eec82b57cc49093beb73c06d52f3d50fd5e';
 
     protected function setUp(): void
     {
@@ -138,5 +143,43 @@ class OrionBoosterTest extends IsolatedAccountTestCase
         $this->assertEqualsWithDelta($plainShare * 1.4, $scanner->getShipRewardShare($this->currentUserId), 1e-12);
         $this->assertSame($plainValue, $scanner->getShipValue($player, 1_000_000, 4, 'fighter_patrol', true));
         $this->assertSame(['light_fighter' => (int)floor(10_000 * OrionConstants::SHIP_REWARD_SHARE * 1.4 * $plainShare / OrionConstants::SHIP_REWARD_SHARE)], $scanner->getWaveShipRewards(['light_fighter' => 10_000], $scanner->getShipRewardShare($this->currentUserId)));
+    }
+
+    /**
+     * Two items activated at the same moment add up: the player is locked before the running booster is read, and the
+     * booster is read as it is now (not as the transaction first saw it).
+     */
+    public function testRunningBoosterIsReadUnderTheLock(): void
+    {
+        $service = resolve(OrionBoosterService::class);
+        $activate = [
+            'booster' => fn () => $service->activate($this->currentUserId, 'orion_resource_booster_40', 7),
+            'item' => function (): void {
+                resolve(ItemService::class)->add($this->currentUserId, self::ORION_RESOURCE_40_1W);
+                DB::flushQueryLog();
+                $player = $this->planetService->getPlayer();
+                $this->assertNotNull($player);
+                resolve(ItemActivationService::class)->activate($player, $this->planetService, self::ORION_RESOURCE_40_1W);
+            },
+        ];
+        foreach ($activate as $way => $action) {
+            DB::flushQueryLog();
+            DB::enableQueryLog();
+            $action();
+            $queries = array_column(DB::getQueryLog(), 'query');
+            DB::disableQueryLog();
+
+            $find = fn (string $table): int|null => array_find_key($queries, fn (string $query): bool => str_contains($query, "from `{$table}`") && str_contains($query, 'for update'));
+            $user = $find('users');
+            $booster = $find('orion_boosters');
+            $this->assertNotNull($user, "{$way}: the player is not locked.");
+            $this->assertNotNull($booster, "{$way}: the running booster is not locked.");
+            $this->assertLessThan($booster, $user, $way);
+            if ($way === 'item') {
+                // The player comes before the item rows, as when an item is bought and activated.
+                $this->assertLessThan($find('user_items'), $user);
+            }
+        }
+        $this->assertSame(self::START + 14 * 86400, $service->activeBooster($this->currentUserId, 'resource')?->expires_at);
     }
 }

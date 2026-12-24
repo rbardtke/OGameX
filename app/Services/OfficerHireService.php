@@ -3,9 +3,12 @@
 namespace OGame\Services;
 
 use Exception;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Date;
+use Illuminate\Support\Facades\DB;
 use OGame\Enums\DarkMatterTransactionType;
 use OGame\Enums\Officer;
+use OGame\Models\User;
 
 /**
  * Hiring officers with Dark Matter on the Officers page: one officer or the Commanding Staff (all five), for a week
@@ -112,22 +115,28 @@ class OfficerHireService
         if ($officers === [] || $price === null) {
             throw new Exception(__('t_ingame.premium.hire_unknown'));
         }
-        if ($player->getDarkMatter() < $price) {
-            throw new Exception(__('t_ingame.premium.hire_not_enough_dm'));
-        }
 
         // Bring the planets' resources up to now before production changes with the officers.
         foreach ($player->planets->all() as $planet) {
             $planet->update();
         }
 
-        $this->darkMatterService->debit($player->getUser(), $price, DarkMatterTransactionType::OFFICER->value, 'Hiring ' . $key . ' (' . $duration . ')');
+        DB::transaction(function () use ($player, $officers, $price, $key, $duration): void {
+            // The time is added to what the officers have now: another request may have hired them since the player was loaded.
+            $user = User::query()->whereKey($player->getId())->lockForUpdate()->firstOrFail();
+            if ($user->dark_matter < $price) {
+                throw new Exception(__('t_ingame.premium.hire_not_enough_dm'));
+            }
+            $this->darkMatterService->debit($user, $price, DarkMatterTransactionType::OFFICER->value, 'Hiring ' . $key . ' (' . $duration . ')');
 
-        $now = Date::now();
-        foreach ($officers as $officer) {
-            $current = $player->hasOfficer($officer) ? $player->getOfficerExpiry($officer) : null;
-            $player->setOfficerUntil($officer, ($current ?? $now)->copy()->addDays(self::DURATIONS[$duration]));
-        }
+            $now = Date::now();
+            foreach ($officers as $officer) {
+                $until = $user->{$officer->expiryColumn()};
+                $from = $until instanceof Carbon && $until->greaterThan($now) ? $until : $now;
+                $user->{$officer->expiryColumn()} = $from->copy()->addDays(self::DURATIONS[$duration]);
+            }
+            $user->save();
+        });
         $player->getUser()->refresh();
 
         // Officers change production and energy, which are cached on the planets.

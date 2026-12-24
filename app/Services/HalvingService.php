@@ -269,6 +269,10 @@ class HalvingService
                 throw new Exception('Queue item not found or already completed');
             }
 
+            if (!$queueItem->dm_halved) {
+                throw new Exception('Queue item has not been halved yet. Halve it before completing it.');
+            }
+
             // Calculate cost based on remaining time
             $currentTime = $this->getCurrentTimestamp();
             $remainingTime = (int)$queueItem->time_end - $currentTime;
@@ -451,6 +455,10 @@ class HalvingService
                 throw new Exception('Queue item not found or already completed');
             }
 
+            if (!$queueItem->dm_halved) {
+                throw new Exception('Queue item has not been halved yet. Halve it before completing it.');
+            }
+
             $currentTime = $this->getCurrentTimestamp();
             if ((int)$queueItem->time_end - $currentTime <= 0) {
                 throw new Exception('Queue item already completed');
@@ -609,8 +617,8 @@ class HalvingService
     /**
      * Complete a unit queue item instantly using Dark Matter.
      *
-     * This is used when the remaining time is short enough that a halve would
-     * reduce it to zero. Instead of halving, the queue is completed immediately.
+     * This is used when the order has already been halved once. Instead of halving
+     * again, the queue is completed immediately.
      *
      * @param User $user The user performing the completion
      * @param int $queueItemId The unit queue item ID
@@ -653,6 +661,10 @@ class HalvingService
             // Only the order being built: shortening one that waits would let the orders behind it start early.
             if ((int)$queueItem->time_start > $currentTime) {
                 throw new Exception('Queue item has not started yet');
+            }
+
+            if (!$queueItem->dm_halved) {
+                throw new Exception('Queue item has not been halved yet. Halve it before completing it.');
             }
 
             // Completing costs the same as halving: priced on the full construction time.

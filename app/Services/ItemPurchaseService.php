@@ -27,7 +27,7 @@ class ItemPurchaseService
     {
         $price = $this->price($ref);
         DB::transaction(function () use ($userId, $ref, $price): void {
-            $user = User::query()->findOrFail($userId);
+            $user = User::query()->whereKey($userId)->lockForUpdate()->firstOrFail();
             try {
                 $this->darkMatterService->debit($user, $price, DarkMatterTransactionType::ITEM_PURCHASE->value, 'Shop: ' . $this->itemService->get($ref)['title']);
             } catch (Exception) {
@@ -61,7 +61,7 @@ class ItemPurchaseService
     }
 
     /**
-     * The item's Dark Matter price; throws for items the shop does not sell.
+     * The item's Dark Matter price; throws for items the shop does not sell or that could never be activated.
      */
     public function price(string $ref): int
     {
@@ -71,6 +71,10 @@ class ItemPurchaseService
         $price = $this->itemService->get($ref)['price'];
         if ($price === null) {
             throw new RuntimeException(__('t_items.shop.error_not_sold'));
+        }
+        $refusal = $this->activationService->universeRefusal($ref);
+        if ($refusal !== null) {
+            throw new RuntimeException($refusal);
         }
 
         return $price;

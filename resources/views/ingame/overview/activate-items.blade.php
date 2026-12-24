@@ -143,13 +143,20 @@
             }
         });
 
+        // One request at a time: a double click must not buy or use a second item. After a success the buttons stay off
+        // until the page has reloaded.
+        var requestRunning = false;
         function send(url, data) {
+            if (requestRunning) { return; }
+            requestRunning = true;
             $.post(url, $.extend({_token: '{{ csrf_token() }}'}, data), function (r) {
                 fadeBox(r.message, r.error);
-                if (!r.error) {
-                    setTimeout(function () { location.href = '{{ route('overview.index') }}'; }, 800);
+                if (r.error) {
+                    requestRunning = false;
+                    return;
                 }
-            });
+                setTimeout(function () { location.href = '{{ route('overview.index') }}'; }, 800);
+            }).fail(function () { requestRunning = false; });
         }
 
         $panel.find('.js_buffActivate.build-it').on('click', function () {

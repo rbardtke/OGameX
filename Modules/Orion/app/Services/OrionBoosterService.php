@@ -2,11 +2,14 @@
 
 namespace Modules\Orion\Services;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Date;
+use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 use Modules\Orion\GameConstants\OrionBoosterConstants;
 use Modules\Orion\GameConstants\OrionConstants;
 use Modules\Orion\Models\OrionBooster;
+use OGame\Models\User;
 use RuntimeException;
 
 /**
@@ -33,37 +36,45 @@ class OrionBoosterService
             throw new InvalidArgumentException('An Orion booster lasts 7, 30 or 90 days.');
         }
 
-        $now = $this->now();
-        $kind = $items[$item]['kind'];
-        $active = $this->activeBooster($userId, $kind);
-        if ($active !== null && $active->item !== $item) {
-            throw new RuntimeException('Another booster of this kind is active: ' . $active->item);
-        }
-        if ($active !== null) {
-            $active->expires_at += $days * 86400;
-            $active->save();
+        return DB::transaction(function () use ($userId, $item, $days, $items): OrionBooster {
+            // One activation at a time: a parallel one would not see this booster and start a second one beside it.
+            User::query()->whereKey($userId)->lockForUpdate()->firstOrFail();
 
-            return $active;
-        }
+            $now = $this->now();
+            $kind = $items[$item]['kind'];
+            $active = $this->activeBooster($userId, $kind, true);
+            if ($active !== null && $active->item !== $item) {
+                throw new RuntimeException('Another booster of this kind is active: ' . $active->item);
+            }
+            if ($active !== null) {
+                $active->expires_at += $days * 86400;
+                $active->save();
 
-        return OrionBooster::create([
-            'user_id' => $userId,
-            'item' => $item,
-            'kind' => $kind,
-            'activated_at' => $now,
-            'expires_at' => $now + $days * 86400,
-        ]);
+                return $active;
+            }
+
+            return OrionBooster::create([
+                'user_id' => $userId,
+                'item' => $item,
+                'kind' => $kind,
+                'activated_at' => $now,
+                'expires_at' => $now + $days * 86400,
+            ]);
+        });
     }
 
     /**
      * The active booster of a kind, or null.
+     *
+     * @param bool $lock Lock the row and read it as it is now (to change it, inside a transaction).
      */
-    public function activeBooster(int $userId, string $kind): OrionBooster|null
+    public function activeBooster(int $userId, string $kind, bool $lock = false): OrionBooster|null
     {
         $now = $this->now();
 
         return OrionBooster::where('user_id', $userId)->where('kind', $kind)
             ->where('activated_at', '<=', $now)->where('expires_at', '>', $now)
+            ->when($lock, fn (Builder $query) => $query->lockForUpdate())
             ->orderByDesc('expires_at')->first();
     }
 

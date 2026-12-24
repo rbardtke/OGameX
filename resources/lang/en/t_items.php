@@ -152,6 +152,8 @@ return [
         'error_no_building' => 'There is no facility currently being built whose construction time can be shortened.',
         'error_no_shipyard' => 'There is no spaceship currently being built whose construction time can be shortened.',
         'error_no_research' => 'There is no research in progress at the moment.',
+        // AI-TRANSLATED: verify against original OGame text
+        'error_artefact_cap' => 'You cannot hold any more artefacts.',
         'error_class_active' => 'This class is already selected.',
         'error_class_fleets' => 'Cannot change character class while fleet missions are active. Please wait for all fleets to return.',
         'inventory_empty' => 'Your inventory is empty.',

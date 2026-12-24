@@ -161,9 +161,38 @@ class ArtefactShopTest extends IsolatedAccountTestCase
         resolve(ItemService::class)->add($this->currentUserId, $package);
         resolve(ItemActivationService::class)->activate($this->player(), $this->planetService, $package);
         $this->assertSame(5000, resolve(ArtefactShopService::class)->artefacts($this->currentUserId));
+        // At the cap a package would give nothing: it is refused and kept.
         resolve(ItemService::class)->add($this->currentUserId, $package);
-        resolve(ItemActivationService::class)->activate($this->player(), $this->planetService, $package);
+        try {
+            resolve(ItemActivationService::class)->activate($this->player(), $this->planetService, $package);
+            $this->fail('A package that gives nothing must be refused.');
+        } catch (RuntimeException $e) {
+            $this->assertSame(__('t_items.activation.error_artefact_cap'), $e->getMessage());
+        }
+        $this->assertSame(1, resolve(ItemService::class)->count($this->currentUserId, $package));
         $this->assertSame(5000, resolve(ArtefactShopService::class)->artefacts($this->currentUserId));
+    }
+
+    /**
+     * A reward that cannot be activated in this universe is shown but cannot be bought; the tier's others can.
+     */
+    public function testRewardsThatCannotBeActivatedAreNotSold(): void
+    {
+        $shop = $this->startEvent();
+        $this->setArtefacts(1000);
+        $shop->buy($this->player(), 1, 0);
+        $this->travel(1)->days();
+        $artefacts = $shop->artefacts($this->currentUserId);
+        $computer = ArtefactShopConstants::DEFAULT_TIERS[1]['items'][1]['ref']; // Expedition Computer Bronze
+
+        $this->post('/artefact-shop', ['tier' => 2, 'slot' => 'standard', 'index' => 1])->assertStatus(200)
+            ->assertJsonPath('error', true)->assertJsonPath('message', __('t_items.activation.error_not_built'));
+        $this->assertSame($artefacts, $shop->artefacts($this->currentUserId));
+        $this->assertSame(0, resolve(ItemService::class)->count($this->currentUserId, $computer));
+        $this->assertSame([null, __('t_items.activation.error_not_built'), null], array_column($shop->state($this->player())['tiers'][1]['items'], 'refusal'));
+
+        $shop->buy($this->player(), 2, 0);
+        $this->assertSame(3, $shop->currentTier($this->currentUserId));
     }
 
     /**

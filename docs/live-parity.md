@@ -615,7 +615,8 @@ claim costs alone, and a second item of an active kind is refused unless it is t
   has an empty slot, the tiers after it give no bonuses (both from a community wiki). A free reset blocks the next
   free one for 8 / 16 / 24 hours per selected technology (tier 1 / 2 / 3; a 2022 forum post, the current FAQ only
   says it depends on the number of active techs); during that cooldown a reset costs Dark Matter and starts no
-  cooldown. Assumed: the random pick is free; restoring a reset also undoes the cooldown it started; the Dark Matter
+  cooldown. Assumed: the random pick is free; restoring a reset also undoes the cooldown it started, unless a
+  slot was filled in between; the Dark Matter
   price is not published, so it is an admin setting (Server settings → "Tier reset price", 0 = off, the default).
 - **Galaxy system actions.** Discoveries sends Exploration Ships to every position of the system that can take one,
   until the fleet slots are used up. System Phalanx (Researchers alliance class, live item text): from the current

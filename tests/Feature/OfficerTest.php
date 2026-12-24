@@ -271,4 +271,40 @@ class OfficerTest extends IsolatedAccountTestCase
         $this->assertTrue($this->player()->hasAdmiral());
         $this->assertSame(10_000 - 7_777, $this->player()->getDarkMatter());
     }
+
+    /**
+     * A hire adds to what the officer has now, not to what the player had when the request started: two hires at the
+     * same moment give both periods, and the Dark Matter one of them paid is gone for the other.
+     */
+    public function testHireAddsToWhatAnotherRequestHired(): void
+    {
+        $user = User::findOrFail($this->currentUserId);
+        $user->dark_matter = 20_000;
+        $user->save();
+        $hire = resolve(OfficerHireService::class);
+        [$first, $second, $third] = [$this->player(), $this->player(), $this->player()];
+
+        $hire->hire($first, 'admiral', 'week');
+        $hire->hire($second, 'admiral', 'week');
+        $this->assertEquals(Date::now()->addDays(14)->timestamp, $this->player()->getOfficerExpiry(Officer::ADMIRAL)?->timestamp);
+        $this->assertEquals(Date::now()->addDays(14)->timestamp, $second->getOfficerExpiry(Officer::ADMIRAL)?->timestamp);
+        $this->assertSame(10_000, $second->getDarkMatter());
+
+        try {
+            $hire->hire($third, 'geologist', 'week');
+            $this->fail('The Dark Matter is spent.');
+        } catch (Exception $e) {
+            $this->assertSame(__('t_ingame.premium.hire_not_enough_dm'), $e->getMessage());
+        }
+        $this->assertFalse($this->player()->hasGeologist());
+        $this->assertSame(10_000, $this->player()->getDarkMatter());
+    }
+
+    /**
+     * The hire form is sent once per page: a second click on the button does nothing.
+     */
+    public function testHireFormIsSentOnce(): void
+    {
+        $this->get(route('premium.index'))->assertOk()->assertSee('if (hireSent) { return; }', false);
+    }
 }
