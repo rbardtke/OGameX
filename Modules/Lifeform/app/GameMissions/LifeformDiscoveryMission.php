@@ -94,7 +94,7 @@ class LifeformDiscoveryMission extends GameMission
         $species = $all[random_int(0, count($all) - 1)];
         $user = User::query()->whereKey($player->getId())->lockForUpdate()->firstOrFail();
         $user->lifeform_discoveries = (int)$user->lifeform_discoveries + 1;
-        $known = resolve(LifeformService::class)->discoveredSpecies($player);
+        $known = resolve(LifeformService::class)->discoveredSpecies($player, $user);
         if (!in_array($species->value, $known, true)) {
             $known[] = $species->value;
             $user->lifeforms_discovered = $known;

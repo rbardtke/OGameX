@@ -4,6 +4,7 @@ namespace Modules\Orion\Tests\Feature;
 
 use Modules\Orion\GameConstants\OrionConstants;
 use Modules\Orion\Services\ControlCentreService;
+use Modules\Orion\Services\OrionBoosterService;
 use OGame\Models\BuildingQueue;
 use OGame\Models\Enums\ResourceType;
 use OGame\Models\Planet;
@@ -177,5 +178,39 @@ class OrionPageTest extends IsolatedAccountTestCase
         $this->post('/orion/control-centre/build-request', ['_token' => csrf_token(), 'technologyId' => 4006])
             ->assertJsonPath('status', 'success');
         $this->assertSame(1, BuildingQueue::where('planet_id', $this->planetService->getPlanetId())->where('object_id', 4006)->value('object_level_target'));
+    }
+
+    /**
+     * Lists where the page expects a single value are ignored.
+     */
+    public function test_array_values_are_ignored(): void
+    {
+        $this->planetSetObjectLevel(OrionConstants::IAS_MACHINE_NAME, 3);
+        $this->planetService->setLithiumConversion(ResourceType::Crystal, 4, false);
+
+        $this->get('/orion?tab[]=x')->assertStatus(200)->assertSee('Anomaly missions');
+        $this->post('/orion/conversion', [
+            '_token' => csrf_token(),
+            'conversion' => [$this->planetService->getPlanetId() => ['resource' => ['x'], 'percent' => '7', 'active' => '1']],
+        ])->assertRedirect(route('orion.index', ['tab' => 'production']));
+
+        $this->planetService->reloadPlanet();
+        $this->assertSame(ResourceType::Crystal, $this->planetService->getLithiumConversionResource());
+        $this->assertSame(7, $this->planetService->getLithiumConversionPercent());
+    }
+
+    /**
+     * The Lithium counter runs as fast as Lithium is credited, with an active Lithium Production item.
+     */
+    public function test_lithium_counter_includes_the_production_item(): void
+    {
+        resolve(SettingsService::class)->set('economy_speed', 1);
+        $this->planetSetObjectLevel(OrionConstants::IAS_MACHINE_NAME, 10);
+        $this->planetAddResources(new Resources(0, 0, 5000, 0));
+        $this->planetService->setLithiumConversion(ResourceType::Deuterium, 10, true);
+        $this->get('/orion')->assertSee('data-per-second="' . 398 / 3600 . '"', false);
+
+        resolve(OrionBoosterService::class)->activate($this->currentUserId, 'lithium_production_epic_x2', 7);
+        $this->get('/orion')->assertSee('data-per-second="' . 2 * 398 / 3600 . '"', false);
     }
 }

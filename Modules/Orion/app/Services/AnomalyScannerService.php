@@ -17,6 +17,7 @@ use OGame\Models\Resources;
 use OGame\Models\User;
 use OGame\Services\CharacterClassService;
 use OGame\Services\ObjectService;
+use OGame\Services\PlanetLockService;
 use OGame\Services\PlanetService;
 use OGame\Services\PlayerService;
 use OGame\Services\SettingsService;
@@ -526,7 +527,8 @@ class AnomalyScannerService
      * Buy one more scan result or mission slot with resources of a planet or moon.
      *
      * The slot count is raised with a conditional update and the resources are taken with an atomic
-     * update in the same transaction, so concurrent purchases cannot pass the maximum or overdraw.
+     * update in the same transaction, so concurrent purchases cannot pass the maximum or overdraw. The planet
+     * is locked before the user row, the order everywhere else.
      *
      * @param string $kind 'scan_result' or 'mission_slot'.
      * @throws Throwable When Orion is off, the maximum is reached or the resources are short.
@@ -551,6 +553,8 @@ class AnomalyScannerService
         $price = $this->getSlotPrice($kind);
 
         DB::transaction(function () use ($user, $planet, $column, $maxExtra, $price) {
+            resolve(PlanetLockService::class)->lock($planet);
+
             $raised = User::where('id', $user->id)->where($column, '<', $maxExtra)->increment($column);
             if ($raised === 0) {
                 throw new Exception(__('t_orion.slot_max_reached'));

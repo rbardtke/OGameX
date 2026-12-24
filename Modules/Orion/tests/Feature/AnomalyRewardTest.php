@@ -4,6 +4,7 @@ namespace Modules\Orion\Tests\Feature;
 
 use Exception;
 use Illuminate\Support\Facades\Date;
+use Illuminate\Support\Facades\DB;
 use Modules\Orion\GameConstants\OrionConstants;
 use Modules\Orion\Models\Anomaly;
 use Modules\Orion\Models\AnomalyOffer;
@@ -339,5 +340,25 @@ class AnomalyRewardTest extends IsolatedAccountTestCase
     private function freshPlayer(): PlayerService
     {
         return resolve(PlayerServiceFactory::class)->make($this->currentUserId, true);
+    }
+
+    /**
+     * Collecting locks the receiving planet before the player, as every other request does.
+     */
+    public function testCollectLocksThePlanetBeforeThePlayer(): void
+    {
+        $anomaly = $this->createEarnedAnomaly();
+        User::where('id', $this->currentUserId)->update(['lithium' => 2_000_000]);
+        $player = $this->player();
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        $this->rewardService->collect($player, $anomaly->id, 1);
+        $locks = array_values(array_filter(array_column(DB::getQueryLog(), 'query'), fn (string $query): bool => str_contains($query, 'for update')));
+        DB::disableQueryLog();
+
+        $user = array_find_key($locks, fn (string $query): bool => str_contains($query, 'from `users`'));
+        $this->assertNotNull($user);
+        $this->assertStringContainsString('from `planets`', $locks[$user - 1]);
+        $this->assertStringContainsString('from `anomalies`', $locks[$user - 2]);
     }
 }

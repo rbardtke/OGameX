@@ -532,7 +532,8 @@ PvP takeover, co-op split.
 
 Live items, 7, 30 or 90 days, bought with Dark Matter. OGameX stores the active ones per player
 (`orion_boosters`, `OrionBoosterService`); there is no shop page yet, so they are activated with
-`php artisan ogamex:dev:orion-booster` or for a run with `ogamex:dev:orion-run --boosters=highest`.
+`php artisan ogamex:dev:orion-booster` or for a run with `ogamex:dev:orion-run --boosters=highest` (a run is only
+saved with `--commit`, and a production server refuses it without `--force`).
 
 | Item | Effect | Known tiers |
 |---|---|---|

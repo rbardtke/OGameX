@@ -62,10 +62,10 @@ use Throwable;
  *   production and finish queues at the moved clock) is switched off during the run.
  *
  * The whole run is one transaction. At the end the rows it wrote are shifted back so that it seems to have
- * happened over the time just past, the stock invariants are checked, and only then is it committed (never
- * with --dry-run).
+ * happened over the time just past, the stock invariants are checked, and only then is it committed, and only with
+ * --commit. The account's rows stay locked until the run ends, so a production server needs --force.
  */
-#[Description('Fast-forward Orion for an account until its Lithium stock is spent (dev tool).')]
+#[Description('Fast-forward Orion for an account until its Lithium stock is spent and report it; saved only with --commit (dev tool).')]
 #[Signature('ogamex:dev:orion-run
                             {username : The account to play}
                             {--pvp-share=0.9 : Share of the started missions that should be PvP}
@@ -81,7 +81,9 @@ use Throwable;
                             {--simulator= : URL of an external battle simulator for the pre-simulations (POST the battle engine\'s input as JSON, answers each side\'s surviving units); battles run in parallel there}
                             {--seed=0 : Seed for the offer and wave generators, so runs draw the same offers (0: random)}
                             {--compare=0 : Instead of playing, price one fleet, a fleet per wave and reinforcing on this many scanned combat offers (changes nothing)}
-                            {--dry-run : Play it and report, then roll everything back}')]
+                            {--commit : Save the run: the account spends its Lithium and fuel, loses ships and gets the rewards. Without it everything is rolled back after the report}
+                            {--dry-run : Roll everything back, also with --commit}
+                            {--force : Allow the run on a production server}')]
 class OrionRun extends Command
 {
     /**
@@ -201,6 +203,11 @@ class OrionRun extends Command
 
     public function handle(): int
     {
+        if (app()->environment('production') && !$this->option('force')) {
+            $this->error('This plays a real account and locks it for the whole run. Add --force to run it on a production server.');
+            return self::FAILURE;
+        }
+
         $user = User::where('username', self::text($this->argument('username')))->first();
         if ($user === null) {
             $this->error('User not found.');
@@ -210,7 +217,7 @@ class OrionRun extends Command
         $this->rewardResources = new Resources(0, 0, 0, 0);
         $this->reaperHarvest = new Resources(0, 0, 0, 0);
         $this->recycled = new Resources(0, 0, 0, 0);
-        $dryRun = (bool)$this->option('dry-run');
+        $save = $this->option('commit') && !$this->option('dry-run');
         $this->simulatorUrl = trim(self::text($this->option('simulator')));
         $range = (int)$this->option('range');
         if (!in_array($range, OrionConstants::SCAN_RANGES, true)) {
@@ -256,7 +263,7 @@ class OrionRun extends Command
                 $this->line('Added ' . number_format($fuel) . ' deuterium to ' . $main->getPlanetName() . ' [' . $main->getPlanetCoordinates()->asString() . '].');
             }
 
-            // Boosters for the run (rolled back with it on --dry-run).
+            // Boosters for the run (rolled back with it without --commit).
             foreach ($boosters as $item) {
                 resolve(OrionBoosterService::class)->activate($this->userId, $item, 90);
                 $this->line('Activated Orion booster ' . $item . ' for 90 days.');
@@ -303,13 +310,13 @@ class OrionRun extends Command
                 return self::FAILURE;
             }
 
-            if ($dryRun) {
-                DB::rollBack();
-                $this->info('Dry run: rolled back.');
-            } else {
+            if ($save) {
                 DB::commit();
                 $committed = true;
                 $this->info('Committed.');
+            } else {
+                DB::rollBack();
+                $this->info('Dry run: rolled back. Add --commit to save a run.');
             }
         } catch (Throwable $e) {
             if (!$committed) {

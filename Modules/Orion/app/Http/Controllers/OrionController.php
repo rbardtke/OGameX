@@ -78,7 +78,7 @@ class OrionController extends OGameController
 
         // Tabs as on live: Missions | Lithium Production | Scanner | Control Centre ('overview' was the old
         // combined first tab).
-        $tab = (string)$request->query('tab', 'missions');
+        $tab = $request->query('tab');
         if ($tab === 'overview') {
             $tab = 'production';
         }
@@ -150,7 +150,8 @@ class OrionController extends OGameController
                 continue;
             }
 
-            $resource = ResourceType::tryFrom((string)($planetSettings['resource'] ?? '')) ?? $planet->getLithiumConversionResource();
+            $resource = $planetSettings['resource'] ?? null;
+            $resource = (is_string($resource) ? ResourceType::tryFrom($resource) : null) ?? $planet->getLithiumConversionResource();
             $this->conversionService->configure($planet, $resource, $percent, $active);
             if ($active && $percent > 0) {
                 // Directives: a Lithium conversion started.
@@ -440,14 +441,14 @@ class OrionController extends OGameController
     }
 
     /**
-     * Lithium made per hour by the planets that convert now.
+     * Lithium credited per hour by the planets that convert now, with an active Lithium Production item.
      */
     private function getLithiumPerHourNow(PlayerService $player): float
     {
         $total = 0.0;
         foreach ($player->planets->allPlanets() as $planet) {
             if ($this->conversionService->isConverting($planet)) {
-                $total += $this->conversionService->getLithiumPerHour($planet);
+                $total += $this->conversionService->getCreditedLithiumPerHour($planet);
             }
         }
 

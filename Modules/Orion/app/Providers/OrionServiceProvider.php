@@ -102,6 +102,7 @@ class OrionServiceProvider extends ModuleServiceProvider
      */
     protected function configureSchedules(Schedule $schedule): void
     {
-        $schedule->command(ProcessAnomalies::class)->everyMinute()->withoutOverlapping();
+        // Five minutes: the lock of a scheduler that was killed ends soon (see routes/console.php).
+        $schedule->command(ProcessAnomalies::class)->everyMinute()->withoutOverlapping(5);
     }
 }

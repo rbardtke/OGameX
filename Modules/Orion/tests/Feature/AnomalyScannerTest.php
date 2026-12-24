@@ -3,6 +3,7 @@
 namespace Modules\Orion\Tests\Feature;
 
 use Exception;
+use Illuminate\Support\Facades\DB;
 use Modules\Orion\GameConstants\OrionConstants;
 use Modules\Orion\Models\AnomalyOffer;
 use Modules\Orion\Services\AnomalyOfferGenerator;
@@ -350,5 +351,26 @@ class AnomalyScannerTest extends IsolatedAccountTestCase
         }
 
         return $share > 0 && $share < 1 ? $ships / $offer->waves : $share;
+    }
+
+    /**
+     * A slot locks the planet that pays before the player, as every other request does.
+     */
+    public function testBuyingASlotLocksThePlanetBeforeThePlayer(): void
+    {
+        $this->enableOrion();
+        $this->planetAddResources(new Resources(4_000_000, 2_000_000, 1_000_000, 0));
+        $player = $this->player();
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        $this->scanner->buySlot($player, $this->planetService, 'mission_slot');
+        $queries = array_column(DB::getQueryLog(), 'query');
+        DB::disableQueryLog();
+
+        $planet = array_find_key($queries, fn (string $query): bool => str_contains($query, 'from `planets`') && str_contains($query, 'for update'));
+        $user = array_find_key($queries, fn (string $query): bool => str_starts_with($query, 'update `users`'));
+        $this->assertNotNull($planet);
+        $this->assertNotNull($user);
+        $this->assertLessThan($user, $planet);
     }
 }

@@ -397,4 +397,27 @@ class LithiumConversionTest extends IsolatedAccountTestCase
             'expires_at' => $now + $endHour * 3600,
         ]);
     }
+
+    /**
+     * A planet nobody opens converts until vacation mode starts, not during it, and again from its end on.
+     */
+    public function test_unvisited_planet_does_not_convert_during_vacation_mode(): void
+    {
+        $this->convertDeuteriumFrozen();
+        $player = $this->planetService->getPlayer();
+        $this->assertNotNull($player);
+
+        $this->travel(1)->hours();
+        $player->activateVacationMode();
+        $this->assertSame(398, $this->getLithium());
+
+        $this->travel(72)->hours();
+        $player->deactivateVacationMode();
+        $this->assertSame(398, $this->getLithium());
+
+        $this->travel(1)->hours();
+        $this->planetService->update();
+        $this->assertSame(2 * 398, $this->getLithium());
+        $this->assertEqualsWithDelta(5000 - 2 * 398, $this->planetService->deuterium()->get(), 1e-6);
+    }
 }

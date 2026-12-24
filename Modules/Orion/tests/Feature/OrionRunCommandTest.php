@@ -11,6 +11,7 @@ use OGame\Models\Planet;
 use OGame\Models\Resources;
 use OGame\Models\User;
 use OGame\Services\SettingsService;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\IsolatedAccountTestCase;
 use Tests\OverridesModuleStatuses;
 
@@ -53,7 +54,7 @@ class OrionRunCommandTest extends IsolatedAccountTestCase
         $crystalBefore = (float)Planet::where('id', $this->planetService->getPlanetId())->value('crystal');
         $metalBefore = (float)Planet::where('id', $this->planetService->getPlanetId())->value('metal');
 
-        $exit = Artisan::call('ogamex:dev:orion-run', ['username' => (string)User::where('id', $this->currentUserId)->value('username'), '--max-missions' => 1, '--pvp-share' => 0, '--max-rescans' => 60, '--max-empty-scans' => 60]);
+        $exit = Artisan::call('ogamex:dev:orion-run', ['username' => (string)User::where('id', $this->currentUserId)->value('username'), '--max-missions' => 1, '--pvp-share' => 0, '--max-rescans' => 60, '--max-empty-scans' => 60, '--commit' => true]);
         $output = Artisan::output();
 
         $this->assertSame(0, $exit, $output);
@@ -72,11 +73,15 @@ class OrionRunCommandTest extends IsolatedAccountTestCase
     }
 
     /**
-     * A dry run reports and rolls everything back.
+     * Without --commit, and with --dry-run in any case, a run reports and rolls everything back.
+     *
+     * @param array<string, bool> $options
      */
-    public function testDryRunChangesNothing(): void
+    #[TestWith([[]])]
+    #[TestWith([['--commit' => true, '--dry-run' => true]])]
+    public function testRunIsOnlySavedOnRequest(array $options): void
     {
-        $exit = Artisan::call('ogamex:dev:orion-run', ['username' => (string)User::where('id', $this->currentUserId)->value('username'), '--max-missions' => 1, '--pvp-share' => 0, '--dry-run' => true]);
+        $exit = Artisan::call('ogamex:dev:orion-run', ['username' => (string)User::where('id', $this->currentUserId)->value('username'), '--max-missions' => 1, '--pvp-share' => 0] + $options);
         $output = Artisan::output();
 
         $this->assertSame(0, $exit, $output);
@@ -85,5 +90,25 @@ class OrionRunCommandTest extends IsolatedAccountTestCase
         $this->assertSame(1_000_000, (int)User::where('id', $this->currentUserId)->value('lithium'));
         $this->assertSame(0, Anomaly::where('user_id', $this->currentUserId)->count());
         $this->assertSame(3000, (int)Planet::where('id', $this->planetService->getPlanetId())->value('large_cargo'));
+    }
+
+    /**
+     * A production server refuses the run without --force, before anything of the account is touched.
+     */
+    public function testProductionServerNeedsForce(): void
+    {
+        $this->app['env'] = 'production';
+        $username = (string)User::where('id', $this->currentUserId)->value('username');
+        $options = ['username' => $username, '--max-missions' => 1, '--pvp-share' => 0];
+        $updated = Planet::where('id', $this->planetService->getPlanetId())->value('time_last_update');
+        $this->travel(1)->hours();
+
+        $this->assertSame(1, Artisan::call('ogamex:dev:orion-run', $options + ['--commit' => true]));
+        $this->assertStringContainsString('--force', Artisan::output());
+        $this->assertSame($updated, Planet::where('id', $this->planetService->getPlanetId())->value('time_last_update'));
+        $this->assertSame(1_000_000, (int)User::where('id', $this->currentUserId)->value('lithium'));
+
+        $this->assertSame(0, Artisan::call('ogamex:dev:orion-run', $options + ['--force' => true]));
+        $this->assertStringContainsString('rolled back', Artisan::output());
     }
 }

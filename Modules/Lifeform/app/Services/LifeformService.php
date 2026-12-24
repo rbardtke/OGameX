@@ -480,27 +480,29 @@ class LifeformService
         $populationService = resolve(LifeformPopulationService::class);
         $tiers = $populationService->getTierPopulations($planet);
         $levels = [];
-        $picks = $this->getSlotPicks($planet, $this->getSpecies($planet));
-        // Live: while a tier has an empty slot (after a reset), the tiers after it give no bonuses.
-        $firstOpenTier = 4;
-        foreach ($picks as $slot => $objectId) {
-            if ($objectId === 0) {
-                $firstOpenTier = min($firstOpenTier, LifeformSpecies::tierOfSlot($slot));
-            }
-        }
-        foreach ($picks as $slot => $objectId) {
+        foreach ($this->slotsWithBonuses($this->getSlotPicks($planet, $this->getSpecies($planet))) as $slot => $objectId) {
             // A slot without the population of its tier is deactivated (its level is kept).
-            if (!$populationService->isSlotPopulated($tiers, $slot)) {
-                continue;
+            if ($populationService->isSlotPopulated($tiers, $slot)) {
+                $levels[$objectId] = $planet->getLifeformLevel($objectId);
             }
-            if ($objectId === 0 || LifeformSpecies::tierOfSlot($slot) > $firstOpenTier) {
-                // An empty slot (its tier was reset) has no research; later tiers wait for it.
-                continue;
-            }
-            $levels[$objectId] = $planet->getLifeformLevel($objectId);
         }
 
         return $levels;
+    }
+
+    /**
+     * The slots of a planet's slot set whose research counts, whatever its population. An empty slot (its tier was
+     * reset) has none, and while a tier has an empty slot, the tiers after it give no bonuses.
+     *
+     * @param array<int, int> $picks Slot => research id (0: empty), of all 18 slots.
+     * @return array<int, int> Slot => research id.
+     */
+    private function slotsWithBonuses(array $picks): array
+    {
+        $emptySlots = array_keys($picks, 0, true);
+        $lastTier = $emptySlots === [] ? PHP_INT_MAX : LifeformSpecies::tierOfSlot(min($emptySlots));
+
+        return array_filter($picks, fn (int $objectId, int $slot): bool => $objectId !== 0 && LifeformSpecies::tierOfSlot($slot) <= $lastTier, ARRAY_FILTER_USE_BOTH);
     }
 
     /**
@@ -756,11 +758,13 @@ class LifeformService
      * Species the player has discovered. Until discoveries are tracked: the species of their planets and those they
      * have experience with.
      *
+     * @param PlayerService $player
+     * @param User|null $user The player's locked row, when the list is changed afterwards.
      * @return array<int, int>
      */
-    public function discoveredSpecies(PlayerService $player): array
+    public function discoveredSpecies(PlayerService $player, User|null $user = null): array
     {
-        $user = $player->getUser();
+        $user ??= $player->getUser();
         if (is_array($user->lifeforms_discovered)) {
             return array_values(array_map('intval', $user->lifeforms_discovered));
         }
@@ -877,33 +881,37 @@ class LifeformService
 
     /**
      * Add experience to a species: level L to L+1 needs 900 × (L+1) XP (live), up to the maximum level. Returns the
-     * levels gained.
+     * levels gained. Locks the user row: two finds can be processed at the same time.
      */
     public function addXp(PlayerService $player, LifeformSpecies $species, int $xp): int
     {
         if ($species === LifeformSpecies::None || $xp <= 0) {
             return 0;
         }
-        $row = UserLifeformXp::query()->firstOrCreate(['user_id' => $player->getId(), 'species' => $species->value], ['level' => 0, 'xp' => 0]);
-        $level = (int)$row->level;
-        $points = (int)$row->xp + $xp;
-        $gained = 0;
-        while ($level < self::XP_MAX_LEVEL && $points >= 900 * ($level + 1)) {
-            $points -= 900 * ($level + 1);
-            $level++;
-            $gained++;
-        }
-        $row->xp = $level >= self::XP_MAX_LEVEL ? 0 : $points;
-        if ($gained > 0) {
+
+        return DB::transaction(function () use ($player, $species, $xp): int {
+            User::query()->whereKey($player->getId())->lockForUpdate()->firstOrFail();
+            // Read with a lock: a plain read could return older data when the transaction already read something before.
+            $key = ['user_id' => $player->getId(), 'species' => $species->value];
+            $row = UserLifeformXp::query()->where($key)->lockForUpdate()->first() ?? new UserLifeformXp($key + ['level' => 0, 'xp' => 0]);
+            $level = (int)$row->level;
+            $points = (int)$row->xp + $xp;
+            $gained = 0;
+            while ($level < self::XP_MAX_LEVEL && $points >= 900 * ($level + 1)) {
+                $points -= 900 * ($level + 1);
+                $level++;
+                $gained++;
+            }
+            $row->xp = $level >= self::XP_MAX_LEVEL ? 0 : $points;
             $row->level = $level;
             $row->save();
-            $player->setLifeformXpLevel($species, $level);
-            $this->refreshEmpireProduction($player, (int)Date::now()->timestamp);
-        } else {
-            $row->save();
-        }
+            if ($gained > 0) {
+                $player->setLifeformXpLevel($species, $level);
+                $this->refreshEmpireProduction($player, (int)Date::now()->timestamp);
+            }
 
-        return $gained;
+            return $gained;
+        });
     }
 
     /**
@@ -1049,11 +1057,14 @@ class LifeformService
                 $planetLevels[$planetSpecies->buildingId(4)] ?? 0,
                 $planetLevels[$planetSpecies->buildingId(5)] ?? 0
             );
+            $slots = [];
             for ($slot = 1; $slot <= LifeformSpecies::RESEARCH_SLOT_COUNT; $slot++) {
+                $slots[$slot] = $picks[$planetId][$planetSpecies->value][$slot] ?? $planetSpecies->researchId($slot);
+            }
+            foreach ($this->slotsWithBonuses($slots) as $slot => $researchId) {
                 if (!$populationService->isSlotPopulated($tiers, $slot)) {
                     continue;
                 }
-                $researchId = $picks[$planetId][$planetSpecies->value][$slot] ?? $planetSpecies->researchId($slot);
                 $level = $planetLevels[$researchId] ?? 0;
                 if ($level <= 0) {
                     continue;
@@ -1292,7 +1303,8 @@ class LifeformService
 
     /**
      * Recalculate production on the player's other planets after an empire-wide lifeform change (research level,
-     * slot pick, species, XP, tech boost). Each planet first accrues until $at at its old rates.
+     * slot pick, species, XP, tech boost). Each planet is first brought up to $at: its buildings and lifeform levels
+     * that ended before count from their own end on.
      *
      * Runs after the current transaction commits, and locks one planet at a time, so it never holds two planet
      * locks at once (no lock-order deadlock with planet updates or fleet processing).
@@ -1317,8 +1329,8 @@ class LifeformService
                 }
 
                 DB::transaction(function () use ($planet, $at) {
-                    $this->lockPlanet($planet);
-                    $this->refreshPlanetProduction($planet, $at);
+                    $planet->updateUntil($at);
+                    $planet->updateResourceProductionStats();
                 });
             }
         });

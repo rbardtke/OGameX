@@ -9,8 +9,10 @@ use OGame\Enums\LifeformQueueKind;
 use OGame\Enums\LifeformSpecies;
 use OGame\Factories\PlayerServiceFactory;
 use OGame\GameObjects\Models\Enums\LifeformEffectType;
+use OGame\Models\BuildingQueue;
 use OGame\Models\Planet;
 use OGame\Models\Resources;
+use OGame\Services\BuildingQueueService;
 use OGame\Services\ObjectService;
 use OGame\Services\PlanetService;
 use OGame\Services\PlayerService;
@@ -227,5 +229,42 @@ class LifeformProductionTest extends IsolatedAccountTestCase
         $row = Planet::find($this->planetService->getPlanetId());
         $this->assertNotNull($row);
         $this->assertEqualsWithDelta($basic + $base * 1.006, $row->metal_production, 1e-6);
+    }
+
+    /**
+     * An empire-wide change counts a building that ended before it on a planet nobody opened since: its production from
+     * its end on is not lost.
+     */
+    public function testEmpireWideChangeCountsBuildingsThatEndedOnOtherPlanets(): void
+    {
+        $this->setUpMines($this->planetService);
+        $this->planetService->addResources(new Resources(100000, 100000, 0, 0));
+        $this->planetService->update();
+        resolve(BuildingQueueService::class)->add($this->planetService, 1);
+        $planet = $this->planet($this->planetService->getPlanetId());
+        $start = (int)$planet->getUpdatedAt()->timestamp;
+        $metal = $planet->metal()->get();
+        $oldRate = $planet->getMetalProductionPerHour();
+        BuildingQueue::where('planet_id', $planet->getPlanetId())->update(['time_end' => $start + 3600]);
+
+        // Three hours later a research ended on the other planet, and an hour after that the player opens that one.
+        $second = $this->planet($this->second()->getPlanetId());
+        $second->setLifeformSpecies(LifeformSpecies::Rocktal);
+        $second->addResources(new Resources(10000000, 10000000, 10000000, 0));
+        $queue = resolve(LifeformQueueService::class);
+        $queue->add($second, 12207);
+        $item = $queue->getCurrentItem($second, LifeformQueueKind::Research);
+        $this->assertNotNull($item);
+        $item->time_end = $start + 4 * 3600;
+        $item->save();
+        $this->travelTo(Date::createFromTimestamp($start + 5 * 3600));
+        $this->planet($second->getPlanetId())->update();
+
+        $row = Planet::find($planet->getPlanetId());
+        $this->assertNotNull($row);
+        $this->assertSame(11, (int)$row->metal_mine);
+        $this->assertSame($start + 4 * 3600, (int)$row->time_last_update);
+        $this->assertGreaterThan($oldRate, $row->metal_production);
+        $this->assertEqualsWithDelta($metal + $oldRate + 3 * $row->metal_production, $row->metal, 1);
     }
 }

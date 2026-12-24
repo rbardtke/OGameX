@@ -2,15 +2,18 @@
 
 namespace Modules\Lifeform\Tests\Feature;
 
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Modules\Lifeform\GameConstants\ArtefactShopConstants;
 use Modules\Lifeform\GameConstants\DiscoveryConstants;
 use Modules\Lifeform\GameMessages\LifeformDiscoveryReport;
+use Modules\Lifeform\GameMissions\LifeformDiscoveryMission;
 use Modules\Lifeform\Services\ArtefactShopService;
 use Modules\Lifeform\Services\DiscoveryService;
 use Modules\Lifeform\Services\LifeformService;
 use OGame\Enums\LifeformSpecies;
+use OGame\Factories\GameMissionFactory;
 use OGame\Models\FleetMission;
 use OGame\Models\Message;
 use OGame\Models\Planet\Coordinate;
@@ -22,6 +25,7 @@ use OGame\Models\UserLifeformXp;
 use OGame\Services\FleetMissionService;
 use OGame\Services\PlayerService;
 use OGame\Services\SettingsService;
+use ReflectionMethod;
 use RuntimeException;
 use Tests\IsolatedAccountTestCase;
 
@@ -301,5 +305,84 @@ class LifeformDiscoveryTest extends IsolatedAccountTestCase
 
         $this->assertStringContainsString('from `planets`', $locks[0]);
         $this->assertStringContainsString('from `users`', $locks[1]);
+    }
+
+    /**
+     * A species another request found after this one loaded the player stays discovered.
+     */
+    public function testFindKeepsSpeciesFoundInTheMeantime(): void
+    {
+        $player = $this->player();
+        $player->getUser()->lifeforms_discovered = [];
+        $player->getUser()->save();
+        $found = [LifeformSpecies::Humans->value, LifeformSpecies::Rocktal->value, LifeformSpecies::Mechas->value];
+        $row = User::query()->findOrFail($this->currentUserId);
+        $row->lifeforms_discovered = $found;
+        $row->save();
+
+        $mission = GameMissionFactory::getMissionById(DiscoveryConstants::MISSION_TYPE, []);
+        $this->assertInstanceOf(LifeformDiscoveryMission::class, $mission);
+        new ReflectionMethod($mission, 'findLifeform')->invoke($mission, $player);
+
+        $this->assertSame([], array_diff($found, (array)$row->refresh()->lifeforms_discovered));
+    }
+
+    /**
+     * Experience is read after the player is locked, and as it is now (not as the transaction first saw it).
+     */
+    public function testExperienceIsReadUnderTheLock(): void
+    {
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        resolve(LifeformService::class)->addXp($this->player(), LifeformSpecies::Kaelesh, 100);
+        $queries = array_column(DB::getQueryLog(), 'query');
+        DB::disableQueryLog();
+
+        $this->assertMatchesRegularExpression('/from `users` .* for update$/', $queries[0]);
+        $this->assertMatchesRegularExpression('/from `user_lifeform_xp` .* for update$/', $queries[1]);
+    }
+
+    /**
+     * The position and the fleet slots are checked with the player locked: a mission another request sent in the
+     * meantime counts, and nothing is paid.
+     */
+    public function testLimitsAreCheckedWithThePlayerLocked(): void
+    {
+        $this->unlock();
+        $discovery = resolve(DiscoveryService::class);
+        $first = $discovery->send($this->player(), $this->planetService, $this->target(1));
+        $metal = $this->planetService->metal()->get();
+
+        $sent = false;
+        DB::listen(function (QueryExecuted $query) use (&$sent, $first): void {
+            if (!$sent && str_contains($query->sql, 'from `users`') && str_contains($query->sql, 'for update')) {
+                $sent = true;
+                $other = $first->replicate();
+                $other->system_to = 2;
+                $other->save();
+            }
+        });
+        try {
+            $discovery->send($this->player(), $this->planetService, $this->target(2));
+            $this->fail('The position was explored twice.');
+        } catch (RuntimeException $e) {
+            $this->assertSame(__('t_ingame.galaxy.discovery_underway'), $e->getMessage());
+        }
+        $this->planetService->reloadPlanet();
+        $this->assertEqualsWithDelta($metal, $this->planetService->metal()->get(), 1);
+    }
+
+    /**
+     * Nothing is sent in vacation mode.
+     */
+    public function testNoMissionInVacationMode(): void
+    {
+        $this->unlock();
+        $this->player()->getUser()->vacation_mode = true;
+        $this->player()->getUser()->save();
+
+        $this->assertSame(__('You cannot send missions while in vacation mode!'), resolve(DiscoveryService::class)->status($this->player(), $this->planetService, $this->target(1)));
+        $this->expectException(RuntimeException::class);
+        resolve(DiscoveryService::class)->send($this->player(), $this->planetService, $this->target(1));
     }
 }

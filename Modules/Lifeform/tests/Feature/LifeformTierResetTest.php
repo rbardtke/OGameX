@@ -8,6 +8,8 @@ use Modules\Lifeform\Models\LifeformQueue;
 use Modules\Lifeform\Services\LifeformQueueService;
 use Modules\Lifeform\Services\LifeformService;
 use OGame\Enums\LifeformSpecies;
+use OGame\Factories\PlayerServiceFactory;
+use OGame\GameObjects\Models\Enums\LifeformEffectType;
 use OGame\Models\Resources;
 use OGame\Models\User;
 use OGame\Services\SettingsService;
@@ -241,5 +243,64 @@ class LifeformTierResetTest extends IsolatedAccountTestCase
             ->assertSee(__('t_lifeforms.page.select_technology', ['slot' => 1]))
             ->assertSee(__('t_lifeforms.page.restore_tier'))
             ->assertSee(__('t_lifeforms.page.random_technology'));
+    }
+
+    /**
+     * While a tier has an empty slot, the research of the tiers after it gives no bonuses; that of the tiers before it
+     * and of its own filled slots does.
+     */
+    public function testTiersAfterAnEmptySlotGiveNoBonuses(): void
+    {
+        foreach ([12201 => 7, 12207 => 10, 12213 => 4] as $research => $level) {
+            $this->planetService->setLifeformLevel($research, $level);
+        }
+        $this->assertSame([12201, 12207, 12213], $this->researchWithBonuses());
+        $this->assertEqualsWithDelta(0.008, $this->metalBonus(), 1e-12);
+
+        $this->lifeforms->resetTier($this->planetService, 1);
+        $this->assertSame([], $this->researchWithBonuses());
+        $this->assertSame(0.0, $this->metalBonus());
+
+        foreach (range(1, 5) as $slot) {
+            $this->lifeforms->pickResearch($this->planetService, $slot, 12200 + $slot);
+        }
+        $this->assertSame([12201], $this->researchWithBonuses());
+
+        $this->lifeforms->pickResearch($this->planetService, 6, 12206);
+        $this->assertSame([12201, 12207, 12213], $this->researchWithBonuses());
+        $this->assertEqualsWithDelta(0.008, $this->metalBonus(), 1e-12);
+
+        $this->lifeforms->resetTier($this->planetService, 2);
+        $this->assertSame([12201], $this->researchWithBonuses());
+    }
+
+    /**
+     * A planet whose population only fills tier 1 keeps the bonuses of tier 1.
+     */
+    public function testOnlyTierOneUnlockedKeepsItsBonuses(): void
+    {
+        resolve(SettingsService::class)->set('lifeform_population_required', 1);
+        $this->planetService->setLifeformLevel(12201, 7);
+        $this->planetService->setLifeformLevel(12207, 10);
+        $this->planetService->setLifeformPopulationAndFood(2000000, 0);
+
+        $this->assertSame([12201], $this->researchWithBonuses());
+    }
+
+    /**
+     * @return array<int, int>
+     */
+    private function researchWithBonuses(): array
+    {
+        $research = array_keys($this->lifeforms->getResearchWeights(resolve(PlayerServiceFactory::class)->make($this->currentUserId, true)));
+        // The levels shown on the planet follow the same rule.
+        $this->assertSame($research, array_keys(array_filter($this->lifeforms->getActiveResearchLevels($this->planetService))));
+
+        return $research;
+    }
+
+    private function metalBonus(): float
+    {
+        return $this->lifeforms->sumResearchEffect(resolve(PlayerServiceFactory::class)->make($this->currentUserId, true), LifeformEffectType::MetalProduction);
     }
 }

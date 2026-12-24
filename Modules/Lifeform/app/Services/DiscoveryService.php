@@ -16,7 +16,6 @@ use OGame\Models\Resources;
 use OGame\Models\User;
 use OGame\Services\DirectiveService;
 use OGame\Services\FleetMissionService;
-use OGame\Services\PlanetLockService;
 use OGame\Services\PlanetService;
 use OGame\Services\PlayerService;
 use OGame\Services\SettingsService;
@@ -75,6 +74,9 @@ class DiscoveryService
         if (!$this->unlocked($player)) {
             return __('t_ingame.galaxy.discovery_locked');
         }
+        if ($player->isInVacationMode()) {
+            return __('You cannot send missions while in vacation mode!');
+        }
         if ($target->position < 1 || $target->position > 15
             || $target->galaxy < UniverseConstants::MIN_GALAXY || $target->galaxy > $this->settingsService->numberOfGalaxies()
             || $target->system < UniverseConstants::MIN_SYSTEM || $target->system > $this->settingsService->numberOfSystems()) {
@@ -106,15 +108,20 @@ class DiscoveryService
     public function send(PlayerService $player, PlanetService $from, Coordinate $target, int|null $now = null): FleetMission
     {
         $now ??= (int)Date::now()->timestamp;
-        $status = $this->status($player, $from, $target, $now);
-        if ($status !== true) {
-            throw new RuntimeException($status);
-        }
+        $targetPlanet = Planet::query()->where('galaxy', $target->galaxy)->where('system', $target->system)->where('planet', $target->position)
+            ->where('planet_type', PlanetType::Planet->value)->first();
 
-        return DB::transaction(function () use ($player, $from, $target, $now): FleetMission {
-            // The planet pays, and planets are locked before the player, as everywhere else.
-            resolve(PlanetLockService::class)->lock($from);
+        return DB::transaction(function () use ($player, $from, $target, $targetPlanet, $now): FleetMission {
+            // Planets are locked before the player, as everywhere else: the one that pays, and the target, which saving
+            // the mission locks as well (foreign key).
+            Planet::query()->whereIn('id', array_filter([$from->getPlanetId(), $targetPlanet?->id]))->orderBy('id')->lockForUpdate()->get(['id']);
             $user = User::query()->whereKey($player->getId())->lockForUpdate()->firstOrFail();
+            $from->reloadPlanet(true);
+            // Checked with the player locked: another mission can have taken the position or the last fleet slot.
+            $status = $this->status($player, $from, $target, $now);
+            if ($status !== true) {
+                throw new RuntimeException($status);
+            }
             // During an Artefact Shop event the bonus missions are used first.
             $shop = resolve(ArtefactShopService::class);
             $bonus = $shop->bonusMissionsLeft($user, $now) > 0;
@@ -132,8 +139,6 @@ class DiscoveryService
             }
             $user->save();
 
-            $targetPlanet = Planet::query()->where('galaxy', $target->galaxy)->where('system', $target->system)->where('planet', $target->position)
-                ->where('planet_type', PlanetType::Planet->value)->first();
             $mission = new FleetMission();
             $mission->user_id = $player->getId();
             $mission->mission_type = DiscoveryConstants::MISSION_TYPE;
