@@ -122,8 +122,8 @@ class MilitaryStatisticsService
     public function addLostPoints(User $user, int $points): void
     {
         if ($points > 0) {
-            $user->military_units_lost_points += $points;
-            $user->save();
+            // In the database: several missions of one player can end at the same time.
+            User::whereKey($user->id)->increment('military_units_lost_points', $points);
         }
     }
 
@@ -138,8 +138,7 @@ class MilitaryStatisticsService
     public function addDestroyedPoints(User $user, int $points): void
     {
         if ($points > 0) {
-            $user->military_units_destroyed_points += $points;
-            $user->save();
+            User::whereKey($user->id)->increment('military_units_destroyed_points', $points);
         }
     }
 }

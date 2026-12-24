@@ -4,6 +4,7 @@ namespace OGame\Services;
 
 use Exception;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 use OGame\Factories\GameMessageFactory;
 use OGame\GameMessages\Abstracts\GameMessage;
@@ -38,6 +39,11 @@ class MessageService
      * Longest comment that can go with a shared report (as alliance broadcasts).
      */
     public const int SHARE_TEXT_MAX_LENGTH = 2000;
+
+    /**
+     * How many players a report can be shared with by name at once ("all players" is not limited).
+     */
+    public const int SHARE_MAX_NAMED_PLAYERS = 20;
 
     /**
      * Messages that can be shared (reports, also ones shared with the player), by key: the report column they point
@@ -453,25 +459,30 @@ class MessageService
      */
     public function setFavourite(int $messageId, bool $favourite): array
     {
-        $message = Message::where('id', $messageId)
-            ->where('user_id', $this->player->getId())
-            ->first();
-        if ($message === null) {
-            return ['result' => false, 'reason' => __('t_ingame.messages.error_occurred')];
-        }
+        return DB::transaction(function () use ($messageId, $favourite): array {
+            // One change at a time per player: the free slots are counted before one is taken.
+            User::whereKey($this->player->getId())->lockForUpdate()->first();
 
-        if ($message->favourite === $favourite) {
+            $message = Message::where('id', $messageId)
+                ->where('user_id', $this->player->getId())
+                ->first();
+            if ($message === null) {
+                return ['result' => false, 'reason' => __('t_ingame.messages.error_occurred')];
+            }
+
+            if ($message->favourite === $favourite) {
+                return ['result' => true];
+            }
+
+            if ($favourite && $this->messagesInTab('favorites')->count() >= $this->getFavouriteSlots()) {
+                return ['result' => false, 'reason' => __('t_ingame.messages.favourites_full')];
+            }
+
+            $message->favourite = $favourite;
+            $message->save();
+
             return ['result' => true];
-        }
-
-        if ($favourite && $this->messagesInTab('favorites')->count() >= $this->getFavouriteSlots()) {
-            return ['result' => false, 'reason' => __('t_ingame.messages.favourites_full')];
-        }
-
-        $message->favourite = $favourite;
-        $message->save();
-
-        return ['result' => true];
+        });
     }
 
     /**
@@ -538,7 +549,7 @@ class MessageService
             throw new RuntimeException(__('t_ingame.messages.share_text_too_long', ['max' => self::SHARE_TEXT_MAX_LENGTH]));
         }
 
-        $userIds = [];
+        $names = [];
         $allPlayers = false;
         foreach ($recipients as $recipient) {
             if (!is_string($recipient) || trim($recipient) === '') {
@@ -548,13 +559,18 @@ class MessageService
             // "all players": the field's default chip ('all'), or the words typed in as a tag.
             if ($recipient === 'all' || mb_strtolower(trim($recipient)) === mb_strtolower(__('t_ingame.messages.all_players'))) {
                 $allPlayers = true;
-                foreach (array_keys($this->getAllianceMembersToShareWith()) as $userId) {
-                    $userIds[$userId] = true;
-                }
                 continue;
             }
 
-            $name = trim($recipient);
+            $names[mb_strtolower(trim($recipient))] = trim($recipient);
+        }
+
+        if (count($names) > self::SHARE_MAX_NAMED_PLAYERS) {
+            throw new RuntimeException(__('t_ingame.messages.share_too_many_players', ['max' => self::SHARE_MAX_NAMED_PLAYERS]));
+        }
+
+        $userIds = $allPlayers ? array_fill_keys(array_keys($this->getAllianceMembersToShareWith()), true) : [];
+        foreach ($names as $name) {
             $userId = User::where('username', $name)->value('id');
             if ($userId === null) {
                 // The page shows the message as HTML.

@@ -4,7 +4,6 @@ namespace Tests\Unit;
 
 use OGame\GameObjects\Models\Enums\GameObjectType;
 use OGame\GameObjects\Models\Units\UnitCollection;
-use OGame\Models\User;
 use OGame\Services\MilitaryStatisticsService;
 use OGame\Services\ObjectService;
 use Tests\UnitTestCase;
@@ -138,63 +137,5 @@ class MilitaryStatisticsServiceTest extends UnitTestCase
     {
         $points = $this->service->calculateMilitaryPointsFromMachineName('light_fighter', 0);
         $this->assertEquals(0, $points);
-    }
-
-    /**
-     * Test adding lost points to user - integration test.
-     * Note: This test only verifies the increment logic without saving to DB.
-     */
-    public function testAddLostPoints(): void
-    {
-        // Use a partial mock to allow property access but mock save()
-        $user = $this->getMockBuilder(User::class)
-            ->onlyMethods(['save'])
-            ->getMock();
-
-        $user->military_units_lost_points = 100;
-
-        // Expect save to be called once
-        $user->expects($this->once())->method('save');
-
-        $this->service->addLostPoints($user, 50);
-
-        // Verify the value was incremented
-        $this->assertEquals(150, $user->military_units_lost_points);
-    }
-
-    /**
-     * Test adding destroyed points to user - integration test.
-     * Note: This test only verifies the increment logic without saving to DB.
-     */
-    public function testAddDestroyedPoints(): void
-    {
-        // Use a partial mock to allow property access but mock save()
-        $user = $this->getMockBuilder(User::class)
-            ->onlyMethods(['save'])
-            ->getMock();
-
-        $user->military_units_destroyed_points = 100;
-
-        // Expect save to be called once
-        $user->expects($this->once())->method('save');
-
-        $this->service->addDestroyedPoints($user, 50);
-
-        // Verify the value was incremented
-        $this->assertEquals(150, $user->military_units_destroyed_points);
-    }
-
-    /**
-     * Test adding zero points doesn't save unnecessarily.
-     */
-    public function testAddZeroPointsDoesNothing(): void
-    {
-        $user = $this->createMock(User::class);
-        $user->military_units_lost_points = 100;
-
-        // Mock should not call save() when points are 0
-        $user->expects($this->never())->method('save');
-
-        $this->service->addLostPoints($user, 0);
     }
 }

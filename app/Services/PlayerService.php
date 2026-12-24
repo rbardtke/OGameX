@@ -23,6 +23,7 @@ use OGame\Models\FleetMission;
 use OGame\Models\Highscore;
 use OGame\Models\Message;
 use OGame\Models\Planet;
+use OGame\Models\PlanetMove;
 use OGame\Models\ResearchQueue;
 use OGame\Models\Resources;
 use OGame\Models\UnitQueue;
@@ -1150,45 +1151,55 @@ class PlayerService
      */
     public function delete(): void
     {
-        // Include destroyed planets still awaiting purge so related rows are cleaned up.
-        $planetIds = Planet::where('user_id', $this->getId())->pluck('id');
+        // All or nothing: a player must not be left without planets.
+        DB::transaction(function (): void {
+            // Include destroyed planets still awaiting purge so related rows are cleaned up.
+            $planetIds = Planet::where('user_id', $this->getId())->orderBy('id')->lockForUpdate()->pluck('id');
+            User::whereKey($this->getId())->lockForUpdate()->first();
 
-        foreach ($planetIds as $planetId) {
-            // Delete all queue items.
-            ResearchQueue::where('planet_id', $planetId)->delete();
-            BuildingQueue::where('planet_id', $planetId)->delete();
-            UnitQueue::where('planet_id', $planetId)->delete();
-            // Delete all fleet missions.
-            // Get all fleet missions for this planet then loop through them and delete them.
-            // TODO: this might be a performance bottleneck if there are many missions. Consider using a bulk delete compatible
-            // with the foreign key constraints instead.
-            $missions = FleetMission::where('planet_id_from', $planetId)->orWhere('planet_id_to', $planetId)->get();
-            foreach ($missions as $mission) {
-                // Delete any that have this mission as their parent.
-                FleetMission::where('parent_id', $mission->id)->delete();
-                // Delete mission itself.
-                $mission->delete();
+            foreach ($planetIds as $planetId) {
+                // Delete all queue items.
+                ResearchQueue::where('planet_id', $planetId)->delete();
+                BuildingQueue::where('planet_id', $planetId)->delete();
+                UnitQueue::where('planet_id', $planetId)->delete();
+                PlanetMove::where('planet_id', $planetId)->delete();
+                // Delete all fleet missions.
+                // Get all fleet missions for this planet then loop through them and delete them.
+                // TODO: this might be a performance bottleneck if there are many missions. Consider using a bulk delete compatible
+                // with the foreign key constraints instead.
+                $missions = FleetMission::where('planet_id_from', $planetId)->orWhere('planet_id_to', $planetId)->get();
+                foreach ($missions as $mission) {
+                    // Delete any that have this mission as their parent.
+                    FleetMission::where('parent_id', $mission->id)->delete();
+                    // Delete mission itself.
+                    $mission->delete();
+                }
             }
-        }
 
-        // Delete all messages.
-        Message::where('user_id', $this->getId())->delete();
+            // Missions whose planets are gone already; a return flight before the mission it belongs to.
+            FleetMission::where('user_id', $this->getId())->orderByDesc('id')->delete();
 
-        // Delete highscore record.
-        Highscore::where('player_id', $this->getId())->delete();
+            // Delete all messages. Reports the player shared stay with the players who got them.
+            Message::where('user_id', $this->getId())->delete();
+            Message::where('sender_user_id', $this->getId())->update(['sender_user_id' => null]);
+            Message::whereIn('action_planet_id', $planetIds)->update(['action_planet_id' => null]);
 
-        // Delete tech record.
-        UserTech::where('user_id', $this->getId())->delete();
+            // Delete highscore record.
+            Highscore::where('player_id', $this->getId())->delete();
 
-        // Clear planet_current reference before deleting planets (FK constraint).
-        $this->user->planet_current = null;
-        $this->user->save();
+            // Delete tech record.
+            UserTech::where('user_id', $this->getId())->delete();
 
-        // Delete all planets.
-        Planet::where('user_id', $this->getId())->delete();
+            // Clear planet_current reference before deleting planets (FK constraint).
+            $this->user->planet_current = null;
+            $this->user->save();
 
-        // Delete the actual user.
-        $this->user->delete();
+            // Delete all planets.
+            Planet::where('user_id', $this->getId())->delete();
+
+            // Delete the actual user.
+            $this->user->delete();
+        });
     }
 
     /**

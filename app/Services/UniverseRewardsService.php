@@ -343,21 +343,22 @@ class UniverseRewardsService
 
     /**
      * record(), for the game's code paths: never lets a failure here break the action that triggered it.
+     *
+     * Counted once the current transaction is committed: a mission locks the player after it has reported the task,
+     * claim() locks the player before the progress row, and the two would wait for each other.
      */
     public function track(int|null $userId, string $type, string|null $target = null, int $amount = 1): void
     {
         if ($userId === null) {
             return;
         }
-        try {
-            $this->record($userId, $type, $target, $amount);
-        } catch (Throwable $e) {
-            if (DB::transactionLevel() > 0 && !DB::connection()->getPdo()->inTransaction()) {
-                // A deadlock ended the caller's transaction: it has to start again.
-                throw $e;
+        DB::afterCommit(function () use ($userId, $type, $target, $amount): void {
+            try {
+                $this->record($userId, $type, $target, $amount);
+            } catch (Throwable $e) {
+                Log::warning('Universe Rewards task not counted: ' . $e->getMessage());
             }
-            Log::warning('Universe Rewards task not counted: ' . $e->getMessage());
-        }
+        });
     }
 
     /**
@@ -445,6 +446,8 @@ class UniverseRewardsService
         }
 
         return DB::transaction(function () use ($user, $tier, $rewardIndex, $rank, $reward, $itemService, $darkMatterService): array {
+            // The player is locked before the progress row, as everywhere else; the rewards change the player too.
+            $user = User::query()->whereKey($user->id)->lockForUpdate()->firstOrFail();
             $this->progress($user->id);
             $row = UniverseRewardProgress::query()->where('user_id', $user->id)->where('event_id', $this->config()['event_id'])->lockForUpdate()->firstOrFail();
             $claimed = $row->claimed ?? [];

@@ -553,4 +553,31 @@ class AllianceTest extends IsolatedAccountTestCase
         $this->assertFalse($allianceMember->hasPermission(AllianceRank::PERMISSION_KICK_USER));
         $this->assertFalse($allianceMember->hasPermission(AllianceRank::PERMISSION_MANAGE_ALLY));
     }
+
+    /**
+     * The member list shows the names of the ranks: the manager's select, and the member's own view.
+     */
+    public function testMemberListShowsRankNames(): void
+    {
+        $allianceService = resolve(AllianceService::class);
+        $alliance = $allianceService->createAlliance($this->currentUserId, $this->uniqueTag(), $this->uniqueName());
+        $rank = $allianceService->createRank($alliance->id, 'Quartermaster', [AllianceRank::PERMISSION_SEE_MEMBERS], $this->currentUserId);
+        $member = User::factory()->create();
+        $application = $allianceService->applyToAlliance($member->id, $alliance->id);
+        $allianceService->acceptApplication($application->id, $this->currentUserId);
+        $allianceService->assignRank($alliance->id, $member->id, $rank->id, $this->currentUserId);
+
+        $overview = fn (int $userId): string => view('ingame.alliance.overview')->with([
+            'alliance' => $alliance->refresh(),
+            'member' => $allianceService->getAllianceMember($alliance->id, $userId),
+            'members' => $allianceService->getAllianceMembers($alliance->id),
+            'ranks' => $alliance->ranks,
+        ])->render();
+
+        $this->assertMatchesRegularExpression('/<option value="' . $rank->id . '" selected[^>]*>\s*Quartermaster\s*<\/option>/', $overview($this->currentUserId));
+
+        // The member's own rank and their row in the list.
+        $this->actingAs($member);
+        $this->assertSame(2, substr_count($overview($member->id), 'Quartermaster'));
+    }
 }

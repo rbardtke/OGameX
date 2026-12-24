@@ -90,25 +90,25 @@ class HighscoreController extends OGameController
             // Get the rank of the searched player
             $searchedPlayer = resolve(PlayerService::class, ['player_id' => (int)$searchRelId]);
             $searchedPlayerRank = $highscoreService->getHighscorePlayerRank($searchedPlayer);
-            $page = (int) (floor($searchedPlayerRank / 100) + 1);
+            $page = $this->pageOfRank($searchedPlayerRank);
         } else {
             // Current player rank.
             $currentPlayerRank = $highscoreService->getHighscorePlayerRank($player);
-            $currentPlayerPage = floor($currentPlayerRank / 100) + 1;
+            $currentPlayerPage = $this->pageOfRank($currentPlayerRank);
 
             // Check if we received a page number, if so, use it instead of the current player rank.
             $page = $request->input('page', null);
             if (!empty($page)) {
                 $page = (int)$page;
             } else {
-                // Initial page based on current player rank (round to the nearest 100 floored).
-                $page = (int)$currentPlayerPage;
+                // Initial page based on current player rank.
+                $page = $currentPlayerPage;
             }
         }
 
         // Current player rank (for highlighting purposes)
         $currentPlayerRank = $highscoreService->getHighscorePlayerRank($player);
-        $currentPlayerPage = floor($currentPlayerRank / 100) + 1;
+        $currentPlayerPage = $this->pageOfRank($currentPlayerRank);
 
         // Get highscore players content view statically to insert into page.
         return view('ingame.highscore.players_points')->with([
@@ -124,6 +124,14 @@ class HighscoreController extends OGameController
             'currentAllianceId' => $player->getUser()->alliance_id,
             'buddyIds' => $this->buddyIds($player),
         ]);
+    }
+
+    /**
+     * The page (of 100 rows) a rank is on; the first one without a rank (0).
+     */
+    private function pageOfRank(int $rank): int
+    {
+        return max(1, (int)ceil($rank / 100));
     }
 
     /**
@@ -177,7 +185,7 @@ class HighscoreController extends OGameController
         if ($searchRelId) {
             // Get the rank of the searched alliance
             $searchedAllianceRank = $highscoreService->getHighscoreAllianceRank((int)$searchRelId);
-            $page = $searchedAllianceRank > 0 ? (int) (floor($searchedAllianceRank / 100) + 1) : 1;
+            $page = $this->pageOfRank($searchedAllianceRank);
         } else {
             // Current player's alliance rank
             $currentAllianceRank = 0;
@@ -186,9 +194,7 @@ class HighscoreController extends OGameController
             $userAllianceId = $player->getUser()->alliance_id;
             if ($userAllianceId) {
                 $currentAllianceRank = $highscoreService->getHighscoreAllianceRank($userAllianceId);
-                if ($currentAllianceRank > 0) {
-                    $currentAlliancePage = (int) floor($currentAllianceRank / 100) + 1;
-                }
+                $currentAlliancePage = $this->pageOfRank($currentAllianceRank);
             }
 
             // Check if we received a page number, if so, use it instead of the current alliance rank.
@@ -196,8 +202,8 @@ class HighscoreController extends OGameController
             if (!empty($page)) {
                 $page = (int)$page;
             } else {
-                // Initial page based on current alliance rank (round to the nearest 100 floored).
-                $page = (int)$currentAlliancePage;
+                // Initial page based on current alliance rank.
+                $page = $currentAlliancePage;
             }
         }
 
@@ -208,9 +214,7 @@ class HighscoreController extends OGameController
         $userAllianceId = $player->getUser()->alliance_id;
         if ($userAllianceId) {
             $currentAllianceRank = $highscoreService->getHighscoreAllianceRank($userAllianceId);
-            if ($currentAllianceRank > 0) {
-                $currentAlliancePage = (int) floor($currentAllianceRank / 100) + 1;
-            }
+            $currentAlliancePage = $this->pageOfRank($currentAllianceRank);
         }
 
         // Get highscore alliances content view statically to insert into page.

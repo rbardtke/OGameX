@@ -24,8 +24,8 @@
                 @endif
                 &nbsp;
             @endfor
-            @if ($highscoreCurrentPage < floor($highscorePlayerAmount / 100))
-                <a href="javascript:void(0);" class="" onclick="ajaxCall('{{ route('highscore.ajax', ['page' => floor($highscorePlayerAmount / 100) + 1, 'type' => $highscoreCurrentType]) }}', '#stat_list_content'); return false;">»</a>
+            @if ($highscoreCurrentPage < ceil($highscorePlayerAmount / 100))
+                <a href="javascript:void(0);" class="" onclick="ajaxCall('{{ route('highscore.ajax', ['page' => ceil($highscorePlayerAmount / 100), 'type' => $highscoreCurrentType]) }}', '#stat_list_content'); return false;">»</a>
             @endif
         </div>
         <select class="changeSite fright">
@@ -403,8 +403,8 @@
                 @endif
                 &nbsp;
             @endfor
-            @if ($highscoreCurrentPage < floor($highscorePlayerAmount / 100))
-                <a href="javascript:void(0);" class="" onclick="ajaxCall('{{ route('highscore.ajax', ['page' => floor($highscorePlayerAmount / 100) + 1, 'type' => $highscoreCurrentType]) }}', '#stat_list_content'); return false;">»</a>
+            @if ($highscoreCurrentPage < ceil($highscorePlayerAmount / 100))
+                <a href="javascript:void(0);" class="" onclick="ajaxCall('{{ route('highscore.ajax', ['page' => ceil($highscorePlayerAmount / 100), 'type' => $highscoreCurrentType]) }}', '#stat_list_content'); return false;">»</a>
             @endif
         </div>
     </div>

@@ -190,7 +190,7 @@ Route::middleware(['auth', 'banned', 'globalgame', 'locale', 'firstlogin'])->gro
     Route::get('/ajax/messages/{messageId}', [MessagesController::class, 'ajaxGetMessage'])->name('messages.ajax.getmessage');
     // Sharing a report with buddies and alliance members: the dialog and sending it
     Route::get('/ajax/messages/{messageId}/share', [MessagesController::class, 'shareOverlay'])->whereNumber('messageId')->name('messages.share.overlay');
-    Route::post('/messages/share', [MessagesController::class, 'share'])->name('messages.share');
+    Route::post('/messages/share', [MessagesController::class, 'share'])->middleware('throttle:20,1,messages-share')->name('messages.share');
     // Marking all messages as read
     Route::post('/messages/read-all', [MessagesController::class, 'markAllAsRead'])->name('messages.readall');
 

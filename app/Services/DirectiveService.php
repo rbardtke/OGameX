@@ -384,8 +384,7 @@ class DirectiveService
     private function count(int $userId, int $taskId, int $index, int $add, int $target): void
     {
         DB::transaction(function () use ($userId, $taskId, $index, $add) {
-            $row = UserDirectiveTask::where('user_id', $userId)->where('task_id', $taskId)->lockForUpdate()->first()
-                ?? new UserDirectiveTask(['user_id' => $userId, 'task_id' => $taskId, 'done_actions' => []]);
+            $row = $this->lockedRow($userId, $taskId);
             $counters = $row->counters ?? [];
             $counters[$index] = (int)($counters[$index] ?? 0) + max(0, $add);
             $row->counters = $counters;
@@ -395,6 +394,22 @@ class DirectiveService
         if ($total >= $target) {
             $this->markDone($userId, $taskId, $index);
         }
+    }
+
+    /**
+     * A task's row, locked for the rest of the current transaction and created when the player has none yet.
+     *
+     * Two first events of a task can come at the same time: the upsert waits for the other one and takes over its
+     * row. Locking a missing row and inserting it afterwards would block or fail one of them.
+     */
+    private function lockedRow(int $userId, int $taskId): UserDirectiveTask
+    {
+        $query = UserDirectiveTask::where('user_id', $userId)->where('task_id', $taskId);
+        if (!$query->exists()) {
+            UserDirectiveTask::query()->upsert([['user_id' => $userId, 'task_id' => $taskId, 'done_actions' => '[]']], ['user_id', 'task_id'], ['user_id']);
+        }
+
+        return $query->lockForUpdate()->firstOrFail();
     }
 
     private function state(UserDirectiveTask|null $row, bool $allDone, bool $tracked): string
@@ -412,8 +427,7 @@ class DirectiveService
     private function markDone(int $userId, int $taskId, int $index): void
     {
         DB::transaction(function () use ($userId, $taskId, $index) {
-            $row = UserDirectiveTask::where('user_id', $userId)->where('task_id', $taskId)->lockForUpdate()->first()
-                ?? new UserDirectiveTask(['user_id' => $userId, 'task_id' => $taskId, 'done_actions' => []]);
+            $row = $this->lockedRow($userId, $taskId);
             $done = $row->done_actions ?? [];
             if (in_array($index, $done, true)) {
                 return;

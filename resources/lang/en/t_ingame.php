@@ -679,6 +679,8 @@ return [
         // AI-TRANSLATED: verify against original OGame text
         'share_no_recipient'   => 'Please choose at least one recipient.',
         // AI-TRANSLATED: verify against original OGame text
+        'share_too_many_players' => 'You can name at most :max players at once.',
+        // AI-TRANSLATED: verify against original OGame text
         'share_text_too_long'  => 'The comment is too long (at most :max characters).',
         // AI-TRANSLATED: verify against original OGame text
         'share_sent'           => 'The message has been shared.',

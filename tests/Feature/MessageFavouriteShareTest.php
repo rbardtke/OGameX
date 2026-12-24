@@ -2,15 +2,21 @@
 
 namespace Tests\Feature;
 
+use Illuminate\Support\Facades\DB;
 use OGame\Factories\GameMessageFactory;
 use OGame\Factories\PlayerServiceFactory;
+use OGame\Models\AllianceMember;
 use OGame\Models\BattleReport;
 use OGame\Models\EspionageReport;
 use OGame\Models\Message;
+use OGame\Models\Planet;
+use OGame\Models\PlanetMove;
 use OGame\Models\User;
+use OGame\Models\UserTech;
 use OGame\Services\AllianceService;
 use OGame\Services\BuddyService;
 use OGame\Services\MessageService;
+use RuntimeException;
 use Tests\IsolatedAccountTestCase;
 
 /**
@@ -321,5 +327,148 @@ class MessageFavouriteShareTest extends IsolatedAccountTestCase
         $message->save();
 
         return $message;
+    }
+
+    /**
+     * The slots are counted while the player is locked, so two stars at the same time cannot take the last one twice.
+     */
+    public function testFavouriteSlotsAreCountedUnderALock(): void
+    {
+        $message = $this->createReportMessage();
+        $service = resolve(MessageService::class, ['player' => resolve(PlayerServiceFactory::class)->make($this->currentUserId, true)]);
+
+        DB::enableQueryLog();
+        $this->assertTrue($service->setFavourite($message->id, true)['result']);
+        $queries = array_column(DB::getQueryLog(), 'query');
+        DB::disableQueryLog();
+
+        $this->assertStringContainsString('from `users`', $queries[0]);
+        $this->assertStringContainsString('for update', $queries[0]);
+        $this->assertTrue((bool)$message->refresh()->favourite);
+    }
+
+    /**
+     * At most 20 players can be named at once; "all players" reaches every alliance member, also in a larger alliance.
+     */
+    public function testNumberOfRecipients(): void
+    {
+        $message = $this->createReportMessage();
+        $players = User::factory()->count(MessageService::SHARE_MAX_NAMED_PLAYERS + 1)->create();
+        $names = $players->pluck('username')->all();
+
+        $this->post('/messages/share', ['messageId' => $message->id, 'recipients' => $names])
+            ->assertJsonPath('error', true)
+            ->assertJsonPath('message', __('t_ingame.messages.share_too_many_players', ['max' => MessageService::SHARE_MAX_NAMED_PLAYERS]));
+        $this->assertSame(0, Message::where('sender_user_id', $this->currentUserId)->count());
+
+        $alliance = resolve(AllianceService::class)->createAlliance($this->currentUserId, 'S' . random_int(10000, 99999), 'Sharers ' . random_int(100000, 999999));
+        foreach ($players as $player) {
+            AllianceMember::create(['alliance_id' => $alliance->id, 'user_id' => $player->id, 'joined_at' => now()]);
+        }
+        resolve(PlayerServiceFactory::class)->make($this->currentUserId, true);
+
+        // Naming 20 of them as well sends nobody two copies.
+        $this->post('/messages/share', ['messageId' => $message->id, 'recipients' => ['all', ...array_slice($names, 1)]])
+            ->assertJsonPath('error', false);
+        $this->assertSame(count($names), Message::where('sender_user_id', $this->currentUserId)->count());
+    }
+
+    /**
+     * Sharing is limited to 20 times a minute, as chat messages are, and does not use up the chat's limit.
+     */
+    public function testSharingIsRateLimited(): void
+    {
+        $recipient = User::factory()->create();
+        $payload = ['messageId' => $this->createReportMessage()->id, 'recipients' => [$recipient->username]];
+
+        for ($i = 1; $i <= 20; $i++) {
+            $this->post('/messages/share', $payload)->assertStatus(200)->assertJsonPath('error', false);
+        }
+        $this->post('/messages/share', $payload)->assertStatus(429);
+        $this->assertSame(20, Message::where('user_id', $recipient->id)->count());
+        $this->post('/chat/send', ['mode' => 1, 'playerId' => $recipient->id, 'text' => 'Hello'])->assertStatus(200);
+    }
+
+    /**
+     * A report stays with the players it was shared with when the one who shared it is deleted.
+     */
+    public function testSharedReportOfADeletedPlayer(): void
+    {
+        $sharer = $this->createForeignPlanet()->getPlayer();
+        $this->assertNotNull($sharer);
+        $message = $this->createReportMessage();
+        $message->key = 'shared_espionage_report';
+        $message->sender_user_id = $sharer->getId();
+        $message->save();
+
+        $sharer->delete();
+
+        $this->assertNull(User::find($sharer->getId()));
+        $this->assertNull($message->refresh()->sender_user_id);
+        $this->get('/ajax/messages?tab=communication&subtab=shared_espionage')
+            ->assertStatus(200)
+            ->assertSeeHtml('data-msg-id="' . $message->id . '"');
+    }
+
+    /**
+     * A deletion that fails leaves the player as they were.
+     */
+    public function testDeletingAPlayerWithARelocation(): void
+    {
+        $planet = $this->createForeignPlanet();
+        $player = $planet->getPlayer();
+        $this->assertNotNull($player);
+        $move = new PlanetMove();
+        $move->planet_id = $planet->getPlanetId();
+        $move->target_galaxy = 1;
+        $move->target_system = 1;
+        $move->target_position = 1;
+        $move->time_start = 1;
+        $move->time_arrive = 2;
+        $move->canceled = true;
+        $move->save();
+
+        $player->delete();
+
+        $this->assertNull(User::find($player->getId()));
+    }
+
+    public function testFailedDeletionKeepsThePlayer(): void
+    {
+        $player = $this->createForeignPlanet()->getPlayer();
+        $this->assertNotNull($player);
+        $planets = Planet::where('user_id', $player->getId())->count();
+        $this->assertGreaterThan(0, $planets);
+        User::deleting(fn () => throw new RuntimeException('Not deleted.'));
+
+        try {
+            $player->delete();
+            $this->fail('The deletion should have failed.');
+        } catch (RuntimeException $e) {
+            $this->assertSame('Not deleted.', $e->getMessage());
+        }
+
+        $this->assertSame($planets, Planet::where('user_id', $player->getId())->count());
+        $this->assertTrue(UserTech::where('user_id', $player->getId())->exists());
+    }
+
+    /**
+     * The spied player was deleted and someone else lives at the position: the report shows the name it recorded.
+     */
+    public function testEspionageReportOfADeletedPlayer(): void
+    {
+        $message = $this->createReportMessage();
+        $report = EspionageReport::findOrFail($message->espionage_report_id);
+        $report->player_info = ['player_id' => '0', 'player_name' => 'Gone <b>Player</b>'];
+        $report->save();
+        EspionageReport::whereKey($report->id)->update(['planet_user_id' => null]);
+
+        $this->get('/ajax/messages?tab=fleets&subtab=espionage')->assertStatus(200)->assertSeeHtml('Gone &lt;b&gt;Player');
+        $this->get('/ajax/messages/' . $message->id)->assertStatus(200)->assertSeeHtml('Gone &lt;b&gt;Player');
+
+        // An old report without a recorded name.
+        $report->player_info = [];
+        $report->save();
+        $this->get('/ajax/messages?tab=fleets&subtab=espionage')->assertStatus(200)->assertSee(__('Unknown'));
     }
 }

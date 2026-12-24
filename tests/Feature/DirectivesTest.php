@@ -2,10 +2,13 @@
 
 namespace Tests\Feature;
 
+use Illuminate\Database\Events\QueryExecuted;
+use Illuminate\Support\Facades\DB;
 use OGame\GameConstants\DirectiveConstants;
 use OGame\Models\Planet;
 use OGame\Models\User;
 use OGame\Models\UserDirectiveChapter;
+use OGame\Models\UserDirectiveTask;
 use OGame\Services\DirectiveService;
 use OGame\Services\SettingsService;
 use Tests\IsolatedAccountTestCase;
@@ -270,5 +273,25 @@ class DirectivesTest extends IsolatedAccountTestCase
         $this->assertSame(0, $directives->collectableCount($this->currentUserId, 1));
         $this->get('/ajax/directives/collect-chapter?ajax=1&chapterId=1')->assertSee('"success":false', false);
         $this->assertCount(13, DirectiveConstants::CHAPTERS[1]['tasks']);
+    }
+
+    /**
+     * Two first events of a task at the same time: the one that comes second finds the row it wanted to create.
+     */
+    public function testFirstEventWhileAnotherOneCreatesTheRow(): void
+    {
+        $this->enable();
+        $queries = 0;
+        DB::listen(function (QueryExecuted $query) use (&$queries): void {
+            // The first query loads the player's rows, the second one looks for the row of the task.
+            if (str_contains($query->sql, 'user_directive_tasks') && ++$queries === 2) {
+                DB::table('user_directive_tasks')->insert(['user_id' => $this->currentUserId, 'task_id' => 5001, 'done_actions' => '[7]']);
+            }
+        });
+
+        resolve(DirectiveService::class)->recordEvent($this->currentUserId, 'open_overview');
+
+        $row = UserDirectiveTask::where('user_id', $this->currentUserId)->where('task_id', 5001)->sole();
+        $this->assertSame([0, 7], $row->done_actions);
     }
 }

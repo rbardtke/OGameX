@@ -175,13 +175,16 @@ class EspionageReport extends GameMessage
 
         // If planet owner is the same as the player, we load the player by planet owner which is already loaded.
         $planetPlayer = $planet?->getPlayer();
-        if ($planetPlayer !== null && $espionageReportModel->planet_user_id === $planetPlayer->getId()) {
-            $player = $this->playerServiceFactory->make($planetPlayer->getId());
+        if ($espionageReportModel->planet_user_id === null) {
+            // The spied player was deleted and another one has colonized the position: the name the report recorded.
+            $playerName = $espionageReportModel->player_info['player_name'] ?? __('Unknown');
+        } elseif ($planetPlayer !== null && $espionageReportModel->planet_user_id === $planetPlayer->getId()) {
+            $playerName = $this->playerServiceFactory->make($planetPlayer->getId())->getUsername();
         } else {
             // It is theoretically possible that the original player has deleted their planet and another user has
             // colonized the same position of the original planet. In that case, we should load the player by user_id
             // from the espionage report.
-            $player = $this->playerServiceFactory->make($espionageReportModel->planet_user_id);
+            $playerName = $this->playerServiceFactory->make($espionageReportModel->planet_user_id)->getUsername();
         }
 
         // Extract resources
@@ -260,7 +263,7 @@ class EspionageReport extends GameMessage
             'alliance_class' => AllianceClass::tryFrom((int)($espionageReportModel->player_info['alliance_class'] ?? 0)),
             'subject' => $this->getSubject(),
             'from' => $this->getFrom(),
-            'playername' => $this->playerNameHtml($player->getUsername()),
+            'playername' => $this->playerNameHtml($playerName),
             'date' => $this->getDateFormatted(),
             'resources' => $resources,
             'debris' => $debris,
