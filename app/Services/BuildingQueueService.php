@@ -739,7 +739,8 @@ class BuildingQueueService
      */
     public function cancelItemMissingRequirements(PlanetService $planet): void
     {
-        $build_queue_items = $this->retrieveQueueItems($planet);
+        // A construction underway met its requirements when it started, and is only canceled by the player.
+        $build_queue_items = $this->retrieveQueueItems($planet)->where('building', 0);
 
         foreach ($build_queue_items as $build_queue_item) {
             $object = ObjectService::getObjectById($build_queue_item->object_id);

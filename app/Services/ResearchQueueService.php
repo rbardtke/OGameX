@@ -647,13 +647,15 @@ class ResearchQueueService
      */
     public function cancelItemMissingRequirements(PlayerService $player, PlanetService $planet): void
     {
-        // Fetch queue items from model
+        // Research underway met its requirements when it started, and is only canceled by the player.
         $research_queue_items = $this->model
             ->join('planets', 'research_queues.planet_id', '=', 'planets.id')
             ->join('users', 'planets.user_id', '=', 'users.id')
             ->where([
                 ['users.id', $player->getId()],
+                ['research_queues.processed', 0],
                 ['research_queues.canceled', 0],
+                ['research_queues.building', 0],
             ])
             ->select('research_queues.*')
             ->orderBy('research_queues.time_start', 'asc')
@@ -662,8 +664,10 @@ class ResearchQueueService
 
         foreach ($research_queue_items as $research_queue_item) {
             $object = ObjectService::getObjectById($research_queue_item->object_id);
+            // Research can wait on another planet than the one something was canceled on.
+            $research_planet = $research_queue_item->planet_id === $planet->getPlanetId() ? $planet : $player->planets->getById($research_queue_item->planet_id);
 
-            if (!ObjectService::objectRequirementsMetWithQueue($object->machine_name, $research_queue_item->object_level_target, $planet)) {
+            if (!ObjectService::objectRequirementsMetWithQueue($object->machine_name, $research_queue_item->object_level_target, $research_planet)) {
                 $this->cancel($player, $research_queue_item->id, $object->id);
                 break;
             }
