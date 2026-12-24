@@ -76,15 +76,6 @@ class LifeformDiscoveryMission extends GameMission
         $this->messageService->sendSystemMessageToPlayer($player, LifeformDiscoveryReport::class, $params);
     }
 
-    /**
-     * @inheritdoc
-     */
-    protected function prepareMission(FleetMission $mission, PlanetService $planet, Coordinate $targetCoordinate): void
-    {
-        // Directives: a discovery mission sent.
-        resolve(DirectiveService::class)->recordEvent($mission->user_id, 'discovery_start');
-    }
-
     protected function processReturn(FleetMission $mission): void
     {
         // The Exploration Ship is used up; nothing comes back.

@@ -40,14 +40,14 @@
                                 </span>-->
                             @if (!$building->currently_building && $building->requirements_met && !$building->research_lab_upgrading && $building->enough_resources && !$build_queue_max)
                                 <button class="upgrade tooltip hideOthers js_hideTipOnMobile" data-technology="{{ $building->object->id }}" data-is-spaceprovider="1"
-                                        title="{{ __('t_ingame.buildings.expand_button', ['title' => $building->object->title, 'level' => $building->current_level + 1]) }}"></button>
+                                        title="{{ __('t_ingame.buildings.expand_button', ['title' => $building->object->title, 'level' => $building->next_level]) }}"></button>
                                 @if ($building->multi_affordable)
                                     <button class="buildmulti tooltip js_hideTipOnMobile" type="button" data-technology="{{ $building->object->id }}" data-levels="{{ \OGame\Services\ResearchQueueService::MULTI_RESEARCH_LEVELS }}"
                                             title="{{ __('t_ingame.buildings.expand_button', ['title' => $building->object->title, 'level' => $building->current_level + \OGame\Services\ResearchQueueService::MULTI_RESEARCH_LEVELS]) }}">+{{ \OGame\Services\ResearchQueueService::MULTI_RESEARCH_LEVELS }}</button>
                                 @endif
                             @endif
                             @if ($building->currently_building)
-                                <span class="targetlevel" data-value="{{ $building->current_level + 1 }}" data-bonus="{{ $building->bonus_level > 0 ? '(+' . $building->bonus_level . ')' : '0' }}">{{ $building->current_level + 1 }}</span>
+                                <span class="targetlevel" data-value="{{ $building->target_level ?? ($building->current_level + 1) }}" data-bonus="{{ $building->bonus_level > 0 ? '(+' . $building->bonus_level . ')' : '0' }}">{{ $building->target_level ?? ($building->current_level + 1) }}</span>
                                 <div class="cooldownBackground"></div>
                                 <time-counter><time class="countdown researchCountdown" id="countdownbuildingDetails" data-segments="2">...</time></time-counter>
                             @endif

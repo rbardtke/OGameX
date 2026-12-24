@@ -14,7 +14,9 @@ use OGame\Models\Planet\Coordinate;
 use OGame\Models\PlanetLifeformLevel;
 use OGame\Models\Resources;
 use OGame\Models\User;
+use OGame\Services\DirectiveService;
 use OGame\Services\FleetMissionService;
+use OGame\Services\PlanetLockService;
 use OGame\Services\PlanetService;
 use OGame\Services\PlayerService;
 use OGame\Services\SettingsService;
@@ -110,6 +112,8 @@ class DiscoveryService
         }
 
         return DB::transaction(function () use ($player, $from, $target, $now): FleetMission {
+            // The planet pays, and planets are locked before the player, as everywhere else.
+            resolve(PlanetLockService::class)->lock($from);
             $user = User::query()->whereKey($player->getId())->lockForUpdate()->firstOrFail();
             // During an Artefact Shop event the bonus missions are used first.
             $shop = resolve(ArtefactShopService::class);
@@ -147,6 +151,9 @@ class DiscoveryService
             $mission->time_arrival = $now + $this->duration($player, $from, $target);
             $mission->discovery_bonus = $bonus;
             $mission->save();
+
+            // Directives: a discovery mission sent.
+            resolve(DirectiveService::class)->recordEvent($player->getId(), 'discovery_start');
 
             return $mission;
         });

@@ -95,7 +95,7 @@
                             @else
                                 <button
                                         class="upgrade tooltip hideOthers js_hideTipOnMobile"
-                                        aria-label="{{ __('t_ingame.buildings.expand_button', ['title' => $building->object->title, 'level' => $building->current_level + 1]) }}" title="{{ __('t_ingame.buildings.expand_button', ['title' => $building->object->title, 'level' => $building->current_level + 1]) }}"
+                                        aria-label="{{ __('t_ingame.buildings.expand_button', ['title' => $building->object->title, 'level' => $building->next_level]) }}" title="{{ __('t_ingame.buildings.expand_button', ['title' => $building->object->title, 'level' => $building->next_level]) }}"
                                         data-technology="{{ $building->object->id }}" @if (!$building->object->consumesPlanetField) data-is-spaceprovider="1" @else data-is-spaceprovider="" @endif @if ($building->uses_last_field) data-is-last-field="1" @endif>
                                 </button>
                                 @if ($building->multi_affordable)

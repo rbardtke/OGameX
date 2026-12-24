@@ -745,7 +745,8 @@ class PlayerService
             // Exclude missions that take no fleet slot (e.g. the Orion reward delivery: an NPC transport, not a
             // player fleet)
             $missionClass = GameMissionFactory::getMissionClass($mission->mission_type);
-            if ($missionClass !== null && !$missionClass::usesFleetSlot()) {
+            // Nor do fleets that are held because their module is disabled: they cannot even be recalled.
+            if ($missionClass === null || !$missionClass::usesFleetSlot()) {
                 return false;
             }
 
@@ -846,7 +847,14 @@ class PlayerService
      */
     public function update(): void
     {
-        DB::transaction(function () {
+        $researchFinished = resolve(ResearchQueueService::class)->retrieveFinishedForUser($this)->isNotEmpty();
+
+        DB::transaction(function () use ($researchFinished) {
+            if ($researchFinished) {
+                // One of the planets pays for the next research, and planets are locked before the player.
+                $this->lockPlanets();
+            }
+
             // Attempt to acquire a lock on the row for this user. This is to prevent
             // race conditions when multiple requests are updating the same user and
             // potentially doing double insertions or overwriting each other's changes.
@@ -856,9 +864,11 @@ class PlayerService
 
             if ($playerLock) {
                 // ------
-                // 1. Update research queue
+                // 1. Update research queue. Research that ended since the check above waits for the next request.
                 // ------
-                $this->updateResearchQueue(false);
+                if ($researchFinished) {
+                    $this->updateResearchQueue(false);
+                }
 
                 // ------
                 // 2. Update last_ip and time properties.
@@ -871,6 +881,17 @@ class PlayerService
                 throw new Exception('Could not acquire player update lock.');
             }
         });
+    }
+
+    /**
+     * Lock the rows of all planets and moons of the player for the rest of the current transaction, in the order every
+     * lock on several planets is taken. The loaded planets are not changed.
+     *
+     * @return void
+     */
+    public function lockPlanets(): void
+    {
+        Planet::whereIn('id', $this->planets->allIds())->orderBy('id')->lockForUpdate()->get(['id']);
     }
 
     /**
@@ -1341,7 +1362,8 @@ class PlayerService
 
     /**
      * Checks if the player can activate vacation mode.
-     * Vacation mode can only be activated if no fleets are in transit.
+     * Vacation mode can only be activated if no fleets are in transit. Fleets that are held because their module is
+     * disabled do not count: the player cannot recall them.
      *
      * @return bool
      */
@@ -1351,7 +1373,7 @@ class PlayerService
         $fleetMissionService = resolve(FleetMissionService::class, ['player' => $this]);
         $activeFleetMissions = $fleetMissionService->getActiveFleetMissionsSentByCurrentPlayer();
 
-        return $activeFleetMissions->isEmpty();
+        return $activeFleetMissions->filter(fn (FleetMission $mission): bool => GameMissionFactory::isRegistered($mission->mission_type))->isEmpty();
     }
 
     /**

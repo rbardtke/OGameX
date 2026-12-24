@@ -3,6 +3,7 @@
 namespace Modules\Lifeform\Tests\Feature;
 
 use Illuminate\Support\Facades\Date;
+use Illuminate\Support\Facades\DB;
 use Modules\Lifeform\GameConstants\ArtefactShopConstants;
 use Modules\Lifeform\GameConstants\DiscoveryConstants;
 use Modules\Lifeform\GameMessages\LifeformDiscoveryReport;
@@ -16,6 +17,7 @@ use OGame\Models\Planet\Coordinate;
 use OGame\Models\PlanetLifeformLevel;
 use OGame\Models\Resources;
 use OGame\Models\User;
+use OGame\Models\UserDirectiveTask;
 use OGame\Models\UserLifeformXp;
 use OGame\Services\FleetMissionService;
 use OGame\Services\PlayerService;
@@ -269,5 +271,35 @@ class LifeformDiscoveryTest extends IsolatedAccountTestCase
 
         // The last galaxy and system still belong to it.
         $this->assertTrue(resolve(DiscoveryService::class)->status($this->player(), $this->planetService, new Coordinate($settings->numberOfGalaxies(), $settings->numberOfSystems(), 15)));
+    }
+
+    /**
+     * Sending a discovery mission does the directive task that asks for it.
+     */
+    public function testSendingDoesTheDirectiveTask(): void
+    {
+        resolve(SettingsService::class)->set('directives_enabled', 1);
+        $this->unlock();
+        $done = fn (): array => UserDirectiveTask::query()->where('user_id', $this->currentUserId)->where('task_id', 5058)->first()->done_actions ?? [];
+        $this->assertSame([], $done());
+
+        resolve(DiscoveryService::class)->send($this->player(), $this->planetService, $this->target(1));
+        $this->assertSame([0], $done());
+    }
+
+    /**
+     * The planet that pays is locked before the player, as in every other request.
+     */
+    public function testPlanetIsLockedBeforeThePlayer(): void
+    {
+        $this->unlock();
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        resolve(DiscoveryService::class)->send($this->player(), $this->planetService, $this->target(1));
+        $locks = array_values(array_filter(array_column(DB::getQueryLog(), 'query'), fn (string $query): bool => str_contains($query, 'for update')));
+        DB::disableQueryLog();
+
+        $this->assertStringContainsString('from `planets`', $locks[0]);
+        $this->assertStringContainsString('from `users`', $locks[1]);
     }
 }

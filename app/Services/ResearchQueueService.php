@@ -101,6 +101,33 @@ class ResearchQueueService
     }
 
     /**
+     * The level each research in the player's queue has once the queue is done, by object id. One order can bring
+     * several levels ("+5").
+     *
+     * @param PlayerService $player
+     * @return array<int, int>
+     */
+    public function queuedLevels(PlayerService $player): array
+    {
+        $items = $this->model
+            ->join('planets', 'research_queues.planet_id', '=', 'planets.id')
+            ->where([
+                ['planets.user_id', $player->getId()],
+                ['research_queues.processed', 0],
+                ['research_queues.canceled', 0],
+            ])
+            ->select('research_queues.*')
+            ->get();
+
+        $levels = [];
+        foreach ($items as $item) {
+            $levels[$item->object_id] = max($levels[$item->object_id] ?? 0, $item->object_level_target);
+        }
+
+        return $levels;
+    }
+
+    /**
      * Add a research object to the research queue for the current planet.
      *
      * @param PlayerService $player
@@ -113,7 +140,8 @@ class ResearchQueueService
     {
         // Requests at the same moment wait for each other here, so each one sees the queue the other left.
         DB::transaction(function () use ($player, $planet, $research_object_id): void {
-            // The planet is locked before the player, as everywhere else.
+            // The planets are locked before the player, as everywhere else. Research can wait on each of them.
+            $player->lockPlanets();
             resolve(PlanetLockService::class)->lock($planet);
             User::where('id', $player->getId())->lockForUpdate()->first();
             $this->addToQueue($player, $planet, $research_object_id);
@@ -149,12 +177,8 @@ class ResearchQueueService
 
         // @TODO: add checks that current logged in user is owner of planet
         // and is able to add this object to the research queue.
-        $current_level = $player->getResearchLevel($object->machine_name);
-
-        // Check to see how many other items of this technology there are already
-        // in the queue, because if so then the level needs to be higher than that.
-        $amount = $this->activeResearchQueueItemCount($player, $research_object_id);
-        $next_level = $current_level + $amount + 1;
+        // Orders of this technology that are already in the queue come first, so the level needs to be higher than theirs.
+        $next_level = ($this->queuedLevels($player)[$object->id] ?? $player->getResearchLevel($object->machine_name)) + 1;
 
         // Check if user satisifes requirements to research this object.
         // TODO: refactor throw exception into a more user-friendly message.
@@ -432,7 +456,7 @@ class ResearchQueueService
      *  Optional parameter to indicate when the new item should start, this
      *  is used for when a few research queue items are finished at the exact
      *  same time, e.g. when a user closes its session and logs back in
-     *  after a while.
+     *  after a while. The planet that pays is brought to that moment first.
      * @return void
      * @throws Exception
      */
@@ -455,10 +479,6 @@ class ResearchQueueService
             $planet = $player->planets->getById($queue_item->planet_id);
             $object = ObjectService::getResearchObjectById($queue_item->object_id);
 
-            // See if the planet has enough resources for this research attempt.
-            $price = ObjectService::getObjectPrice($object->machine_name, $planet);
-            $research_time = $planet->getTechnologyResearchTime($object->machine_name);
-
             // Only start the queue item if there are no other queue items researching
             // for this planet.
             $research_queue = $this->retrieveQueue($planet);
@@ -469,10 +489,17 @@ class ResearchQueueService
                 break;
             }
 
+            // The planet pays with what it had when the research before this one ended.
+            $planet->updateUntil($time_start ?: (int)Date::now()->timestamp);
+
+            // See if the planet has enough resources for this research attempt.
+            $price = ObjectService::getObjectPrice($object->machine_name, $planet);
+            $research_time = $planet->getTechnologyResearchTime($object->machine_name);
+
             // Sanity check: check if the Research Lab is being upgraded
             if ($player->isBuildingObject('research_lab')) {
                 // Error, cancel research queue item.
-                $this->cancel($player, $queue_item->id, $queue_item->object_id);
+                $this->cancelItem($player, $queue_item->id, $queue_item->object_id);
 
                 continue;
             }
@@ -483,7 +510,7 @@ class ResearchQueueService
             $current_level = $player->getResearchLevel($object->machine_name);
             if ($queue_item->object_level_target !== ($current_level + 1)) {
                 // Error, cancel research queue item.
-                $this->cancel($player, $queue_item->id, $queue_item->object_id);
+                $this->cancelItem($player, $queue_item->id, $queue_item->object_id);
 
                 continue;
             }
@@ -491,10 +518,12 @@ class ResearchQueueService
             // Sanity check: check if the researching requirements are still met. If not,
             // then cancel research request.
             if (!ObjectService::objectRequirementsWithLevelsMet($object->machine_name, $queue_item->object_level_target, $planet)) {
-                $this->cancel($player, $queue_item->id, $queue_item->object_id);
+                $this->cancelItem($player, $queue_item->id, $queue_item->object_id);
 
                 continue;
             }
+
+            $order_start = $time_start ? $planet->getOrderStart($price, $time_start) : (int)Date::now()->timestamp;
 
             // Deduct resources
             try {
@@ -504,16 +533,12 @@ class ResearchQueueService
                 $planet->deductResources($price);
             } catch (RuntimeException $e) {
                 // Insufficient resources so we cancel the research request.
-                $this->cancel($player, $queue_item->id, $queue_item->object_id);
+                $this->cancelItem($player, $queue_item->id, $queue_item->object_id);
                 continue;
             }
 
-            if (!$time_start) {
-                $time_start = (int)Date::now()->timestamp;
-            }
-
             $queue_item->time_duration = (int)$research_time;
-            $queue_item->time_start = $time_start;
+            $queue_item->time_start = $order_start;
             $queue_item->time_end = $queue_item->time_start + $queue_item->time_duration;
             $queue_item->building = 1;
             $queue_item->metal = $price->metal->get();
@@ -527,6 +552,9 @@ class ResearchQueueService
             if ($queue_item->time_end < Date::now()->timestamp) {
                 $player->updateResearchQueue();
             }
+
+            // One research at a time: the ones behind it start when it is done.
+            return;
         }
     }
 
@@ -541,22 +569,31 @@ class ResearchQueueService
     public function cancel(PlayerService $player, int $research_queue_id, int $research_id): void
     {
         DB::transaction(function () use ($player, $research_queue_id, $research_id): void {
-            // Two requests cannot cancel, and pay back, the same research.
-            ResearchQueue::where('id', $research_queue_id)->lockForUpdate()->first();
-            $this->cancelItem($player, $research_queue_id, $research_id);
+            // The planets are locked before the player, as everywhere else: one gets the price back, and the next
+            // research can be paid by another one.
+            $player->lockPlanets();
+            User::where('id', $player->getId())->lockForUpdate()->first();
+            if ($this->cancelItem($player, $research_queue_id, $research_id)) {
+                // Set the next queue item to start (if applicable)
+                $this->start($player);
+            }
         });
     }
 
     /**
-     * Cancel a research queue record. The caller holds the lock on the record.
+     * Cancel a research queue record, without starting the next one.
      *
      * @param PlayerService $player
      * @param int $research_queue_id
      * @param int $research_id
+     * @return bool Whether there was something to cancel.
      * @throws Exception
      */
-    private function cancelItem(PlayerService $player, int $research_queue_id, int $research_id): void
+    private function cancelItem(PlayerService $player, int $research_queue_id, int $research_id): bool
     {
+        // Two requests cannot cancel, and pay back, the same research.
+        ResearchQueue::where('id', $research_queue_id)->lockForUpdate()->first();
+
         $queue_item = $this->model
             ->join('planets', 'research_queues.planet_id', '=', 'planets.id')
             ->join('users', 'planets.user_id', '=', 'users.id')
@@ -598,10 +635,9 @@ class ResearchQueueService
 
             $build_queue = resolve(BuildingQueueService::class);
             $build_queue->cancelItemMissingRequirements($planet);
-
-            // Set the next queue item to start (if applicable)
-            $this->start($player);
         }
+
+        return $queue_item !== null;
     }
 
     /**
@@ -631,7 +667,8 @@ class ResearchQueueService
         foreach ($queue_items as $item) {
             $object = ObjectService::getObjectById($item->object_id);
 
-            if ($object->machine_name === $machine_name && $item->object_level_target === $level) {
+            // The research underway can bring several levels ("+5"), a waiting one only its own.
+            if ($object->machine_name === $machine_name && ($item->object_level_target === $level || ($item->building === 1 && $item->object_level_target > $level))) {
                 return true;
             }
         }
@@ -668,7 +705,7 @@ class ResearchQueueService
             $research_planet = $research_queue_item->planet_id === $planet->getPlanetId() ? $planet : $player->planets->getById($research_queue_item->planet_id);
 
             if (!ObjectService::objectRequirementsMetWithQueue($object->machine_name, $research_queue_item->object_level_target, $research_planet)) {
-                $this->cancel($player, $research_queue_item->id, $object->id);
+                $this->cancelItem($player, $research_queue_item->id, $object->id);
                 break;
             }
         }

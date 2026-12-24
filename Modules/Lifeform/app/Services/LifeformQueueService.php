@@ -247,7 +247,8 @@ class LifeformQueueService
      *
      * @param PlanetService $planet
      * @param LifeformQueueKind $kind
-     * @param int $time_start Start time for the item (end time of the previous item when processing a backlog).
+     * @param int $time_start Start time for the item (end time of the previous item when processing a backlog). The
+     *  planet must be saved with the resources of that moment.
      * @return void
      */
     public function start(PlanetService $planet, LifeformQueueKind $kind, int $time_start = 0): void
@@ -286,6 +287,8 @@ class LifeformQueueService
                 ? $this->lifeformService->getBuildingConstructionTime($planet, $object->id, $item->object_level_target)
                 : $this->lifeformService->getResearchTime($planet, $object->id, $item->object_level_target);
 
+            $start = $time_start === 0 ? (int)Date::now()->timestamp : $planet->getOrderStart($price, $time_start);
+
             try {
                 $planet->deductResources($price);
             } catch (RuntimeException $e) {
@@ -295,13 +298,9 @@ class LifeformQueueService
                 continue;
             }
 
-            if ($time_start === 0) {
-                $time_start = (int)Date::now()->timestamp;
-            }
-
             $item->time_duration = $duration;
-            $item->time_start = $time_start;
-            $item->time_end = $time_start + $duration;
+            $item->time_start = $start;
+            $item->time_end = $start + $duration;
             $item->building = 1;
             $item->metal = $price->metal->get();
             $item->crystal = $price->crystal->get();
@@ -373,14 +372,14 @@ class LifeformQueueService
 
     /**
      * Complete every finished lifeform queue item of the planet in order of end time and start the next items.
-     * Called from PlanetService::update() inside its planet lock.
+     * Called from PlanetService::update() and updateUntil() inside their planet lock.
      *
      * @param PlanetService $planet
      * @return void
      */
     public function processFinished(PlanetService $planet): void
     {
-        $now = (int)Date::now()->timestamp;
+        $now = $planet->getUpdateTime();
 
         while (true) {
             $item = LifeformQueue::where([
@@ -398,8 +397,9 @@ class LifeformQueueService
                 return;
             }
 
-            // Resources up to the moment the item finished, at the production before it.
-            $planet->updateResourcesUntil($item->time_end, false);
+            // Resources up to the moment the item finished, at the production before it, and the buildings that ended
+            // (and started) before that moment.
+            $planet->updateBuildingsUntil($item->time_end);
 
             $item->processed = 1;
             $item->save();
@@ -414,6 +414,8 @@ class LifeformQueueService
                 $this->lifeformService->refreshEmpireProduction($player, $item->time_end, $planet->getPlanetId());
             }
 
+            // The next item is paid in the database, so what was produced until now has to be there.
+            $planet->save();
             $this->start($planet, $item->kind, $item->time_end);
         }
     }

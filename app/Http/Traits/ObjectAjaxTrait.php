@@ -8,10 +8,12 @@ use Illuminate\Http\Request;
 use OGame\Facades\AppUtil;
 use OGame\GameObjects\Models\Abstracts\GameObject;
 use OGame\GameObjects\Models\Enums\GameObjectType;
+use OGame\Models\Resources;
 use OGame\Services\BuildingQueueService;
 use OGame\Services\ObjectService;
 use OGame\Services\PlanetService;
 use OGame\Services\PlayerService;
+use OGame\Services\ResearchQueueService;
 use OGame\Services\UnitQueueService;
 
 trait ObjectAjaxTrait
@@ -43,7 +45,15 @@ trait ObjectAjaxTrait
         } else {
             $current_level = $planet->getObjectLevel($object->machine_name);
         }
-        $next_level = $current_level + 1;
+        // A new order comes after everything in the queue, which can bring several levels in one order ("+5").
+        $queued_levels = match ($object->type) {
+            GameObjectType::Research => resolve(ResearchQueueService::class)->queuedLevels($player),
+            GameObjectType::Building, GameObjectType::Station => resolve(BuildingQueueService::class)->queuedLevels($planet),
+            default => [],
+        };
+        $level_after_queue = $queued_levels[$object->id] ?? $current_level;
+        $next_level = $level_after_queue + 1;
+        $has_levels = in_array($object->type, [GameObjectType::Research, GameObjectType::Building, GameObjectType::Station], true);
 
         // Check requirements of this object
         $requirements_met = ObjectService::objectRequirementsMetWithQueue($object->machine_name, $next_level, $planet);
@@ -54,10 +64,12 @@ trait ObjectAjaxTrait
         // Check if the current planet has the right type to build this object.
         $valid_planet_type = ObjectService::objectValidPlanetType($object->machine_name, $planet);
 
-        $price = ObjectService::getObjectPrice($object->machine_name, $planet);
+        $price = $has_levels
+            ? ObjectService::getObjectPriceForLevel($object->machine_name, $planet, $next_level)
+            : ObjectService::getObjectPrice($object->machine_name, $planet);
 
         // Get max build amount of this object (unit).
-        $max_build_amount = ObjectService::getObjectMaxBuildAmount($object->machine_name, $planet, $requirements_met);
+        $max_build_amount = ObjectService::getObjectMaxBuildAmount($object->machine_name, $planet, $requirements_met, $has_levels ? $next_level : null);
 
         // Switch
         $production_time = '';
@@ -65,8 +77,8 @@ trait ObjectAjaxTrait
         switch ($object->type) {
             case GameObjectType::Building:
             case GameObjectType::Station:
-                $production_time = AppUtil::formatTimeDuration($planet->getBuildingConstructionTime($object->machine_name));
-                $production_datetime = AppUtil::formatDateTimeDuration($planet->getBuildingConstructionTime($object->machine_name));
+                $production_time = AppUtil::formatTimeDuration($planet->getBuildingConstructionTime($object->machine_name, $next_level));
+                $production_datetime = AppUtil::formatDateTimeDuration($planet->getBuildingConstructionTime($object->machine_name, $next_level));
 
                 // Research Lab upgrading is disallowed when research is in progress
                 $research_in_progress = $player->isResearching();
@@ -89,8 +101,8 @@ trait ObjectAjaxTrait
                 $nanite_upgrading = $player->planets->current()->isBuildingObject('nano_factory');
                 break;
             case GameObjectType::Research:
-                $production_time = AppUtil::formatTimeDuration($planet->getTechnologyResearchTime($object->machine_name));
-                $production_datetime = AppUtil::formatDateTimeDuration($planet->getTechnologyResearchTime($object->machine_name));
+                $production_time = AppUtil::formatTimeDuration($planet->getTechnologyResearchTime($object->machine_name, $next_level));
+                $production_datetime = AppUtil::formatDateTimeDuration($planet->getTechnologyResearchTime($object->machine_name, $next_level));
 
                 // Researching is disallowed when Research Lab is upgrading
                 $research_lab_upgrading = $player->isBuildingObject('research_lab');
@@ -109,7 +121,10 @@ trait ObjectAjaxTrait
         $production_next = [];
         $energy_difference = 0;
         if (!empty($object->production)) {
-            $production_current = $planet->getObjectProduction($object->machine_name);
+            // The production at the level before the next one (level 0 would mean the present level there).
+            $production_current = $has_levels && $level_after_queue === 0
+                ? new Resources(0, 0, 0, 0)
+                : $planet->getObjectProduction($object->machine_name, $level_after_queue);
             $production_next = $planet->getObjectProduction($object->machine_name, $next_level);
 
             $energy_difference = ($production_next->energy->get() - $production_current->energy->get()) * -1;
@@ -184,31 +199,8 @@ trait ObjectAjaxTrait
         // Ships, defense units, and certain other objects don't consume planet fields
         $fields_exceeded = false;
         if (($object->type === GameObjectType::Building || $object->type === GameObjectType::Station) && $object->consumesPlanetField) {
-            $currentBuildingCount = $planet->getBuildingCount();
-            $maxFields = $planet->getPlanetFieldMax();
-
-            // Calculate the projected building count after all queued items complete
-            // Only apply this for building queues (BuildingQueueViewModel with level_target property)
-            $queuedFieldChange = 0;
-            $build_active = $build_queue->getCurrentlyBuildingFromQueue();
-            $build_queued = $build_queue->getQueuedFromQueue();
-            $all_queued = $build_active !== null ? [$build_active] : [];
-            $all_queued = array_merge($all_queued, $build_queued);
-
-            foreach ($all_queued as $queueItem) {
-                // Only process queue items that have level_target (BuildingQueueViewModel)
-                // UnitQueueViewModel doesn't have this property, so we skip it
-                if (property_exists($queueItem, 'level_target') && $queueItem->object->consumesPlanetField) {
-                    $current_item_level = $planet->getObjectLevel($queueItem->object->machine_name);
-                    $queuedFieldChange += ($queueItem->level_target - $current_item_level);
-                }
-            }
-
-            // The projected building count after all queued items complete
-            $projectedBuildingCount = $currentBuildingCount + $queuedFieldChange;
-
             // If projected building count >= max fields, fields are exceeded (after queue completes)
-            $fields_exceeded = $projectedBuildingCount >= $maxFields;
+            $fields_exceeded = resolve(BuildingQueueService::class)->usedFieldsAfterQueue($planet) >= $planet->getPlanetFieldMax();
         }
 
         // Calculate downgrade information for buildings and stations

@@ -7,6 +7,7 @@ use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use OGame\GameObjects\Models\Units\UnitCollection;
 use OGame\Http\Controllers\MerchantController;
 use OGame\Models\BuildingQueue;
 use OGame\Models\UnitQueue;
@@ -182,6 +183,33 @@ class ConcurrentSpendingTest extends IsolatedAccountTestCase
         $this->assertTrue($result['success']);
         $this->assertSame(0, $this->stored('light_fighter'));
         $this->assertSame(10 + $result['returned']['metal'], $this->stored('metal'));
+    }
+
+    /**
+     * Ships that were taken away are stored again when they come back in the same request.
+     */
+    public function testRemovedShipsCanBeAddedAgain(): void
+    {
+        $planet = $this->planet();
+        $planet->addUnit('deathstar', 1);
+        $planet->removeUnit('deathstar', 1);
+        $this->assertSame(0, $this->stored('deathstar'));
+        $planet->addUnit('deathstar', 1);
+        $this->assertSame(1, $this->stored('deathstar'));
+
+        $ships = new UnitCollection();
+        $ships->addUnit(ObjectService::getUnitObjectByMachineName('deathstar'), 1);
+        $planet->removeUnits($ships, true);
+        $this->assertSame(0, $this->stored('deathstar'));
+        // Ships another request added stay when this planet is saved for something else.
+        $this->store(['deathstar' => 5]);
+        $planet->save();
+        $this->assertSame(5, $this->stored('deathstar'));
+
+        $planet->reloadPlanet();
+        $planet->removeUnits($ships, true);
+        $planet->addUnits($ships);
+        $this->assertSame(5, $this->stored('deathstar'));
     }
 
     public function testHalvedOrderAddsToTheShipsLeft(): void

@@ -888,10 +888,11 @@ class ObjectService
      * @param string $machine_name
      * @param PlanetService $planet
      * @param bool $requirements_met
+     * @param int|null $level The level of a building or research to be paid (default the next one).
      * @return int
      * @throws Exception
      */
-    public static function getObjectMaxBuildAmount(string $machine_name, PlanetService $planet, bool $requirements_met): int
+    public static function getObjectMaxBuildAmount(string $machine_name, PlanetService $planet, bool $requirements_met, int|null $level = null): int
     {
         // If requirements are false, the max build amount is 0
         if (!$requirements_met) {
@@ -947,7 +948,7 @@ class ObjectService
                 return 0;
             }
         }
-        $price = self::getObjectPrice($machine_name, $planet);
+        $price = $level === null ? self::getObjectPrice($machine_name, $planet) : self::getObjectPriceForLevel($machine_name, $planet, $level);
 
         // Calculate max build amount based on price
         $max_build_amount = [];

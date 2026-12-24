@@ -27,14 +27,15 @@ class BuildingQueueService
      * Retrieve all build queue items that already should be finished for a planet.
      *
      * @param int $planet_id
+     * @param int|null $until The moment they should be finished by (default now).
      * @return Collection<int, BuildingQueue>
      */
-    public function retrieveFinished(int $planet_id): Collection
+    public function retrieveFinished(int $planet_id, int|null $until = null): Collection
     {
         // Fetch queue items from model
         return self::withoutUnknownObjects(BuildingQueue::where([
             ['planet_id', $planet_id],
-            ['time_end', '<=', Date::now()->timestamp],
+            ['time_end', '<=', $until ?? Date::now()->timestamp],
             ['building', 1],
             ['processed', 0],
             ['canceled', 0],
@@ -59,6 +60,42 @@ class BuildingQueueService
         ])
             ->orderBy('id', 'asc') // Primary sort by ID (insertion order)
             ->get());
+    }
+
+    /**
+     * The level each building in the queue of a planet has once the queue is done, by object id. One order can raise it
+     * by several levels ("+5"), and a teardown lowers it.
+     *
+     * @param PlanetService $planet
+     * @return array<int, int>
+     */
+    public function queuedLevels(PlanetService $planet): array
+    {
+        $levels = [];
+        foreach ($this->retrieveQueueItems($planet) as $item) {
+            $levels[$item->object_id] = $item->object_level_target;
+        }
+
+        return $levels;
+    }
+
+    /**
+     * The fields of a planet that are used once its building queue is done.
+     *
+     * @param PlanetService $planet
+     * @return int
+     */
+    public function usedFieldsAfterQueue(PlanetService $planet): int
+    {
+        $fields = $planet->getBuildingCount();
+        foreach ($this->queuedLevels($planet) as $object_id => $level) {
+            $object = ObjectService::getObjectById($object_id);
+            if ($object->consumesPlanetField) {
+                $fields += $level - $planet->getObjectLevel($object->machine_name);
+            }
+        }
+
+        return $fields;
     }
 
     /**
@@ -146,19 +183,8 @@ class BuildingQueueService
 
         // @TODO: add checks that current logged in user is owner of planet
         // and is able to add this object to the building queue.
-        $current_level = $planet->getObjectLevel($building->machine_name);
-
-        // Calculate the level after all queue items (upgrades and downgrades) complete
         // This is the level that the building will be at when this new upgrade starts
-        $level_after_queue = $current_level;
-        $queue_items = $this->retrieveQueueItems($planet);
-        foreach ($queue_items as $item) {
-            $item_object = ObjectService::getObjectById($item->object_id);
-            if ($item_object->machine_name === $building->machine_name) {
-                // Each item sets the level to its target (simulating queue execution)
-                $level_after_queue = $item->object_level_target;
-            }
-        }
+        $level_after_queue = $this->queuedLevels($planet)[$building->id] ?? $planet->getObjectLevel($building->machine_name);
 
         // Next upgrade level should be level_after_queue + 1
         $next_level = $level_after_queue + 1;
@@ -386,18 +412,7 @@ class BuildingQueueService
 
         // Calculate the level after all queue items (upgrades and downgrades) complete
         // This is the level that the building will be at when this new downgrade starts
-        // We need to simulate queue execution to get the final level
-        $level_after_queue = $current_level;
-        $queue_items = $this->retrieveQueueItems($planet);
-        foreach ($queue_items as $item) {
-            $item_object = ObjectService::getObjectById($item->object_id);
-            if ($item_object->machine_name === $building->machine_name) {
-                // Simulate queue execution: each item updates the level to its target
-                // For upgrades: level increases to target
-                // For downgrades: level decreases to target
-                $level_after_queue = $item->object_level_target;
-            }
-        }
+        $level_after_queue = $this->queuedLevels($planet)[$building->id] ?? $current_level;
 
         if (!ObjectService::canDowngradeBuilding($building->machine_name, $planet)) {
             throw new Exception('This building cannot be torn down.');
@@ -508,7 +523,7 @@ class BuildingQueueService
      *  Optional parameter to indicate when the new item should start, this
      *  is used for when a few build queue items are finished at the exact
      *  same time, e.g. when a user closes its session and logs back in
-     *  after a while.
+     *  after a while. The planet must be saved with the resources of that moment.
      * @throws Exception
      */
     public function start(PlanetService $planet, int $time_start = 0): void
@@ -568,38 +583,40 @@ class BuildingQueueService
 
                 // Ensure target is valid (cannot downgrade below 0)
                 if ($expected_target < 0) {
-                    $this->cancel($planet, $queue_item->id, $queue_item->object_id);
+                    $this->cancelItem($planet, $queue_item->id, $queue_item->object_id);
                     continue;
                 }
 
                 // Check if the building can still be torn down
                 if (!ObjectService::canDowngradeBuilding($object->machine_name, $planet)
                     || $this->teardownBlockedReason($planet, $object->machine_name) !== null) {
-                    $this->cancel($planet, $queue_item->id, $queue_item->object_id);
+                    $this->cancelItem($planet, $queue_item->id, $queue_item->object_id);
                     continue;
                 }
             } else {
                 // For upgrade: target should be current_level + 1
                 if ($queue_item->object_level_target != ($current_level + 1)) {
                     // Error, cancel build queue item.
-                    $this->cancel($planet, $queue_item->id, $queue_item->object_id);
+                    $this->cancelItem($planet, $queue_item->id, $queue_item->object_id);
                     continue;
                 }
 
                 // Sanity check: check if the Research Lab is tried to upgrade when research is in progress
                 if ($object->machine_name === 'research_lab' && $player->isResearching()) {
                     // Error, cancel build queue item.
-                    $this->cancel($planet, $queue_item->id, $queue_item->object_id);
+                    $this->cancelItem($planet, $queue_item->id, $queue_item->object_id);
                     continue;
                 }
 
                 // Sanity check: check if the building requirements are still met. If not,
                 // then cancel build request.
                 if (!ObjectService::objectRequirementsWithLevelsMet($object->machine_name, $queue_item->object_level_target, $planet)) {
-                    $this->cancel($planet, $queue_item->id, $queue_item->object_id);
+                    $this->cancelItem($planet, $queue_item->id, $queue_item->object_id);
                     continue;
                 }
             }
+
+            $order_start = $time_start ? $planet->getOrderStart($price, $time_start) : (int)Date::now()->timestamp;
 
             // Deduct resources
             try {
@@ -609,16 +626,12 @@ class BuildingQueueService
                 $planet->deductResources($price);
             } catch (RuntimeException $e) {
                 // Insufficient resources so we cancel the build request.
-                $this->cancel($planet, $queue_item->id, $queue_item->object_id);
+                $this->cancelItem($planet, $queue_item->id, $queue_item->object_id);
                 continue;
             }
 
-            if (!$time_start) {
-                $time_start = (int)Date::now()->timestamp;
-            }
-
             $queue_item->time_duration = $build_time;
-            $queue_item->time_start = $time_start;
+            $queue_item->time_start = $order_start;
             $queue_item->time_end = $queue_item->time_start + $queue_item->time_duration;
             $queue_item->building = 1;
             $queue_item->metal = $price->metal->get();
@@ -632,6 +645,9 @@ class BuildingQueueService
             if ($queue_item->time_end < Date::now()->timestamp) {
                 $planet->updateBuildingQueue();
             }
+
+            // One building at a time: the ones behind it start when it is done.
+            return;
         }
     }
 
@@ -647,22 +663,26 @@ class BuildingQueueService
     public function cancel(PlanetService $planet, int $building_queue_id, int $building_id): void
     {
         DB::transaction(function () use ($planet, $building_queue_id, $building_id): void {
-            // Lock without reloading: this also runs while the planet holds changes that are not saved yet.
+            // Lock without reloading: the planet can hold changes that are not saved yet.
             Planet::where('id', $planet->getPlanetId())->lockForUpdate()->first();
-            $this->cancelItem($planet, $building_queue_id, $building_id);
+            if ($this->cancelItem($planet, $building_queue_id, $building_id)) {
+                // Set the next queue item to start (if applicable)
+                $this->start($planet);
+            }
         });
     }
 
     /**
-     * Cancel a building queue record. The caller holds the planet lock.
+     * Cancel a building queue record, without starting the next one. The caller holds the planet lock.
      *
      * @param PlanetService $planet
      * @param int $building_queue_id
      * @param int $building_id
+     * @return bool Whether there was something to cancel.
      *
      * @throws Exception
      */
-    private function cancelItem(PlanetService $planet, int $building_queue_id, int $building_id): void
+    private function cancelItem(PlanetService $planet, int $building_queue_id, int $building_id): bool
     {
         $queue_item = BuildingQueue::where([
             ['id', $building_queue_id],
@@ -702,10 +722,9 @@ class BuildingQueueService
 
             $research_queue = resolve(ResearchQueueService::class);
             $research_queue->cancelItemMissingRequirements($player, $planet);
-
-            // Set the next queue item to start (if applicable)
-            $this->start($planet);
         }
+
+        return $queue_item !== null;
     }
 
     /**
@@ -713,7 +732,7 @@ class BuildingQueueService
      *
      * @param PlanetService $planet
      * @param string $machine_name
-     * @param int|null $level Only an upgrade to this level; null for any upgrade or teardown of the object.
+     * @param int|null $level Only an upgrade that brings this level; null for any upgrade or teardown of the object.
      * @return bool
      */
     public function objectInBuildingQueue(PlanetService $planet, string $machine_name, int|null $level = null): bool
@@ -723,7 +742,12 @@ class BuildingQueueService
         foreach ($queue_items as $item) {
             $object = ObjectService::getObjectById($item->object_id);
 
-            if ($object->machine_name === $machine_name && ($level === null || (!$item->is_downgrade && $item->object_level_target === $level))) {
+            if ($object->machine_name !== $machine_name) {
+                continue;
+            }
+
+            // The construction underway can bring several levels ("+5"), a waiting one only its own.
+            if ($level === null || (!$item->is_downgrade && ($item->object_level_target === $level || ($item->building === 1 && $item->object_level_target > $level)))) {
                 return true;
             }
         }
@@ -746,7 +770,7 @@ class BuildingQueueService
             $object = ObjectService::getObjectById($build_queue_item->object_id);
 
             if (!ObjectService::objectRequirementsMetWithQueue($object->machine_name, $build_queue_item->object_level_target, $planet)) {
-                $this->cancel($planet, $build_queue_item->id, $object->id);
+                $this->cancelItem($planet, $build_queue_item->id, $object->id);
                 break;
             }
         }

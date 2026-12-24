@@ -3,6 +3,7 @@
 namespace Modules\Lifeform\Tests\Feature;
 
 use Exception;
+use Illuminate\Support\Facades\Date;
 use Modules\Orion\Models\AnomalyOffer;
 use Modules\Orion\Services\AnomalyOfferGenerator;
 use Modules\Orion\Services\AnomalyService;
@@ -10,6 +11,8 @@ use OGame\Contracts\Lifeforms;
 use OGame\Factories\GameMessageFactory;
 use OGame\Factories\GameMissionFactory;
 use OGame\Factories\PlayerServiceFactory;
+use OGame\Models\Enums\PlanetType;
+use OGame\Models\FleetMission;
 use OGame\Services\EventRegistry;
 use OGame\Services\NullLifeforms;
 use OGame\Services\ObjectService;
@@ -113,5 +116,45 @@ class LifeformModuleDisabledTest extends IsolatedAccountTestCase
             $this->assertSame(__('t_orion.offer_needs_lifeforms'), $e->getMessage());
         }
         $this->assertNull(AnomalyOffer::find($offer->id));
+    }
+
+    /**
+     * Discoveries underway are held until the module is back. The player cannot recall them, so they neither use fleet
+     * slots nor keep the player out of vacation mode.
+     */
+    public function testHeldDiscoveriesDoNotBlockThePlayer(): void
+    {
+        $coordinate = $this->planetService->getPlanetCoordinates();
+        $mission = new FleetMission();
+        $mission->user_id = $this->currentUserId;
+        $mission->mission_type = 18;
+        $mission->planet_id_from = $this->planetService->getPlanetId();
+        $mission->type_from = PlanetType::Planet->value;
+        $mission->type_to = PlanetType::Planet->value;
+        foreach (['from', 'to'] as $end) {
+            $mission->{'galaxy_' . $end} = $coordinate->galaxy;
+            $mission->{'system_' . $end} = $coordinate->system;
+            $mission->{'position_' . $end} = $coordinate->position;
+        }
+        $mission->time_departure = (int)Date::now()->timestamp;
+        $mission->time_arrival = $mission->time_departure + 60;
+        $mission->save();
+
+        $player = $this->planetService->getPlayer();
+        $this->assertNotNull($player);
+        $this->assertSame(0, $player->getFleetSlotsInUse());
+        $this->assertTrue($player->canActivateVacationMode());
+
+        // Held, not lost.
+        $this->travel(2)->minutes();
+        $this->get('/overview')->assertStatus(200);
+        $this->assertSame(0, (int)$mission->refresh()->processed);
+
+        // A fleet of a mission the game knows counts as before.
+        $mission->mission_type = 3;
+        $mission->time_arrival = (int)Date::now()->timestamp + 3600;
+        $mission->save();
+        $this->assertSame(1, $player->getFleetSlotsInUse());
+        $this->assertFalse($player->canActivateVacationMode());
     }
 }

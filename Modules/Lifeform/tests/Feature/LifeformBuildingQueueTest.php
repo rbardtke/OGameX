@@ -4,6 +4,7 @@ namespace Modules\Lifeform\Tests\Feature;
 
 use Exception;
 use Illuminate\Support\Facades\Date;
+use Illuminate\Support\Facades\DB;
 use Modules\Lifeform\Models\LifeformQueue;
 use Modules\Lifeform\Services\LifeformQueueService;
 use Modules\Lifeform\Services\LifeformService;
@@ -24,6 +25,8 @@ use Tests\IsolatedAccountTestCase;
 class LifeformBuildingQueueTest extends IsolatedAccountTestCase
 {
     private LifeformQueueService $queue;
+
+    private int $startedAt = 0;
 
     protected function setUp(): void
     {
@@ -150,6 +153,67 @@ class LifeformBuildingQueueTest extends IsolatedAccountTestCase
 
         $this->expectException(Exception::class);
         $this->queue->add($this->planetService, 12106);
+    }
+
+    /**
+     * The next level is paid with what the planet had when the one before it ended, while the player was away.
+     */
+    public function testNextLevelIsPaidWithProductionUntilThePreviousOneEnded(): void
+    {
+        $next = $this->queueTwoLevels(0.4, 0.7);
+
+        $this->assertSame([0, 1, $this->startedAt + 3600], [(int)$next->canceled, (int)$next->building, (int)$next->time_start]);
+    }
+
+    public function testNextLevelIsNotPaidWithLaterProduction(): void
+    {
+        $next = $this->queueTwoLevels(0.4, 0.2);
+
+        $this->assertSame([1, 0], [(int)$next->canceled, (int)$next->building]);
+    }
+
+    /**
+     * A normal building that ends later than the lifeform building does not bring its later resources along.
+     */
+    public function testLaterBuildingDoesNotPayForTheNextLevel(): void
+    {
+        $next = $this->queueTwoLevels(0.4, 0.2, 5 * 3600);
+
+        $this->assertSame([1, 0], [(int)$next->canceled, (int)$next->building]);
+        $this->planetService->reloadPlanet();
+        $this->assertSame(1, $this->planetService->getObjectLevel('robot_factory'));
+    }
+
+    /**
+     * Two levels of a lifeform building of which the first ends after an hour, and the player back after eight hours.
+     * Stored resources and hourly production are parts of the price of the second level.
+     */
+    private function queueTwoLevels(float $stored, float $production, int $buildingEnds = 0): LifeformQueue
+    {
+        $this->startedAt = (int)Date::now()->timestamp;
+        $this->queue->add($this->planetService, 12106);
+        $this->queue->add($this->planetService, 12106);
+        [$first, $next] = $this->queue->retrieveQueueItems($this->planetService, LifeformQueueKind::Building)->all();
+        $first->time_end = $this->startedAt + 3600;
+        $first->save();
+        if ($buildingEnds > 0) {
+            resolve(BuildingQueueService::class)->add($this->planetService, ObjectService::getObjectByMachineName('robot_factory')->id);
+            BuildingQueue::where('planet_id', $this->planetService->getPlanetId())->update(['time_end' => $this->startedAt + $buildingEnds]);
+        }
+
+        $price = resolve(LifeformService::class)->getPrice($this->planetService, 12106, 2);
+        $values = ['time_last_update' => $this->startedAt];
+        foreach (['metal', 'crystal', 'deuterium'] as $resource) {
+            $values[$resource] = $price->{$resource}->get() * $stored;
+            $values[$resource . '_production'] = $price->{$resource}->get() * $production;
+            $values[$resource . '_max'] = 1000000000;
+        }
+        DB::table('planets')->where('id', $this->planetService->getPlanetId())->update($values);
+
+        $this->travel(8)->hours();
+        $this->get('/overview')->assertStatus(200);
+
+        return $next->refresh();
     }
 
     public function testNothingCanBeQueuedInVacationMode(): void

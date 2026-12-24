@@ -101,6 +101,11 @@ class PlanetService
     private array|null $lifeformResearchSlots = null;
 
     /**
+     * The moment the planet is being brought up to when that is not the present (see updateUntil()).
+     */
+    private int|null $updateTime = null;
+
+    /**
      * Planet constructor.
      *
      * @param PlayerServiceFactory $playerServiceFactory
@@ -1659,14 +1664,14 @@ class PlanetService
                 $this->lifeformResearchSlots = null;
 
                 // ------
-                // 1. Update building queue (handles segmented resource calculation)
-                // ------
-                $this->updateBuildingQueue(false);
-
-                // ------
-                // 1b. Update lifeform building and research queues
+                // 1. Update lifeform building and research queues (with the buildings that ended before each of them)
                 // ------
                 $this->updateLifeformQueues();
+
+                // ------
+                // 1b. Update building queue (handles segmented resource calculation)
+                // ------
+                $this->updateBuildingQueue(false);
 
                 // ------
                 // 2. Update remaining resources after all buildings processed
@@ -1694,6 +1699,85 @@ class PlanetService
                 throw new Exception('Could not acquire planet update lock.');
             }
         });
+    }
+
+    /**
+     * Bring the planet's resources and queues to a moment that can lie in the past, and no further: what an order that
+     * starts then is paid with. Locks the planet and reads it fresh, so unsaved changes to it are lost.
+     *
+     * @param int $time
+     * @return void
+     */
+    public function updateUntil(int $time): void
+    {
+        DB::transaction(function () use ($time): void {
+            resolve(PlanetLockService::class)->lock($this);
+
+            $previous = $this->updateTime;
+            $this->updateTime = $time;
+            try {
+                $this->updateLifeformQueues();
+            } finally {
+                $this->updateTime = $previous;
+            }
+            $this->updateBuildingsUntil($time);
+            $this->save();
+        });
+    }
+
+    /**
+     * Complete the buildings that ended by a moment and count production up to it. The caller holds the planet lock and
+     * saves the planet.
+     *
+     * @param int $time
+     * @return void
+     */
+    public function updateBuildingsUntil(int $time): void
+    {
+        $previous = $this->updateTime;
+        $this->updateTime = $time;
+        try {
+            $this->updateBuildingQueue(false);
+            $this->updateResourcesUntil($time, false);
+        } finally {
+            $this->updateTime = $previous;
+        }
+    }
+
+    /**
+     * The moment the planet is being brought up to: the present, except within updateUntil().
+     *
+     * @return int
+     */
+    public function getUpdateTime(): int
+    {
+        return $this->updateTime ?? (int)Date::now()->timestamp;
+    }
+
+    /**
+     * When an order can start that waited for one that ended at $time: at that moment, if the planet could pay for it
+     * then. The planet can already be further, for example because another player's fleet arrived. What it produced
+     * since does not pay for an earlier start, so the order starts at the planet's last update then.
+     *
+     * @param Resources $price
+     * @param int $time
+     * @return int
+     */
+    public function getOrderStart(Resources $price, int $time): int
+    {
+        $hours = ($this->planet->time_last_update - $time) / 3600;
+        if ($hours <= 0) {
+            return $time;
+        }
+
+        foreach (['metal', 'crystal', 'deuterium'] as $resource) {
+            $produced = max(0, $this->planet->{$resource . '_production'}) * $hours;
+            if ($price->{$resource}->get() > 0 && $this->planet->{$resource} - $produced < $price->{$resource}->get()) {
+                return (int)$this->planet->time_last_update;
+            }
+        }
+
+        return $time;
     }
 
     /**
@@ -1927,7 +2011,7 @@ class PlanetService
 
         if ($updates !== []) {
             Planet::where('id', $this->getPlanetId())->update($updates);
-            $this->changeLoadedResources($amounts);
+            $this->changeLoadedAmounts($amounts);
         }
     }
 
@@ -1935,19 +2019,19 @@ class PlanetService
      * Follow a change the database already has in the loaded planet. An amount without unsaved changes stays that way,
      * so a later save does not write this possibly older amount over the row.
      *
-     * @param array<string, int> $amounts
+     * @param array<string, int> $amounts Resource or unit name => change.
      * @return void
      */
-    private function changeLoadedResources(array $amounts): void
+    private function changeLoadedAmounts(array $amounts): void
     {
-        foreach ($amounts as $resource => $amount) {
+        foreach ($amounts as $column => $amount) {
             if ($amount === 0) {
                 continue;
             }
-            $unchanged = !$this->planet->isDirty($resource);
-            $this->planet->{$resource} += $amount;
+            $unchanged = !$this->planet->isDirty($column);
+            $this->planet->{$column} += $amount;
             if ($unchanged) {
-                $this->planet->syncOriginalAttribute($resource);
+                $this->planet->syncOriginalAttribute($column);
             }
         }
     }
@@ -2125,7 +2209,7 @@ class PlanetService
 
         // Process finished buildings in a loop - next building may also be finished
         do {
-            $build_queue = $queue->retrieveFinished($this->getPlanetId());
+            $build_queue = $queue->retrieveFinished($this->getPlanetId(), $this->getUpdateTime());
             $processed_any = false;
 
             foreach ($build_queue as $item) {
@@ -2162,7 +2246,9 @@ class PlanetService
                 $this->updateResourceProductionStats(false);
                 $this->updateResourceStorageStats(false);
 
-                // Start next item in queue (if any)
+                // Start next item in queue (if any). It is paid in the database, so what was produced until now has
+                // to be there.
+                $this->save();
                 $queue->start($this, $item->time_end);
 
                 $processed_any = true;
@@ -2174,8 +2260,9 @@ class PlanetService
             }
         } while ($processed_any);
 
-        // If there were no finished queue items at all, we still check if we need to start the next one.
-        if ($build_queue->isEmpty()) {
+        // If there were no finished queue items at all, we still check if we need to start the next one. That one
+        // starts now, so not while the planet is brought to an earlier moment.
+        if ($build_queue->isEmpty() && $this->updateTime === null) {
             $queue->start($this);
         }
     }
@@ -2184,7 +2271,8 @@ class PlanetService
      * Complete finished lifeform building and research queue items and start the next ones. Must run inside the
      * planet lock held by update().
      *
-     * Note: finished items are processed after the normal building queue, not interleaved with it by end time.
+     * Each finished item first completes the buildings that ended before it (updateBuildingsUntil()), so every order is
+     * paid with the resources of its own time.
      *
      * @return void
      */
@@ -2500,7 +2588,7 @@ class PlanetService
             }
 
             // Sync in-memory model
-            $this->planet->{$object->machine_name} -= $amount;
+            $this->changeLoadedAmounts([$object->machine_name => -$amount]);
         } else {
             // In-memory update only, caller is responsible for atomicity and saving
             if ($this->planet->{$object->machine_name} < $amount) {
@@ -2583,7 +2671,7 @@ class PlanetService
 
         if ($affected > 0) {
             // Sync in-memory model with the deducted values
-            $this->changeLoadedResources(['metal' => -$metalCost, 'crystal' => -$crystalCost, 'deuterium' => -$deuteriumCost]);
+            $this->changeLoadedAmounts(['metal' => -$metalCost, 'crystal' => -$crystalCost, 'deuterium' => -$deuteriumCost]);
             return true;
         }
 
@@ -2627,8 +2715,7 @@ class PlanetService
         if ($affected > 0) {
             // Sync in-memory model
             foreach ($units->units as $unit) {
-                $machineName = $unit->unitObject->machine_name;
-                $this->planet->{$machineName} -= $unit->amount;
+                $this->changeLoadedAmounts([$unit->unitObject->machine_name => -$unit->amount]);
             }
             return true;
         }

@@ -73,6 +73,7 @@ class ResearchController extends OGameController
         $research_full_queue = $this->queue->retrieveQueue($planet);
         $research_active = $research_full_queue->getCurrentlyBuildingFromQueue();
         $research_queue = $research_full_queue->getQueuedFromQueue();
+        $queued_levels = $this->queue->queuedLevels($player);
 
         // Researching is disallowed when Research Lab is upgrading
         $research_lab_upgrading = $player->isBuildingObject('research_lab');
@@ -86,21 +87,25 @@ class ResearchController extends OGameController
 
                 // Get current level of technology
                 $current_level = $player->getResearchLevel($object->machine_name);
-                $next_level = $current_level + 1;
+                $next_level = ($queued_levels[$object->id] ?? $current_level) + 1;
 
                 // Check requirements of this technology
                 $requirements_met = ObjectService::objectRequirementsMetWithQueue($object->machine_name, $next_level, $planet);
 
                 // Check if the current planet has enough resources to research this technology.
-                $enough_resources = $planet->hasResources(ObjectService::getObjectPrice($object->machine_name, $planet));
+                $enough_resources = $planet->hasResources(ObjectService::getObjectPriceForLevel($object->machine_name, $planet, $next_level));
 
                 $view_model = new ResearchViewModel();
                 $view_model->object = $object;
                 $view_model->current_level = $current_level;
+                $view_model->next_level = $next_level;
                 $view_model->requirements_met = $requirements_met;
                 $view_model->count = $count;
                 $view_model->enough_resources = $enough_resources;
                 $view_model->currently_building = (!empty($research_active) && $research_active->object->machine_name === $object->machine_name);
+                if ($view_model->currently_building && $research_active !== null) {
+                    $view_model->target_level = $research_active->level_target;
+                }
                 $view_model->research_lab_upgrading = $research_lab_upgrading;
                 // "+5": with an empty research queue, when the planet can pay the next level (a click researches as many as it can pay, up to 5).
                 $view_model->multi_affordable = $enough_resources && $research_active === null && $research_queue === [] && !$research_lab_upgrading;

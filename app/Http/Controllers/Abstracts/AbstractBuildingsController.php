@@ -67,6 +67,8 @@ abstract class AbstractBuildingsController extends OGameController
         $build_full_queue = $this->queue->retrieveQueue($this->planet);
         $build_active = $build_full_queue->getCurrentlyBuildingFromQueue();
         $build_queue = $build_full_queue->getQueuedFromQueue();
+        $queued_levels = $this->queue->queuedLevels($this->planet);
+        $used_fields_after_queue = $this->queue->usedFieldsAfterQueue($this->planet);
 
         // Research Lab upgrading is disallowed when researching is ongoing
         $research_in_progress = $player->isResearching();
@@ -83,7 +85,7 @@ abstract class AbstractBuildingsController extends OGameController
 
                 // Get current level of building
                 $current_level = $this->planet->getObjectLevel($object_machine_name);
-                $next_level = $current_level + 1;
+                $next_level = ($queued_levels[$object->id] ?? $current_level) + 1;
 
                 // Check requirements of this building
                 $requirements_met = ObjectService::objectRequirementsMetWithQueue($object_machine_name, $next_level, $this->planet);
@@ -94,12 +96,16 @@ abstract class AbstractBuildingsController extends OGameController
 
                 // Check if the current planet has enough resources to build this building.
                 $useProductionEnergy = in_array($object_machine_name, PlanetService::PRODUCTION_ENERGY_OBJECTS, true);
-                $enough_resources = $this->planet->hasResources(ObjectService::getObjectPrice($object_machine_name, $this->planet), $useProductionEnergy);
+                $price = $object->type === GameObjectType::Building || $object->type === GameObjectType::Station
+                    ? ObjectService::getObjectPriceForLevel($object_machine_name, $this->planet, $next_level)
+                    : ObjectService::getObjectPrice($object_machine_name, $this->planet);
+                $enough_resources = $this->planet->hasResources($price, $useProductionEnergy);
 
                 $view_model = new BuildingViewModel();
                 $view_model->count = $count;
                 $view_model->object = $object;
                 $view_model->current_level = $current_level;
+                $view_model->next_level = $next_level;
                 $view_model->requirements_met = $requirements_met;
                 $view_model->character_class_met = $character_class_met;
                 $view_model->valid_planet_type = $valid_planet_type;
@@ -119,33 +125,13 @@ abstract class AbstractBuildingsController extends OGameController
                 // Check if this building would use the last available field or exceed field limit
                 // Ships, defense units, and certain other objects don't consume planet fields
                 if (($object->type === GameObjectType::Building || $object->type === GameObjectType::Station) && $object->consumesPlanetField) {
-                    $currentBuildingCount = $this->planet->getBuildingCount();
                     $maxFields = $this->planet->getPlanetFieldMax();
 
-                    // Calculate the projected building count after all queued items complete
-                    $queuedFieldChange = 0;
-                    // Include the currently building item
-                    $all_queued = [];
-                    if ($build_active !== null) {
-                        $all_queued[] = $build_active;
-                    }
-                    $all_queued = array_merge($all_queued, $build_queue);
-
-                    foreach ($all_queued as $queueItem) {
-                        if ($queueItem->object->consumesPlanetField) {
-                            $current_item_level = $this->planet->getObjectLevel($queueItem->object->machine_name);
-                            $queuedFieldChange += ($queueItem->level_target - $current_item_level);
-                        }
-                    }
-
-                    // The projected building count after all queued items complete
-                    $projectedBuildingCount = $currentBuildingCount + $queuedFieldChange;
-
                     // If projected building count + 1 equals max fields, this would use the last field
-                    $view_model->uses_last_field = ($projectedBuildingCount + 1) >= $maxFields;
+                    $view_model->uses_last_field = ($used_fields_after_queue + 1) >= $maxFields;
 
                     // If projected building count >= max fields, fields are already exceeded (after queue completes)
-                    $view_model->fields_exceeded = $projectedBuildingCount >= $maxFields;
+                    $view_model->fields_exceeded = $used_fields_after_queue >= $maxFields;
                 } else {
                     $view_model->uses_last_field = false;
                     $view_model->fields_exceeded = false;
