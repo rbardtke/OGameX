@@ -5,9 +5,9 @@ Sizes: S small, M medium, L large.
 
 | Done | Partly done | Open | Unclear | Upstream only |
 |---|---|---|---|---|
-| 37 | 28 | 27 | 1 | 3 |
+| 40 | 25 | 27 | 1 | 3 |
 
-## Done (37)
+## Done (40)
 
 - [x] [1651](https://github.com/lanedirt/OGameX/issues/1651) Chat: no reconnect, no realtime on mobile (live chat never connected at all before; missed messages are fetched after an outage)
 - [x] [1645](https://github.com/lanedirt/OGameX/issues/1645) Chat: realtime silently disabled in production (address read from the config, production settings and nginx proxy added)
@@ -46,8 +46,11 @@ Sizes: S small, M medium, L large.
 - [x] [631](https://github.com/lanedirt/OGameX/issues/631) Multi-universe system (MultiUniverse module, off by default)
 - [x] [227](https://github.com/lanedirt/OGameX/issues/227) Merchant functions
 - [x] [142](https://github.com/lanedirt/OGameX/issues/142) Empire page (Empire module, off by default)
+- [x] [676](https://github.com/lanedirt/OGameX/issues/676) Highscore scrolls to your position
+- [x] [307](https://github.com/lanedirt/OGameX/issues/307) Fewer ships built than ordered
+- [x] [305](https://github.com/lanedirt/OGameX/issues/305) Validation on admin settings (one message that names the field)
 
-## Partly done (28)
+## Partly done (25)
 
 | Issue | Still missing | Size |
 |---|---|---|
@@ -71,10 +74,7 @@ Sizes: S small, M medium, L large.
 | [842](https://github.com/lanedirt/OGameX/issues/842) Alliance classes | selection rules differ from the issue (alliance age, who may choose); check live | S |
 | [748](https://github.com/lanedirt/OGameX/issues/748) Delete old database records | processed fleets, finished queue rows and orphaned reports are never deleted | M |
 | [742](https://github.com/lanedirt/OGameX/issues/742) Honour system | no effect on loot, no galaxy marker, battle report always shows 0 | M |
-| [676](https://github.com/lanedirt/OGameX/issues/676) Highscore doesn't scroll to your position | players ranked exactly 100, 200, … still land on the wrong page | S |
 | [322](https://github.com/lanedirt/OGameX/issues/322) Refactor against race conditions | fleets and the jump gate lock the planets they change, other writes don't all do so | M |
-| [307](https://github.com/lanedirt/OGameX/issues/307) Fewer ships built than ordered | the reported case is fixed; directive rewards still write without a lock | S |
-| [305](https://github.com/lanedirt/OGameX/issues/305) Validation on admin settings | no server-side checks or field errors | M |
 | [296](https://github.com/lanedirt/OGameX/issues/296) Battle report loot tooltips | short battle and espionage reports have fixed sample numbers | M |
 | [229](https://github.com/lanedirt/OGameX/issues/229) Officers | hide foreign cargo without a Commander, Admiral save slots, officer descriptions | S |
 | [202](https://github.com/lanedirt/OGameX/issues/202) Comments on messages | comments work when sharing, not on the report itself | M |
