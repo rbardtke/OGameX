@@ -6,6 +6,7 @@ use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Contracts\Http\Kernel as HttpKernel;
 use Illuminate\Http\Request;
 use Illuminate\Queue\Events\JobProcessing;
+use Illuminate\Queue\Events\WorkerStarting;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Queue;
@@ -167,7 +168,15 @@ class MultiUniverseServiceProvider extends ModuleServiceProvider
 
         // The worker serves every universe: a module switched on or off in any of them restarts it.
         Event::listen(['modules.*.enabled', 'modules.*.disabled'], static function () use ($context): void {
-            $context->restartWorkers();
+            if ($context->isReady()) {
+                $context->restartWorkers();
+            }
+        });
+        Event::listen(WorkerStarting::class, static function () use ($context): void {
+            // Not a worker started for one universe only (ogamex:universe:run).
+            if ($context->isReady() && in_array(getenv(self::UNIVERSE_ENV), [false, ''], true)) {
+                resolve('queue.worker')->setCache($context->workerCache());
+            }
         });
 
         Event::listen(JobProcessing::class, static function (JobProcessing $event) use ($context): void {

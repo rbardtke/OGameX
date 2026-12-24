@@ -456,7 +456,8 @@ class ResearchQueueService
      *  Optional parameter to indicate when the new item should start, this
      *  is used for when a few research queue items are finished at the exact
      *  same time, e.g. when a user closes its session and logs back in
-     *  after a while. The planet that pays is brought to that moment first.
+     *  after a while. The planet that pays is locked and brought to that moment first, so unsaved changes to it are
+     *  lost. The caller holds the locks on the player's planets, and on the player after them.
      * @return void
      * @throws Exception
      */

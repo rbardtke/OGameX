@@ -6,7 +6,9 @@ use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Database\Events\MigrationStarted;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Queue\Events\JobProcessing;
+use Illuminate\Queue\Events\WorkerStarting;
 use Illuminate\Queue\Jobs\SyncJob;
+use Illuminate\Queue\WorkerOptions;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
@@ -23,6 +25,8 @@ use Modules\MultiUniverse\Services\LobbyService;
 use Modules\MultiUniverse\Services\UniverseContext;
 use OGame\Models\User;
 use OGame\Services\InitialUserDataService;
+use PHPUnit\Framework\Attributes\TestWith;
+use ReflectionMethod;
 use RuntimeException;
 use Tests\OverridesModuleStatuses;
 use Tests\TestCase;
@@ -607,33 +611,37 @@ class MultiUniverseTest extends TestCase
     }
 
     /**
-     * The queue worker looks for the restart in the cache it started with, the first universe's.
+     * The one queue worker looks for a restart in the first universe's cache, also after a job of another universe.
      */
-    public function testModuleSwitchedInAnotherUniverseRestartsTheWorker(): void
+    #[TestWith(['file'])]
+    #[TestWith(['database'])]
+    public function testModuleSwitchedInAnotherUniverseRestartsTheWorker(string $store): void
     {
         $first = $this->context()->defaultUniverse();
         $second = $this->context()->findBySlug(self::SECOND);
         $this->assertNotNull($first);
         $this->assertNotNull($second);
-        // The tests' own cache forgets everything when the universe changes.
-        config(['cache.default' => 'file']);
+        config(['cache.default' => $store]);
         $this->context()->switchTo($first);
-        Cache::forget('illuminate:queue:restart');
+        $this->context()->workerCache()->forget('illuminate:queue:restart');
+        $worker = resolve('queue.worker');
+        $restarts = new ReflectionMethod($worker, 'queueShouldRestart');
 
         try {
+            Event::dispatch(new WorkerStarting('database', 'default', new WorkerOptions()));
             $this->context()->switchTo($second);
-            Event::dispatch('modules.helloworld.enabled', [null]);
-            Cache::put('universe-of-this-cache', 'second');
+            $this->assertFalse($restarts->invoke($worker, null));
 
+            Event::dispatch('modules.helloworld.enabled', [null]);
+            $this->assertTrue($restarts->invoke($worker, null));
             $this->context()->switchTo($first);
-            $this->assertNotNull(Cache::get('illuminate:queue:restart'));
-            $this->assertNull(Cache::get('universe-of-this-cache'));
+            $this->assertTrue($restarts->invoke($worker, null));
         } finally {
-            $this->context()->switchTo($second);
-            Cache::forget('universe-of-this-cache');
-            Cache::forget('illuminate:queue:restart');
-            $this->context()->switchTo($first);
-            Cache::forget('illuminate:queue:restart');
+            foreach ([$second, $first] as $universe) {
+                $this->context()->switchTo($universe);
+                Cache::forget('illuminate:queue:restart');
+            }
+            $this->context()->workerCache()->forget('illuminate:queue:restart');
         }
     }
 

@@ -2,6 +2,7 @@
 
 namespace Modules\MultiUniverse\Services;
 
+use Illuminate\Contracts\Cache\Repository;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -206,18 +207,31 @@ class UniverseContext
     }
 
     /**
-     * Tell the queue workers to start over. They look for that in the first universe's cache, the one they started with.
+     * Tell the queue workers to start over: what "queue:restart" does, but in the cache they look in.
      */
     public function restartWorkers(): void
     {
-        $path = (string)config('cache.stores.file.path');
-        $prefix = (string)config('cache.prefix');
-        if ($this->baseDatabase !== null) {
-            $this->useCache($this->baseCachePath, $this->baseCachePrefix);
+        $this->workerCache()->forever('illuminate:queue:restart', now()->getTimestamp());
+    }
+
+    /**
+     * The first universe's cache, whatever universe is current. A queue worker keeps the cache it started with, and
+     * the database one would follow the default connection to the universe of its last job.
+     */
+    public function workerCache(): Repository
+    {
+        $store = (array)config('cache.stores.' . config('cache.default'));
+        $store['prefix'] = $this->baseDatabase === null ? (string)config('cache.prefix') : $this->baseCachePrefix;
+        if ($store['driver'] === 'file' && $this->baseDatabase !== null) {
+            $store['path'] = $this->baseCachePath;
         }
-        // What "queue:restart" does. The command itself keeps the cache of the universe it first ran in.
-        Cache::forever('illuminate:queue:restart', now()->getTimestamp());
-        $this->useCache($path, $prefix);
+        if ($store['driver'] === 'database' && in_array($store['connection'] ?? null, [null, $this->connectionName], true)) {
+            $store['connection'] = self::LOBBY_CONNECTION;
+            $store['lock_connection'] = self::LOBBY_CONNECTION;
+            $store['table'] = $this->defaultDatabase() . '.' . $store['table'];
+        }
+
+        return Cache::build($store);
     }
 
     private function useCache(string $path, string $prefix): void
