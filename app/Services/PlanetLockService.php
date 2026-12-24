@@ -2,8 +2,6 @@
 
 namespace OGame\Services;
 
-use OGame\Models\Planet;
-
 /**
  * Row locking for planets: serialises concurrent writers (requests, queue workers) on one planet.
  *
@@ -22,7 +20,8 @@ class PlanetLockService
      */
     public function lock(PlanetService $planet): void
     {
-        Planet::where('id', $planet->getPlanetId())->lockForUpdate()->first();
-        $planet->reloadPlanet();
+        // Continue with the locked row: reading it again without a lock could return older data when the transaction
+        // already read something before.
+        $planet->reloadPlanet(true);
     }
 }

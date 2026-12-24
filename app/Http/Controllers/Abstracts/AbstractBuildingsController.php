@@ -93,7 +93,7 @@ abstract class AbstractBuildingsController extends OGameController
                 $valid_planet_type = ObjectService::objectValidPlanetType($object_machine_name, $this->planet);
 
                 // Check if the current planet has enough resources to build this building.
-                $useProductionEnergy = in_array($object_machine_name, ['terraformer', 'space_dock']);
+                $useProductionEnergy = in_array($object_machine_name, PlanetService::PRODUCTION_ENERGY_OBJECTS, true);
                 $enough_resources = $this->planet->hasResources(ObjectService::getObjectPrice($object_machine_name, $this->planet), $useProductionEnergy);
 
                 $view_model = new BuildingViewModel();

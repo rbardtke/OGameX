@@ -128,7 +128,7 @@ trait ObjectAjaxTrait
             $energy_difference = floor($energyConsumption);
         }
 
-        $useProductionEnergy = in_array($object->machine_name, ['terraformer', 'space_dock']);
+        $useProductionEnergy = in_array($object->machine_name, PlanetService::PRODUCTION_ENERGY_OBJECTS, true);
         $enough_resources = $planet->hasResources($price, $useProductionEnergy);
 
         // Storage capacity bar

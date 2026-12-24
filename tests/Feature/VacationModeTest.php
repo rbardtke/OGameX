@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use Illuminate\Support\Facades\Date;
+use Illuminate\Support\Facades\DB;
 use OGame\GameObjects\Models\Units\UnitCollection;
 use OGame\Models\Enums\PlanetType;
 use OGame\Models\Resources;
@@ -271,6 +273,41 @@ class VacationModeTest extends FleetDispatchTestCase
         $this->assertEquals(0, $planet->getMetalProductionPerHour(), 'Metal production should be 0 during vacation mode');
         $this->assertEquals(0, $planet->getCrystalProductionPerHour(), 'Crystal production should be 0 during vacation mode');
         $this->assertEquals(0, $planet->getDeuteriumProductionPerHour(), 'Deuterium production should be 0 during vacation mode');
+    }
+
+    /**
+     * A colony nobody opens produces until vacation mode starts and nothing during it, also when its stored rate is
+     * still the old one; the resource settings can't be changed meanwhile.
+     */
+    public function testUnvisitedColonyProducesNothingDuringVacationMode(): void
+    {
+        $this->basicSetup();
+        $this->assertNotNull($this->secondPlanetService);
+        $colony = $this->secondPlanetService;
+        $player = $this->planetService->getPlayer();
+        $this->assertNotNull($player);
+        $row = fn () => DB::table('planets')->where('id', $colony->getPlanetId());
+        $row()->update(['metal' => 0, 'metal_mine' => 10, 'solar_plant' => 20, 'metal_production' => 3600, 'metal_max' => 100000000, 'time_last_update' => (int)Date::now()->timestamp]);
+
+        $this->travel(1)->hours();
+        $player->activateVacationMode();
+        $this->assertEqualsWithDelta(3600, (float)$row()->value('metal'), 2);
+        $this->assertSame(0, (int)$row()->value('metal_production'));
+
+        // Rates and settings from before, as accounts have that went into vacation mode earlier.
+        $row()->update(['metal_production' => 3600, 'metal_mine_percent' => 10]);
+        $this->travel(72)->hours();
+        $this->get('/overview?cp=' . $colony->getPlanetId())->assertStatus(200);
+        $this->assertEqualsWithDelta(3600, (float)$row()->value('metal'), 2);
+
+        $row()->update(['metal_mine_percent' => 0]);
+        $this->post('/resources/settings', ['_token' => csrf_token(), 'last1' => 10])->assertRedirect();
+        $this->assertSame(0, (int)$row()->value('metal_mine_percent'));
+
+        // The basic income is back after it, from that moment on.
+        $player->deactivateVacationMode();
+        $this->assertEqualsWithDelta(3600, (float)$row()->value('metal'), 2);
+        $this->assertGreaterThan(0, (int)$row()->value('metal_production'));
     }
 
     /**

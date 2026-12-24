@@ -966,7 +966,7 @@ class ObjectService
         if ($price->energy->get() > 0) {
             // Terraformer and Space Dock only require total energy production capacity.
             // All other objects (e.g. Graviton Technology) require free/net energy surplus.
-            $energyAvailable = in_array($machine_name, ['terraformer', 'space_dock'])
+            $energyAvailable = in_array($machine_name, PlanetService::PRODUCTION_ENERGY_OBJECTS, true)
                 ? $planet->energyProduction()->get()
                 : $planet->energy()->get();
             $max_build_amount[] = floor($energyAvailable / $price->energy->get());

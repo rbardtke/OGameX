@@ -5,12 +5,16 @@ namespace OGame\Http\Controllers;
 use Exception;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 use OGame\Models\Resources;
+use OGame\Models\User;
 use OGame\Services\DarkMatterService;
 use OGame\Services\MerchantService;
 use OGame\Services\MilitaryStatisticsService;
 use OGame\Services\ObjectService;
+use OGame\Services\PlanetLockService;
+use OGame\Services\PlanetService;
 use OGame\Services\PlayerService;
 use OGame\Services\UniverseRewardsService;
 
@@ -181,19 +185,28 @@ class MerchantController extends OGameController
             // Get current planet (resources will be deducted from current planet)
             $planet = $player->planets->current();
 
-            // Execute the trade
-            $result = MerchantService::executeTrade(
-                $player,
-                $planet,
-                $giveResource,
-                $sanitizedReceiveResources,
-                $giveAmount
-            );
+            $result = DB::transaction(function () use ($player, $planet, $giveResource, $sanitizedReceiveResources, $giveAmount): array {
+                // Trade with what the planet has now. The player is locked too: one merchant serves one trade, also
+                // when two planets ask at the same moment.
+                resolve(PlanetLockService::class)->lock($planet);
+                User::where('id', $player->getId())->lockForUpdate()->first();
 
-            if ($result['success']) {
-                // Remove the active merchant from cache (one-time trade only)
-                cache()->forget('active_merchant_' . $player->getId());
-            }
+                // Execute the trade
+                $result = MerchantService::executeTrade(
+                    $player,
+                    $planet,
+                    $giveResource,
+                    $sanitizedReceiveResources,
+                    $giveAmount
+                );
+
+                if ($result['success']) {
+                    // Remove the active merchant from cache (one-time trade only)
+                    cache()->forget('active_merchant_' . $player->getId());
+                }
+
+                return $result;
+            });
 
             return response()->json($result);
         } catch (Exception $e) {
@@ -429,7 +442,25 @@ class MerchantController extends OGameController
             ], 400);
         }
 
-        $planet = $player->planets->current();
+        return DB::transaction(function () use ($player, $items, $confirmed): JsonResponse {
+            $planet = $player->planets->current();
+            resolve(PlanetLockService::class)->lock($planet);
+
+            return $this->scrapItems($player, $planet, $items, (bool)$confirmed);
+        });
+    }
+
+    /**
+     * Scrap ships and defenses of a planet for resources. The caller holds the planet lock.
+     *
+     * @param PlayerService $player
+     * @param PlanetService $planet
+     * @param array<int|string, mixed> $items Amounts by object ID.
+     * @param bool $confirmed False only checks the amounts.
+     * @return JsonResponse
+     */
+    private function scrapItems(PlayerService $player, PlanetService $planet, array $items, bool $confirmed): JsonResponse
+    {
         $objectService = resolve(ObjectService::class);
 
         // Get scrap merchant from cache (persists until trade is executed)

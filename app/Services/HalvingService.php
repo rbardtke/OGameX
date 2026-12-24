@@ -530,6 +530,9 @@ class HalvingService
     {
         /** @var array{success: bool, new_time_end: int, cost: int, new_balance: int, remaining_time: int} $result */
         $result = DB::transaction(function () use ($user, $queueItemId, $planet) {
+            // Lock and reload the planet: finished units are added to what it has now
+            resolve(PlanetLockService::class)->lock($planet);
+
             // Lock user row for Dark Matter balance
             $lockedUser = User::where('id', $user->id)->lockForUpdate()->first();
             if (!$lockedUser) {
@@ -556,6 +559,11 @@ class HalvingService
 
             if ($remainingTime <= 0) {
                 throw new Exception('Queue item already completed');
+            }
+
+            // Only the order being built: shortening one that waits would let the orders behind it start early.
+            if ((int)$queueItem->time_start > $currentTime) {
+                throw new Exception('Queue item has not started yet');
             }
 
             // Halving is priced on the order's full construction time
@@ -614,6 +622,9 @@ class HalvingService
     {
         /** @var array{success: bool, cost: int, new_balance: int} $result */
         $result = DB::transaction(function () use ($user, $queueItemId, $planet) {
+            // Lock and reload the planet: finished units are added to what it has now
+            resolve(PlanetLockService::class)->lock($planet);
+
             // Lock user row for Dark Matter balance
             $lockedUser = User::where('id', $user->id)->lockForUpdate()->first();
             if (!$lockedUser) {
@@ -637,6 +648,11 @@ class HalvingService
 
             if ($remainingTime <= 0) {
                 throw new Exception('Queue item already completed');
+            }
+
+            // Only the order being built: shortening one that waits would let the orders behind it start early.
+            if ((int)$queueItem->time_start > $currentTime) {
+                throw new Exception('Queue item has not started yet');
             }
 
             // Completing costs the same as halving: priced on the full construction time.
@@ -672,14 +688,7 @@ class HalvingService
             }
 
             // Set time_end to now so updateUnitQueue will award all remaining units.
-            // Also clamp time_start to now: if the item was halved while still waiting
-            // in the queue, halveUnit may have shifted time_start into the future; leaving
-            // time_start > time_end would create a broken state where the queue processor
-            // cannot retrieve the item (it filters by time_start <= now).
             $queueItem->time_end = $currentTime;
-            if ((int)$queueItem->time_start > $currentTime) {
-                $queueItem->time_start = $currentTime;
-            }
             $queueItem->dm_completed = 1;
             $queueItem->save();
 

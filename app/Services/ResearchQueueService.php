@@ -111,6 +111,26 @@ class ResearchQueueService
      */
     public function add(PlayerService $player, PlanetService $planet, int $research_object_id): void
     {
+        // Requests at the same moment wait for each other here, so each one sees the queue the other left.
+        DB::transaction(function () use ($player, $planet, $research_object_id): void {
+            // The planet is locked before the player, as everywhere else.
+            resolve(PlanetLockService::class)->lock($planet);
+            User::where('id', $player->getId())->lockForUpdate()->first();
+            $this->addToQueue($player, $planet, $research_object_id);
+        });
+    }
+
+    /**
+     * Add a research to the queue. The caller holds the player's user lock.
+     *
+     * @param PlayerService $player
+     * @param PlanetService $planet
+     * @param int $research_object_id
+     * @return void
+     * @throws Exception
+     */
+    private function addToQueue(PlayerService $player, PlanetService $planet, int $research_object_id): void
+    {
         $research_queue = $this->retrieveQueue($planet);
 
         // Max amount of research items that can be in the queue at a given time.
@@ -213,6 +233,8 @@ class ResearchQueueService
         }
 
         DB::transaction(function () use ($player, $planet, $object, $levels): void {
+            // The planet is locked before the player, as everywhere else.
+            resolve(PlanetLockService::class)->lock($planet);
             User::where('id', $player->getId())->lockForUpdate()->first();
             if ($this->activeQueueCount($player) > 0) {
                 throw new Exception('Maximum number of items already in queue.');
@@ -476,6 +498,9 @@ class ResearchQueueService
 
             // Deduct resources
             try {
+                if (!$planet->hasEnergyFor($price, $object->machine_name)) {
+                    throw new RuntimeException('Planet does not have enough energy.');
+                }
                 $planet->deductResources($price);
             } catch (RuntimeException $e) {
                 // Insufficient resources so we cancel the research request.
@@ -515,6 +540,23 @@ class ResearchQueueService
      */
     public function cancel(PlayerService $player, int $research_queue_id, int $research_id): void
     {
+        DB::transaction(function () use ($player, $research_queue_id, $research_id): void {
+            // Two requests cannot cancel, and pay back, the same research.
+            ResearchQueue::where('id', $research_queue_id)->lockForUpdate()->first();
+            $this->cancelItem($player, $research_queue_id, $research_id);
+        });
+    }
+
+    /**
+     * Cancel a research queue record. The caller holds the lock on the record.
+     *
+     * @param PlayerService $player
+     * @param int $research_queue_id
+     * @param int $research_id
+     * @throws Exception
+     */
+    private function cancelItem(PlayerService $player, int $research_queue_id, int $research_id): void
+    {
         $queue_item = $this->model
             ->join('planets', 'research_queues.planet_id', '=', 'planets.id')
             ->join('users', 'planets.user_id', '=', 'users.id')
@@ -543,7 +585,7 @@ class ResearchQueueService
 
             // Give back resources if the current entry was already building.
             if ($queue_item->building === 1) {
-                $planet->addResources(new Resources($queue_item->metal, $queue_item->crystal, $queue_item->deuterium, 0));
+                $planet->refundResources(new Resources($queue_item->metal, $queue_item->crystal, $queue_item->deuterium, 0));
             }
 
             // Add canceled flag to the main entry.

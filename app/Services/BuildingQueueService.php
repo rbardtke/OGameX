@@ -105,6 +105,22 @@ class BuildingQueueService
      */
     public function add(PlanetService $planet, int $building_id): void
     {
+        // Requests at the same moment wait for each other here, so each one sees the queue the other left.
+        DB::transaction(function () use ($planet, $building_id): void {
+            resolve(PlanetLockService::class)->lock($planet);
+            $this->addToQueue($planet, $building_id);
+        });
+    }
+
+    /**
+     * Add a building to the queue. The caller holds the planet lock.
+     *
+     * @param PlanetService $planet
+     * @param int $building_id
+     * @throws Exception
+     */
+    private function addToQueue(PlanetService $planet, int $building_id): void
+    {
         $build_queue = $this->retrieveQueue($planet);
 
         // Max amount of buildings that can be in the queue in a given time.
@@ -252,7 +268,7 @@ class BuildingQueueService
         }
 
         DB::transaction(function () use ($planet, $building, $levels): void {
-            Planet::where('id', $planet->getPlanetId())->lockForUpdate()->first();
+            resolve(PlanetLockService::class)->lock($planet);
             if (BuildingQueue::where('planet_id', $planet->getPlanetId())->where('processed', 0)->where('canceled', 0)->exists()) {
                 throw new Exception('Maximum number of items already in queue.');
             }
@@ -324,6 +340,21 @@ class BuildingQueueService
      * @throws Exception
      */
     public function addDowngrade(PlanetService $planet, int $building_id): void
+    {
+        DB::transaction(function () use ($planet, $building_id): void {
+            resolve(PlanetLockService::class)->lock($planet);
+            $this->addDowngradeToQueue($planet, $building_id);
+        });
+    }
+
+    /**
+     * Add a building downgrade to the queue. The caller holds the planet lock.
+     *
+     * @param PlanetService $planet
+     * @param int $building_id
+     * @throws Exception
+     */
+    private function addDowngradeToQueue(PlanetService $planet, int $building_id): void
     {
         $player = $planet->getPlayer();
         if ($player === null) {
@@ -572,6 +603,9 @@ class BuildingQueueService
 
             // Deduct resources
             try {
+                if (!$planet->hasEnergyFor($price, $object->machine_name)) {
+                    throw new RuntimeException('Planet does not have enough energy.');
+                }
                 $planet->deductResources($price);
             } catch (RuntimeException $e) {
                 // Insufficient resources so we cancel the build request.
@@ -612,19 +646,37 @@ class BuildingQueueService
      */
     public function cancel(PlanetService $planet, int $building_queue_id, int $building_id): void
     {
+        DB::transaction(function () use ($planet, $building_queue_id, $building_id): void {
+            // Lock without reloading: this also runs while the planet holds changes that are not saved yet.
+            Planet::where('id', $planet->getPlanetId())->lockForUpdate()->first();
+            $this->cancelItem($planet, $building_queue_id, $building_id);
+        });
+    }
+
+    /**
+     * Cancel a building queue record. The caller holds the planet lock.
+     *
+     * @param PlanetService $planet
+     * @param int $building_queue_id
+     * @param int $building_id
+     *
+     * @throws Exception
+     */
+    private function cancelItem(PlanetService $planet, int $building_queue_id, int $building_id): void
+    {
         $queue_item = BuildingQueue::where([
             ['id', $building_queue_id],
             ['planet_id', $planet->getPlanetId()],
             ['object_id', $building_id],
             ['processed', 0],
             ['canceled', 0],
-        ])->first();
+        ])->lockForUpdate()->first();
 
         // If object is found: add canceled flag.
         if ($queue_item) {
             // Give back resources if the current entry was already building.
             if ($queue_item->building === 1) {
-                $planet->addResources(new Resources($queue_item->metal, $queue_item->crystal, $queue_item->deuterium, 0));
+                $planet->refundResources(new Resources($queue_item->metal, $queue_item->crystal, $queue_item->deuterium, 0));
             }
 
             // Add canceled flag to the main entry.

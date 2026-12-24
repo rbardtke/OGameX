@@ -218,6 +218,8 @@ class DirectiveService
         }
 
         return DB::transaction(function () use ($player, $taskId, $task) {
+            // Rewards are added to what the planet has now.
+            resolve(PlanetLockService::class)->lock($player->planets->current());
             User::where('id', $player->getId())->lockForUpdate()->first();
             $row = UserDirectiveTask::where('user_id', $player->getId())->where('task_id', $taskId)->first();
             if ($row === null || $row->collected_at !== null || count($row->done_actions ?? []) < count($task['actions'])) {
@@ -248,6 +250,8 @@ class DirectiveService
         }
 
         return DB::transaction(function () use ($player, $chapterId, $chapter) {
+            // Rewards are added to what the planet has now.
+            resolve(PlanetLockService::class)->lock($player->planets->current());
             User::where('id', $player->getId())->lockForUpdate()->first();
             if ($this->chapterCollected($player->getId(), $chapterId) || !$this->chapterComplete($player->getId(), $chapterId)) {
                 throw new Exception(__('t_directives.error_not_completed'));

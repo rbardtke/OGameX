@@ -6,6 +6,7 @@ use Exception;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Date;
+use Illuminate\Support\Facades\DB;
 use OGame\Contracts\Lifeforms;
 use OGame\GameObjects\Models\Enums\GameObjectType;
 use OGame\Models\UnitQueue;
@@ -189,6 +190,26 @@ class UnitQueueService
      * @throws Exception
      */
     public function add(PlanetService $planet, int $object_id, int $requested_build_amount, int $shipyard = self::SHIPYARD): void
+    {
+        // Orders at the same moment wait for each other here, so each one queues behind the other.
+        DB::transaction(function () use ($planet, $object_id, $requested_build_amount, $shipyard): void {
+            resolve(PlanetLockService::class)->lock($planet);
+            $this->addToQueue($planet, $object_id, $requested_build_amount, $shipyard);
+        });
+    }
+
+    /**
+     * Add an order to the queue. The caller holds the planet lock.
+     *
+     * @param PlanetService $planet
+     * @param int $object_id
+     * @param int $requested_build_amount
+     * @param int $shipyard
+     *
+     * @return void
+     * @throws Exception
+     */
+    private function addToQueue(PlanetService $planet, int $object_id, int $requested_build_amount, int $shipyard): void
     {
         // The Mecha Shipyard holds as many orders as the Automatised Assembly Centre gives it slots.
         if ($shipyard === self::MECHA_SHIPYARD && $this->orderCount($planet, self::MECHA_SHIPYARD) >= $this->mechaShipyardSlots($planet)) {

@@ -149,12 +149,18 @@ class BuildingQueueServiceTest extends UnitTestCase
      */
     public function testAddDowngradeNotEnoughResources(): void
     {
-        $this->createAndSetPlanetModel([
+        $coords = $this->getSafeEmptyCoordinate(new Coordinate(1, 1, 1));
+        $planet = Planet::factory()->create([
+            'user_id' => User::factory()->create()->id,
+            'galaxy' => $coords->galaxy,
+            'system' => $coords->system,
+            'planet' => $coords->position,
             'metal_mine' => 5,
             'metal' => 0,
             'crystal' => 0,
             'deuterium' => 0,
         ]);
+        $this->planetService->setPlanet($planet);
 
         $building = ObjectService::getObjectByMachineName('metal_mine');
 

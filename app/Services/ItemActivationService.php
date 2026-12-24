@@ -63,8 +63,11 @@ class ItemActivationService
             throw new RuntimeException($reason);
         }
 
-        $body->updateResources();
         $message = DB::transaction(function () use ($player, $body, $ref): string {
+            // Resources and units an item gives are added to what the planet or moon has now.
+            resolve(PlanetLockService::class)->lock($body);
+            $body->updateResources();
+
             if (!$this->itemService->takeOne($player->getId(), $ref)) {
                 throw new RuntimeException(__('t_items.activation.error_none'));
             }

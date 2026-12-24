@@ -55,6 +55,11 @@ class PlanetService
     private const ENERGY_EPSILON = 1e-9;
 
     /**
+     * Objects whose energy price is compared with the planet's energy production instead of its energy balance.
+     */
+    public const array PRODUCTION_ENERGY_OBJECTS = ['terraformer', 'space_dock'];
+
+    /**
      * Value of planets.lithium_conversion_resource when the Interstellar Anomaly Scanner (Orion module) converts
      * lifeform food instead of metal, crystal or deuterium. The conversion columns are core planet columns.
      */
@@ -136,10 +141,10 @@ class PlanetService
      *
      * @return void
      */
-    public function loadByPlanetId(int $id): void
+    public function loadByPlanetId(int $id, bool $lock = false): void
     {
         // Fetch planet model
-        $planet = Planet::where('id', $id)->first();
+        $planet = Planet::where('id', $id)->when($lock, fn ($query) => $query->lockForUpdate())->first();
 
         if ($planet === null) {
             throw new RuntimeException('Planet not found.');
@@ -155,9 +160,9 @@ class PlanetService
      *
      * @return void
      */
-    public function reloadPlanet(): void
+    public function reloadPlanet(bool $lock = false): void
     {
-        $this->loadByPlanetId($this->planet->id);
+        $this->loadByPlanetId($this->planet->id, $lock);
     }
 
     /**
@@ -1748,6 +1753,16 @@ class PlanetService
      */
     public function updateResourcesUntil(int $until_time, bool $save_planet = true): void
     {
+        // The stored rates are those from before vacation mode on a planet that was not opened since: they count up to
+        // its start, nothing is produced after it.
+        $vacationStart = $this->getPlayer()?->getVacationModeStart();
+        if ($vacationStart !== null && $vacationStart < $until_time) {
+            if ($this->planet->time_last_update > 0 && $this->planet->time_last_update < $vacationStart) {
+                $this->updateResourcesUntil($vacationStart, $save_planet);
+            }
+            $this->updateResourceProductionStats(false);
+        }
+
         // An officer that expired inside the interval pays its bonus only until its expiry: accrue up to
         // each expiry with the stored rate (which still includes the officer), then recalculate production.
         $player = $this->getPlayer();
@@ -1889,6 +1904,64 @@ class PlanetService
         $storage = $this->planet->deuterium_max;
 
         return new Resource($storage);
+    }
+
+    /**
+     * Pay resources back in the database itself, so what other requests spent since this planet was loaded stays
+     * spent. For callers that cannot lock and reload the planet, because it may hold changes that are not saved yet.
+     *
+     * @param Resources $resources
+     * @return void
+     */
+    public function refundResources(Resources $resources): void
+    {
+        $updates = $amounts = [];
+        foreach (['metal', 'crystal', 'deuterium'] as $resource) {
+            $amount = (int)$resources->{$resource}->get();
+            if ($amount <= 0) {
+                continue;
+            }
+            $updates[$resource] = DB::raw("{$resource} + {$amount}");
+            $amounts[$resource] = $amount;
+        }
+
+        if ($updates !== []) {
+            Planet::where('id', $this->getPlanetId())->update($updates);
+            $this->changeLoadedResources($amounts);
+        }
+    }
+
+    /**
+     * Follow a change the database already has in the loaded planet. An amount without unsaved changes stays that way,
+     * so a later save does not write this possibly older amount over the row.
+     *
+     * @param array<string, int> $amounts
+     * @return void
+     */
+    private function changeLoadedResources(array $amounts): void
+    {
+        foreach ($amounts as $resource => $amount) {
+            if ($amount === 0) {
+                continue;
+            }
+            $unchanged = !$this->planet->isDirty($resource);
+            $this->planet->{$resource} += $amount;
+            if ($unchanged) {
+                $this->planet->syncOriginalAttribute($resource);
+            }
+        }
+    }
+
+    /**
+     * Whether the planet has the energy a price asks for. Energy is needed, not spent.
+     *
+     * @param Resources $price
+     * @param string $machine_name The object the price belongs to.
+     * @return bool
+     */
+    public function hasEnergyFor(Resources $price, string $machine_name): bool
+    {
+        return $this->hasResources(new Resources(0, 0, 0, $price->energy->get()), in_array($machine_name, self::PRODUCTION_ENERGY_OBJECTS, true));
     }
 
     /**
@@ -2510,15 +2583,7 @@ class PlanetService
 
         if ($affected > 0) {
             // Sync in-memory model with the deducted values
-            if ($metalCost > 0) {
-                $this->planet->metal -= $metalCost;
-            }
-            if ($crystalCost > 0) {
-                $this->planet->crystal -= $crystalCost;
-            }
-            if ($deuteriumCost > 0) {
-                $this->planet->deuterium -= $deuteriumCost;
-            }
+            $this->changeLoadedResources(['metal' => -$metalCost, 'crystal' => -$crystalCost, 'deuterium' => -$deuteriumCost]);
             return true;
         }
 
@@ -2609,8 +2674,9 @@ class PlanetService
      */
     public function updateResourceProductionStats(bool $save_planet = true): void
     {
-        // Destroyed planets produce nothing (including base income) until permanent purge.
-        if ($this->isDestroyed()) {
+        // Destroyed planets produce nothing (including base income) until permanent purge, and neither do the planets
+        // of a player in vacation mode, whatever their production settings say.
+        if ($this->isDestroyed() || $this->getPlayer()?->isInVacationMode()) {
             $this->planet->metal_production = 0;
             $this->planet->crystal_production = 0;
             $this->planet->deuterium_production = 0;
