@@ -22,7 +22,7 @@
         details.rewards > summary { cursor: pointer; padding: 3px 0; }
     </style>
 
-    <form action="{{ route('admin.universerewards.update') }}" method="post">
+    <form action="{{ route('admin.universerewards.update') }}" method="post" id="rewardsForm">
         @csrf
         <input type="hidden" name="{{ $panelField }}" value="{{ $panelPage }}">
         <p class="muted">{{ __('t_rewards.admin.intro') }}</p>
@@ -102,12 +102,19 @@
 
         <div class="actions-bar">
             <button type="submit">{{ __('t_rewards.admin.save') }}</button>
-            <button type="submit" class="danger" name="reset" value="1" data-confirm-click="{{ __('t_rewards.admin.reset_confirm') }}">{{ __('t_rewards.admin.reset') }}</button>
+            <button type="submit" class="danger" form="rewardsResetForm" data-confirm-click="{{ __('t_rewards.admin.reset_confirm') }}">{{ __('t_rewards.admin.reset') }}</button>
         </div>
+    </form>
+    {{-- Its own form, so that it never depends on what else is on the page. --}}
+    <form action="{{ route('admin.universerewards.update') }}" method="post" id="rewardsResetForm">
+        @csrf
+        <input type="hidden" name="{{ $panelField }}" value="{{ $panelPage }}">
+        <input type="hidden" name="reset" value="1">
     </form>
 @endsection
 
 @push('scripts')
+    @include('ingame.admin.partials.rewards-days-json')
     <script>
         // Commanding Staff rows and event days can be added and removed; new ones come from the templates above.
         (function () {

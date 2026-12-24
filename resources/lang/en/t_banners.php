@@ -47,7 +47,7 @@ return [
     'reset_confirm' => 'Remove all banners and go back to the default one?',
     'saved' => 'Banners saved.',
     'reset_done' => 'Banners reset to the default.',
-    'no_image' => 'A new banner needs a picture.',
+    'no_image' => 'Every banner needs a picture.',
     'bad_image' => 'The picture must be a JPG, PNG, GIF or WebP file of at most :size KB.',
     'bad_link' => '":link" is not a valid link. Use a page of the game such as /shop or an address starting with https://.',
 ];

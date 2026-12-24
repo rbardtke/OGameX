@@ -202,7 +202,8 @@ abstract class ModuleLifecycleCommand extends Command
             throw new RuntimeException("Module migration directory [{$migrations}] is not readable.");
         }
 
-        return true;
+        // An empty folder (a new module has one) holds nothing to run or roll back.
+        return File::glob($migrations.DIRECTORY_SEPARATOR.'*.php') !== [];
     }
 
     protected function migrationDirectory(ModuleInstance $module): string

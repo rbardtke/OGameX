@@ -85,8 +85,8 @@ class BannersController extends OGameController
             $upload = $request->file('banners.' . $i . '.upload');
             $hasUpload = $upload instanceof UploadedFile;
             if (!$hasUpload && ($row['image'] ?? '') === '') {
-                // The empty row for a new banner; one that was filled in needs a picture.
-                if (trim(($row['title'] ?? '') . ($row['link'] ?? '')) !== '') {
+                // The empty row for a new banner; an existing banner and a row that was filled in need a picture.
+                if ((int)($row['id'] ?? 0) > 0 || trim(($row['title'] ?? '') . ($row['link'] ?? '')) !== '') {
                     return $this->refuse((string)__('t_banners.no_image'));
                 }
                 continue;

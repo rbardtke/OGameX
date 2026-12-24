@@ -88,7 +88,9 @@ class UniverseRewardsController extends OGameController
             ];
         }
         $days = [];
-        foreach ((array)$request->input('days', []) as $day => $tasks) {
+        // The page sends the tasks as one field (see rewards-days-json.blade.php), a browser without scripts as fields.
+        $sentDays = json_decode((string)$request->string('days_json'), true);
+        foreach (is_array($sentDays) ? $sentDays : (array)$request->input('days', []) as $day => $tasks) {
             $days[(int)$day] = array_values(array_filter((array)$tasks, fn ($task): bool => is_array($task) && ($task['type'] ?? '') !== ''));
         }
 

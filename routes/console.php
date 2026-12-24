@@ -21,26 +21,29 @@ use OGame\Console\Commands\Scheduler\ResetDebrisFields;
 |
 */
 
-Schedule::command(GenerateHighscores::class)->everyFiveMinutes();
+// withoutOverlapping() takes the minutes after which its lock ends by itself. A scheduler that is killed never gives its
+// locks back, so each lock is short enough that the task soon runs again.
+
+Schedule::command(GenerateHighscores::class)->everyFiveMinutes()->withoutOverlapping(30);
 // Alliance highscores should run after player highscores since they depend on them
-Schedule::command(GenerateAllianceHighscores::class)->everyFiveMinutes();
+Schedule::command(GenerateAllianceHighscores::class)->everyFiveMinutes()->withoutOverlapping(30);
 // Generates ranks for both player and alliance highscores
-Schedule::command(GenerateHighscoreRanks::class)->everyFiveMinutes();
+Schedule::command(GenerateHighscoreRanks::class)->everyFiveMinutes()->withoutOverlapping(30);
 
 // Reset empty debris fields weekly on Monday at 1:00 AM
 Schedule::command(ResetDebrisFields::class)->weeklyOn(1, '1:00');
 
 // Clean up wreck fields hourly
-Schedule::command(CleanupWreckFields::class)->hourly()->withoutOverlapping();
+Schedule::command(CleanupWreckFields::class)->hourly()->withoutOverlapping(55);
 
 // Delete messages once they have aged out of the seven-day retention window
-Schedule::command(DeleteOldMessages::class)->hourly()->withoutOverlapping();
+Schedule::command(DeleteOldMessages::class)->hourly()->withoutOverlapping(55);
 
 // Permanently delete destroyed planets/moons flagged for at least 24 hours (official 3:00 cycle)
-Schedule::command(CleanupDestroyedPlanets::class)->dailyAt('03:00')->withoutOverlapping();
+Schedule::command(CleanupDestroyedPlanets::class)->dailyAt('03:00')->withoutOverlapping(55);
 
 // Process Dark Matter regeneration every 5 minutes
-Schedule::command(DarkMatterRegenerateCommand::class)->everyFiveMinutes()->withoutOverlapping();
+Schedule::command(DarkMatterRegenerateCommand::class)->everyFiveMinutes()->withoutOverlapping(30);
 
 // Finish and start Auctioneer auctions
-Schedule::command(ProcessAuctions::class)->everyMinute()->withoutOverlapping();
+Schedule::command(ProcessAuctions::class)->everyMinute()->withoutOverlapping(5);

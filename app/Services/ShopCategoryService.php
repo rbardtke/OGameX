@@ -85,7 +85,8 @@ class ShopCategoryService
     }
 
     /**
-     * Saves the setup. Item assignments that equal the item's default category are dropped.
+     * Saves the setup. Item assignments that equal the item's default category are dropped. Those of items that do not
+     * exist now (a disabled module's) stay, unless their category is gone.
      *
      * @param array<int, array{key: string, label: string|null, shop: bool, inventory: bool}> $categories
      * @param array<string, string> $items item ref => category key ('' = only under "all")
@@ -93,7 +94,11 @@ class ShopCategoryService
     public function save(array $categories, array $items, ItemService $itemService): void
     {
         $keys = array_column($categories, 'key');
-        $overrides = [];
+        $overrides = array_filter(
+            $this->config()['items'],
+            fn (string $key, string $ref): bool => !$itemService->exists($ref) && ($key === '' || in_array($key, $keys, true)),
+            ARRAY_FILTER_USE_BOTH,
+        );
         foreach ($items as $ref => $key) {
             if (!$itemService->exists($ref) || ($key !== '' && !in_array($key, $keys, true))) {
                 continue;

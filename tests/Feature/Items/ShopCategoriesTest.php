@@ -4,6 +4,7 @@ namespace Tests\Feature\Items;
 
 use OGame\Contracts\Orion;
 use OGame\Models\User;
+use OGame\Services\SettingsService;
 use OGame\Services\ShopCategoryService;
 use Tests\IsolatedAccountTestCase;
 
@@ -99,5 +100,29 @@ class ShopCategoriesTest extends IsolatedAccountTestCase
         $this->assertSame('resources', $service()->categoryOf($metal));
         $this->assertSame('booster_30', $service()->categoryOf($booster));
         $this->assertSame([], $service()->config()['items']);
+    }
+
+    /**
+     * The form does not list the items of a disabled module: a save keeps their category while that category exists.
+     */
+    public function testItemsOfADisabledModuleKeepTheirCategory(): void
+    {
+        $service = resolve(ShopCategoryService::class);
+        $categories = $service->config()['categories'];
+        $disabled = str_repeat('ab', 20);
+        resolve(SettingsService::class)->set('shop_categories', (string)json_encode(['categories' => $categories, 'items' => [$disabled => 'booster_30']]));
+        User::findOrFail($this->currentUserId)->assignRole('admin');
+        $save = function (array $keys): void {
+            $rows = array_map(static fn (string $key): array => ['key' => $key, 'shop' => '1', 'inventory' => '1'], $keys);
+            $this->post('/admin/shop-categories', ['_token' => csrf_token(), 'categories' => $rows, 'items' => [self::PLATINUM_METAL_1W => 'construction']])
+                ->assertRedirect(route('admin.shopcategories.index'));
+        };
+        $keys = array_column($categories, 'key');
+
+        $save($keys);
+        $this->assertEquals([$disabled => 'booster_30', self::PLATINUM_METAL_1W => 'construction'], resolve(ShopCategoryService::class)->config()['items']);
+
+        $save(array_values(array_diff($keys, ['booster_30'])));
+        $this->assertSame([self::PLATINUM_METAL_1W => 'construction'], resolve(ShopCategoryService::class)->config()['items']);
     }
 }

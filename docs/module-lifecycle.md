@@ -18,7 +18,9 @@ php artisan ogamex:module:install Marketplace --dry-run
 # Module data is KEPT unless you explicitly ask to drop it.
 php artisan ogamex:module:uninstall Marketplace
 
-# Destructive: also roll back every module migration (asks for confirmation).
+# Destructive: also roll back every migration the module ships itself (asks for
+# confirmation). The bundled modules ship none: their tables are part of the game's
+# own migrations, so their data stays, and the command says so.
 php artisan ogamex:module:uninstall Marketplace --drop-data
 
 # Read-only diagnosis of the wiring: queue driver, Horizon, phpredis, Redis,
@@ -35,8 +37,8 @@ What the host does automatically:
 - `install`: migrate the module's own `database/migrations` path (when the module
   ships migrations) → install hook → `module:enable` → refresh module cache →
   `optimize:clear` → `queue:restart`.
-- `uninstall`: uninstall hook → optional `module:migrate-reset` (every module
-  migration, not just the newest batch) → `module:disable` → refresh module cache
+- `uninstall`: uninstall hook → `module:disable` → optional `module:migrate-reset`
+  (every module migration, not just the newest batch) → refresh module cache
   → `optimize:clear` → `queue:restart`.
 
 Both migration directions work while the module is still disabled, which matters:

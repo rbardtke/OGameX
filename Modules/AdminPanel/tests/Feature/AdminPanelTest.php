@@ -191,4 +191,36 @@ class AdminPanelTest extends IsolatedAccountTestCase
         $objects = ItemPicker::fromObjects(['light_fighter' => 'Light Fighter', 'rocket_launcher' => 'Rocket Launcher', 'metal_mine' => 'Metal Mine']);
         $this->assertSame(['Ships', 'Defence', 'Buildings'], array_column($objects, 'c'));
     }
+
+    public function testSwitchingThePanelOffLeadsToTheClassicModulesPage(): void
+    {
+        $this->makeAdmin();
+
+        // Another module: back to the panel, as always.
+        $this->post(route('admin.modules.toggle'), ['module' => 'HelloWorld', '_panel_page' => 'modules'])
+            ->assertRedirect(route('adminpanel.page', ['page' => 'modules']));
+        // The panel's own pages do not exist on the next request.
+        $this->post(route('admin.modules.toggle'), ['module' => 'AdminPanel', '_panel_page' => 'modules'])
+            ->assertRedirect(route('admin.modules.index'));
+    }
+
+    public function testServerSettingsErrorShowsInThePanel(): void
+    {
+        $this->makeAdmin();
+        $page = route('adminpanel.page', ['page' => 'server-settings']);
+
+        $this->from($page)->post(route('admin.serversettings.update'), ['_panel_page' => 'server-settings', 'battle_engine' => ''])->assertRedirect($page);
+        $this->get($page)->assertOk()->assertSee('Battle Engine field is required');
+    }
+
+    public function testLongRewardsEventSendsItsTasksAsOneField(): void
+    {
+        $this->makeAdmin();
+        $page = $this->get(route('adminpanel.page', ['page' => 'universe-rewards']))->assertOk();
+
+        $page->assertSee("e.formData.set('days_json'", false)->assertSee('id="rewardsForm"', false);
+        // Reset is a form of its own: it does not come after hundreds of other fields.
+        $page->assertSee('form="rewardsResetForm"', false);
+        $this->assertMatchesRegularExpression('~id="rewardsResetForm">\s*<input[^>]*name="_token"[^>]*>\s*<input[^>]*name="_panel_page" value="universe-rewards">\s*<input type="hidden" name="reset" value="1">\s*</form>~', (string)$page->getContent());
+    }
 }

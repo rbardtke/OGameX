@@ -27,7 +27,7 @@
         <div id="buttonz">
             <div class="header"><h2>{{ __('t_rewards.title') }}</h2></div>
             <div class="content" id="universeRewardsAdmin">
-                <form action="{{ route('admin.universerewards.update') }}" method="post">
+                <form action="{{ route('admin.universerewards.update') }}" method="post" id="rewardsForm">
                     {{ csrf_field() }}
                     <p class="smallFont block">{{ __('t_rewards.admin.intro') }}</p>
 
@@ -70,6 +70,10 @@
                                                         @foreach ($rewardOptions as $key => $optionLabel)
                                                             <option value="{{ $key }}" @selected($key === $value)>{{ $optionLabel }}</option>
                                                         @endforeach
+                                                        {{-- An item of a disabled module keeps its place. --}}
+                                                        @if ($value !== '' && !isset($rewardOptions[$value]))
+                                                            <option value="{{ $value }}" selected>{{ $value }}</option>
+                                                        @endif
                                                     </select>
                                                 </td>
                                                 <td><input type="text" class="textInput num" name="tiers[{{ $t }}][{{ $list }}][{{ $r }}][amount]" value="{{ $reward['amount'] ?? 1 }}"></td>
@@ -91,7 +95,10 @@
                                 <table>
                                     <tr><th>{{ __('t_rewards.admin.task_type') }}</th><th>{{ __('t_rewards.admin.target') }}</th><th>{{ __('t_rewards.admin.amount') }}</th><th>{{ __('t_rewards.admin.tritium') }}</th></tr>
                                     @for ($i = 0; $i < max($taskRows, count($tasks)); $i++)
-                                        @php $task = $tasks[$i] ?? null; @endphp
+                                        @php
+                                            $task = $tasks[$i] ?? null;
+                                            $target = (string)($task['target'] ?? '');
+                                        @endphp
                                         <tr>
                                             <td>
                                                 <select name="days[{{ $d }}][{{ $i }}][type]">
@@ -105,8 +112,12 @@
                                                 <select name="days[{{ $d }}][{{ $i }}][target]">
                                                     <option value="">{{ __('t_rewards.admin.none') }}</option>
                                                     @foreach ($targets as $machineName => $title)
-                                                        <option value="{{ $machineName }}" @selected(($task['target'] ?? '') === $machineName)>{{ $title }}</option>
+                                                        <option value="{{ $machineName }}" @selected($target === $machineName)>{{ $title }}</option>
                                                     @endforeach
+                                                    {{-- A building of a disabled module keeps its place. --}}
+                                                    @if ($target !== '' && !isset($targets[$target]))
+                                                        <option value="{{ $target }}" selected>{{ $target }}</option>
+                                                    @endif
                                                 </select>
                                             </td>
                                             <td><input type="text" class="textInput num" name="days[{{ $d }}][{{ $i }}][amount]" value="{{ $task['amount'] ?? 1 }}"></td>
@@ -120,9 +131,15 @@
 
                     <div class="block" style="text-align: center;">
                         <input type="submit" class="btn_blue" value="{{ __('t_rewards.admin.save') }}">
-                        <button type="submit" class="btn_blue" name="reset" value="1" onclick="return confirm(@js(__('t_rewards.admin.reset_confirm')));">{{ __('t_rewards.admin.reset') }}</button>
+                        <button type="submit" class="btn_blue" form="rewardsResetForm" onclick="return confirm(@js(__('t_rewards.admin.reset_confirm')));">{{ __('t_rewards.admin.reset') }}</button>
                     </div>
                 </form>
+                {{-- Its own form, so that it never depends on what else is on the page. --}}
+                <form action="{{ route('admin.universerewards.update') }}" method="post" id="rewardsResetForm">
+                    {{ csrf_field() }}
+                    <input type="hidden" name="reset" value="1">
+                </form>
+                @include('ingame.admin.partials.rewards-days-json')
             </div>
             <div class="footer"></div>
         </div>

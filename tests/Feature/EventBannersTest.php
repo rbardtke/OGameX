@@ -202,4 +202,26 @@ class EventBannersTest extends IsolatedAccountTestCase
         $this->assertSame([], Storage::disk('public')->allFiles());
         $this->assertSame('/shop', $this->service()->config()['banners'][0]['link']);
     }
+
+    /**
+     * Only the row for a new banner may be empty; an existing banner goes with its Delete box, not with its picture.
+     */
+    public function testAnExistingBannerWithoutAPictureIsNotDeleted(): void
+    {
+        $this->makeAdmin();
+        $this->save([$this->banner(1, 'fallback'), $this->banner(2, 'event:early')]);
+
+        $this->post('/admin/banners', ['banners' => [
+            ['id' => '1', 'image' => self::IMAGE, 'when' => 'fallback', 'enabled' => '1'],
+            ['id' => '2', 'image' => '', 'title' => '', 'link' => '', 'when' => 'event:early', 'enabled' => '1'],
+        ]])->assertRedirect('/admin/banners')->assertSessionHas('error', __('t_banners.no_image'));
+        $this->assertSame([1, 2], array_column($this->service()->config()['banners'], 'id'));
+
+        // The empty row for a new banner is skipped.
+        $this->post('/admin/banners', ['banners' => [
+            ['id' => '1', 'image' => self::IMAGE, 'when' => 'fallback', 'enabled' => '1'],
+            ['image' => '', 'title' => '', 'link' => '', 'when' => 'fallback', 'enabled' => '1'],
+        ]])->assertSessionHas('success');
+        $this->assertSame([1], array_column($this->service()->config()['banners'], 'id'));
+    }
 }

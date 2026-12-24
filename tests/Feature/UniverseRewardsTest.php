@@ -3,16 +3,19 @@
 namespace Tests\Feature;
 
 use Illuminate\Support\Facades\Date;
+use Illuminate\Support\Facades\DB;
 use OGame\Enums\Officer;
 use OGame\Models\Resources;
 use OGame\Models\UnitQueue;
 use OGame\Models\UniverseRewardProgress;
 use OGame\Models\User;
+use OGame\Services\DarkMatterService;
 use OGame\Services\HalvingService;
 use OGame\Services\ItemPurchaseService;
 use OGame\Services\ItemService;
 use OGame\Services\SettingsService;
 use OGame\Services\UniverseRewardsService;
+use RuntimeException;
 use Tests\IsolatedAccountTestCase;
 
 /**
@@ -437,5 +440,86 @@ class UniverseRewardsTest extends IsolatedAccountTestCase
         User::findOrFail($this->currentUserId)->assignRole('admin');
         $this->post('/admin/universe-rewards', ['start' => '', 'day_count' => 5, 'tiers' => [], 'days' => []])->assertRedirect();
         $this->assertSame(5, $this->service()->dayCount());
+    }
+
+    /**
+     * The page sends all tasks as one field, so the last days of the longest event arrive too; a day whose tasks were
+     * all removed stays empty.
+     */
+    public function testLongEventKeepsTheTasksOfItsLastDays(): void
+    {
+        User::findOrFail($this->currentUserId)->assignRole('admin');
+        $days = array_fill(1, UniverseRewardsService::MAX_EVENT_DAYS, [['type' => 'transport_metal', 'target' => '', 'amount' => '7', 'tritium' => '30']]);
+        $days[29] = [];
+
+        $this->post('/admin/universe-rewards', ['start' => '', 'day_count' => '30', 'tiers' => [], 'days_json' => (string)json_encode($days)])
+            ->assertRedirect(route('admin.universerewards.index'));
+
+        $saved = $this->service()->config()['days'];
+        $this->assertSame([['type' => 'transport_metal', 'target' => null, 'amount' => 7, 'tritium' => 30]], $saved[30]);
+        $this->assertSame([], $saved[29]);
+
+        // Reset is a form of its own: it does not come after hundreds of other fields.
+        $page = (string)$this->get('/admin/universe-rewards')->assertOk()->assertSee('days_json', false)->getContent();
+        $this->assertMatchesRegularExpression('~<form[^>]*id="rewardsResetForm">\s*<input[^>]*name="_token"[^>]*>\s*<input type="hidden" name="reset" value="1">\s*</form>~', $page);
+        $this->assertMatchesRegularExpression('~<button type="submit"[^>]*form="rewardsResetForm"~', $page);
+    }
+
+    /**
+     * The classic page has no option for an item or building of a disabled module, but keeps the one that was set.
+     */
+    public function testClassicPageKeepsRewardsAndTargetsOfADisabledModule(): void
+    {
+        $item = 'item:' . str_repeat('ab', 20);
+        $this->service()->saveConfig([
+            'start' => null,
+            'tiers' => [['threshold' => 1, 'rewards' => [['kind' => 'item', 'ref' => str_repeat('ab', 20), 'amount' => 1, 'days' => null]], 'staff' => []]],
+            'days' => [1 => [['type' => 'start_building', 'target' => 'building_of_a_module', 'amount' => 1, 'tritium' => 5]]],
+        ]);
+        User::findOrFail($this->currentUserId)->assignRole('admin');
+
+        $this->get('/admin/universe-rewards')->assertOk()
+            ->assertSee('<option value="' . $item . '" selected>', false)
+            ->assertSee('<option value="building_of_a_module" selected>', false);
+    }
+
+    /**
+     * Claiming locks the player before the progress row, as a halving that counts for a task does.
+     */
+    public function testClaimLocksThePlayerFirst(): void
+    {
+        $this->service()->progress($this->currentUserId)->update(['tritium' => 2500]);
+
+        DB::enableQueryLog();
+        $this->service()->claim(User::findOrFail($this->currentUserId), 1, 0, resolve(ItemService::class), resolve(DarkMatterService::class));
+        $locks = array_values(array_filter(array_column(DB::getQueryLog(), 'query'), fn (string $query): bool => str_contains($query, 'for update')));
+        DB::disableQueryLog();
+
+        $this->assertStringContainsString('from `users`', $locks[0]);
+        $this->assertStringContainsString('from `universe_reward_progress`', $locks[1]);
+    }
+
+    /**
+     * A task reported inside a transaction is counted when it is committed, and not when it is rolled back: the
+     * progress row is never locked while a mission still has to lock the player.
+     */
+    public function testTaskIsCountedAfterTheTransaction(): void
+    {
+        $this->setStaff(false);
+        try {
+            DB::transaction(function (): void {
+                $this->service()->track($this->currentUserId, 'view_highscore');
+                throw new RuntimeException('The mission failed.');
+            });
+        } catch (RuntimeException) {
+            // Rolled back.
+        }
+        $this->assertSame(0, $this->service()->progress($this->currentUserId)->tritium);
+
+        DB::transaction(function (): void {
+            $this->service()->track($this->currentUserId, 'view_highscore');
+            $this->assertSame(0, $this->service()->progress($this->currentUserId)->tritium);
+        });
+        $this->assertSame(100, $this->service()->progress($this->currentUserId)->tritium);
     }
 }

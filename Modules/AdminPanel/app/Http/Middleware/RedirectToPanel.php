@@ -6,6 +6,7 @@ use Closure;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Modules\AdminPanel\Support\ClassicPages;
+use Nwidart\Modules\Facades\Module;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -19,7 +20,8 @@ class RedirectToPanel
         $response = $next($request);
 
         $page = $request->input(ClassicPages::FIELD);
-        if (!$response instanceof RedirectResponse || !is_string($page) || !isset(ClassicPages::available()[$page])) {
+        // The request may have switched the panel itself off: its pages are then gone.
+        if (!$response instanceof RedirectResponse || !is_string($page) || !isset(ClassicPages::available()[$page]) || !Module::isEnabled('AdminPanel')) {
             return $response;
         }
 

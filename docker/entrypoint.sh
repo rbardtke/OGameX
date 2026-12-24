@@ -77,14 +77,25 @@ wait_for_database() {
     done
 }
 
+# Every update brings its database changes; code that runs without them breaks the game, so a failure ends the start.
+migrate_databases() {
+    echo "Updating the database..."
+    if ! (as_www_data php artisan migrate --force); then
+        return 1
+    fi
+
+    # Only with several universes (MultiUniverse module, lobby installed) does this command work; no universe has the
+    # id "_", so it runs nothing here.
+    if (as_www_data php artisan ogamex:universe:run --universe=_ -- migrate) >/dev/null 2>&1; then
+        echo "Updating the database of every universe..."
+        (as_www_data php artisan ogamex:universe:run -- migrate --force)
+    fi
+}
+
 if [ "$role" = "scheduler" ]; then
     wait_for_dependencies
-    while true; do
-        (as_www_data php /var/www/artisan schedule:run --verbose --no-interaction)
-        # In the background, so a stop does not wait for the sleep to end.
-        sleep 60 &
-        wait $!
-    done
+    # Starts schedule:run at every full minute, also while an earlier one still works.
+    run_service php /var/www/artisan schedule:work --no-interaction
 elif [ "$role" = "queue" ]; then
     wait_for_dependencies
     run_service php /var/www/artisan queue:work --verbose --no-interaction
@@ -143,9 +154,13 @@ elif [ "$role" = "app" ]; then
     database_found=true
     wait_for_database || database_found=false
 
-    # Run migrations as www-data to ensure log files are created with correct ownership
-    if ! (as_www_data php artisan migrate --force) && [ "$database_found" = false ]; then
-        echo "Error: could not migrate without a database. Check DB_HOST and DB_PORT in the .env file." >&2
+    if ! migrate_databases; then
+        if [ "$database_found" = false ]; then
+            echo "Error: could not migrate without a database. Check DB_HOST and DB_PORT in the .env file." >&2
+        else
+            echo "Error: a database migration failed (see above). OGameX does not start with a half-updated database." >&2
+            echo "Fix the cause; the migrations run again at the next start of this container." >&2
+        fi
         exit 1
     fi
 

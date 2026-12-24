@@ -234,6 +234,8 @@ If you want to upgrade an existing installation of OGameX to a new version, foll
   ```
   > When the docker containers are started, the entrypoint script in `./docker/entrypoint.sh` will automatically run the appropriate laravel install commands to upgrade the database schema and refresh the cache. Note that depending on the migrations this might take a short while. After the containers are started, you can visit the application at `https://localhost` (or http://localhost) to check if the upgrade was successful. If you run into any issues, please check the logs for more information or open an issue on GitHub.
 
+  > If a database migration fails, the `ogamex-app` container stops with an error instead of running the game on a half-updated database, and tries again at its next start. The reason is in its log: `docker compose logs ogamex-app`. With several universes (MultiUniverse module), the database of every universe is updated.
+
 ### Assigning admin role
 By default, the first registered user is assigned the admin role which can see the admin bar and is able to change server settings. You can also assign the admin role manually via the command line (run inside the `ogamex-app` container; see the development note above for `docker compose exec`):
   ```

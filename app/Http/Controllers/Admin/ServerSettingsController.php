@@ -18,6 +18,89 @@ use OGame\Services\SettingsService;
 class ServerSettingsController extends OGameController
 {
     /**
+     * The number fields without a default: field => [label in t_ingame.admin, lowest value]. The lowest value is what
+     * the game can run with: it divides by the speeds, for example, and every player needs a planet.
+     *
+     * @var array<string, array{string, int}>
+     */
+    private const array REQUIRED_NUMBERS = [
+        'economy_speed' => ['economy_speed', 1],
+        'research_speed' => ['research_speed', 1],
+        'fleet_speed_war' => ['fleet_speed_war', 1],
+        'fleet_speed_holding' => ['fleet_speed_holding', 1],
+        'fleet_speed_peaceful' => ['fleet_speed_peaceful', 1],
+        'planet_fields_bonus' => ['planet_fields_bonus', 0],
+        'basic_income_metal' => ['income_metal', 0],
+        'basic_income_crystal' => ['income_crystal', 0],
+        'basic_income_deuterium' => ['income_deuterium', 0],
+        'basic_income_energy' => ['income_energy', 0],
+        'registration_planet_amount' => ['registration_planet_amount', 1],
+        'dark_matter_bonus' => ['dm_bonus', 0],
+        'debris_field_from_ships' => ['debris_ships', 0],
+        'debris_field_from_defense' => ['debris_defense', 0],
+        'maximum_moon_chance' => ['moon_chance', 0],
+        'number_of_galaxies' => ['galaxy_count', 1],
+    ];
+
+    /**
+     * The number fields that get their default when left empty, in the same form.
+     *
+     * @var array<string, array{string, int}>
+     */
+    private const array OPTIONAL_NUMBERS = [
+        'alliance_cooldown_days' => ['alliance_cooldown', 0],
+        'dark_matter_regen_amount' => ['dm_regen_amount', 0],
+        // The scheduler looks every five minutes, so a shorter period cannot work.
+        'dark_matter_regen_period' => ['dm_regen_period', 300],
+        'planet_relocation_cost' => ['relocation_cost', 0],
+        'planet_relocation_duration' => ['relocation_duration', 0],
+        'wreck_field_min_resources_loss' => ['wreck_min_resources', 0],
+        'wreck_field_min_fleet_percentage' => ['wreck_min_fleet_pct', 0],
+        'wreck_field_lifetime_hours' => ['wreck_lifetime', 0],
+        'wreck_field_repair_max_hours' => ['wreck_repair_max', 1],
+        'wreck_field_repair_min_minutes' => ['wreck_repair_min', 0],
+        'hamill_probability' => ['hamill_probability', 1],
+        'bonus_expedition_slots' => ['expedition_bonus_slots', 0],
+        'number_of_systems' => ['system_count', 1],
+        'orion_lithium_per_dark_matter' => ['orion_lithium_per_dm', 1],
+        'lifeform_reset_dark_matter' => ['lifeform_reset_dark_matter', 0],
+    ];
+
+    /**
+     * The fields that take a fraction, none below 0; empty means their default: field => label in t_ingame.admin.
+     *
+     * @var array<string, string>
+     */
+    private const array FRACTIONS = [
+        'combat_debris_field_limit' => 'reaper_debris_limit',
+        'general_fuel_consumption_reduction' => 'general_fuel_consumption_reduction',
+        'expedition_reward_multiplier_resources' => 'expedition_multiplier_res',
+        'expedition_reward_multiplier_ships' => 'expedition_multiplier_ships',
+        'expedition_reward_multiplier_dark_matter' => 'expedition_multiplier_dm',
+        'expedition_reward_multiplier_items' => 'expedition_multiplier_items',
+        'expedition_weight_ships' => 'weight_ships',
+        'expedition_weight_resources' => 'weight_resources',
+        'expedition_weight_delay' => 'weight_delay',
+        'expedition_weight_speedup' => 'weight_speedup',
+        'expedition_weight_nothing' => 'weight_nothing',
+        'expedition_weight_black_hole' => 'weight_black_hole',
+        'expedition_weight_pirates' => 'weight_pirates',
+        'expedition_weight_aliens' => 'weight_aliens',
+        'expedition_weight_dark_matter' => 'weight_dm',
+        'expedition_weight_merchant' => 'weight_merchant',
+        'expedition_weight_items' => 'weight_items',
+        'miner_bonus_resource_production' => 'class_miner_production',
+        'miner_bonus_energy' => 'class_miner_energy',
+        'miner_bonus_faster_trading_ships' => 'class_miner_trading_speed',
+        'miner_bonus_increased_cargo_capacity_for_trading_ships' => 'class_miner_trading_cargo',
+        'warrior_bonus_faster_combat_ships' => 'class_warrior_combat_speed',
+        'warrior_bonus_faster_recyclers' => 'class_warrior_recycler_speed',
+        'warrior_bonus_recycler_cargo_capacity' => 'class_warrior_recycler_cargo',
+        'explorer_bonus_increased_research_speed' => 'class_explorer_research',
+        'explorer_bonus_increased_expedition_outcome' => 'class_explorer_expedition',
+    ];
+
+    /**
      * Shows the server settings page.
      *
      * @param PlayerService $player
@@ -111,13 +194,15 @@ class ServerSettingsController extends OGameController
     }
 
     /**
-     * Updates the server settings.
+     * Updates the server settings; with a bad value in any field nothing is saved.
      *
      * @param SettingsService $settingsService
      * @return RedirectResponse
      */
     public function update(SettingsService $settingsService): RedirectResponse
     {
+        $this->validateFields();
+
         if (request()->has('universe_name')) {
             $universeName = mb_substr(trim((string)request('universe_name')), 0, 20);
             if ($universeName !== '') {
@@ -162,7 +247,7 @@ class ServerSettingsController extends OGameController
         }
         if (request()->has('auction_items_present')) {
             $allowed = array_values(array_intersect(array_keys(ItemService::items()), array_filter((array)request('auction_items', []), 'is_string')));
-            $settingsService->set('auction_items', (string)json_encode($allowed));
+            $settingsService->set('auction_items', (string)json_encode([...$allowed, ...$this->auctionItemsNotOnTheForm($settingsService)]));
         }
         $settingsService->set('debris_field_from_ships', request('debris_field_from_ships'));
         $settingsService->set('debris_field_from_defense', request('debris_field_from_defense'));
@@ -240,6 +325,42 @@ class ServerSettingsController extends OGameController
         $this->clearHighscoreCache();
 
         return redirect()->route('admin.serversettings.index')->with('success', __('Changes saved!'));
+    }
+
+    /**
+     * Checks every number of the form; a bad one sends the admin back with a message that names the field.
+     */
+    private function validateFields(): void
+    {
+        $rules = ['battle_engine' => ['required', 'in:rust,php'], 'officer_prices.*.*' => ['nullable', 'integer', 'min:0']];
+        $labels = ['battle_engine' => 'battle_engine', 'officer_prices.*.*' => 'section_officers'];
+        foreach (self::REQUIRED_NUMBERS as $field => [$label, $min]) {
+            $rules[$field] = ['required', 'integer', 'min:' . $min];
+            $labels[$field] = $label;
+        }
+        foreach (self::OPTIONAL_NUMBERS as $field => [$label, $min]) {
+            $rules[$field] = ['nullable', 'integer', 'min:' . $min];
+            $labels[$field] = $label;
+        }
+        foreach (self::FRACTIONS as $field => $label) {
+            $rules[$field] = ['nullable', 'numeric', 'min:0'];
+            $labels[$field] = $label;
+        }
+
+        request()->validate($rules, [], array_map(static fn (string $label): string => rtrim((string)__('t_ingame.admin.' . $label), ':.'), $labels));
+    }
+
+    /**
+     * Items in the auction pool that do not exist now, such as those of a disabled module: the form cannot show them,
+     * so a save keeps them.
+     *
+     * @return array<int, string>
+     */
+    private function auctionItemsNotOnTheForm(SettingsService $settingsService): array
+    {
+        $stored = json_decode($settingsService->get('auction_items', ''), true);
+
+        return is_array($stored) ? array_values(array_diff(array_filter($stored, 'is_string'), array_keys(ItemService::items()))) : [];
     }
 
     /**

@@ -181,6 +181,10 @@ php artisan migrate
 
 Do not edit a merged migration. Add a new one.
 
+`ogamex:module:uninstall --drop-data` rolls back the migrations in this folder. The
+tables of the bundled modules come from the game's own `database/migrations`, so their
+data stays when they are uninstalled.
+
 ## View slots
 
 The supported `admin.nav` slot appends content to the admin sidebar. Register a

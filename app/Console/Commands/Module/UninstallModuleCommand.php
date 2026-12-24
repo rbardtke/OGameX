@@ -14,11 +14,13 @@ use OGame\Modules\ModuleHooks;
 /**
  * Uninstalls a module: run its optional uninstall hook, disable it, then refresh caches
  * and queue workers. Module data is kept unless the operator passes --drop-data, so a
- * routine uninstall cannot destroy player history by accident. The module's files are
- * never deleted; use `module:delete` for that.
+ * routine uninstall cannot destroy player history by accident. --drop-data only reaches
+ * what the module's own migrations made; the tables of the bundled modules are part of
+ * the game's migrations and stay. The module's files are never deleted; use
+ * `module:delete` for that.
  */
 #[Description('Uninstall a module: run its uninstall hook, disable it, and refresh caches and workers.')]
-#[Signature('ogamex:module:uninstall {module : The module name, for example AI} {--drop-data : Roll every module migration back and delete its data} {--force : Do not ask before dropping data} {--dry-run : Print the steps without changing anything}')]
+#[Signature('ogamex:module:uninstall {module : The module name, for example AI} {--drop-data : Also roll back the migrations the module ships itself, which deletes their data} {--force : Do not ask before dropping data} {--dry-run : Print the steps without changing anything}')]
 class UninstallModuleCommand extends ModuleLifecycleCommand
 {
     protected function verb(): string
@@ -38,7 +40,7 @@ class UninstallModuleCommand extends ModuleLifecycleCommand
 
     protected function guard(ModuleInstance $module, bool $dryRun): bool
     {
-        if ($dryRun || !$this->option('drop-data') || $this->option('force')) {
+        if ($dryRun || !$this->dropsData($module) || $this->option('force')) {
             return true;
         }
 
@@ -68,7 +70,10 @@ class UninstallModuleCommand extends ModuleLifecycleCommand
             );
         }
 
-        if ($this->option('drop-data') && $this->hasMigrations($module)) {
+        // Before the rollback: a rollback that stops halfway must not leave a module running without its tables.
+        $steps[] = $this->write('Disable the module', fn () => $this->runArtisan('module:disable', ['module' => $name]));
+
+        if ($this->dropsData($module)) {
             // module:migrate-rollback only reverts the newest batch, which would leave
             // older module tables behind on a drop-data run.
             $steps[] = $this->write(
@@ -77,7 +82,6 @@ class UninstallModuleCommand extends ModuleLifecycleCommand
             );
         }
 
-        $steps[] = $this->write('Disable the module', fn () => $this->runArtisan('module:disable', ['module' => $name]));
         $steps[] = $this->read('Report container cleanup', fn () => $this->reportContainerCleanup($module, $report));
         $steps[] = $this->write('Refresh the compiled module cache', fn () => $this->refreshModuleCache());
         $steps[] = $this->write('Clear the application caches', fn () => $this->runArtisan('optimize:clear'));
@@ -86,12 +90,23 @@ class UninstallModuleCommand extends ModuleLifecycleCommand
         return $steps;
     }
 
+    private function dropsData(ModuleInstance $module): bool
+    {
+        return $this->option('drop-data') && $this->hasMigrations($module);
+    }
+
     /**
      * @param  Closure(string): void  $report
      */
     private function reportContainerCleanup(ModuleInstance $module, Closure $report): void
     {
-        $report('The module keeps its data; pass --drop-data to roll every module migration back.');
+        if (!$this->hasMigrations($module)) {
+            $report('The module keeps its data: it ships no migrations of its own that could be rolled back'
+                .($this->option('drop-data') ? ', so --drop-data has nothing to delete.' : '.'));
+        } elseif (!$this->option('drop-data')) {
+            $report('The module keeps its data; pass --drop-data to roll every module migration back.');
+        }
+
         $report('Restart the queue container (and Horizon) to drop the module worker pools and entrypoint hooks.');
 
         app(ModuleContributionInspector::class)->report($module, $report);

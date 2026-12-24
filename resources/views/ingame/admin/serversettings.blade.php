@@ -7,6 +7,9 @@
             {{ session('status') }}
         </div>
     @endif
+    @if ($errors->any())
+        <div class="alert" style="color: #d43635; padding: 5px; text-align: center;">{{ $errors->first() }}</div>
+    @endif
 
     <div id="resourcesettingscomponent" class="maincontent">
         <div id="planet" class="shortHeader">
