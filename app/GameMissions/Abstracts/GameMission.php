@@ -4,6 +4,7 @@ namespace OGame\GameMissions\Abstracts;
 
 use Exception;
 use Illuminate\Support\Facades\Date;
+use Illuminate\Support\Facades\DB;
 use OGame\Contracts\Lifeforms;
 use OGame\Enums\FleetMissionStatus;
 use OGame\Enums\FleetSpeedType;
@@ -25,6 +26,7 @@ use OGame\Models\FleetUnion;
 use OGame\Models\Planet;
 use OGame\Models\Planet\Coordinate;
 use OGame\Models\Resources;
+use OGame\Models\User;
 use OGame\Services\DirectiveService;
 use OGame\Services\FleetMissionService;
 use OGame\Services\FleetUnionService;
@@ -340,13 +342,25 @@ abstract class GameMission
         if ($player === null) {
             throw new Exception('Mission origin planet has no owner.');
         }
-        if ($player->getFleetSlotsInUse() >= $player->getFleetSlotsMax()) {
-            throw new Exception('Maximum number of fleets reached.');
-        }
+        // Only the fleet slots here: what a mission type adds is checked after whether the mission is possible at all.
+        self::checkFreeSlots($player);
 
         $missionPossibleStatus = $this->isMissionPossible($planet, $targetCoordinate, $targetType, $units);
         if (!$missionPossibleStatus->possible) {
             throw new Exception($missionPossibleStatus->error !== '' ? $missionPossibleStatus->error : __('This mission is not possible.'));
+        }
+    }
+
+    /**
+     * Check that the player can send one more fleet of this mission type. Checked again with the player locked, right
+     * before the fleet is saved.
+     *
+     * @throws Exception
+     */
+    protected function checkFreeSlots(PlayerService $player): void
+    {
+        if ($player->getFleetSlotsInUse() >= $player->getFleetSlotsMax()) {
+            throw new Exception('Maximum number of fleets reached.');
         }
     }
 
@@ -503,23 +517,30 @@ abstract class GameMission
         // Let the mission add its own fields (e.g. the anomaly an Anomaly Encounter flies to).
         $this->prepareMission($mission, $planet, $targetCoordinate);
 
-        // Deduct the food, then the mission resources from the planet (the food goes back when the rest fails).
-        if ($food > 0) {
-            $this->deductFood($planet, $food);
-            $mission->food = $food;
-        }
-        try {
-            $this->deductMissionResources($planet, $deduct_resources, $units);
-        } catch (Exception $e) {
-            if ($food > 0) {
-                Planet::where('id', $planet->getPlanetId())->increment('lifeform_food', $food);
-                $planet->setLifeformPopulationAndFood($planet->getLifeformPopulation(), ($planet->getLifeformFood() ?? 0.0) + $food, false, false);
-            }
-            throw $e;
-        }
+        DB::transaction(function () use ($planet, $player, $mission, $deduct_resources, $units, $food): void {
+            $this->lockForDispatch($mission);
 
-        // Save the new fleet mission.
-        $mission->save();
+            // Another fleet of the player can have taken the last slot since the checks above.
+            $this->checkFreeSlots($player);
+
+            // Deduct the food, then the mission resources from the planet (the food goes back when the rest fails).
+            if ($food > 0) {
+                $this->deductFood($planet, $food);
+                $mission->food = $food;
+            }
+            try {
+                $this->deductMissionResources($planet, $deduct_resources, $units);
+            } catch (Exception $e) {
+                if ($food > 0) {
+                    // The transaction puts it back in the database, this in the loaded planet.
+                    $planet->setLifeformPopulationAndFood($planet->getLifeformPopulation(), ($planet->getLifeformFood() ?? 0.0) + $food, false, false);
+                }
+                throw $e;
+            }
+
+            // Save the new fleet mission.
+            $mission->save();
+        });
 
         // Directives: a mission asks to send a fleet with resources to position 16.
         if ($targetCoordinate->position === 16 && $resources->sum() > 0) {
@@ -534,6 +555,20 @@ abstract class GameMission
         }
 
         return $mission;
+    }
+
+    /**
+     * Lock the player who sends a fleet, so that their fleets start one after another. Saving the fleet also locks the
+     * rows it refers to (foreign keys), so these are locked first, in the order used everywhere: the anomaly, the
+     * planets, the player.
+     */
+    private function lockForDispatch(FleetMission $mission): void
+    {
+        if ($mission->anomaly_id !== null) {
+            DB::table('anomalies')->where('id', $mission->anomaly_id)->sharedLock()->first(['id']);
+        }
+        Planet::whereIn('id', array_filter([$mission->planet_id_from, $mission->planet_id_to]))->orderBy('id')->lockForUpdate()->get(['id']);
+        User::whereKey($mission->user_id)->lockForUpdate()->first(['id']);
     }
 
     /**
@@ -821,8 +856,10 @@ abstract class GameMission
         $mission->metal = (int)$resources->metal->get();
         $mission->crystal = (int)$resources->crystal->get();
         $mission->deuterium = (int)$resources->deuterium->get();
-        // Lifeform food still aboard comes back (Transport and Deployment unload it first).
-        $mission->food = (float)$parentMission->food + $plunderedFood;
+        // Lifeform food still aboard comes back (Transport and Deployment unload it first), after a battle as much of
+        // it as of the other cargo.
+        $carriedFood = in_array($parentMission->mission_type, [1, 2, 9], true) ? $this->getSurvivingFood($parentMission, $units) : (float)$parentMission->food;
+        $mission->food = $carriedFood + $plunderedFood;
 
         // Set wreck field data if provided (for General class attacks)
         if ($wreckFieldData !== null) {
@@ -838,6 +875,26 @@ abstract class GameMission
         if ($mission->time_arrival < $currentTime) {
             $this->process($mission);
         }
+    }
+
+    /**
+     * The food a fleet still carries with the ships it has left: food is lost at the rate the cargo capacity is, like
+     * the other cargo (see BattleEngine::distributeResources()).
+     *
+     * @param FleetMission $mission The mission with the ships and the food it had before the battle.
+     * @param UnitCollection $survivors
+     * @return float
+     */
+    protected function getSurvivingFood(FleetMission $mission, UnitCollection $survivors): float
+    {
+        $food = (float)$mission->food;
+        if ($food <= 0) {
+            return 0.0;
+        }
+        $owner = $this->playerServiceFactory->make($mission->user_id);
+        $capacity = $this->fleetMissionService->getFleetUnits($mission)->getTotalCargoCapacity($owner);
+
+        return $capacity > 0 ? floor($food * $survivors->getTotalCargoCapacity($owner) / $capacity) : 0.0;
     }
 
     /**
@@ -1075,6 +1132,9 @@ abstract class GameMission
         $defendMission->metal = max(0, (int)($defendMission->metal * $survivalRate));
         $defendMission->crystal = max(0, (int)($defendMission->crystal * $survivalRate));
         $defendMission->deuterium = max(0, (int)($defendMission->deuterium * $survivalRate));
+        if ((float)$defendMission->food > 0) {
+            $defendMission->food = floor((float)$defendMission->food * $remainingCargoCapacity / max(1, $originalCargoCapacity));
+        }
         $defendMission->save();
     }
 }

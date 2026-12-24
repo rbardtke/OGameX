@@ -549,6 +549,15 @@ abstract class BattleEngine
                 0,
                 (int)($survivingCapacity - $fleetResult->survivingCargo->sum())
             );
+
+            // Lifeform food aboard survives like the other cargo and takes up space as well.
+            $attacker = $attackersByMissionId[$fleetResult->fleetMissionId] ?? null;
+            $food = (float)($attacker->fleetMission->food ?? 0);
+            if ($attacker !== null && $food > 0) {
+                $originalCapacity = $attacker->getSurvivingCargoCapacity($attacker->units);
+                $survivingFood = $originalCapacity > 0 ? (int)floor($food * $survivingCapacity / $originalCapacity) : 0;
+                $remainingLootCapacityByFleet[$fleetResult->fleetMissionId] = max(0, $remainingLootCapacityByFleet[$fleetResult->fleetMissionId] - $survivingFood);
+            }
         }
 
         foreach (['metal', 'crystal', 'deuterium'] as $resourceName) {

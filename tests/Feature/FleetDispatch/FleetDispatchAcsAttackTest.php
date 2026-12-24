@@ -2699,4 +2699,42 @@ class FleetDispatchAcsAttackTest extends FleetDispatchTestCase
         $this->assertSame(0, $union->activeFleetMissions()->count());
         $this->assertSame(4, FleetMission::whereIn('parent_id', $members->pluck('id'))->count());
     }
+
+    /**
+     * The union window shows only a union the player belongs to: their own, one with their fleet or one they are
+     * invited to.
+     */
+    public function testUnionWindowShowsOnlyUnionsOfThePlayer(): void
+    {
+        [$union, $mission] = $this->startUnion();
+        $window = '/overlay/fleet/federation?fleet=' . $mission->id . '&union=';
+        $this->get($window . $union->id)->assertStatus(200)->assertSee('JoinRules')->assertSee($this->allyUser()->username);
+
+        $foreign = $union->replicate();
+        $foreign->user_id = $this->targetUser()->id;
+        $foreign->name = 'ForeignUnion';
+        $foreign->save();
+        $this->get($window . $foreign->id)->assertStatus(200)->assertDontSee('ForeignUnion');
+
+        FleetUnionInvite::create(['fleet_union_id' => $foreign->id, 'user_id' => $this->currentUserId]);
+        $this->get($window . $foreign->id)->assertStatus(200)->assertSee('ForeignUnion');
+    }
+
+    /**
+     * Saving the union again does not send the players who are already invited another message.
+     */
+    public function testEditingAUnionDoesNotInviteTwice(): void
+    {
+        [, $mission] = $this->startUnion();
+        $invites = fn (): int => Message::where('user_id', $this->allyUser()->id)->where('key', 'fleet_union_invite')->count();
+        $this->assertSame(1, $invites());
+
+        $this->post('/ajax/fleet/union/create', [
+            'fleetID' => $mission->id,
+            'groupname' => 'Renamed',
+            'unionUsers' => $this->allyUser()->username,
+            '_token' => csrf_token(),
+        ])->assertStatus(200);
+        $this->assertSame(1, $invites());
+    }
 }

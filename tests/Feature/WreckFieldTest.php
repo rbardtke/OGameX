@@ -613,4 +613,52 @@ class WreckFieldTest extends IsolatedAccountTestCase
         $wreckFieldService->burnWreckField();
         $this->assertSame('active', $foreign->refresh()->status);
     }
+
+    /**
+     * An expired wreck field the scheduler has not removed yet is gone: its ships don't come back with a new battle,
+     * and it is neither shown nor activated.
+     */
+    public function test_expired_wreck_field_is_ignored(): void
+    {
+        $coords = $this->getCurrentCoordinate();
+        $expired = WreckField::factory()->create([
+            'galaxy' => $coords->galaxy,
+            'system' => $coords->system,
+            'planet' => $coords->position,
+            'owner_player_id' => $this->currentUserId,
+            'status' => 'blocked',
+            'expires_at' => now()->subMinute(),
+        ]);
+        $service = $this->getWreckFieldService();
+        $service->unblockNextWreckField($coords, $this->currentUserId);
+        $this->assertSame('blocked', $expired->refresh()->status);
+
+        $expired->update(['status' => 'active']);
+        $this->assertSame([], WreckFieldService::activeOrBlockedAtCoordinates([$coords], $this->currentUserId));
+
+        $ships = [['machine_name' => 'cruiser', 'quantity' => 3, 'repair_progress' => 0]];
+        $new = $service->createWreckField($coords, $ships, $this->currentUserId);
+        $this->assertNotSame($expired->id, $new->id);
+        $this->assertSame('active', $new->status);
+        $this->assertEquals($ships, $new->ship_data);
+    }
+
+    /**
+     * A field under repair does not expire: ships of a new battle still wait behind it.
+     */
+    public function test_repairing_wreck_field_past_its_expiry_still_blocks_the_next(): void
+    {
+        $coords = $this->getCurrentCoordinate();
+        WreckField::factory()->create([
+            'galaxy' => $coords->galaxy,
+            'system' => $coords->system,
+            'planet' => $coords->position,
+            'owner_player_id' => $this->currentUserId,
+            'status' => 'repairing',
+            'expires_at' => now()->subMinute(),
+        ]);
+
+        $new = $this->getWreckFieldService()->createWreckField($coords, [['machine_name' => 'cruiser', 'quantity' => 3, 'repair_progress' => 0]], $this->currentUserId);
+        $this->assertSame('blocked', $new->status);
+    }
 }

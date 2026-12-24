@@ -4,12 +4,16 @@ namespace Tests\Feature;
 
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Mockery;
+use OGame\Contracts\Lifeforms;
+use OGame\Enums\LifeformSpecies;
 use OGame\Factories\PlayerServiceFactory;
 use OGame\Models\Enums\PlanetType;
 use OGame\Models\FleetMission;
 use OGame\Models\Message;
 use OGame\Models\Planet;
 use OGame\Models\User;
+use OGame\Services\NullLifeforms;
 use Tests\IsolatedAccountTestCase;
 
 class AdminStuckFleetMissionTest extends IsolatedAccountTestCase
@@ -234,5 +238,56 @@ class AdminStuckFleetMissionTest extends IsolatedAccountTestCase
         $this->createdMissionIds[] = $mission->id;
 
         return $mission;
+    }
+
+    public function testRecoveryKeepsTheFood(): void
+    {
+        $this->artisan('ogamex:admin:assign-role', ['username' => $this->currentUsername()]);
+        $victim = $this->createTrackedSecondaryUser();
+        $mission = $this->createBrokenReturnMission($victim['user_id'], $victim['homeworld_id']);
+        $mission->food = 321;
+        $mission->save();
+        $before = (float)Planet::findOrFail($victim['homeworld_id'])->lifeform_food;
+
+        $this->post(route('admin.server-administration.stuck-missions.recover-homeworld'), ['mission_id' => $mission->id])->assertSessionHas('status');
+
+        $this->assertSame(1, (int)$mission->refresh()->processed);
+        $this->assertEqualsWithDelta($before + 321, (float)Planet::findOrFail($victim['homeworld_id'])->lifeform_food, 0.01);
+    }
+
+    /**
+     * A reward delivery from deep space is recovered as its rewards. The ships that bring them are not the player's.
+     */
+    public function testRecoveryOfARewardDeliveryGivesTheRewards(): void
+    {
+        $this->artisan('ogamex:admin:assign-role', ['username' => $this->currentUsername()]);
+        $victim = $this->createTrackedSecondaryUser();
+        $mission = $this->createMission([
+            'user_id' => $victim['user_id'],
+            'planet_id_from' => null,
+            'planet_id_to' => $victim['homeworld_id'],
+            'type_from' => PlanetType::DeepSpace->value,
+            'mission_type' => 20,
+            'time_arrival' => Date::now()->subHours(25)->timestamp,
+            'metal' => 1000,
+        ]);
+        $mission->large_cargo = 7;
+        $mission->anomaly_reward_ships = ['cruiser' => 4];
+        $mission->anomaly_reward_lifeform_xp = 900;
+        $mission->anomaly_reward_artefacts = 12;
+        $mission->save();
+        $before = Planet::findOrFail($victim['homeworld_id']);
+        $lifeforms = Mockery::mock(NullLifeforms::class)->makePartial();
+        $this->app->instance(Lifeforms::class, $lifeforms);
+        $lifeforms->shouldReceive('grantXp')->once()->withArgs(fn ($player, $planet, int $xp): bool => $xp === 900)->andReturn(LifeformSpecies::Humans);
+        $lifeforms->shouldReceive('grantArtefacts')->once()->with($victim['user_id'], 12)->andReturn(12);
+
+        $this->post(route('admin.server-administration.stuck-missions.recover-homeworld'), ['mission_id' => $mission->id])->assertSessionHas('status');
+
+        $after = Planet::findOrFail($victim['homeworld_id']);
+        $this->assertSame(1, (int)$mission->refresh()->processed);
+        $this->assertSame($before->cruiser + 4, $after->cruiser);
+        $this->assertSame($before->large_cargo, $after->large_cargo);
+        $this->assertEquals($before->metal + 1000, $after->metal);
     }
 }

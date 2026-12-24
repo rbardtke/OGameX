@@ -210,6 +210,17 @@ class AttackMission extends GameMission
         // Award honour points to every player of both sides (single and ACS attacks).
         resolve(HonourService::class)->awardBattleHonour($battleResult, $defenderPlayer->getId());
 
+        // Lifeform food that is still aboard after the battle takes up cargo space.
+        /** @var array<int, float> $carriedFoodByFleet Fleet mission id => food. */
+        $carriedFoodByFleet = [];
+        foreach ($battleResult->attackerFleetResults as $fleetResult) {
+            foreach ($attackerFleets as $attackerFleet) {
+                if ($attackerFleet->fleetMissionId === $fleetResult->fleetMissionId && $attackerFleet->fleetMission !== null) {
+                    $carriedFoodByFleet[$fleetResult->fleetMissionId] = $this->getSurvivingFood($attackerFleet->fleetMission, $fleetResult->unitsResult);
+                }
+            }
+        }
+
         // Reaper debris harvest happens before plunder: each side's Reapers take up to the
         // combat debris field limit (serverData combatDebrisFieldLimit) of the whole field.
         // The attacker's harvest fills the cargo first, so the loot only gets what is left.
@@ -237,7 +248,7 @@ class AttackMission extends GameMission
                             $characterClassService->getReaperDebrisCollectionPercentage($owner->getUser()) * $reapers / $sideReapers,
                             (int)($reaperObject->properties->capacity->calculate($owner)->totalValue * $reapers)
                         );
-                        $freeCargo = max(0, (int)($fleetResult->unitsResult->getTotalCargoCapacity($owner) - $fleetResult->survivingCargo->sum()));
+                        $freeCargo = max(0, (int)($fleetResult->unitsResult->getTotalCargoCapacity($owner) - $fleetResult->survivingCargo->sum() - ($carriedFoodByFleet[$fleetResult->fleetMissionId] ?? 0)));
                         if ($harvest->sum() > $freeCargo) {
                             $harvest = LootService::distributeLoot($harvest, $freeCargo);
                         }
@@ -274,7 +285,7 @@ class AttackMission extends GameMission
             // The harvest is limited by the cargo space left after the resources the fleet carried.
             $freeCargoCapacity = max(
                 0,
-                (int)($battleResult->attackerUnitsResult->getTotalCargoCapacity($attackerPlayer) - $singleFleetResult->survivingCargo->sum())
+                (int)($battleResult->attackerUnitsResult->getTotalCargoCapacity($attackerPlayer) - $singleFleetResult->survivingCargo->sum() - ($carriedFoodByFleet[$singleFleetResult->fleetMissionId] ?? 0))
             );
             if ($attackerCollectedDebris->sum() > $freeCargoCapacity) {
                 $attackerCollectedDebris = LootService::distributeLoot($attackerCollectedDebris, $freeCargoCapacity);
@@ -294,7 +305,7 @@ class AttackMission extends GameMission
         }
 
         // Lifeforms, on a won attack: plundered food and lost population.
-        [$foodLootByFleet] = $this->plunderFoodAndPopulation($battleResult, $defenderPlanet, $attackerCollectedDebris, $attackerCollectedByFleet);
+        [$foodLootByFleet] = $this->plunderFoodAndPopulation($battleResult, $defenderPlanet, $attackerCollectedDebris, $attackerCollectedByFleet, $carriedFoodByFleet);
 
         // Military points destroyed and lost of every player in the battle, for the highscore.
         $this->updateMilitaryStatistics($battleResult, $defenderPlayer);
@@ -1027,9 +1038,10 @@ class AttackMission extends GameMission
      * @param PlanetService $defenderPlanet
      * @param Resources $singleFleetHarvest Reaper harvest of a single attacking fleet.
      * @param array<int, Resources> $harvestByFleet ACS: each fleet's Reaper harvest (by position in the results).
+     * @param array<int, float> $carriedFoodByFleet Food each fleet had with it and still carries, by fleet mission id.
      * @return array{0: array<int, float>, 1: int} Food per attacking fleet mission id, population lost.
      */
-    private function plunderFoodAndPopulation(BattleResult $battleResult, PlanetService $defenderPlanet, Resources $singleFleetHarvest, array $harvestByFleet): array
+    private function plunderFoodAndPopulation(BattleResult $battleResult, PlanetService $defenderPlanet, Resources $singleFleetHarvest, array $harvestByFleet, array $carriedFoodByFleet): array
     {
         $this->reportFoodLoot = 0.0;
         $this->reportPopulationLost = 0;
@@ -1058,7 +1070,8 @@ class AttackMission extends GameMission
             $owner = $this->playerServiceFactory->make($fleetResult->playerId);
             $harvest = $single ? $singleFleetHarvest : ($harvestByFleet[$index] ?? new Resources(0, 0, 0, 0));
             $free = $fleetResult->unitsResult->getTotalCargoCapacity($owner)
-                - $fleetResult->survivingCargo->sum() - $fleetResult->lootShare->sum() - $harvest->sum();
+                - $fleetResult->survivingCargo->sum() - $fleetResult->lootShare->sum() - $harvest->sum()
+                - ($carriedFoodByFleet[$fleetResult->fleetMissionId] ?? 0);
             $take = min($foodLeft, floor(max(0, $free)));
             if ($take > 0) {
                 $foodByFleet[$fleetResult->fleetMissionId] = $take;

@@ -1144,10 +1144,14 @@ class FleetController extends OGameController
             }
 
             // Create the invite record (skip if already invited)
-            FleetUnionInvite::firstOrCreate([
+            $invite = FleetUnionInvite::firstOrCreate([
                 'fleet_union_id' => $unionId,
                 'user_id' => $invitedUser->id,
             ]);
+            // The window sends every listed player again on each edit: only new invitations get the message.
+            if (!$invite->wasRecentlyCreated) {
+                continue;
+            }
 
             $invitedPlayerService = app(PlayerService::class, ['player_id' => $invitedUser->id]);
             $messageService->sendSystemMessageToPlayer($invitedPlayerService, FleetUnionInviteMessage::class, [
@@ -1345,8 +1349,16 @@ class FleetController extends OGameController
         $unionMembersOnline = [];
         $unionId = $request->input('union');
         if ($unionId) {
+            // Only a union the player created, has a fleet in or is invited to.
+            $playerId = $player->getId();
             /** @var FleetUnion|null $union */
-            $union = FleetUnion::find($unionId);
+            $union = FleetUnion::whereKey($unionId)
+                ->where(function ($query) use ($playerId) {
+                    $query->where('user_id', $playerId)
+                        ->orWhereHas('activeFleetMissions', fn ($query) => $query->where('user_id', $playerId))
+                        ->orWhereHas('invites', fn ($query) => $query->where('user_id', $playerId));
+                })
+                ->first();
             if ($union !== null) {
                 // Union users: players with a fleet in the union and players invited to it.
                 $memberUserIds = array_unique(array_merge(

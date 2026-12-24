@@ -8,6 +8,7 @@ use OGame\GameMissions\BattleEngine\Models\AttackerFleetResult;
 use OGame\GameMissions\BattleEngine\Models\BattleResult;
 use OGame\GameMissions\BattleEngine\Models\DefenderFleet;
 use OGame\GameObjects\Models\Units\UnitCollection;
+use OGame\Models\FleetMission;
 use OGame\Models\Resources;
 use OGame\Services\ObjectService;
 use Tests\UnitTestCase;
@@ -124,6 +125,31 @@ class BattleEngineResourceDistributionTest extends UnitTestCase
         $this->assertEquals(0, $allyResult->lootShare->metal->get());
         $this->assertEquals(1, $initiatorResult->lootShare->crystal->get());
         $this->assertEquals(0, $allyResult->lootShare->crystal->get());
+    }
+
+    public function testCarriedFoodLeavesLessSpaceForLoot(): void
+    {
+        $smallCargo = ObjectService::getUnitObjectByMachineName('small_cargo');
+        $units = new UnitCollection();
+        $units->addUnit($smallCargo, 2);
+        $fleet = $this->makeAttackerFleet(101, $units, new Resources(0, 0, 0, 0));
+        $fleet->fleetMission = new FleetMission();
+        $fleet->fleetMission->food = 4000;
+
+        $engine = new BattleEngineResourceDistributionHarness([$fleet], $this->planetService, [DefenderFleet::fromPlanet($this->planetService)], $this->settingsService);
+        $fleetResult = new AttackerFleetResult($fleet->fleetMissionId, $fleet->ownerId, $units);
+        $fleetResult->unitsResult = new UnitCollection();
+        $fleetResult->unitsResult->addUnit($smallCargo, 1);
+        $fleetResult->completelyDestroyed = false;
+        $result = new BattleResult();
+        $result->loot = new Resources(100000, 0, 0, 0);
+        $result->attackerFleetResults = [$fleetResult];
+        $engine->runDistributeResources($result);
+
+        // Half the cargo space is left, and half the food in it.
+        $capacity = $fleetResult->unitsResult->getTotalCargoCapacity($this->playerService);
+        $this->assertEquals($capacity - 2000, $fleetResult->lootShare->metal->get());
+        $this->assertEquals($capacity - 2000, $result->loot->metal->get());
     }
 
     private function makeAttackerFleet(int $fleetMissionId, UnitCollection $units, Resources $cargoResources): AttackerFleet

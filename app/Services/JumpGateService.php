@@ -231,12 +231,13 @@ class JumpGateService
     }
 
     /**
-     * Transfer ships from source moon to target moon.
+     * Transfer ships from source moon to target moon and start the cooldown of both Jump Gates.
      *
      * @param PlanetService $source
      * @param PlanetService $target
      * @param array<string, int> $ships Array of [machine_name => amount]
      * @return bool Success status
+     * @throws Exception When a Jump Gate is not ready.
      */
     public function transferShips(PlanetService $source, PlanetService $target, array $ships): bool
     {
@@ -245,6 +246,14 @@ class JumpGateService
             Planet::whereIn('id', [$source->getPlanetId(), $target->getPlanetId()])->orderBy('id')->lockForUpdate()->get(['id']);
             $source->reloadPlanet();
             $target->reloadPlanet();
+
+            // Another jump can have used one of the gates since the page checked them.
+            if ($this->isOnCooldown($source)) {
+                throw new Exception(__('Jump Gate is not ready yet.'));
+            }
+            if ($this->isOnCooldown($target)) {
+                throw new Exception(__('Target Jump Gate is not ready yet.'));
+            }
 
             // Validate all ships before transferring
             foreach ($ships as $ship_name => $amount) {
@@ -280,6 +289,7 @@ class JumpGateService
             // Save both planets
             $source->save();
             $target->save();
+            $this->setCooldown($source, $target);
 
             return true;
         });

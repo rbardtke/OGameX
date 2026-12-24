@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
+use OGame\Contracts\Lifeforms;
 use OGame\Factories\GameMissionFactory;
 use OGame\Factories\PlayerServiceFactory;
 use OGame\Http\Controllers\OGameController;
@@ -19,6 +20,8 @@ use OGame\Models\FleetMission;
 use OGame\Models\Planet;
 use OGame\Models\User;
 use OGame\Services\FleetMissionService;
+use OGame\Services\PlanetService;
+use OGame\Services\PlayerService;
 use OGame\Services\SettingsService;
 use RuntimeException;
 use stdClass;
@@ -615,7 +618,22 @@ class ServerAdministrationController extends OGameController
         try {
             $message = '';
 
-            DB::transaction(function () use ($validated, &$message) {
+            $userId = FleetMission::whereKey($validated['mission_id'])->value('user_id');
+            if ($userId === null) {
+                throw new RuntimeException('Mission is no longer active.');
+            }
+            $player = resolve(PlayerServiceFactory::class)->make((int)$userId, true);
+            $homeworld = $player->planets->first();
+            if ($homeworld === null) {
+                throw new RuntimeException('Player has no valid homeworld to recover the fleet to.');
+            }
+
+            DB::transaction(function () use ($validated, $player, $homeworld, &$message) {
+                // The planets, then the player, then the mission, like everywhere else.
+                $player->lockPlanets();
+                User::whereKey($player->getId())->lockForUpdate()->first(['id']);
+                $homeworld->reloadPlanet(true);
+
                 /** @var FleetMission|null $mission */
                 $mission = FleetMission::query()
                     ->where('id', $validated['mission_id'])
@@ -628,18 +646,20 @@ class ServerAdministrationController extends OGameController
                     throw new RuntimeException('Mission is no longer active.');
                 }
 
-                $player = resolve(PlayerServiceFactory::class)->make($mission->user_id, true);
-                $homeworld = $player->planets->first();
-                if ($homeworld === null) {
-                    throw new RuntimeException('Player has no valid homeworld to recover the fleet to.');
-                }
-
                 $fleetMissionService = resolve(FleetMissionService::class, ['player' => $player]);
-                $homeworld->addUnits($fleetMissionService->getFleetUnits($mission));
+                if ($mission->parent_id === null && $mission->type_from === PlanetType::DeepSpace->value) {
+                    // Only a reward delivery sets out from deep space: its ships are not the player's, the rewards are.
+                    $this->creditDeliveredRewards($mission, $player, $homeworld);
+                } else {
+                    $homeworld->addUnits($fleetMissionService->getFleetUnits($mission));
+                }
 
                 $resources = $fleetMissionService->getResources($mission);
                 if ($resources->any()) {
                     $homeworld->addResources($resources);
+                }
+                if ((float)$mission->food > 0) {
+                    $homeworld->setLifeformPopulationAndFood($homeworld->getLifeformPopulation(), ($homeworld->getLifeformFood() ?? 0.0) + (float)$mission->food, true, false);
                 }
 
                 $mission->processed = 1;
@@ -653,6 +673,26 @@ class ServerAdministrationController extends OGameController
         } catch (Throwable $e) {
             return redirect()->route('admin.server-administration.index')
                 ->with('error', "Mission #{$validated['mission_id']} could not be recovered: {$e->getMessage()}");
+        }
+    }
+
+    /**
+     * Credits what a reward delivery carries besides resources: ships, lifeform experience and artefacts.
+     */
+    private function creditDeliveredRewards(FleetMission $mission, PlayerService $player, PlanetService $homeworld): void
+    {
+        foreach ($mission->anomaly_reward_ships ?? [] as $machineName => $amount) {
+            if ($amount > 0) {
+                $homeworld->addUnit($machineName, (int)$amount);
+            }
+        }
+
+        $lifeforms = resolve(Lifeforms::class);
+        if ((int)$mission->anomaly_reward_lifeform_xp > 0) {
+            $lifeforms->grantXp($player, $homeworld, (int)$mission->anomaly_reward_lifeform_xp);
+        }
+        if ((int)$mission->anomaly_reward_artefacts > 0) {
+            $lifeforms->grantArtefacts($player->getId(), (int)$mission->anomaly_reward_artefacts);
         }
     }
 

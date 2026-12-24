@@ -2,9 +2,11 @@
 
 namespace Tests\Feature;
 
+use Exception;
 use Illuminate\Support\Facades\Date;
 use OGame\Factories\PlanetServiceFactory;
 use OGame\Models\FleetMission;
+use OGame\Models\Planet;
 use OGame\Services\JumpGateService;
 use OGame\Services\ObjectService;
 use OGame\Services\PlanetService;
@@ -511,5 +513,36 @@ class JumpGateTest extends MoonTestCase
         $this->assertContains('small_cargo', $ships);
         $this->assertContains('light_fighter', $ships);
         $this->assertContains('deathstar', $ships);
+    }
+
+    /**
+     * A jump another request made after this one loaded the moons: the gates are not ready, no ship moves.
+     */
+    public function testTransferChecksTheCooldownOfTheLockedMoons(): void
+    {
+        foreach ([$this->moonService, $this->secondMoonService] as $usedMoon) {
+            Planet::whereKey($usedMoon->getPlanetId())->update(['jump_gate_cooldown' => (int)Date::now()->timestamp + 600]);
+            try {
+                $this->jumpGateService->transferShips($this->moonService, $this->secondMoonService, ['small_cargo' => 5]);
+                $this->fail('The ships jumped through a gate that is not ready.');
+            } catch (Exception $e) {
+                $this->assertStringContainsString('Jump Gate is not ready yet.', $e->getMessage());
+            }
+            Planet::whereKey($usedMoon->getPlanetId())->update(['jump_gate_cooldown' => null]);
+        }
+        $this->assertSame(10, (int)Planet::findOrFail($this->moonService->getPlanetId())->small_cargo);
+        $this->assertSame(0, (int)Planet::findOrFail($this->secondMoonService->getPlanetId())->small_cargo);
+    }
+
+    /**
+     * The transfer itself starts the cooldown of both gates.
+     */
+    public function testTransferStartsTheCooldownOfBothMoons(): void
+    {
+        $this->assertTrue($this->jumpGateService->transferShips($this->moonService, $this->secondMoonService, ['small_cargo' => 5]));
+
+        foreach ([$this->moonService, $this->secondMoonService] as $moon) {
+            $this->assertGreaterThan(Date::now()->timestamp, (int)Planet::findOrFail($moon->getPlanetId())->jump_gate_cooldown);
+        }
     }
 }

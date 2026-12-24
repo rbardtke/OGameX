@@ -113,13 +113,22 @@ class ExpeditionMission extends GameMission
         if ($player === null) {
             throw new Exception('Expedition mission origin planet has no owner.');
         }
-        if ($player->getExpeditionSlotsInUse() >= $player->getExpeditionSlotsMax()) {
-            throw new Exception('You are conducting too many expeditions at the same time.');
-        }
+        $this->checkFreeSlots($player);
 
         // Check if there is at least one non-espionage unit in the fleet.
         if (!$units->hasNonEspionageUnit()) {
             throw new Exception('An expedition must consist of at least one ship.');
+        }
+    }
+
+    /**
+     * @inheritdoc
+     */
+    protected function checkFreeSlots(PlayerService $player): void
+    {
+        parent::checkFreeSlots($player);
+        if ($player->getExpeditionSlotsInUse() >= $player->getExpeditionSlotsMax()) {
+            throw new Exception('You are conducting too many expeditions at the same time.');
         }
     }
 

@@ -183,13 +183,10 @@ class JumpGateController extends OGameController
             throw new Exception(__('Cannot transfer ships to a moon with pending fleet mission.'));
         }
 
-        // Execute the transfer
+        // Execute the transfer, which also starts the cooldown of both gates
         if (!$this->jumpGateService->transferShips($current_moon, $target_moon, $ships)) {
             throw new Exception(__('Failed to transfer ships. Please check your ship quantities.'));
         }
-
-        // Set cooldown on both moons
-        $this->jumpGateService->setCooldown($current_moon, $target_moon);
 
         return response()->json([
             'success' => true,

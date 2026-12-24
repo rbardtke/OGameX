@@ -128,6 +128,7 @@ class WreckFieldService
         })
             ->where('owner_player_id', $ownerPlayerId)
             ->whereIn('status', ['active', 'blocked'])
+            ->where('expires_at', '>=', now())
             ->orderByRaw("FIELD(status, 'active', 'blocked')")
             ->orderBy('id')
             ->get();
@@ -305,6 +306,8 @@ class WreckFieldService
             ->where('planet', $coordinate->position)
             ->where('owner_player_id', $ownerPlayerId)
             ->whereIn('status', ['active', 'repairing', 'blocked'])
+            // An expired one is gone, also before the scheduler removes it. Once repairs started it does not expire.
+            ->where(fn ($query) => $query->where('status', 'repairing')->orWhere('expires_at', '>=', now()))
             ->first();
 
         if ($existingWreckField) {
@@ -514,6 +517,7 @@ class WreckFieldService
             ->where('planet', $coordinate->position)
             ->where('owner_player_id', $ownerPlayerId)
             ->where('status', 'blocked')
+            ->where('expires_at', '>=', now())
             ->orderBy('created_at', 'asc')
             ->first();
 

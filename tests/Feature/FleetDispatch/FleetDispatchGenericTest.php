@@ -2,8 +2,13 @@
 
 namespace Tests\Feature\FleetDispatch;
 
+use Exception;
+use Illuminate\Database\Events\QueryExecuted;
+use Illuminate\Support\Facades\DB;
 use OGame\GameMissions\TransportMission;
 use OGame\GameObjects\Models\Units\UnitCollection;
+use OGame\Models\Enums\PlanetType;
+use OGame\Models\FleetMission;
 use OGame\Models\Resources;
 use OGame\Services\FleetMissionService;
 use OGame\Services\ObjectService;
@@ -217,5 +222,46 @@ class FleetDispatchGenericTest extends FleetDispatchTestCase
         $unitCollection = new UnitCollection();
         $unitCollection->addUnit(ObjectService::getUnitObjectByMachineName('small_cargo'), 1);
         $this->sendMissionToSecondPlanet($unitCollection, new Resources(1, 1, 0, 0), $assertStatus);
+    }
+
+    /**
+     * The free slot is checked again once the planets and the player are locked: a fleet that another request sent in
+     * the meantime counts.
+     */
+    public function testFleetSlotIsCheckedAgainWithThePlayerLocked(): void
+    {
+        $this->basicSetup();
+        $this->playerSetResearchLevel('computer_technology', 1);
+        $this->sendTestMission();
+        $other = FleetMission::where('user_id', $this->currentUserId)->latest('id')->firstOrFail();
+        $this->planetService->reloadPlanet();
+        $ships = $this->planetService->getObjectAmount('small_cargo');
+
+        $locks = [];
+        DB::listen(function (QueryExecuted $query) use (&$locks, $other): void {
+            if (!str_contains($query->sql, 'for update')) {
+                return;
+            }
+            $locks[] = $query->sql;
+            if (count($locks) === 2) {
+                $other->replicate()->save();
+            }
+        });
+
+        $units = new UnitCollection();
+        $units->addUnit(ObjectService::getUnitObjectByMachineName('small_cargo'), 1);
+        $target = $this->secondPlanetService?->getPlanetCoordinates() ?? $this->fail('No second planet.');
+        try {
+            resolve(FleetMissionService::class, ['player' => $this->currentPlayer()])
+                ->createNewFromPlanet($this->planetService, $target, PlanetType::Planet, 3, $units, new Resources(1, 0, 0, 0), 10);
+            $this->fail('The fleet was sent without a free slot.');
+        } catch (Exception $e) {
+            $this->assertSame('Maximum number of fleets reached.', $e->getMessage());
+        }
+
+        $this->assertStringContainsString('from `planets`', $locks[0]);
+        $this->assertStringContainsString('from `users`', $locks[1]);
+        $this->planetService->reloadPlanet();
+        $this->assertSame($ships, $this->planetService->getObjectAmount('small_cargo'));
     }
 }

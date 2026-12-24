@@ -4,7 +4,9 @@ namespace Tests\Feature\FleetDispatch;
 
 use Illuminate\Support\Facades\Date;
 use OGame\Enums\LifeformSpecies;
+use OGame\Factories\GameMissionFactory;
 use OGame\Factories\PlanetServiceFactory;
+use OGame\GameMissions\BattleEngine\Models\DefenderFleetResult;
 use OGame\GameObjects\Models\Units\UnitCollection;
 use OGame\Models\BattleReport;
 use OGame\Models\Enums\PlanetType;
@@ -14,6 +16,7 @@ use OGame\Models\Resources;
 use OGame\Services\FleetMissionService;
 use OGame\Services\ObjectService;
 use OGame\Services\PlanetService;
+use ReflectionMethod;
 use Tests\FleetDispatchTestCase;
 
 /**
@@ -166,5 +169,42 @@ class AttackLifeformLootTest extends FleetDispatchTestCase
         $this->assertSame(0, (int)($report->loot['food'] ?? 0));
         $this->assertSame(0, (int)($report->defender['population_lost'] ?? 0));
         $this->assertSame(0.0, (float)FleetMission::where('parent_id', $mission->id)->sole()->food);
+    }
+
+    public function testCarriedFoodTakesUpCargoSpace(): void
+    {
+        $target = $this->target();
+        $target->addResources(new Resources(10000000, 0, 0, 0));
+        $mission = $this->attack($target, true);
+        $units = resolve(FleetMissionService::class)->getFleetUnits($mission);
+        $capacity = $units->getTotalCargoCapacity($this->planetService->getPlayer() ?? $this->fail('No player.'));
+        FleetMission::whereKey($mission->id)->update(['food' => $capacity - 1000]);
+
+        $this->travelTo(Date::createFromTimestamp($mission->time_arrival + 1));
+        $this->get('/overview');
+
+        $return = FleetMission::where('parent_id', $mission->id)->sole();
+        $this->assertEqualsWithDelta($capacity - 1000, $return->food, 0.01);
+        $this->assertGreaterThan(0, $return->metal);
+        $this->assertLessThanOrEqual($capacity, $return->metal + $return->crystal + $return->deuterium + $return->food);
+    }
+
+    public function testFoodOfLostShipsIsLost(): void
+    {
+        $mission = $this->attack($this->target(), false);
+        $mission->food = 1000;
+        $mission->save();
+        $attack = GameMissionFactory::getMissionById(1, []);
+        $survivors = new UnitCollection();
+        $survivors->addUnit(ObjectService::getUnitObjectByMachineName('large_cargo'), 5);
+        new ReflectionMethod($attack, 'startReturn')->invoke($attack, $mission, new Resources(0, 0, 0, 0), $survivors);
+        $this->assertSame(250.0, (float)FleetMission::where('parent_id', $mission->id)->sole()->food);
+
+        // A fleet that holds at a planet loses it in the same way.
+        $result = new DefenderFleetResult($mission->id, $this->currentUserId, resolve(FleetMissionService::class)->getFleetUnits($mission));
+        $result->unitsResult = $survivors;
+        $result->completelyDestroyed = false;
+        new ReflectionMethod($attack, 'applyHoldingFleetBattleResult')->invoke($attack, $result, $this->planetService);
+        $this->assertSame(250.0, (float)$mission->refresh()->food);
     }
 }

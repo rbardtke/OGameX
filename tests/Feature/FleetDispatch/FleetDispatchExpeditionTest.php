@@ -3,7 +3,9 @@
 namespace Tests\Feature\FleetDispatch;
 
 use Exception;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\Date;
+use Illuminate\Support\Facades\DB;
 use OGame\Enums\CharacterClass;
 use OGame\Enums\LifeformSpecies;
 use OGame\Factories\PlanetServiceFactory;
@@ -2191,5 +2193,32 @@ class FleetDispatchExpeditionTest extends FleetDispatchTestCase
 
         $this->assertGreaterThanOrEqual(30, $counts['exceptional'], 'Exceptional tier should be roughly 1%');
         $this->assertLessThanOrEqual(170, $counts['exceptional'], 'Exceptional tier should be roughly 1%');
+    }
+
+    /**
+     * An expedition another request sent in the meantime counts: the slot is checked again with the player locked.
+     */
+    public function testExpeditionSlotIsCheckedAgainWithThePlayerLocked(): void
+    {
+        $this->basicSetup();
+        $this->playerSetResearchLevel('astrophysics', 4);
+        $this->sendTestExpedition();
+        $other = FleetMission::where('user_id', $this->currentUserId)->latest('id')->firstOrFail();
+        $this->planetService->reloadPlanet();
+
+        $sent = false;
+        DB::listen(function (QueryExecuted $query) use (&$sent, $other): void {
+            if (!$sent && str_contains($query->sql, 'from `users`') && str_contains($query->sql, 'for update')) {
+                $sent = true;
+                $other->replicate()->save();
+            }
+        });
+
+        $units = new UnitCollection();
+        $units->addUnit(ObjectService::getUnitObjectByMachineName('large_cargo'), 1);
+        $coordinates = $this->planetService->getPlanetCoordinates();
+        $this->expectExceptionMessage('You are conducting too many expeditions at the same time.');
+        resolve(FleetMissionService::class, ['player' => $this->planetPlayer()])
+            ->createNewFromPlanet($this->planetService, new Coordinate($coordinates->galaxy, $coordinates->system, 16), PlanetType::DeepSpace, 15, $units, new Resources(0, 0, 0, 0), 10, 1);
     }
 }
