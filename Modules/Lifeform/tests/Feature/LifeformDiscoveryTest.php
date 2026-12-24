@@ -19,6 +19,7 @@ use OGame\Models\User;
 use OGame\Models\UserLifeformXp;
 use OGame\Services\FleetMissionService;
 use OGame\Services\PlayerService;
+use OGame\Services\SettingsService;
 use RuntimeException;
 use Tests\IsolatedAccountTestCase;
 
@@ -236,5 +237,37 @@ class LifeformDiscoveryTest extends IsolatedAccountTestCase
         $this->post('/ajax/galaxy/discover-system', ['galaxy' => $coordinates->galaxy, 'system' => 31])
             ->assertStatus(200)->assertJsonPath('response.success', true)->assertJsonPath('response.shipsSent', 15);
         $this->get('/galaxy')->assertStatus(200)->assertSee('Discoveries: 16/');
+    }
+
+    /**
+     * Positions outside the universe cannot be explored.
+     */
+    public function testCoordinatesOutsideTheUniverseAreRefused(): void
+    {
+        $this->unlock();
+        $settings = resolve(SettingsService::class);
+        $galaxy = $this->planetService->getPlanetCoordinates()->galaxy;
+        $outside = [
+            [$galaxy + $settings->numberOfGalaxies(), 1],
+            [$settings->numberOfGalaxies() + 1, 1],
+            [0, 1],
+            [-1, 1],
+            [$galaxy, 0],
+            [$galaxy, $settings->numberOfSystems() + 1],
+        ];
+
+        foreach ($outside as [$g, $s]) {
+            $this->post('/ajax/galaxy/discover', ['galaxy' => $g, 'system' => $s, 'position' => 8])
+                ->assertStatus(200)->assertJsonPath('response.success', false)
+                ->assertJsonPath('response.message', __('t_ingame.galaxy.discovery_unavailable'));
+            $this->post('/ajax/galaxy/discover-system', ['galaxy' => $g, 'system' => $s])
+                ->assertStatus(200)->assertJsonPath('response.success', false)->assertJsonPath('response.shipsSent', 0);
+        }
+
+        $this->assertSame(0, FleetMission::query()->where('user_id', $this->currentUserId)->count());
+        $this->assertSame(0, (int)User::query()->findOrFail($this->currentUserId)->discovery_missions_sent);
+
+        // The last galaxy and system still belong to it.
+        $this->assertTrue(resolve(DiscoveryService::class)->status($this->player(), $this->planetService, new Coordinate($settings->numberOfGalaxies(), $settings->numberOfSystems(), 15)));
     }
 }

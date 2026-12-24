@@ -222,13 +222,15 @@ class AnomalyRewardTest extends IsolatedAccountTestCase
         $mission->time_holding = $anomaly->last_wave_at - (self::START + 1800);
         $mission->time_arrival = $anomaly->last_wave_at;
         $mission->large_cargo = 100;
-        // Already back home: only the holding window matters for the waves.
-        $mission->processed = 1;
         $mission->save();
 
         $this->travelTo(Date::createFromTimestamp(self::START + 7000));
         resolve(AnomalyWaveService::class)->processDueWaves($anomaly->id);
         $this->assertSame(2, AnomalyWave::where('anomaly_id', $anomaly->id)->where('paid', true)->count());
+
+        // The fleet is back home: only its waves matter from here on.
+        $mission->processed = 1;
+        $mission->save();
 
         return $anomaly;
     }

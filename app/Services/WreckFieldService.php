@@ -906,7 +906,7 @@ class WreckFieldService
         $isCompletedWreckField = $wreckField->status === 'completed';
 
         foreach ($currentShipData as $ship) {
-            $repairedCount = (int) floor($ship['quantity'] * $overallProgress);
+            $repairedCount = $this->getCollectableCount($ship, $overallProgress);
             $remainingCount = $isCompletedWreckField ? 0 : $ship['quantity'] - $repairedCount;
 
             if ($repairedCount > 0) {
@@ -928,6 +928,7 @@ class WreckFieldService
                     'machine_name' => $ship['machine_name'],
                     'quantity' => $remainingCount,
                     'repair_progress' => 0,
+                    'collected' => ($ship['collected'] ?? 0) + $repairedCount,
                 ];
             }
         }
@@ -950,6 +951,20 @@ class WreckFieldService
     }
 
     /**
+     * Ships of one type that are repaired and not collected yet. The progress applies to all ships the repair started
+     * with: the ones still in the dock ("quantity") and the ones collected before.
+     *
+     * @param array<string,mixed> $ship
+     * @param float $progress Repair progress from 0 to 1.
+     */
+    private function getCollectableCount(array $ship, float $progress): int
+    {
+        $collected = (int) ($ship['collected'] ?? 0);
+
+        return max(0, (int) floor(($ship['quantity'] + $collected) * $progress) - $collected);
+    }
+
+    /**
      * Deploy repaired ships to a locked planet model based on repair progress.
      */
     private function deployShipsToPlanetWithProgress(WreckField $wreckField, Planet $planet): int
@@ -959,7 +974,7 @@ class WreckFieldService
         $totalDeployed = 0;
 
         foreach ($wreckField->getShipData() as $ship) {
-            $repairedCount = (int) floor($ship['quantity'] * $overallProgress);
+            $repairedCount = $this->getCollectableCount($ship, $overallProgress);
             if ($repairedCount <= 0) {
                 continue;
             }
@@ -1081,6 +1096,7 @@ class WreckFieldService
                     'machine_name' => $ship['machine_name'],
                     'quantity' => $ship['quantity'],
                     'repair_progress' => $ship['repair_progress'] ?? 0,
+                    'collected' => $ship['collected'] ?? 0,
                     'unit_object' => null, // TODO: Implement proper unit object creation
                 ];
             }

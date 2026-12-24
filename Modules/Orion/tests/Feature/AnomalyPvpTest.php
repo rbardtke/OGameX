@@ -14,7 +14,9 @@ use OGame\Factories\PlayerServiceFactory;
 use OGame\Models\BattleReport;
 use OGame\Models\DebrisField;
 use OGame\Models\FleetMission;
+use OGame\Models\FleetUnion;
 use OGame\Models\Message;
+use OGame\Services\FleetMissionService;
 use OGame\Services\PlanetService;
 use OGame\Services\PlayerService;
 use OGame\Services\SettingsService;
@@ -357,5 +359,100 @@ class AnomalyPvpTest extends IsolatedAccountTestCase
         $this->assertInstanceOf(PlayerService::class, $player);
 
         return $player;
+    }
+
+    /**
+     * An attack on an anomaly is fought alone: it can neither start nor join a fleet union, and the movement page
+     * does not offer it.
+     */
+    public function testAttackOnAnAnomalyCannotFormAUnion(): void
+    {
+        $anomaly = $this->createOwnerAnomaly(true);
+        $attack = $this->dispatchTo($anomaly, OrionConstants::MISSION_ATTACK, ['am207' => 5]);
+
+        $this->get('/fleet/movement')->assertStatus(200)->assertSee('fleet' . $attack->id, false)->assertDontSee('id="federation_', false);
+        $this->get('/overlay/fleet/federation?fleet=' . $attack->id)->assertStatus(404);
+        $this->post('/ajax/fleet/union/create', ['fleetID' => $attack->id, '_token' => csrf_token()])->assertStatus(400);
+
+        $union = $this->unionAt($anomaly, $attack->time_arrival + 100);
+        $this->post('/ajax/fleet/union/join', ['fleet_mission_id' => $attack->id, 'union_id' => $union->id, '_token' => csrf_token()])->assertStatus(400);
+
+        $attack->refresh();
+        $this->assertSame(1, $attack->mission_type);
+        $this->assertNull($attack->union_id);
+
+        // From the fleet page: refused before a fleet starts.
+        $this->planetAddUnit('battle_ship', 5);
+        $before = (int)FleetMission::max('id');
+        $this->post('/ajax/fleet/dispatch/send-fleet', [
+            'galaxy' => $anomaly->galaxy, 'system' => $anomaly->system, 'position' => $anomaly->position, 'type' => 4,
+            'mission' => 1, 'union' => $union->id, 'speed' => 10, 'metal' => 0, 'crystal' => 0, 'deuterium' => 0,
+            'holdingtime' => 0, 'am207' => 5, '_token' => csrf_token(),
+        ])->assertJson(['success' => false]);
+        $this->assertSame($before, (int)FleetMission::max('id'));
+        $union->delete();
+    }
+
+    /**
+     * Fleets of a union that is already flying to an anomaly are settled like any attack, each on its own: before the
+     * holder's fleet starts home, and none stays there.
+     */
+    public function testUnionFleetsAlreadyUnderwayAreSettled(): void
+    {
+        $anomaly = $this->createOwnerAnomaly(true);
+        $this->playerSetResearchLevel('computer_technology', 5);
+        $first = $this->dispatchTo($anomaly, OrionConstants::MISSION_ATTACK, ['am207' => 200]);
+        $second = $this->dispatchTo($anomaly, OrionConstants::MISSION_ATTACK, ['am207' => 200]);
+        $arrival = $first->time_arrival;
+        $union = $this->unionAt($anomaly, $arrival);
+        FleetMission::where('id', $first->id)->update(['mission_type' => 2, 'union_id' => $union->id, 'union_slot' => 1, 'time_arrival' => $arrival]);
+        FleetMission::where('id', $second->id)->update(['mission_type' => 2, 'union_id' => $union->id, 'union_slot' => 2, 'time_arrival' => $arrival]);
+        $this->scheduleWaves($anomaly, self::START + 20, $arrival + 60);
+        $holder = $this->hold($anomaly, ['cruiser' => 3]);
+
+        // Only the holder comes back online, after the hold ended.
+        $this->travelTo(Date::createFromTimestamp($arrival + 120));
+        $this->assertSame(2, resolve(AnomalyWaveService::class)->pendingAttacks($anomaly->id)->count());
+        resolve(FleetMissionService::class, ['player' => $this->owner()])->updateMission($holder);
+        $this->assertSame(0, (int)$holder->refresh()->processed, 'The holder left before the attacks were fought.');
+
+        resolve(AnomalyWaveService::class)->processAllDue();
+
+        $this->assertSame([1, 1], [(int)$first->refresh()->processed, (int)$second->refresh()->processed]);
+        $this->assertSame(2, FleetMission::whereIn('parent_id', [$first->id, $second->id])->count());
+        $this->assertSame(0, (int)$holder->refresh()->cruiser);
+        $this->assertFalse(FleetMission::where('parent_id', $holder->id)->exists());
+        $this->assertSame($this->currentUserId, $anomaly->refresh()->holder_user_id);
+    }
+
+    /**
+     * A fleet that already started home keeps its ship counts on the finished flight, but holds nothing any more.
+     */
+    public function testFleetThatStartedHomeHoldsNoLonger(): void
+    {
+        $anomaly = $this->createOwnerAnomaly(true);
+        $holder = $this->hold($anomaly, ['cruiser' => 3]);
+        $service = resolve(AnomalyWaveService::class);
+        $this->assertCount(1, $service->getHoldingFleets($anomaly, self::START + 20));
+
+        $holder->processed = 1;
+        $holder->save();
+
+        $this->assertCount(0, $service->getHoldingFleets($anomaly, self::START + 20));
+    }
+
+    private function unionAt(Anomaly $anomaly, int $arrival): FleetUnion
+    {
+        return FleetUnion::create([
+            'user_id' => $this->currentUserId,
+            'name' => 'Anomaly',
+            'galaxy_to' => $anomaly->galaxy,
+            'system_to' => $anomaly->system,
+            'position_to' => $anomaly->position,
+            'planet_type_to' => 4,
+            'time_arrival' => $arrival,
+            'max_fleets' => 16,
+            'max_players' => 5,
+        ]);
     }
 }

@@ -1017,6 +1017,13 @@
                     });
                 }
 
+                // Ships of one type repaired and not collected yet: the progress (0-100) applies to all ships the
+                // repair started with, also the ones collected before.
+                window.wreckFieldRepairedCount = function(ship, progress) {
+                    const collected = ship.collected || 0;
+                    return Math.max(0, Math.floor(((ship.quantity || 0) + collected) * progress / 100) - collected);
+                };
+
                 // Function to create wreck field popup content
                 function createWreckFieldPopup(wreckFieldData) {
                     const timeRemaining = wreckFieldData.time_remaining || 0;
@@ -1039,7 +1046,7 @@
                             const totalQuantity = ship.quantity || 0;
                             const repairProgress = wreckFieldData.repair_progress || 0;
                             const repairedCount = wreckFieldData.is_repairing ?
-                                Math.floor(totalQuantity * (repairProgress / 100)) : 0;
+                                wreckFieldRepairedCount(ship, repairProgress) : 0;
 
                             // Calculate real-time repair progress if repairs are active
                             let currentRepairedCount = repairedCount;
@@ -1047,7 +1054,7 @@
                                 const totalRepairTime = (new Date(wreckFieldData.repair_completion_time).getTime() - new Date(wreckFieldData.repair_started_at).getTime()) / 1000;
                                 const elapsedTime = totalRepairTime - wreckFieldData.remaining_repair_time;
                                 const currentProgress = Math.min(100, Math.max(0, (elapsedTime / totalRepairTime) * 100));
-                                currentRepairedCount = Math.floor(totalQuantity * (currentProgress / 100));
+                                currentRepairedCount = wreckFieldRepairedCount(ship, currentProgress);
                             }
 
                             // Map machine names to ship IDs for CSS background positioning
@@ -1176,7 +1183,7 @@ However, the Space Dock's engineers think that some of the remains can be salvag
 
                                             // Calculate repaired ships count
                                             const repairedShips = wreckFieldData.ship_data ? wreckFieldData.ship_data.reduce((sum, ship) => {
-                                                return sum + Math.floor((ship.quantity * (wreckFieldData.repair_progress || 0)) / 100);
+                                                return sum + wreckFieldRepairedCount(ship, wreckFieldData.repair_progress || 0);
                                             }, 0) : 0;
 
                                             const canPartialCollect = minTimePassed && repairedShips > 0;

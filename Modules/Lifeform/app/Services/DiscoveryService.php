@@ -5,6 +5,7 @@ namespace Modules\Lifeform\Services;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Modules\Lifeform\GameConstants\DiscoveryConstants;
+use OGame\GameConstants\UniverseConstants;
 use OGame\GameObjects\Models\Enums\LifeformEffectType;
 use OGame\Models\Enums\PlanetType;
 use OGame\Models\FleetMission;
@@ -72,7 +73,9 @@ class DiscoveryService
         if (!$this->unlocked($player)) {
             return __('t_ingame.galaxy.discovery_locked');
         }
-        if ($target->position < 1 || $target->position > 15) {
+        if ($target->position < 1 || $target->position > 15
+            || $target->galaxy < UniverseConstants::MIN_GALAXY || $target->galaxy > $this->settingsService->numberOfGalaxies()
+            || $target->system < UniverseConstants::MIN_SYSTEM || $target->system > $this->settingsService->numberOfSystems()) {
             return __('t_ingame.galaxy.discovery_unavailable');
         }
         $recent = FleetMission::query()->where('user_id', $player->getId())->where('mission_type', DiscoveryConstants::MISSION_TYPE)

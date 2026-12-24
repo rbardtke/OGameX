@@ -451,9 +451,9 @@
                                 let repairedCount;
                                 if (wreckFieldData.is_repairing) {
                                     const progress = isNaN(totalRepairProgress) ? 0 : totalRepairProgress;
-                                    repairedCount = Math.floor((ship.quantity * progress) / 100);
+                                    repairedCount = wreckFieldRepairedCount(ship, progress);
                                 } else {
-                                    repairedCount = Math.floor((ship.quantity * (ship.repair_progress || 0)) / 100);
+                                    repairedCount = wreckFieldRepairedCount(ship, ship.repair_progress || 0);
                                 }
 
                                 const shipName = ship.machine_name.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
@@ -528,7 +528,7 @@
                     const hasLateAddedShips = (wreckFieldData.ship_data || []).some(ship => ship.late_added === true);
 
                     const totalRepaired = wreckFieldData.ship_data.reduce((sum, ship) => {
-                        return sum + Math.floor((ship.quantity * repairProgress) / 100);
+                        return sum + wreckFieldRepairedCount(ship, repairProgress);
                     }, 0);
 
                     // Enable collection after 30 minutes if any ships are repaired AND no late-added ships
@@ -657,7 +657,7 @@
                 const totalShips = wreckFieldData.ship_data.reduce((sum, ship) => sum + ship.quantity, 0);
                 const repairProgress = wreckFieldData.repair_progress || 0;
                 const repairedShips = wreckFieldData.ship_data.reduce((sum, ship) => {
-                    return sum + Math.floor((ship.quantity * repairProgress) / 100);
+                    return sum + wreckFieldRepairedCount(ship, repairProgress);
                 }, 0);
 
                 // Create the exact HTML structure from OGame
@@ -683,7 +683,7 @@
 
                       for (const ship of wreckFieldData.ship_data) {
                           if (ship.quantity > 0) {
-                              const repairedCount = Math.floor(ship.quantity * (currentProgress / 100));
+                              const repairedCount = wreckFieldRepairedCount(ship, currentProgress);
                               // Format machine name to readable name (replace underscores with spaces and capitalize)
                               let shipName = ship.machine_name.replace(/_/g, ' ');
                               shipName = shipName.replace(/\b\w/g, l => l.toUpperCase());
@@ -694,7 +694,7 @@
                       // Before repairs: use individual ship progress or 0
                       for (const ship of wreckFieldData.ship_data) {
                           if (ship.quantity > 0) {
-                              const repairedCount = wreckFieldData.is_repairing ? Math.floor((ship.quantity * (ship.repair_progress || 0)) / 100) : 0;
+                              const repairedCount = wreckFieldData.is_repairing ? wreckFieldRepairedCount(ship, ship.repair_progress || 0) : 0;
                               // Format machine name to readable name (replace underscores with spaces and capitalize)
                               let shipName = ship.machine_name.replace(/_/g, ' ');
                               shipName = shipName.replace(/\b\w/g, l => l.toUpperCase());

@@ -4,6 +4,9 @@ namespace Tests\Feature;
 
 use Illuminate\Support\Facades\DB;
 use OGame\Models\WreckField;
+use OGame\Services\PlayerService;
+use OGame\Services\SettingsService;
+use OGame\Services\WreckFieldService;
 use Tests\IsolatedAccountTestCase;
 
 class FacilitiesWreckFieldTest extends IsolatedAccountTestCase
@@ -355,5 +358,77 @@ class FacilitiesWreckFieldTest extends IsolatedAccountTestCase
 
         $data = $response->json();
         $this->assertNull($data['wreckField']);
+    }
+
+    /**
+     * Ships already collected during a repair are not repaired again: every collection pays what the progress added.
+     */
+    public function test_repeated_collection_pays_each_repaired_ship_once(): void
+    {
+        $this->giveCurrentPlanetSpaceDock(1);
+        $start = now()->startOfSecond();
+        $this->travelTo($start);
+        $wreckField = $this->createWreckField([
+            'status' => 'repairing',
+            'repair_started_at' => $start,
+            'repair_completed_at' => $start->copy()->addSeconds(10000),
+            'space_dock_level' => 1,
+            'ship_data' => [
+                ['machine_name' => 'light_fighter', 'quantity' => 1000, 'repair_progress' => 0],
+                ['machine_name' => 'cruiser', 'quantity' => 5, 'repair_progress' => 0],
+            ],
+        ]);
+        $amounts = function (): array {
+            $this->planetService->reloadPlanet();
+
+            return [$this->planetService->getObjectAmount('light_fighter'), $this->planetService->getObjectAmount('cruiser')];
+        };
+
+        $this->travelTo($start->copy()->addSeconds(1000));
+        for ($i = 0; $i < 5; $i++) {
+            $this->postJson(route('facilities.completerepairs'))->assertStatus(200);
+        }
+        $this->assertSame([100, 0], $amounts(), '10% repaired');
+        $ships = $this->getJson(route('facilities.wreckfieldstatus'))->json('wreckField.ship_data');
+        $this->assertSame([900, 100], [$ships[0]['quantity'], $ships[0]['collected']]);
+        $this->assertSame([5, 0], [$ships[1]['quantity'], $ships[1]['collected']]);
+
+        $this->travelTo($start->copy()->addSeconds(5000));
+        $this->postJson(route('facilities.completerepairs'))->assertStatus(200);
+        $this->postJson(route('facilities.completerepairs'))->assertStatus(200);
+        $this->assertSame([500, 2], $amounts(), '50% repaired');
+
+        $this->travelTo($start->copy()->addSeconds(10000));
+        $this->postJson(route('facilities.completerepairs'))->assertStatus(200);
+        $this->assertSame([1000, 5], $amounts(), 'all repaired');
+        $this->assertNull(WreckField::find($wreckField->id));
+        $this->travelBack();
+    }
+
+    /**
+     * The automatic return pays only the ships not collected before.
+     */
+    public function test_auto_deploy_after_a_collection_pays_the_rest(): void
+    {
+        $start = now()->startOfSecond();
+        $this->travelTo($start);
+        $wreckField = $this->createWreckField([
+            'status' => 'repairing',
+            'repair_started_at' => $start,
+            'repair_completed_at' => $start->copy()->addSeconds(10000),
+            'ship_data' => [['machine_name' => 'light_fighter', 'quantity' => 1000, 'repair_progress' => 0]],
+        ]);
+        $this->travelTo($start->copy()->addSeconds(4000));
+        $this->postJson(route('facilities.completerepairs'))->assertStatus(200);
+
+        $this->travelTo($start->copy()->addSeconds(10001));
+        $service = new WreckFieldService(resolve(PlayerService::class, ['player_id' => $this->currentUserId]), resolve(SettingsService::class));
+        $result = $service->autoDeployWreckFieldAtomic($wreckField->id);
+
+        $this->assertIsArray($result);
+        $this->assertSame(600, $result['total_deployed']);
+        $this->planetService->reloadPlanet();
+        $this->assertSame(1000, $this->planetService->getObjectAmount('light_fighter'));
+        $this->travelBack();
     }
 }

@@ -382,6 +382,10 @@ abstract class GameMission
      */
     public function start(PlanetService $planet, Coordinate $targetCoordinate, PlanetType $targetType, UnitCollection $units, Resources $resources, float $speedPercent, int $holdingHours = 0, int $parentId = 0, bool $retreatAfterDefenderRetreat = false, float $food = 0): FleetMission
     {
+        if ($units->getAmount() < 1) {
+            throw new Exception(__('t_ingame.fleet.err_no_ships'));
+        }
+
         $food = floor($food);
         if ($food < 0) {
             throw new Exception(__('Resource amounts cannot be negative.'));

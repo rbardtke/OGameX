@@ -125,14 +125,8 @@ class AttackMission extends GameMission
      */
     protected function processArrival(FleetMission $mission): void
     {
-        // In a union, only the initiator (slot 1) should execute the battle.
-        // Non-initiator missions are collected by collectAttackingFleets() and their
-        // return missions are handled by the multi-attacker processing block.
-        if ($mission->isInUnion() && $mission->union_slot !== 1) {
-            return;
-        }
-
-        // An attack on the fleets holding an anomaly (Orion): Orion fights it; the survivors fly home.
+        // An attack on the fleets holding an anomaly (Orion): Orion fights it; the survivors fly home. There are no
+        // joint attacks there, so a fleet of a union (from before unions were refused there) is settled alone.
         if ($mission->type_to === PlanetType::DeepSpace->value) {
             $outcome = resolve(Orion::class)->resolveAnomalyAttack($mission);
             $mission->refresh();
@@ -145,6 +139,13 @@ class AttackMission extends GameMission
             $mission->processed = 1;
             $mission->save();
 
+            return;
+        }
+
+        // In a union, only the initiator (slot 1) should execute the battle.
+        // Non-initiator missions are collected by collectAttackingFleets() and their
+        // return missions are handled by the multi-attacker processing block.
+        if ($mission->isInUnion() && $mission->union_slot !== 1) {
             return;
         }
 

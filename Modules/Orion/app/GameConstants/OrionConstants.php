@@ -515,6 +515,12 @@ final class OrionConstants
     public const int MISSION_ATTACK = 1;
 
     /**
+     * Mission id of "ACS Attack", an attack that is part of a fleet union. Unions cannot be formed against an anomaly
+     * any more; one already underway counts as an attack.
+     */
+    public const int MISSION_ACS_ATTACK = 2;
+
+    /**
      * The reward transport starts at this position (deep space) of the receiving body's system. Live.
      */
     public const int REWARD_DELIVERY_POSITION = 16;

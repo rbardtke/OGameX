@@ -6,6 +6,7 @@ use Exception;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Date;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 use Log;
 use OGame\Contracts\Lifeforms;
@@ -26,6 +27,7 @@ use OGame\Services\DebrisFieldService;
 use OGame\Services\DirectiveService;
 use OGame\Services\FleetUnionService;
 use OGame\Services\PhalanxService;
+use OGame\Services\PlanetLockService;
 use OGame\Services\PlanetMoveService;
 use OGame\Services\PlanetService;
 use OGame\Services\PlayerService;
@@ -1114,12 +1116,24 @@ class GalaxyController extends OGameController
         $mission->interplanetary_missile = $missileCount;
         $mission->target_priority = $targetPriority;
 
-        // Save mission
-        $mission->save();
+        // Take the missiles first, from the planet as it is now: another launch can have used them since they were
+        // counted above.
+        $launched = DB::transaction(function () use ($currentPlanet, $mission, $missileCount): bool {
+            resolve(PlanetLockService::class)->lock($currentPlanet);
+            if ($currentPlanet->getObjectAmount('interplanetary_missile') < $missileCount) {
+                return false;
+            }
+            $currentPlanet->removeUnit('interplanetary_missile', $missileCount);
+            $mission->save();
 
-        // Remove missiles from planet
-        $currentPlanet->removeUnit('interplanetary_missile', $missileCount);
-        $currentPlanet->save();
+            return true;
+        });
+        if (!$launched) {
+            return response()->json([
+                'success' => false,
+                'error' => __('t_ingame.galaxy.not_enough_missiles'),
+            ], 400);
+        }
 
         Log::info('Missile Attack Launched', [
             'player_id' => $player->getId(),

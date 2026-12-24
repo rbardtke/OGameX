@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\FleetDispatch;
 
+use Exception;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use OGame\Enums\CharacterClass;
@@ -24,6 +25,7 @@ use OGame\Services\ObjectService;
 use OGame\Services\PlanetService;
 use OGame\Services\PlayerService;
 use OGame\Services\SettingsService;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\FleetDispatchTestCase;
 
 /**
@@ -2507,5 +2509,194 @@ class FleetDispatchAcsAttackTest extends FleetDispatchTestCase
             $this->assertSame(73, $initiatorGain);
             $this->assertSame(37, $allyGain);
         }
+    }
+
+    /**
+     * The current player attacks the target and makes a union of it; the ally is invited.
+     *
+     * @return array{FleetUnion, FleetMission}
+     */
+    private function startUnion(): array
+    {
+        $this->basicSetup();
+        $this->playerSetResearchLevel('computer_technology', 5);
+        $this->createTargetPlayer();
+        $this->createAllyPlayer();
+        $mission = $this->sendOwnAttack();
+        $this->post('/ajax/fleet/union/create', [
+            'fleetID' => $mission->id,
+            'groupname' => 'JoinRules',
+            'unionUsers' => $this->allyUser()->username,
+            '_token' => csrf_token(),
+        ])->assertStatus(200);
+        $mission->refresh();
+
+        return [FleetUnion::findOrFail($mission->union_id), $mission];
+    }
+
+    /**
+     * Another attack of the current player on the target.
+     */
+    private function sendOwnAttack(): FleetMission
+    {
+        $units = new UnitCollection();
+        $units->addUnit(ObjectService::getUnitObjectByMachineName('light_fighter'), 5);
+        $this->dispatchFleet($this->targetPlanet()->getPlanetCoordinates(), $units, new Resources(0, 0, 0, 0), PlanetType::Planet);
+
+        return FleetMission::where('user_id', $this->currentUserId)->whereNull('parent_id')->latest('id')->firstOrFail();
+    }
+
+    private function sendAllyAttack(): FleetMission
+    {
+        $units = new UnitCollection();
+        $units->addUnit(ObjectService::getUnitObjectByMachineName('light_fighter'), 5);
+
+        return resolve(FleetMissionService::class, ['player' => $this->allyPlanet()->getPlayer()])
+            ->createNewFromPlanet($this->allyPlanet(), $this->targetPlanet()->getPlanetCoordinates(), PlanetType::Planet, 1, $units, new Resources(0, 0, 0, 0), 10);
+    }
+
+    private function assertJoinRefused(FleetUnion $union, FleetMission $mission, string $message): void
+    {
+        $before = FleetMission::findOrFail($mission->id)->getAttributes();
+        try {
+            resolve(FleetUnionService::class)->joinUnion($union, $mission);
+            $this->fail('The fleet joined the union.');
+        } catch (Exception $e) {
+            $this->assertSame($message, $e->getMessage());
+        }
+        $this->assertSame($before, FleetMission::findOrFail($mission->id)->getAttributes());
+    }
+
+    /**
+     * @return array<string, array{array<string, int>, string}>
+     */
+    public static function fleetsThatCannotJoinProvider(): array
+    {
+        return [
+            'transport' => [['mission_type' => 3], 't_acs.error_invalid_mission_type'],
+            'espionage' => [['mission_type' => 6], 't_acs.error_invalid_mission_type'],
+            'processed' => [['processed' => 1], 't_acs.error_mission_not_active'],
+            'recalled' => [['canceled' => 1, 'processed' => 1], 't_acs.error_mission_not_active'],
+            'already arrived' => [['time_arrival' => 1], 't_acs.error_mission_not_active'],
+        ];
+    }
+
+    /**
+     * Only an attack on its way to the target can join a union.
+     *
+     * @param array<string, int> $attributes
+     */
+    #[DataProvider('fleetsThatCannotJoinProvider')]
+    public function testOnlyAttacksUnderwayCanJoinAUnion(array $attributes, string $message): void
+    {
+        [$union] = $this->startUnion();
+        $fleet = $this->sendAllyAttack();
+        FleetMission::where('id', $fleet->id)->update($attributes);
+
+        $this->assertJoinRefused($union, FleetMission::findOrFail($fleet->id), __($message));
+    }
+
+    /**
+     * A fleet flying home to the union's target is not an attacker, and cannot start a union either.
+     */
+    public function testReturningFleetsCannotTakePartInAUnion(): void
+    {
+        [$union, $initiator] = $this->startUnion();
+        $fleet = $this->sendAllyAttack();
+        FleetMission::where('id', $fleet->id)->update(['parent_id' => $initiator->id]);
+        $this->assertJoinRefused($union, FleetMission::findOrFail($fleet->id), __('t_acs.error_mission_not_active'));
+
+        $own = $this->sendOwnAttack();
+        FleetMission::where('id', $own->id)->update(['parent_id' => $initiator->id]);
+        $this->post('/ajax/fleet/union/create', ['fleetID' => $own->id, '_token' => csrf_token()])->assertStatus(400);
+        $this->assertNull($own->refresh()->union_id);
+        $this->get('/overlay/fleet/federation?fleet=' . $own->id)->assertStatus(404);
+    }
+
+    /**
+     * A fleet belongs to one union and keeps its slot, also when the request read it before it joined: without a
+     * slot 1 fleet nobody would fight the battle.
+     */
+    public function testFleetInAUnionCannotJoinOneAgain(): void
+    {
+        [$union, $initiator] = $this->startUnion();
+        $this->assertJoinRefused($union, $initiator, __('t_acs.error_already_in_union'));
+
+        $stale = FleetMission::findOrFail($initiator->id);
+        $stale->union_id = null;
+        $stale->union_slot = null;
+        $stale->mission_type = 1;
+        $this->assertJoinRefused($union, $stale, __('t_acs.error_already_in_union'));
+        $this->assertSame(1, (int)$initiator->refresh()->union_slot);
+
+        // Through the endpoint, and into another union.
+        $second = $this->sendOwnAttack();
+        $this->post('/ajax/fleet/union/create', ['fleetID' => $second->id, 'groupname' => 'Other', '_token' => csrf_token()])->assertStatus(200);
+        $this->post('/ajax/fleet/union/join', ['fleet_mission_id' => $second->id, 'union_id' => $union->id, '_token' => csrf_token()])->assertStatus(400);
+        $this->assertNotSame($union->id, $second->refresh()->union_id);
+        $this->assertSame(1, (int)$second->union_slot);
+    }
+
+    /**
+     * Once the union has arrived nobody can join it any more, even while its battle is not processed yet.
+     */
+    public function testArrivedUnionCannotBeJoined(): void
+    {
+        [$union] = $this->startUnion();
+        $fleet = $this->sendAllyAttack();
+        $this->travelTo(Date::createFromTimestamp($union->time_arrival));
+        FleetMission::where('id', $fleet->id)->update(['time_arrival' => $union->time_arrival + 1]);
+        FleetUnion::where('id', $union->id)->update(['time_arrival' => $union->time_arrival]);
+
+        $this->assertJoinRefused($union, FleetMission::findOrFail($fleet->id), __('t_acs.error_mission_not_active'));
+    }
+
+    /**
+     * The fleet page asks for the possible missions of a union's target before any ship is chosen.
+     */
+    public function testCheckTargetOfAUnionWithoutShips(): void
+    {
+        [$union] = $this->startUnion();
+        $target = $this->targetPlanet()->getPlanetCoordinates();
+
+        foreach ([[], ['am204' => 0]] as $ships) {
+            $this->post('/ajax/fleet/dispatch/check-target', [
+                'galaxy' => $target->galaxy, 'system' => $target->system, 'position' => $target->position, 'type' => 1,
+                'union' => $union->id, '_token' => csrf_token(), ...$ships,
+            ])->assertStatus(200)->assertJson(['orders' => [1 => true, 2 => false]]);
+        }
+    }
+
+    /**
+     * Attacks underway join through the endpoint and from the fleet page, own and invited ones, each in its own slot;
+     * together they fight one battle and all fly home.
+     */
+    public function testAttacksUnderwayStillJoinAUnion(): void
+    {
+        [$union, $initiator] = $this->startUnion();
+
+        $own = $this->sendOwnAttack();
+        $this->post('/ajax/fleet/union/join', ['fleet_mission_id' => $own->id, 'union_id' => $union->id, '_token' => csrf_token()])
+            ->assertStatus(200)->assertJson(['success' => true]);
+        $ally = $this->sendAllyAttack();
+        resolve(FleetUnionService::class)->joinUnion($union, $ally);
+
+        $target = $this->targetPlanet()->getPlanetCoordinates();
+        $this->post('/ajax/fleet/dispatch/send-fleet', [
+            'galaxy' => $target->galaxy, 'system' => $target->system, 'position' => $target->position, 'type' => 1,
+            'mission' => 2, 'union' => $union->id, 'speed' => 10, 'metal' => 0, 'crystal' => 0, 'deuterium' => 0,
+            'holdingtime' => 0, 'am204' => 5, '_token' => csrf_token(),
+        ])->assertJson(['success' => true]);
+
+        $union->refresh();
+        $members = $union->activeFleetMissions()->orderBy('union_slot')->get();
+        $this->assertSame([1, 2, 3, 4], $members->pluck('union_slot')->all());
+        $this->assertSame([$union->time_arrival], $members->pluck('time_arrival')->unique()->values()->all());
+        $this->assertSame($initiator->id, $members->first()?->id);
+
+        $this->travelTo(Date::createFromTimestamp($union->time_arrival + 1));
+        $this->get('/overview')->assertStatus(200);
+        $this->assertSame(0, $union->activeFleetMissions()->count());
+        $this->assertSame(4, FleetMission::whereIn('parent_id', $members->pluck('id'))->count());
     }
 }

@@ -216,7 +216,7 @@ class AnomalyWaveService
     public function pendingAttacks(int $anomalyId): Builder
     {
         return FleetMission::where('anomaly_id', $anomalyId)
-            ->where('mission_type', OrionConstants::MISSION_ATTACK)
+            ->whereIn('mission_type', [OrionConstants::MISSION_ATTACK, OrionConstants::MISSION_ACS_ATTACK])
             ->whereNull('parent_id')
             ->where('processed', 0)
             ->where('canceled', 0);
@@ -273,7 +273,8 @@ class AnomalyWaveService
 
     /**
      * The Anomaly Encounter fleets of the holder (the owner, or after a PvP takeover the attacker) that hold
-     * the anomaly at a moment: physically arrived and their holding time not over.
+     * the anomaly at a moment: physically arrived and their holding time not over. A fleet that already started home
+     * keeps its ships on the finished flight, so finished flights do not count.
      *
      * @return Collection<int, FleetMission>
      */
@@ -283,6 +284,7 @@ class AnomalyWaveService
             ->where('mission_type', OrionConstants::MISSION_ANOMALY_ENCOUNTER)
             ->where('user_id', $anomaly->getHolderId())
             ->whereNull('parent_id')
+            ->where('processed', 0)
             ->whereRaw('time_arrival - COALESCE(time_holding, 0) <= ?', [$time])
             ->where('time_arrival', '>=', $time)
             ->get();
@@ -305,7 +307,7 @@ class AnomalyWaveService
                     $query->where('dissipated', false)->where('last_wave_at', '<=', $now);
                 })->orWhereIn('id', FleetMission::select('anomaly_id')
                     ->whereNotNull('anomaly_id')
-                    ->where('mission_type', OrionConstants::MISSION_ATTACK)
+                    ->whereIn('mission_type', [OrionConstants::MISSION_ATTACK, OrionConstants::MISSION_ACS_ATTACK])
                     ->whereNull('parent_id')
                     ->where('processed', 0)
                     ->where('canceled', 0)

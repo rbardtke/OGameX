@@ -17,6 +17,7 @@ use OGame\GameMissions\ExpeditionMission;
 use OGame\GameObjects\Models\Units\UnitCollection;
 use OGame\Models\Enums\PlanetType;
 use OGame\Models\FleetMission;
+use OGame\Models\FleetUnion;
 use OGame\Models\Planet;
 use OGame\Models\Planet\Coordinate;
 use OGame\Models\Resources;
@@ -731,6 +732,10 @@ class FleetMissionService
             // it may have been recalled or processed since it was loaded.
             foreach (array_filter([$mission->planet_id_from, $mission->planet_id_to]) as $planetId) {
                 Planet::where('id', $planetId)->lockForUpdate()->first(['id']);
+            }
+            // The union before its fleets, like a fleet that joins it does.
+            if ($mission->union_id !== null) {
+                FleetUnion::whereKey($mission->union_id)->lockForUpdate()->first(['id']);
             }
             $current = FleetMission::where('id', $mission->id)->lockForUpdate()->first();
             if ($current === null || $current->canceled || FleetMission::where('parent_id', $mission->id)->exists()) {

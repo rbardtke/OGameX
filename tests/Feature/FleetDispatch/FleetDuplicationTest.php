@@ -2,16 +2,19 @@
 
 namespace Tests\Feature\FleetDispatch;
 
+use Exception;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use OGame\Factories\PlanetServiceFactory;
 use OGame\GameObjects\Models\Units\UnitCollection;
+use OGame\Models\Enums\PlanetType;
 use OGame\Models\FleetMission;
 use OGame\Models\Planet;
 use OGame\Models\Resources;
 use OGame\Services\FleetMissionService;
 use OGame\Services\ObjectService;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\FleetDispatchTestCase;
 
 /**
@@ -170,5 +173,74 @@ class FleetDuplicationTest extends FleetDispatchTestCase
 
         $this->assertNotEmpty($reads);
         $this->assertNotContains(false, $reads, 'The planet was read without a lock');
+    }
+
+    /**
+     * @return array<string, array{int, array<string, int>}>
+     */
+    public static function fleetsWithoutShipsProvider(): array
+    {
+        return [
+            'attack, nothing selected' => [1, []],
+            'attack, zero cargo ships' => [1, ['am202' => 0]],
+            'transport, zero cargo ships' => [3, ['am202' => 0]],
+            'expedition, zero cargo ships' => [15, ['am202' => 0]],
+            // Probes alone are no expedition; the empty entry does not change that.
+            'expedition, probes and zero cargo ships' => [15, ['am202' => 0, 'am210' => 1]],
+        ];
+    }
+
+    /**
+     * A fleet needs at least one ship, whatever the request lists.
+     *
+     * @param array<string, int> $ships
+     */
+    #[DataProvider('fleetsWithoutShipsProvider')]
+    public function testFleetWithoutShipsIsRefused(int $mission, array $ships): void
+    {
+        $this->basicSetup();
+        $this->planetAddUnit('espionage_probe', 1);
+        $this->playerSetResearchLevel('astrophysics', 1);
+        $target = $this->createForeignPlanet()->getPlanetCoordinates();
+
+        $response = $this->post('/ajax/fleet/dispatch/send-fleet', [
+            'galaxy' => $target->galaxy,
+            'system' => $target->system,
+            'position' => $mission === 15 ? 16 : $target->position,
+            'type' => 1,
+            'mission' => $mission,
+            'speed' => 10,
+            'holdingtime' => $mission === 15 ? 1 : 0,
+            'metal' => 0,
+            'crystal' => 0,
+            'deuterium' => 0,
+            '_token' => csrf_token(),
+            ...$ships,
+        ]);
+
+        $response->assertStatus(200)->assertJson(['success' => false]);
+        $this->assertSame(0, FleetMission::where('user_id', $this->currentUserId)->count(), 'a fleet was sent');
+    }
+
+    /**
+     * No other way of sending a fleet gets around it either.
+     */
+    public function testMissionCannotStartWithoutShips(): void
+    {
+        $this->basicSetup();
+        $this->assertNotNull($this->secondPlanetService);
+        $service = resolve(FleetMissionService::class, ['player' => $this->planetService->getPlayer()]);
+        $zero = new UnitCollection();
+        $zero->addUnit(ObjectService::getUnitObjectByMachineName('small_cargo'), 0);
+
+        foreach ([new UnitCollection(), $zero] as $units) {
+            try {
+                $service->createNewFromPlanet($this->planetService, $this->secondPlanetService->getPlanetCoordinates(), PlanetType::Planet, 3, $units, new Resources(0, 0, 0, 0), 10);
+                $this->fail('A fleet without ships was sent.');
+            } catch (Exception $e) {
+                $this->assertSame(__('t_ingame.fleet.err_no_ships'), $e->getMessage());
+            }
+        }
+        $this->assertSame(0, FleetMission::where('user_id', $this->currentUserId)->count());
     }
 }

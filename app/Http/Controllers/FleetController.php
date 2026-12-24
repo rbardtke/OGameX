@@ -266,6 +266,7 @@ class FleetController extends OGameController
             // Type 1 (no union): create a new union. Type 2 (has union): edit the existing union.
             $eventRowViewModel->can_create_federation = (
                 in_array($row->mission_type, [1, 2]) &&
+                FleetUnionService::isUnionTarget((int)$row->type_to) &&
                 !$eventRowViewModel->is_return_trip
             );
 
@@ -439,7 +440,7 @@ class FleetController extends OGameController
         // ACS Attack (type 2) is enabled when the player has selected a union, Attack (type 1) is possible,
         // and the fleet can reach the target within the union's max delay time at 100% speed.
         $unionId = (int)request()->input('union');
-        if ($settingsService->allianceCombatSystemOn() && $unionId > 0 && in_array(1, $enabledMissions, true)) {
+        if ($settingsService->allianceCombatSystemOn() && $unionId > 0 && $units->getAmount() > 0 && in_array(1, $enabledMissions, true) && FleetUnionService::isUnionTarget($planetType->value)) {
             $union = FleetUnion::find($unionId);
             if ($union !== null
                 && $union->galaxy_to === $targetCoordinates->galaxy
@@ -638,6 +639,9 @@ class FleetController extends OGameController
         // Extract units from the request and create a unit collection.
         // Loop through all input fields and get all units prefixed with "am".
         $units = $this->getUnitsFromRequest($planet);
+        if ($units->getAmount() === 0) {
+            return $this->validationErrorResponse(__('t_ingame.fleet.err_no_ships'));
+        }
         $resources = new Resources($metal, $crystal, $deuterium, 0);
         $planetType = PlanetType::from($target_type);
 
@@ -656,6 +660,9 @@ class FleetController extends OGameController
             }
             if (!in_array($mission_type, [1, 2], true)) {
                 return $this->validationErrorResponse(__('t_ingame.fleet.err_union_target_mismatch'));
+            }
+            if (!FleetUnionService::isUnionTarget($planetType->value)) {
+                return $this->validationErrorResponse(__('t_acs.error_invalid_target'));
             }
             if ($union->galaxy_to !== $galaxy || $union->system_to !== $system || $union->position_to !== $position
                 || $union->planet_type_to !== $planetType->value) {
@@ -1321,6 +1328,8 @@ class FleetController extends OGameController
         $mission = FleetMission::where('id', $fleetMissionId)
             ->where('user_id', $player->getId())
             ->whereIn('mission_type', [1, 2])
+            ->whereNull('parent_id')
+            ->whereIn('type_to', [PlanetType::Planet->value, PlanetType::Moon->value])
             ->where('processed', 0)
             ->where('canceled', 0)
             ->first();
@@ -1421,7 +1430,10 @@ class FleetController extends OGameController
                 if ((int)$value < 0) {
                     throw new HttpResponseException($this->validationErrorResponse(__('t_ingame.fleet.err_negative_ships')));
                 }
-                $units->addUnit($unitObject, (int)$value);
+                // Unselected ships are no part of the fleet: missions check which ship types it has.
+                if ((int)$value > 0) {
+                    $units->addUnit($unitObject, (int)$value);
+                }
             }
         }
 

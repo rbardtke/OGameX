@@ -3,6 +3,9 @@
 namespace OGame\Services;
 
 use Exception;
+use Illuminate\Support\Facades\Date;
+use Illuminate\Support\Facades\DB;
+use OGame\Models\Enums\PlanetType;
 use OGame\Models\FleetMission;
 use OGame\Models\FleetUnion;
 use OGame\Models\FleetUnionInvite;
@@ -41,21 +44,58 @@ class FleetUnionService
      */
     public function createUnion(FleetMission $mission, string|null $name = null): FleetUnion
     {
-        // Validate mission type (must be attack - type 1)
-        if ($mission->mission_type !== 1) {
+        return DB::transaction(function () use ($mission, $name): FleetUnion {
+            $this->lockMission($mission);
+
+            return $this->createUnionLocked($mission, $name);
+        }, 3);
+    }
+
+    /**
+     * Lock the fleet for the rest of the transaction and reload it, then check that it can start or join a union: an
+     * attack on its way to a planet or moon that is in no union yet.
+     *
+     * @throws Exception
+     */
+    private function lockMission(FleetMission $mission): void
+    {
+        $current = FleetMission::whereKey($mission->id)->lockForUpdate()->first();
+        if ($current === null) {
+            throw new Exception(__('t_acs.error_mission_not_found'));
+        }
+        $mission->setRawAttributes($current->getAttributes(), true);
+        $mission->setRelations([]);
+
+        if (!in_array($mission->mission_type, [1, 2], true)) {
             throw new Exception(__('t_acs.error_invalid_mission_type'));
         }
 
-        // Validate mission is still in flight
-        if ($mission->processed || $mission->canceled) {
+        // A return trip keeps the mission type, but flies home.
+        if ($mission->parent_id !== null || $mission->processed || $mission->canceled || $mission->time_arrival <= (int)Date::now()->timestamp) {
             throw new Exception(__('t_acs.error_mission_not_active'));
         }
 
-        // Validate mission is not already in a union
+        // The slot 1 fleet fights the union's battle: a fleet that changed its slot or union would leave it without one.
         if ($mission->isInUnion()) {
             throw new Exception(__('t_acs.error_already_in_union'));
         }
 
+        // An attack on an anomaly in deep space is fought by each fleet alone.
+        if (!self::isUnionTarget((int)$mission->type_to)) {
+            throw new Exception(__('t_acs.error_invalid_target'));
+        }
+    }
+
+    /**
+     * Whether fleets can attack this type of target (PlanetType value) together.
+     */
+    public static function isUnionTarget(int $planetType): bool
+    {
+        return in_array($planetType, [PlanetType::Planet->value, PlanetType::Moon->value], true);
+    }
+
+    private function createUnionLocked(FleetMission $mission, string|null $name): FleetUnion
+    {
         // Create the union
         $union = FleetUnion::create([
             'user_id' => $mission->user_id,
@@ -87,6 +127,32 @@ class FleetUnionService
      * @throws Exception
      */
     public function joinUnion(FleetUnion $union, FleetMission $mission): void
+    {
+        DB::transaction(function () use ($union, $mission): void {
+            // The union's row lock serialises joins and recalls, so slots stay unique and the limits hold. Always the
+            // union before its fleets (see FleetMissionService::cancelMission()).
+            $current = FleetUnion::whereKey($union->id)->lockForUpdate()->first();
+            if ($current === null) {
+                throw new Exception(__('t_acs.error_not_found'));
+            }
+            $union->setRawAttributes($current->getAttributes(), true);
+            $union->setRelations([]);
+            $this->lockMission($mission);
+
+            // The battle can be in progress in another request: join only while the fleet that fights it is underway.
+            $initiatorUnderway = $union->activeFleetMissions()->lockForUpdate()->get()->contains('union_slot', 1);
+            if (!$initiatorUnderway || $union->getRemainingTime() === 0) {
+                throw new Exception(__('t_acs.error_mission_not_active'));
+            }
+
+            $this->joinUnionLocked($union, $mission);
+        }, 3);
+    }
+
+    /**
+     * @throws Exception
+     */
+    private function joinUnionLocked(FleetUnion $union, FleetMission $mission): void
     {
         // Validate union hasn't reached max fleets
         if ($union->hasReachedMaxFleets()) {
@@ -180,8 +246,8 @@ class FleetUnionService
             return;
         }
 
-        /** @var FleetUnion $union */
-        $union = $mission->union;
+        // Locked as in joinUnion(), so no fleet joins while the slots are renumbered or the union is deleted.
+        $union = FleetUnion::whereKey($mission->union_id)->lockForUpdate()->first();
 
         // Remove from union and revert to regular attack
         $mission->union_id = null;
@@ -189,8 +255,12 @@ class FleetUnionService
         $mission->mission_type = 1;
         $mission->save();
 
+        if ($union === null) {
+            return;
+        }
+
         // Check if union is now empty
-        if ($union->activeFleetMissions()->count() === 0) {
+        if ($union->activeFleetMissions()->lockForUpdate()->count() === 0) {
             // Delete the empty union
             $union->delete();
             return;
@@ -199,6 +269,7 @@ class FleetUnionService
         // Compact remaining slots: renumber by current slot order starting from 1
         $remainingMissions = $union->activeFleetMissions()
             ->orderBy('union_slot')
+            ->lockForUpdate()
             ->get();
 
         $slot = 1;
